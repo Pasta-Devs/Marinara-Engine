@@ -1,6 +1,3 @@
-import { constants } from "node:fs";
-import { lstat, mkdir, open, writeFile, unlink } from "node:fs/promises";
-import { join } from "node:path";
 import {
   avatarCropSchema,
   LOREBOOK_ENTRY_IMAGE_PATH_PATTERN,
@@ -10,8 +7,9 @@ import {
 import { logger } from "../../lib/logger.js";
 import { getDataDir } from "../../config/runtime-config.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
-import { realPathInRealFolder } from "../../utils/app-folder.js";
 import { dataPath } from "../../platform/data-layout.js";
+import { removeFile } from "../../platform/files.js";
+import { readLorebookImageFile, writeNewLorebookImageFile } from "../../platform/lorebook-image-files.js";
 
 export const LOREBOOK_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const LOREBOOK_EXPORT_IMAGE_MAX_BYTES = 64 * 1024 * 1024;
@@ -26,15 +24,16 @@ export async function saveLorebookImage(buffer: Buffer): Promise<LorebookEntryIm
   const info = lorebookImageInfo(buffer);
   if (!info) throw new Error("Reference images must be PNG, JPEG, or WebP and no larger than 5 MB");
   const filename = `${crypto.randomUUID()}.${info.ext}`;
-  await mkdir(lorebookImagesDirectory(), { recursive: true });
-  await writeFile(join(lorebookImagesDirectory(), filename), buffer, { flag: "wx" });
+  await writeNewLorebookImageFile(lorebookImagesDirectory(), filename, buffer);
   return { path: `/api/lorebooks/entry-images/${filename}`, caption: "" };
 }
 
 /** Only for a newly uploaded file that failed to attach; saved references may be shared by copies. */
 export async function discardLorebookImage(image: LorebookEntryImage): Promise<void> {
   if (!LOREBOOK_ENTRY_IMAGE_PATH_PATTERN.test(image.path)) return;
-  await unlink(join(lorebookImagesDirectory(), image.path.slice(image.path.lastIndexOf("/") + 1)));
+  await removeFile(
+    dataPath(getDataDir(), "lorebookImages", "entries", image.path.slice(image.path.lastIndexOf("/") + 1)),
+  );
 }
 
 /** Strict server-generated paths, bounded reads, and no file symlink traversal. */
@@ -45,48 +44,24 @@ export async function readLorebookImageDataUrl(
   if (!LOREBOOK_ENTRY_IMAGE_PATH_PATTERN.test(path)) return null;
   const filename = path.slice(path.lastIndexOf("/") + 1);
   try {
-    const directory = lorebookImagesDirectory();
-    // The real-path check refuses a file link that leads out of the folder. Like O_NOFOLLOW, it follows a link to the
-    // images folder itself (moved to another disk), as before.
-    const checkedPath = realPathInRealFolder(directory, join(directory, filename));
-    const checked = await lstat(checkedPath, { bigint: true });
-    if (!checked.isFile()) return null;
-    // Windows has no O_NOFOLLOW (it is undefined there), so the open follows a link swapped in after the check. Only
-    // the file that was checked is read: the one opened must be that same file.
-    // ponytail: a volume with no file IDs (FAT32, exFAT) reports ino 0 for every file, so there the size and creation
-    // time alone tell the files apart. Upgrade path: open with FILE_FLAG_OPEN_REPARSE_POINT through a native helper.
-    const file = await open(checkedPath, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
-    try {
-      const stat = await file.stat({ bigint: true });
-      const sameFile =
-        stat.ino === checked.ino &&
-        stat.dev === checked.dev &&
-        stat.size === checked.size &&
-        stat.birthtimeNs === checked.birthtimeNs;
-      if (!sameFile) return null;
-      if (!stat.isFile() || stat.size > BigInt(LOREBOOK_IMAGE_MAX_BYTES)) return null;
-      const buffer = Buffer.alloc(Number(stat.size));
-      const { bytesRead } = await file.read(buffer, 0, buffer.length, 0);
-      if (bytesRead !== buffer.length) return null;
-      const info = lorebookImageInfo(buffer);
-      if (!info || !filename.endsWith(`.${info.ext}`)) return null;
-      if (exportBudget) {
-        // ponytail: reserve at most 64 MiB of valid images per export before base64 encoding,
-        // plus this bounded 5 MiB read; stream exports if larger selections are needed.
-        if (buffer.length > exportBudget.remainingBytes) {
-          throw Object.assign(
-            new Error(
-              "Reference images exceed the 64 MiB export limit. Export fewer items at a time or use a native profile ZIP.",
-            ),
-            { statusCode: 413 },
-          );
-        }
-        exportBudget.remainingBytes -= buffer.length;
+    const buffer = await readLorebookImageFile(lorebookImagesDirectory(), filename, LOREBOOK_IMAGE_MAX_BYTES);
+    if (!buffer) return null;
+    const info = lorebookImageInfo(buffer);
+    if (!info || !filename.endsWith(`.${info.ext}`)) return null;
+    if (exportBudget) {
+      // ponytail: reserve at most 64 MiB of valid images per export before base64 encoding,
+      // plus this bounded 5 MiB read; stream exports if larger selections are needed.
+      if (buffer.length > exportBudget.remainingBytes) {
+        throw Object.assign(
+          new Error(
+            "Reference images exceed the 64 MiB export limit. Export fewer items at a time or use a native profile ZIP.",
+          ),
+          { statusCode: 413 },
+        );
       }
-      return `data:${info.mimeType};base64,${buffer.toString("base64")}`;
-    } finally {
-      await file.close();
+      exportBudget.remainingBytes -= buffer.length;
     }
+    return `data:${info.mimeType};base64,${buffer.toString("base64")}`;
   } catch (error) {
     if (error && typeof error === "object" && "statusCode" in error && error.statusCode === 413) throw error;
     return null;

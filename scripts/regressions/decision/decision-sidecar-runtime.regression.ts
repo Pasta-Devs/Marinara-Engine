@@ -69,11 +69,11 @@ const { setDecisionSidecarSettingsReader } =
 const { serializeDecisionRuntimeManifestStamp } =
   await import("../../../packages/server/src/services/sidecar/runtime-integrity-manifest.js");
 const { artifactSnapshotPath, decisionRuntimeInstalled, decisionRuntimeService, inheritedEnv } =
-  await import("../../../packages/server/src/services/sidecar/decision-runtime.service.js");
+  await import("../../../packages/server/src/platform/local-models/decision-runtime.service.js");
 const { decisionProcessService, describeEarlyExit } =
-  await import("../../../packages/server/src/services/sidecar/decision-process.service.js");
+  await import("../../../packages/server/src/platform/local-models/decision-process.service.js");
 const { configuredCudaIndex, preflightDecisionModel } =
-  await import("../../../packages/server/src/services/sidecar/decision-preflight.js");
+  await import("../../../packages/server/src/platform/local-models/decision-preflight.js");
 const { hubRevisionUrl, isLoadableArtifactFile, listHubFiles } =
   await import("../../../packages/server/src/services/sidecar/decision-hub.js");
 const { inspectDecisionRepo } = await import("../../../packages/server/src/services/sidecar/decision-byo.js");

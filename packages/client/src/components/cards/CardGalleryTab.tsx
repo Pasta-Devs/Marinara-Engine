@@ -1,6 +1,6 @@
 // Card gallery: a card's own pictures, videos and video-call clips.
 // One component for both libraries; the hooks pick the library's routes and caches.
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type SyntheticEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
@@ -59,6 +59,7 @@ import { CallClipGenerationModal } from "../ui/CallClipGenerationModal";
 import { CustomEmojiTagButton } from "../ui/CustomEmojiTagButton";
 import { EntityImageLightbox } from "../ui/EntityImageLightbox";
 import { GalleryCleanUpButton } from "../ui/GalleryCleanUpButton";
+import { Slider } from "../ui/Slider";
 import { GalleryDescribeButton } from "../ui/GalleryDescribeButton";
 import { ImageUploadDropzone } from "../ui/ImageUploadDropzone";
 import { Modal } from "../ui/Modal";
@@ -66,6 +67,8 @@ import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from
 import { Spinner } from "../ui/Spinner";
 import { CardProseSectionHeader as SectionHeader } from "./CardProse";
 import { useCardGallerySelection } from "./use-card-gallery-selection";
+import { pickFiles } from "../../lib/pick-files";
+import { uiLocale } from "../../lib/format";
 
 type CardGalleryMediaTab = "images" | "clips";
 
@@ -99,7 +102,7 @@ function cardGalleryClipSourceLabel(source: CharacterGalleryClip["source"], loca
 
 function formatClipDate(value: string | null, localizeUi: TFunction) {
   if (!value) return localizeUi("ui.characters.characterclipcard.notGenerated");
-  return new Date(value).toLocaleDateString();
+  return new Date(value).toLocaleDateString(uiLocale());
 }
 
 function canDeleteCardGalleryClip(clip: CharacterGalleryClip) {
@@ -635,7 +638,7 @@ export function CardGalleryTab({
                     )}
                   >
                     <span className="max-w-[8rem] truncate text-[0.6875rem] font-medium text-white/85 max-md:hidden">
-                      {new Date(image.createdAt).toLocaleDateString()}
+                      {new Date(image.createdAt).toLocaleDateString(uiLocale())}
                     </span>
                     <div className="ml-auto flex gap-1">
                       {!selectingImages ? (
@@ -906,7 +909,6 @@ export function CardCallClipsGallery({
   const [generationInitialKind, setGenerationInitialKind] = useState<ConversationCallCharacterVideoClipKind | null>(
     null,
   );
-  const clipUploadInputRef = useRef<HTMLInputElement | null>(null);
   const pendingClipUploadRef = useRef<{ kind: string | null; label: string | null; clipId: string } | null>(null);
   const clips = (data?.clips ?? []).filter(isCardCallVideoClip);
   const standardCallClips = clips.filter((clip) => clip.source === "conversation-call");
@@ -971,10 +973,9 @@ export function CardCallClipsGallery({
   );
 
   const handleUploadClipFile = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
+    async (files: FileList) => {
+      const file = files[0];
       const pending = pendingClipUploadRef.current;
-      event.target.value = "";
       if (!file || !pending) return;
 
       setUploadingClipId(pending.clipId);
@@ -1011,9 +1012,9 @@ export function CardCallClipsGallery({
         label: kind ? (clip?.label ?? null) : null,
         clipId: clip?.id ?? "custom-call:upload",
       };
-      clipUploadInputRef.current?.click();
+      pickFiles({ accept: "video/mp4,.mp4", onSelect: (files) => void handleUploadClipFile(files) });
     },
-    [uploadClip.isPending],
+    [handleUploadClipFile, uploadClip.isPending],
   );
 
   const handleDeleteClip = useCallback(
@@ -1075,13 +1076,6 @@ export function CardCallClipsGallery({
 
   return (
     <div className="space-y-4">
-      <input
-        ref={clipUploadInputRef}
-        type="file"
-        accept="video/mp4,.mp4"
-        className="hidden"
-        onChange={handleUploadClipFile}
-      />
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-[var(--foreground)]">
@@ -1247,14 +1241,12 @@ function CardClipTrimModal({
   const durationKnown = Boolean(duration && duration > 0);
   const canSave = durationKnown && safeEnd > safeStart + 0.01;
 
-  const handleStartChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const value = Number(event.target.value);
+  const handleStartChange = (value: number) => {
     if (!Number.isFinite(value)) return;
     setStart(Math.min(roundClipTrimSecond(value), Math.max(0, safeEnd - minGap)));
   };
 
-  const handleEndChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const value = Number(event.target.value);
+  const handleEndChange = (value: number) => {
     if (!Number.isFinite(value)) return;
     setEnd(Math.max(roundClipTrimSecond(value), safeStart + minGap));
     setEndIsNatural(false);
@@ -1340,28 +1332,26 @@ function CardClipTrimModal({
           <div className="mt-3 grid gap-3">
             <label className="grid gap-1 text-xs font-medium text-[var(--foreground)]">
               {localizeUi("ui.characters.charactercliptrimmodal.start")}
-              <input
-                type="range"
+              <Slider
                 min={0}
                 max={Math.max(0, safeEnd - minGap)}
                 step={0.05}
                 value={safeStart}
                 disabled={!durationKnown}
                 onChange={handleStartChange}
-                className="w-full accent-[var(--primary)]"
+                className="w-full"
               />
             </label>
             <label className="grid gap-1 text-xs font-medium text-[var(--foreground)]">
               {localizeUi("ui.characters.charactercliptrimmodal.end")}
-              <input
-                type="range"
+              <Slider
                 min={Math.min(resolvedDuration, safeStart + minGap)}
                 max={resolvedDuration}
                 step={0.05}
                 value={Math.min(safeEnd, resolvedDuration)}
                 disabled={!durationKnown}
                 onChange={handleEndChange}
-                className="w-full accent-[var(--primary)]"
+                className="w-full"
               />
             </label>
           </div>

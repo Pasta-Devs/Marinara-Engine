@@ -35,6 +35,13 @@ import { useTranslation, useTranslation as useUiTranslation } from "react-i18nex
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import {
+  readStoredJson,
+  readStoredText,
+  removeStoredValue,
+  writeStoredJson,
+  writeStoredText,
+} from "../../lib/stored-settings";
+import {
   useLorebook,
   useLorebooks,
   useUpdateLorebook,
@@ -170,6 +177,9 @@ import {
 } from "../../lib/lorebook-new-entry";
 import { quotedName, toastMovedToRecentlyDeleted } from "../../lib/library-trash";
 import { OvTagChipsField } from "../overhaul/TagChipsField";
+import { DraftNumberInput } from "../ui/DraftNumberInput";
+import { IS_LITE_BUILD } from "../../lib/build-flags";
+import { pickFiles } from "../../lib/pick-files";
 
 // Folder collapse state lives in localStorage — purely a UI preference, not
 // worth a server round-trip on every toggle. Keyed per-lorebook so collapse
@@ -187,25 +197,13 @@ function closestElementFromPoint(x: number, y: number, selector: string) {
 }
 
 function readCollapsedFolderIds(lorebookId: string | null): Set<string> {
-  if (!lorebookId || typeof window === "undefined") return new Set();
-  try {
-    const raw = window.localStorage.getItem(`${FOLDER_COLLAPSE_KEY_PREFIX}${lorebookId}`);
-    if (!raw) return new Set();
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) return new Set(parsed.filter((id): id is string => typeof id === "string"));
-    return new Set();
-  } catch {
-    return new Set();
-  }
+  if (!lorebookId) return new Set();
+  const parsed = readStoredJson(`${FOLDER_COLLAPSE_KEY_PREFIX}${lorebookId}`);
+  return new Set(Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : []);
 }
 
 function writeCollapsedFolderIds(lorebookId: string, ids: Set<string>) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(`${FOLDER_COLLAPSE_KEY_PREFIX}${lorebookId}`, JSON.stringify(Array.from(ids)));
-  } catch {
-    /* localStorage unavailable / quota exceeded — silently degrade */
-  }
+  writeStoredJson(`${FOLDER_COLLAPSE_KEY_PREFIX}${lorebookId}`, Array.from(ids));
 }
 
 function getKeywordPreviewMatches(entries: LorebookEntry[], text: string) {
@@ -717,7 +715,6 @@ export function LorebookEditor() {
   const [ovDetailEl, setOvDetailEl] = useState<HTMLDivElement | null>(null);
   const [formImageCrop, setFormImageCrop] = useState<AvatarCrop | null>(null);
   const [newTag, setNewTag] = useState("");
-  const imageFileRef = useRef<HTMLInputElement>(null);
   const [imageGeneratorOpen, setImageGeneratorOpen] = useState(false);
   const [imageRemoving, setImageRemoving] = useState(false);
   const [ovCropOpen, setOvCropOpen] = useState(false);
@@ -2050,9 +2047,8 @@ export function LorebookEditor() {
   );
 
   const handleImageFileSelected = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      event.target.value = "";
+    (files: FileList) => {
+      const file = files[0];
       if (!file) return;
       if (!file.type.startsWith("image/")) {
         toast.error(localizeUi("ui.panels.lorebookspanel.chooseAnImageFileForTheLorebookPicture"));
@@ -2760,7 +2756,7 @@ export function LorebookEditor() {
                 busy={imageRemoving || uploadLorebookImage.isPending}
                 generationAvailable={Boolean(imageGenerationAvailable)}
                 cropOpen={ovCropOpen}
-                onUpload={() => imageFileRef.current?.click()}
+                onUpload={() => pickFiles({ accept: "image/*", onSelect: handleImageFileSelected })}
                 onGenerate={() => setImageGeneratorOpen(true)}
                 onToggleCrop={() => setOvCropOpen((open) => !open)}
               />
@@ -2786,17 +2782,6 @@ export function LorebookEditor() {
                 }}
               />
             </fieldset>
-          ) : null}
-          {/* One file input for both layouts: the classic Image section renders its own only when shown. */}
-          {overhaulActive ? (
-            <input
-              ref={imageFileRef}
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              tabIndex={-1}
-              onChange={handleImageFileSelected}
-            />
           ) : null}
           <div className="ov-bk__field">
             <span>{localizeUi("chat.settings.inlineEditor.fields.description")}</span>
@@ -4105,18 +4090,10 @@ export function LorebookEditor() {
                                 hasAvatar={Boolean(lorebook.imagePath)}
                                 uploading={uploadLorebookImage.isPending}
                                 generationAvailable={Boolean(imageGenerationAvailable)}
-                                onUpload={() => imageFileRef.current?.click()}
+                                onUpload={() => pickFiles({ accept: "image/*", onSelect: handleImageFileSelected })}
                                 onGenerate={() => setImageGeneratorOpen(true)}
                               />
                             </fieldset>
-                            <input
-                              ref={imageFileRef}
-                              type="file"
-                              accept="image/*"
-                              className="sr-only"
-                              tabIndex={-1}
-                              onChange={handleImageFileSelected}
-                            />
                           </div>
 
                           {/* Name */}
@@ -4668,7 +4645,7 @@ function VectorizeSection({
     [rawConnections],
   );
   const sidecarEmbeddingConnections = useMemo(() => {
-    if (import.meta.env.VITE_MARINARA_LITE === "true" || !sidecarModelDownloaded) return [];
+    if (IS_LITE_BUILD || !sidecarModelDownloaded) return [];
     return [
       {
         id: LOCAL_SIDECAR_CONNECTION_ID,
@@ -4721,7 +4698,7 @@ function VectorizeSection({
   const showRevectorizeAllAction = missingCount > 0 && storedVectorCount > 0;
 
   useEffect(() => {
-    if (import.meta.env.VITE_MARINARA_LITE !== "true") {
+    if (!IS_LITE_BUILD) {
       void fetchSidecarStatus();
     }
   }, [fetchSidecarStatus]);
@@ -4734,27 +4711,19 @@ function VectorizeSection({
       !embeddingConnections.some((connection) => connection.id === selectedConnectionId)
     ) {
       setSelectedConnectionId("");
-      try {
-        window.localStorage.removeItem(LOREBOOK_VECTORIZE_CONNECTION_STORAGE_KEY);
-      } catch {
-        // localStorage is optional; the picker still works for this session.
-      }
+      removeStoredValue(LOREBOOK_VECTORIZE_CONNECTION_STORAGE_KEY);
       return;
     }
     if (selectedConnectionId || embeddingConnections.length === 0) return;
-    try {
-      const storedConnectionId = window.localStorage.getItem(LOREBOOK_VECTORIZE_CONNECTION_STORAGE_KEY);
-      if (storedConnectionId === LOREBOOK_VECTORIZE_NONE) return;
-      if (
-        storedConnectionId &&
-        (storedConnectionId === BUILTIN_EMBEDDING_CONNECTION_ID ||
-          embeddingConnections.some((connection) => connection.id === storedConnectionId))
-      ) {
-        setSelectedConnectionId(storedConnectionId);
-        return;
-      }
-    } catch {
-      // localStorage is optional; the picker still works for this session.
+    const storedConnectionId = readStoredText(LOREBOOK_VECTORIZE_CONNECTION_STORAGE_KEY);
+    if (storedConnectionId === LOREBOOK_VECTORIZE_NONE) return;
+    if (
+      storedConnectionId &&
+      (storedConnectionId === BUILTIN_EMBEDDING_CONNECTION_ID ||
+        embeddingConnections.some((connection) => connection.id === storedConnectionId))
+    ) {
+      setSelectedConnectionId(storedConnectionId);
+      return;
     }
     // Nothing remembered: start on the app-wide default, so entries share the vector space chats query.
     const defaultId = defaultEmbedding?.connectionId;
@@ -4770,20 +4739,12 @@ function VectorizeSection({
   const handleConnectionChange = (nextConnectionId: string) => {
     userPickedConnectionRef.current = true;
     setSelectedConnectionId(nextConnectionId);
-    try {
-      if (nextConnectionId) {
-        window.localStorage.setItem(LOREBOOK_VECTORIZE_CONNECTION_STORAGE_KEY, nextConnectionId);
-      } else {
-        window.localStorage.setItem(LOREBOOK_VECTORIZE_CONNECTION_STORAGE_KEY, LOREBOOK_VECTORIZE_NONE);
-      }
-    } catch {
-      // localStorage is optional; keep the in-memory selection.
-    }
+    writeStoredText(LOREBOOK_VECTORIZE_CONNECTION_STORAGE_KEY, nextConnectionId || LOREBOOK_VECTORIZE_NONE);
   };
 
   // Entries vectorized by a model other than the Embeddings default: chats on the default skip them.
   const vectorStatusQuery = useQuery({
-    queryKey: ["lorebooks", lorebookId, "vector-status", defaultEmbedding?.connectionId ?? null, storedVectorCount],
+    queryKey: lorebookKeys.vectorStatus(lorebookId, defaultEmbedding?.connectionId ?? null, storedVectorCount),
     queryFn: () =>
       api.get<{ defaultSource: { connectionId: string; model: string } | null; staleCount: number }>(
         `/lorebooks/${lorebookId}/vector-status`,
@@ -4831,7 +4792,7 @@ function VectorizeSection({
         });
         const data = res as { vectorized: number; total?: number; skipped?: number };
         await queryClient.invalidateQueries({ queryKey: lorebookKeys.entries(lorebookId) });
-        await queryClient.invalidateQueries({ queryKey: ["lorebooks", lorebookId, "vector-status"] });
+        await queryClient.invalidateQueries({ queryKey: lorebookKeys.vectorStatusRoot(lorebookId) });
         setResult({
           success: true,
           message:
@@ -5094,16 +5055,15 @@ function VectorizeSection({
               )}
             />
           </span>
-          <input
+          <DraftNumberInput
             aria-label={localizeUi("ui.lorebooks.vectorizesection.scoreThreshold")}
-            type="number"
             value={vectorScoreThreshold}
-            onChange={(e) =>
-              onVectorScoreThresholdChange(Math.max(0, Math.min(1, Number.parseFloat(e.target.value) || 0)))
-            }
+            allowEmpty
+            commitOnValidChange
+            integer={false}
+            onCommit={(next) => onVectorScoreThresholdChange(next ?? 0)}
             min={0}
             max={1}
-            step={0.01}
             className="mari-editor-field h-9 w-full px-2.5 py-1.5 text-xs"
           />
         </label>

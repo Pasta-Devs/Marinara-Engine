@@ -845,6 +845,7 @@ export function combatDirectorView(s: CombatDirectorState): DirectedCombatView {
   return {
     id,
     instanceId,
+    ...(s.roomTurn && { roomTurn: s.roomTurn }),
     revision,
     style,
     round,
@@ -1407,6 +1408,111 @@ function validate(s: CombatDirectorState, a: Action): void {
       throw new Error("Invalid item target.");
   }
 }
+/** The choices a seated player may make in a Classic or Tactical fight. Only the
+ * labels and legal targets travel to the room. The same menu is rebuilt under
+ * the command lock before looking up the selected action. */
+export function roomDirectorMenu(s: CombatDirectorState, yours: readonly string[]) {
+  type Option = NonNullable<DirectedCombatView["roomControls"]>["options"][number];
+  const maxRows = 60;
+  const rows: Array<{ option: Option; commands: DirectedCommand[] }> = [];
+  const add = (
+    action: NonNullable<Option["action"]>,
+    label: string,
+    commands: DirectedCommand[],
+    targetIds: string[] = [],
+    cells: TacticalCoord[] = [],
+  ) => {
+    if (!commands.length || rows.length >= maxRows) return;
+    rows.push({
+      option: {
+        id: String(rows.length),
+        action,
+        label: label.trim().slice(0, 120) || action,
+        pick: cells.length ? "cell" : targetIds.length ? "targets" : "none",
+        count: targetIds.length ? 1 : 0,
+        targetIds,
+        cells,
+        moves: !!cells.length,
+      },
+      commands,
+    });
+  };
+  if (!yours.length || s.outcome || s.mercy || s.style === "ruleset") return rows;
+  if (s.window) {
+    if (s.window.controller === "manual" && yours.includes(s.window.actorId)) {
+      // The director appends Pass after every reaction. Reserve its row before
+      // assigning the indexes used to resolve the guest's choice.
+      const options = s.window.options;
+      const last = options.at(-1);
+      const offered =
+        options.length > maxRows && last?.kind === "pass" ? [...options.slice(0, maxRows - 1), last] : options;
+      for (const choice of offered) {
+        const target = choice.targetId && get(s, choice.targetId);
+        const label = [choice.skillName, target && target.name].filter(Boolean).join(" · ");
+        add(choice.kind, label, [{ type: "choose", candidateId: choice.id }]);
+      }
+    }
+    return rows;
+  }
+  if (s.tactical && s.stage === "select") {
+    for (const u of s.tactical.units) {
+      if (yours.includes(u.id) && !u.hasActed && u.hp > 0 && canAct(u))
+        add("begin", u.name, [{ type: "begin", unitId: u.id }]);
+    }
+    return rows;
+  }
+  if (s.stage !== "action" || !s.actorId || !yours.includes(s.actorId)) return rows;
+  const u = get(s, s.actorId);
+  if (!u || u.hp <= 0 || !canAct(u)) return rows;
+  const legal = (action: Action) => {
+    try {
+      validate(s, action);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const command = (action: Action): DirectedCommand =>
+    action.classic ? { type: "classic", action: action.classic } : { type: "tactical", action: action.tactical! };
+  if (s.tactical) {
+    const cells = (u as TacticalUnit).hasMoved
+      ? []
+      : getMovementRange(s.tactical, u.id)
+          .filter((to) => to.x !== (u as TacticalUnit).x || to.y !== (u as TacticalUnit).y)
+          .slice(0, 400)
+          .map(({ x, y }) => ({ x, y }));
+    add(
+      "move",
+      "",
+      cells.map((to) => command(asAction(s, u, "move", undefined, undefined, to))),
+      [],
+      cells,
+    );
+    add("wait", "", [command(asAction(s, u, "wait"))]);
+  }
+  add("defend", "", [command(asAction(s, u, "defend"))]);
+  const view = s.party.find((one) => one.id === u.id)?.marinara;
+  for (const ammo of view?.ammo?.choices ?? []) {
+    if (ammo !== view?.ammo?.loaded) add("ammo", ammo, [{ type: "loadAmmo", unitId: u.id, ammo }]);
+  }
+  if (view?.channel?.ready) {
+    for (const element of view.channel.choices)
+      if (element !== view.channel.element)
+        add("channel", element, [{ type: "channelElement", unitId: u.id, element }]);
+  }
+  for (const skill of [undefined, ...(u.skills ?? []).filter((k) => !k.reaction && ready(s, u, k))]) {
+    const kind = skill ? "skill" : "attack";
+    const targets = directorUnits(s).filter((target) => legal(asAction(s, u, kind, target.id, skill)));
+    add(
+      kind,
+      skill?.name ?? "",
+      targets.map((target) => command(asAction(s, u, kind, target.id, skill))),
+      targets.map((target) => target.id),
+    );
+  }
+  return rows;
+}
+
 function options(s: CombatDirectorState, u: Unit, legendary = false): Candidate[] {
   if (s.marinara && !s.tactical) {
     if (legendary) return [];

@@ -21,6 +21,7 @@
 // - [react: emoji="😂"] or [react: emoji=":custom_name:"] (react to the user's latest message; Conversation mode)
 //   with optional `to "Character Name"` suffix to react to that character's most recent part instead
 // - [haptic: action="vibrate", intensity=0.5, duration=3] (haptic device feedback)
+// - [gallery: id="…"] (send a picture already in the character's own Gallery; opt-in)
 // - <influence>text</influence> (OOC influence for connected roleplay, one-shot)
 // - <note>text</note> (durable note for connected roleplay, persists until cleared)
 // - [dm: character="CharName", message="text"] (Roleplay-only: open a direct-message conversation)
@@ -185,6 +186,14 @@ export interface HapticCommand {
   duration?: number;
   /** Named output pattern. */
   pattern?: HapticFeedbackPattern;
+}
+
+export interface GalleryPictureCommand {
+  /** Send a picture already in a character's Gallery, by the id the prompt listed it under (#10889). */
+  type: "gallery";
+  id: string;
+  /** Whose Galleries the id may come from. Unset: only the character the command is credited to. */
+  ownerIds?: string[];
 }
 
 export interface SpotifyCommand {
@@ -446,6 +455,7 @@ export type CharacterCommand =
   | SpotifyCommand
   | YouTubeCommand
   | ReactCommand
+  | GalleryPictureCommand
   | AssistantCommand;
 
 // Param block matcher: any char that isn't `"` or `]`, OR a complete
@@ -455,6 +465,77 @@ export type CharacterCommand =
 // excludes `\\` so backslash is only consumed by the escape branch —
 // otherwise an escape-heavy value can trigger catastrophic backtracking.
 const QUOTED_PARAM_BLOCK = '(?:[^"\\]]|"(?:\\\\.|[^"\\\\])*")*';
+
+const INFLUENCE_OPEN_TAG = "<influence>";
+const INFLUENCE_CLOSE_TAG = "</influence>";
+const INFLUENCE_OPEN_BRACKET = "[influence:";
+
+/**
+ * Where `needle` (lowercase ASCII) next starts in `text` at or after `from`, ignoring ASCII case, or -1. The offsets are
+ * the text's own: lowercasing the whole text first would shift them past a character such as "İ".
+ */
+function indexOfAsciiCaseless(text: string, needle: string, from: number): number {
+  outer: for (let index = Math.max(0, from); index + needle.length <= text.length; index++) {
+    for (let offset = 0; offset < needle.length; offset++) {
+      let code = text.charCodeAt(index + offset);
+      if (code >= 65 && code <= 90) code += 32;
+      if (code !== needle.charCodeAt(offset)) continue outer;
+    }
+    return index;
+  }
+  return -1;
+}
+
+/**
+ * A reply's text without its influence commands, read as the parser reads them: `<influence>…</influence>` and
+ * `[influence: …]`, where a quoted value may hold a `]`. No backtracking regex, since it runs on model output (#10961):
+ * each search goes on from where the last one ended. A command that never closes stays as written, and the search goes
+ * on past it for the complete ones after it.
+ * ponytail: a bracket command ends at the next command's opener even inside its quotes, which keeps the scan linear; a
+ * quoted value that holds a whole "<influence>" or "[influence:" is left in place (the parser would take it).
+ */
+export function stripInfluenceCommands(text: string): string {
+  let out = "";
+  let at = 0;
+  let tag = indexOfAsciiCaseless(text, INFLUENCE_OPEN_TAG, 0);
+  let bracket = indexOfAsciiCaseless(text, INFLUENCE_OPEN_BRACKET, 0);
+  // The next closing tag at or after the current one; -2 until looked up, -1 once there is none left.
+  let close = -2;
+  while (tag >= 0 || bracket >= 0) {
+    const isTag = tag >= 0 && (bracket < 0 || tag < bracket);
+    const start = isTag ? tag : bracket;
+    let end = -1;
+    let nextBracket = -1;
+    if (isTag) {
+      if (close === -2 || (close >= 0 && close < start)) close = indexOfAsciiCaseless(text, INFLUENCE_CLOSE_TAG, start);
+      if (close >= 0) end = close + INFLUENCE_CLOSE_TAG.length;
+      // No closing tag anywhere after it: no later tag closes either.
+      else tag = -1;
+    } else {
+      nextBracket = indexOfAsciiCaseless(text, INFLUENCE_OPEN_BRACKET, start + 1);
+      const limit = Math.min(tag >= 0 ? tag : text.length, nextBracket >= 0 ? nextBracket : text.length);
+      let quoted = false;
+      for (let index = start + INFLUENCE_OPEN_BRACKET.length; index < limit; index++) {
+        const char = text[index];
+        if (quoted && char === "\\") index++;
+        else if (char === '"') quoted = !quoted;
+        else if (!quoted && char === "]") {
+          end = index + 1;
+          break;
+        }
+      }
+      if (end < 0) bracket = nextBracket;
+    }
+    if (end < 0) continue;
+    out += text.slice(at, start);
+    at = end;
+    if (tag >= 0 && tag < end) tag = indexOfAsciiCaseless(text, INFLUENCE_OPEN_TAG, end);
+    if (bracket >= 0 && bracket < end) {
+      bracket = nextBracket >= end ? nextBracket : indexOfAsciiCaseless(text, INFLUENCE_OPEN_BRACKET, end);
+    }
+  }
+  return out + text.slice(at);
+}
 
 /** Regex patterns for each command type */
 const SCHEDULE_UPDATE_RE = new RegExp(`\\[schedule_update:\\s*(${QUOTED_PARAM_BLOCK})\\]`, "gi");
@@ -511,6 +592,15 @@ function stripVideoTags(content: string): string {
     from = tag.end;
   }
   return out + content.slice(from);
+}
+const GALLERY_RE = new RegExp(`\\[gallery:\\s*(${QUOTED_PARAM_BLOCK})\\]`, "gi");
+/**
+ * A reply's text without its [gallery] tags, also those that name no picture, tidied as parseCharacterCommands does;
+ * a text without one comes back unchanged.
+ */
+export function stripGalleryTags(content: string): string {
+  const stripped = content.replace(GALLERY_RE, "");
+  return stripped === content ? content : stripped.replace(/\n{3,}/g, "\n\n").trim();
 }
 const MEMORY_RE = /\[memory:\s*target="([^"]+)"\s*,\s*summary="([^"]+)"\]/gi;
 const SCENE_RE = new RegExp(`\\[scene:\\s*(${QUOTED_PARAM_BLOCK})\\]`, "gi");
@@ -1261,6 +1351,11 @@ export function parseCharacterCommands(content: string): {
     if (tag.context !== null) commands.push({ type: "video", context: tag.context });
   }
 
+  for (const match of content.matchAll(GALLERY_RE)) {
+    const id = parseQuotedParam(match[1]!, "id")?.trim();
+    if (id) commands.push({ type: "gallery", id });
+  }
+
   // Parse memory commands
   for (const match of content.matchAll(MEMORY_RE)) {
     commands.push({ type: "memory", target: match[1]!, summary: match[2]! });
@@ -1521,6 +1616,7 @@ export function parseCharacterCommands(content: string): {
     .replace(SCHEDULE_UPDATE_RE, "")
     .replace(CROSS_POST_RE, "")
     .replace(SELFIE_RE, "")
+    .replace(GALLERY_RE, "")
     .replace(MEMORY_RE, "")
     .replace(SCENE_RE, "")
     .replace(CALL_RE, "")

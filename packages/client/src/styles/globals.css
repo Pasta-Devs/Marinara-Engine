@@ -68,6 +68,7 @@
     2.  Dark Theme Variables .............. colors, palette, fonts
     3.  Light Theme Variables ............. light-mode overrides
     4.  Light Theme Component Overrides ... glass, grid, scrollbar tweaks
+    4a0. Stacking Layers ................ --mari-layer-* z-index tokens
     4a1. Professor Mari ................. @import ./mari.css (kept in place for the cascade)
     4a2. Floating Windows & Drawers ..... .mari-window, .mari-drawer, --mari-window-*
     5.  Base Reset & Body ................. border reset, body defaults
@@ -767,6 +768,46 @@
 
 .marinara-chat-popover.marinara-chat-toolbar-overflow-menu {
   border-radius: 0.5rem;
+}
+
+/* ─────────────────────────────────────────────
+   4a0. STACKING LAYERS
+   The app-wide z-index layers, lowest first. Write `z-(--mari-layer-dialog)`, or
+   `z-[calc(var(--mari-layer-popup)-1)]` for a step under or over a layer, and `var(--mari-layer-picker)` in
+   an inline style; never the number itself. Values under 9000 (z-50, FLOATING_WINDOW_Z_BASE and the like)
+   order panels inside the app shell. Pinned by scripts/regressions/command-center.regression.ts.
+   ───────────────────────────────────────────── */
+:root {
+  /* The top bar's More menu and the phone drop dock: above the app shell and its floating windows. */
+  --mari-layer-shell-overlay: 9000;
+  /* A drawer dragged out of its window. */
+  --mari-layer-drag-ghost: 9500;
+  /* The About me card. */
+  --mari-layer-profile-card: 9990;
+  /* Chat menus and popovers, the emoji, GIF and sticker pickers, app banners, the tour, the bot browser's
+     menu and dialogs, the home widget drag preview and the background noise. What opens them sits one
+     step under. */
+  --mari-layer-popup: 9999;
+  /* Modal, and what opens on its layer. The game setup's loading screen sits one step above it, and the
+     setup error and the Game Assets menus two steps above. */
+  --mari-layer-dialog: 10000;
+  /* The chat's file drop zone. */
+  --mari-layer-drop-zone: 10010;
+  /* A package's full-screen surface, such as World Maps' editor. */
+  --mari-layer-package-screen: 10020;
+  /* Pickers and Popover (POPOVER_Z_INDEX), and the chat help overlay: above a dialog and a package screen. */
+  --mari-layer-picker: 10050;
+  /* The omnibar and Professor Mari sit above every app overlay (the game setup wizard, lightboxes,
+     dialogs, capability screens, help overlays). Their own portalled popovers use this layer + 1; a
+     `Modal` opened while the omnibar is open, and every app dialog (alert, confirm, prompt, choice,
+     so one a package opens shows above the package's own screen), uses this layer and wins by DOM
+     order. Only the three layers after it sit higher. */
+  --mari-layer-omnibar: 100000;
+  /* The sonner toaster, so Undo stays visible over the omnibar. */
+  --mari-layer-toaster: 999999999;
+  /* User extension menus and windows, near 2^31. */
+  --mari-layer-extension-menu: 2147482000;
+  --mari-layer-extension: 2147483000;
 }
 
 @import "./mari.css";
@@ -5050,7 +5091,7 @@ html.mari-home-widget-drag-active .mari-home-empty-slot {
   pointer-events: none;
   position: fixed;
   inset: 0 auto auto 0;
-  z-index: 9999;
+  z-index: var(--mari-layer-popup);
   overflow: visible;
   opacity: 0.96;
   filter: drop-shadow(0 1.25rem 1.25rem rgb(0 0 0 / 0.34));
@@ -7349,7 +7390,7 @@ strong {
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
   pointer-events: none;
-  z-index: 9999;
+  z-index: var(--mari-layer-popup);
 }
 
 .chat-bg {

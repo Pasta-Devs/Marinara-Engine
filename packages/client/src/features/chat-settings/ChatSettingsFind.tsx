@@ -48,6 +48,7 @@ import { useMobileChatSettingsNav } from "./mobile-nav";
 import type { MobileQuickSwitch } from "./MobileChatSettingsNav";
 import { renderChatSettingsSlotSections, showChatSettingsBodies } from "./lib/section-slots";
 import { missingChatAgent } from "./missing-agent";
+import { IS_LITE_BUILD } from "../../lib/build-flags";
 
 const useChatSettingsSectionRegistry = create<{
   sections: ChatSettingsFindSection[];
@@ -625,8 +626,6 @@ function findMissingAgent(sectionId: string, card: string) {
 
 // ── Find a setting ──
 
-const LITE = import.meta.env?.VITE_MARINARA_LITE === "true";
-
 /** The line under a result: where it lives, and the switch that shows it. */
 export function describeChatSettingsResult(
   result: ChatSettingsFindResult,
@@ -681,7 +680,7 @@ export function OvChatSettingsFind({ mode, chatSetup = false }: { mode: ChatSett
   const results = useMemo(
     () =>
       searching
-        ? searchChatSettings(query, inPageOrder(sections), (key) => t(key), { mode, lite: LITE, chatSetup })
+        ? searchChatSettings(query, inPageOrder(sections), (key) => t(key), { mode, lite: IS_LITE_BUILD, chatSetup })
         : [],
     [chatSetup, mode, query, searching, sections, t],
   );

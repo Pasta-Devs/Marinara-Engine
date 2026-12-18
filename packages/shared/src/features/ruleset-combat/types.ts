@@ -2029,6 +2029,9 @@ export interface RulesetReachableCell extends RulesetCombatCell {
   path: RulesetCombatCell[];
   /** The ids of the enemies this path would be struck at by, in the order it passes them. */
   provokes: string[];
+  /** How many actions of the walking budget getting here buys, where the ruleset prices walking in
+   *  actions. Omitted when what is left of the turn's walking already covers it. */
+  actions?: number;
 }
 
 /** A condition the fight is keeping time on. The condition itself lives on the sheet for a party
@@ -3241,6 +3244,8 @@ export interface RulesetWalkResume {
   /** Walked carefully (1.689): every step into ground that spares slow walkers costs double, and
    *  that ground's `enter` lets them by. */
   careful?: true;
+  /** How many actions the walk bought before it set off, said on its own event once it ends. */
+  bought?: number;
 }
 
 /** The board, as the fight keeps it: the tactical engine's own grid and where it came from. The
@@ -4041,6 +4046,9 @@ export type RulesetCombatEvent =
       jumped?: true;
       /** Whoever came along: dragged (1.497), clinging (1.676) or carried shut in a sphere (1.314). */
       dragged?: string[];
+      /** How many actions of the walking budget the walk bought before it set off, where the ruleset
+       *  prices walking in actions. Omitted when what was left covered it. */
+      bought?: number;
     }
   /** What a summoned weapon did, from its appearance to its ending (1.122). */
   | { type: "summon"; actorId: string; label: string; outcome: "appeared" | "struck" | "ended" }
@@ -4776,6 +4784,9 @@ export interface RulesetCombatOption {
   cells?: RulesetReachableCell[];
   /** What a `move` option that is not a step costs of the allowance: getting back up. */
   movementCost?: number;
+  /** How many actions of the walking budget a move with no cells buys, where the ruleset prices
+   *  walking in actions. Omitted when what is left of the turn's walking already covers it. */
+  actions?: number;
   /** The name of whom a mounting option mounts (1.496). */
   mounts?: string;
   /** The shape this covers, in cells, and how far away it may be aimed. Present only in a

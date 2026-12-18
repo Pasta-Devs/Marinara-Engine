@@ -1,8 +1,6 @@
-import { mkdir, readFile, realpath, stat } from "node:fs/promises";
 import { normalizeLocaleResource, normalizeUILanguage } from "@marinara-engine/shared";
 import { getDataDir } from "../../config/runtime-config.js";
 import { logger } from "../../lib/logger.js";
-import { assertInsideDir } from "../../utils/security.js";
 import {
   docsPackBaseUrl,
   fetchPackBytes,
@@ -10,8 +8,8 @@ import {
   resolvePinnedBase,
   type DocsPackManifestFile,
 } from "./docs-pack.service.js";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
 import { dataPath } from "../../platform/data-layout.js";
+import { readUIPackText, writeUIPackFile } from "../../platform/docs-files.js";
 
 const MAX_PACK_BYTES = 5 * 1024 * 1024;
 const installs = new Map<string, Promise<void>>();
@@ -27,11 +25,9 @@ export function uiPackPath(language: string): string {
 export async function readUIPack(language: string): Promise<unknown | null> {
   const path = uiPackPath(language);
   try {
-    const root = await realpath(dataPath(getDataDir(), "uiPacks"));
-    assertInsideDir(root, await realpath(path));
-    const info = await stat(path);
-    if (!info.isFile() || info.size > MAX_PACK_BYTES) return null;
-    const resource: unknown = JSON.parse(await readFile(path, "utf8"));
+    const text = await readUIPackText(path, MAX_PACK_BYTES);
+    if (text === null) return null;
+    const resource: unknown = JSON.parse(text);
     normalizeLocaleResource(language, resource);
     return resource;
   } catch (error) {
@@ -71,8 +67,7 @@ export function installUIPack(language: string): Promise<void> {
     const file = uiPackManifestFile(manifest, language);
     const content = await fetchPackFile(`${base}/${file.path}`, file);
     normalizeLocaleResource(language, JSON.parse(content.toString("utf8")));
-    await mkdir(dataPath(getDataDir(), "uiPacks"), { recursive: true });
-    await writeFileAtomic(destination, content);
+    await writeUIPackFile(destination, content);
     logger.info("Installed UI language pack %s", language);
   })().finally(() => installs.delete(language));
   installs.set(language, install);

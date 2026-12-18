@@ -9,7 +9,9 @@ import {
 } from "react";
 import { Crosshair, Palette, Pipette, RotateCcw, Sparkles, X, Plus, Trash2 } from "lucide-react";
 import { cn } from "../../lib/utils";
-import { SETTINGS_BUTTON_CLASS, SETTINGS_ICON_BUTTON_CLASS } from "../panels/settings/SettingControls";
+import { Slider } from "./Slider";
+import { readStoredJson, writeStoredJson } from "../../lib/stored-settings";
+import { SettingsButton } from "../panels/settings/SettingControls";
 import {
   hexToHsv,
   hsvToHex,
@@ -24,6 +26,8 @@ import {
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useFieldWindow } from "./PickerField";
 import { PickerWindow } from "./PickerWindow";
+import { Button, IconButton } from "./Button";
+import { SETTINGS_BUTTON_CLASS } from "../panels/settings/SettingControls";
 
 interface ColorPickerProps {
   value: string;
@@ -394,15 +398,9 @@ function MarinaraColorSelector({
       </div>
       <div className="flex items-center gap-2">
         {EyeDropper && (
-          <button
-            type="button"
-            onClick={pickFromScreen}
-            aria-label={t("ui.ui.colorpicker.pickFromScreen")}
-            title={t("ui.ui.colorpicker.pickFromScreen")}
-            className={SETTINGS_ICON_BUTTON_CLASS}
-          >
+          <IconButton onClick={pickFromScreen} label={t("ui.ui.colorpicker.pickFromScreen")} size="icon">
             <Pipette size="0.75rem" />
-          </button>
+          </IconButton>
         )}
         <span
           aria-hidden="true"
@@ -850,10 +848,10 @@ export function ColorPicker({
                       <p className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
                         {localizeUi("ui.ui.colorpicker.colorStops")}
                       </p>
-                      <button type="button" onClick={addStop} className={SETTINGS_BUTTON_CLASS}>
+                      <SettingsButton onClick={addStop}>
                         <Plus size="0.75rem" />
                         {localizeUi("ui.characters.metadatatab.add")}
-                      </button>
+                      </SettingsButton>
                     </div>
                     {gradientStops.map((stop, i) => {
                       const parsedStop = parseGradientColorStop(stop);
@@ -877,14 +875,14 @@ export function ColorPicker({
                             className="flex-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 font-mono text-[0.6875rem] outline-none focus:border-[var(--primary)]/40"
                           />
                           {gradientStops.length > 2 && (
-                            <button
-                              type="button"
+                            <Button
                               onClick={() => removeStop(i)}
                               aria-label={localizeUi("ui.ui.colorpicker.removeColorStop", { index: i + 1 })}
-                              className={cn(SETTINGS_ICON_BUTTON_CLASS, "mari-chrome-control--danger")}
+                              variant="danger"
+                              size="icon"
                             >
                               <Trash2 size="0.75rem" />
-                            </button>
+                            </Button>
                           )}
                         </div>
                       );
@@ -918,17 +916,16 @@ export function ColorPicker({
                         {gradientAngle}°
                       </span>
                     </div>
-                    <input
+                    <Slider
                       aria-label={localizeUi("ui.ui.colorpicker.gradientAngle")}
-                      type="range"
                       min={0}
                       max={360}
                       value={gradientAngle}
-                      onChange={(e) => handleAngleChange(parseInt(e.target.value), true)}
+                      onChange={(value) => handleAngleChange(value, true)}
                       onPointerUp={flushPendingChange}
                       onKeyUp={flushPendingChange}
                       onBlur={flushPendingChange}
-                      className="h-1.5 w-full cursor-pointer accent-[var(--primary)]"
+                      className="h-1.5 w-full cursor-pointer"
                     />
                   </div>
                 </>
@@ -984,12 +981,8 @@ const THEME_COLOR_VARS = [
 ];
 
 function readRecentColors(): string[] {
-  try {
-    const stored: unknown = JSON.parse(localStorage.getItem(RECENT_COLORS_KEY) ?? "[]");
-    return Array.isArray(stored) ? stored.filter((color): color is string => typeof color === "string") : [];
-  } catch {
-    return [];
-  }
+  const stored = readStoredJson(RECENT_COLORS_KEY);
+  return Array.isArray(stored) ? stored.filter((color): color is string => typeof color === "string") : [];
 }
 
 /**
@@ -1028,11 +1021,7 @@ export function ColorField({
     const picked = normalizeHexColor(value);
     if (picked && picked !== normalizeHexColor(startValue.current)) {
       const recent = [picked, ...readRecentColors().filter((color) => color !== picked)].slice(0, 8);
-      try {
-        localStorage.setItem(RECENT_COLORS_KEY, JSON.stringify(recent));
-      } catch {
-        // Private mode or a full quota: recent colours are a convenience only.
-      }
+      writeStoredJson(RECENT_COLORS_KEY, recent);
     }
     close();
   };

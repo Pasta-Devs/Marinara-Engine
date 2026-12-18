@@ -36,7 +36,7 @@ import {
   workspaceShellRefusal,
   type SensitiveScanResult,
   type SensitiveWorkspaceSnapshot,
-} from "./workspace-shell-sandbox.js";
+} from "../../platform/workspace-shell-sandbox.js";
 import { personalServerExtensionRuntime } from "../extensions/personal-server-extension-runtime.js";
 import {
   BUILD_OUTPUT_WRITE_REFUSAL,
@@ -96,7 +96,7 @@ import {
   prependPathEntry,
   windowsShellCompatibilityIssue,
   workspaceMutationTargetForPath,
-} from "./workspace-paths.js";
+} from "../../platform/workspace-paths.js";
 import { isRecord } from "../../utils/large-json.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 

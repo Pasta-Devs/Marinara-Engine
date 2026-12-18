@@ -17,7 +17,7 @@ import {
 } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Translation } from "react-i18next";
-import { APP_VERSION } from "@marinara-engine/shared";
+import { APP_VERSION, escapeRegExp, escapeXmlAttribute } from "@marinara-engine/shared";
 import { CustomThemeInjector } from "./components/layout/CustomThemeInjector";
 import { TapTimings } from "./components/layout/TapTimings";
 import { SPLIT_PANE } from "./lib/split-view-env";
@@ -109,13 +109,15 @@ import {
 import { useCombatScreenStore } from "./stores/combat-screen.store";
 import { SpriteGeneratorHost } from "./components/ui/SpriteGeneratorHost";
 import { REDUCED_MOTION_QUERY } from "./hooks/use-match-media";
+import { BUILD_COMMIT, IS_LITE_BUILD } from "./lib/build-flags";
+import { customFontKeys } from "./lib/query-keys";
 
 const VERSION_CHECK_INTERVAL_MS = 5 * 60_000;
 // Against a frozen host the connection opens but is never answered; without a
 // deadline every visibility flip leaks one permanently-pending health fetch
 // until the browser's per-host connection pool is saturated (#5658).
 const VERSION_CHECK_TIMEOUT_MS = 10_000;
-const CLIENT_BUILD = formatRuntimeBuild(APP_VERSION, __MARINARA_BUILD_COMMIT__);
+const CLIENT_BUILD = formatRuntimeBuild(APP_VERSION, BUILD_COMMIT);
 const LazyModalRenderer = lazy(() =>
   import("./components/layout/ModalRenderer").then((module) => ({ default: module.ModalRenderer })),
 );
@@ -342,10 +344,6 @@ function syncRangeSliderProgress(input: HTMLInputElement) {
   input.style.setProperty("--range-progress", `${Math.max(0, Math.min(100, percent))}%`);
 }
 
-function escapeSvgAttribute(value: string) {
-  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
 let colorProbe: HTMLSpanElement | null = null;
 let cursorCanvasContext: CanvasRenderingContext2D | null | undefined;
 
@@ -440,7 +438,7 @@ function getAccentCursorColors(accent: string, theme: "dark" | "light") {
 }
 
 function getAccentCursorValue(fill: string, stroke: string) {
-  const svg = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 3L10 20L12 12L20 10L3 3Z" fill="${escapeSvgAttribute(fill)}" stroke="${stroke}" stroke-width="1"/></svg>`;
+  const svg = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 3L10 20L12 12L20 10L3 3Z" fill="${escapeXmlAttribute(fill)}" stroke="${stroke}" stroke-width="1"/></svg>`;
 
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 3 3`;
 }
@@ -470,10 +468,6 @@ function getAccentGlow(accent: string, theme: "dark" | "light") {
 
 function stripCssComments(css: string) {
   return css.replace(/\/\*[\s\S]*?\*\//g, "");
-}
-
-function escapeRegExp(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function readCssCustomProperty(css: string, name: string) {
@@ -590,7 +584,6 @@ export function App() {
   const toastPosition = useUIStore((s) => s.toastPosition);
   const omnibarOpen = useUIStore((s) => s.omnibarOpen);
   const [isMobileShell, setIsMobileShell] = useState(isMobileShellViewport);
-  const isLite = import.meta.env.VITE_MARINARA_LITE === "true";
   const fontSize = useUIStore((s) => s.fontSize);
   const language = useUIStore((s) => s.language);
   const visualTheme = useUIStore((s) => s.visualTheme);
@@ -925,7 +918,7 @@ export function App() {
 
   // Fetch sidecar status on mount so the Local AI card is populated when opened later.
   useEffect(() => {
-    if (!isLite) void fetchSidecarStatus();
+    if (!IS_LITE_BUILD) void fetchSidecarStatus();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The address names the open chat as `/?chat=<id>` (#10436), the link a tapped push notification opens (#9752).
@@ -1570,7 +1563,7 @@ export function App() {
 
   // Register custom font faces without forcing every shard to load at startup.
   const { data: customFonts } = useQuery<CustomFontFace[]>({
-    queryKey: ["custom-fonts"],
+    queryKey: customFontKeys.all,
     queryFn: () => api.get("/fonts"),
     staleTime: Infinity,
   });
@@ -1639,7 +1632,7 @@ export function App() {
             !agentUpdateOpen &&
             !seasonalGreetingOpen &&
             !aiBasicsOfferOpen &&
-            (isLite || !showDownloadModal)
+            (IS_LITE_BUILD || !showDownloadModal)
           }
           onChatWindowIntroOpenChange={setChatWindowIntroOpen}
         />
@@ -1648,13 +1641,17 @@ export function App() {
       {SPLIT_PANE ? null : (
         <>
           <WhatsNewModal
-            presentationAllowed={!hasModalOpen && !hasAppDialogOpen && (isLite || !showDownloadModal)}
+            presentationAllowed={!hasModalOpen && !hasAppDialogOpen && (IS_LITE_BUILD || !showDownloadModal)}
             onOpenChange={setWhatsNewOpen}
             onResolved={handleWhatsNewResolved}
           />
           <StorageMigrationNoticeModal
             presentationAllowed={
-              whatsNewResolved && !hasModalOpen && !hasAppDialogOpen && !whatsNewOpen && (isLite || !showDownloadModal)
+              whatsNewResolved &&
+              !hasModalOpen &&
+              !hasAppDialogOpen &&
+              !whatsNewOpen &&
+              (IS_LITE_BUILD || !showDownloadModal)
             }
           />
           <AgentUpdatePrompter
@@ -1669,7 +1666,7 @@ export function App() {
               !migrationNotice &&
               !chatWindowIntroOpen &&
               !seasonalGreetingOpen &&
-              (isLite || !showDownloadModal)
+              (IS_LITE_BUILD || !showDownloadModal)
             }
           />
           <SeasonalGreetingModal
@@ -1689,7 +1686,7 @@ export function App() {
               !agentUpdateOpen &&
               !chatWindowIntroOpen &&
               !aiBasicsOfferOpen &&
-              (isLite || !showDownloadModal)
+              (IS_LITE_BUILD || !showDownloadModal)
             }
           />
           <AiBasicsOffer
@@ -1705,10 +1702,12 @@ export function App() {
               !agentUpdateOpen &&
               !chatWindowIntroOpen &&
               !seasonalGreetingOpen &&
-              (isLite || !showDownloadModal)
+              (IS_LITE_BUILD || !showDownloadModal)
             }
           />
-          {!isLite && <ModelDownloadModal open={showDownloadModal} onClose={() => setShowDownloadModal(false)} />}
+          {!IS_LITE_BUILD && (
+            <ModelDownloadModal open={showDownloadModal} onClose={() => setShowDownloadModal(false)} />
+          )}
         </>
       )}
       {/* Not in the lazy ModalRenderer: the server goes down right after this sheet opens. */}

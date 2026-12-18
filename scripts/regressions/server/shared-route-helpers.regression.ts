@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, renameSync, writeFileSync } from "node:fs";
 import { mkdtemp, mkdir, readFile, readdir, rename, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, posix, win32 } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
 import { z } from "../../../packages/server/node_modules/zod/index.js";
@@ -54,7 +54,7 @@ assert.equal(parseJsonOrNull(undefined), undefined);
 
 // Atomic writes replace the file whole and leave no temp file behind, also when the rename fails.
 const { renameWithRetry, renameWithRetrySync, writeFileAtomic, writeFileAtomicSync } =
-  await import("../../../packages/server/src/utils/atomic-write.js");
+  await import("../../../packages/server/src/platform/atomic-write.js");
 const scratch = await mkdtemp(join(tmpdir(), "marinara-atomic-write-"));
 try {
   const target = join(scratch, "data.json");
@@ -136,14 +136,15 @@ for (const segment of ["..\\x", "a\\..\\..\\x", "..\\..\\Windows"]) {
 assert.equal(toSafeExportName('  a<b>:c"d/e\\f|g?h*i\u0001  j ', "x"), "a b c d e f g h i j");
 assert.equal(toSafeExportName(" /:* ", "fallback"), "fallback");
 
-// sleep resolves after the wait and rejects with AbortError when aborted.
+// sleep resolves after the wait and rejects with AbortError when aborted, with the code and cause Node's timer gives.
 const { sleep } = await import("../../../packages/server/src/utils/sleep.js");
 await sleep(1);
 const controller = new AbortController();
 const waiting = sleep(60_000, controller.signal);
-controller.abort();
-await assert.rejects(waiting, { name: "AbortError" });
-await assert.rejects(sleep(1, AbortSignal.abort()), { name: "AbortError" });
+const reason = new Error("stopped");
+controller.abort(reason);
+await assert.rejects(waiting, { name: "AbortError", code: "ABORT_ERR", cause: reason });
+await assert.rejects(sleep(1, AbortSignal.abort()), { name: "AbortError", code: "ABORT_ERR" });
 
 // parseBody sends the old 400 body: the route message and at most 10 Zod issues.
 const { parseBody } = await import("../../../packages/server/src/utils/parse-body.js");
@@ -288,3 +289,43 @@ try {
 assert.equal(plainDecodeType, Uint8Array.prototype, "the plain path ran without Buffer");
 assertSameAsBuffer("plain path", plainResults);
 assert.deepEqual(plainWideBytes, wideTextBytes, "plain path base64ToBytes skips units above 0xFF");
+
+// utils/posix-path.ts gives node:path's posix answers without Node, for every string of up to six of these parts:
+// names that start with a dot (".png" has no extension), "." and "..", repeated and trailing "/", "\" and a "C:" drive.
+const posixPath = await import("../../../packages/server/src/utils/posix-path.js");
+const pathParts = ["a", ".", "/", "\\", "C:"];
+const pathInputs = [""];
+for (let length = 1, previous = [""]; length <= 6; length += 1) {
+  previous = previous.flatMap((start) => pathParts.map((part) => start + part));
+  pathInputs.push(...previous);
+}
+pathInputs.push(
+  ".png",
+  "..png",
+  "photo.PNG",
+  "archive.tar.gz",
+  "chat-1/abc.webp",
+  "Tex\\Body.PNG",
+  "model/tex/../a.bmp",
+);
+for (const input of pathInputs) {
+  for (const name of ["basename", "dirname", "extname", "normalize"] as const) {
+    assert.equal(posixPath[name](input), posix[name](input), `${name}(${JSON.stringify(input)})`);
+  }
+}
+const joinInputs = pathInputs.filter((input) => input.length <= 3);
+for (const first of joinInputs) {
+  for (const second of joinInputs) {
+    assert.equal(posixPath.join(first, second), posix.join(first, second), `join(${JSON.stringify([first, second])})`);
+  }
+}
+assert.equal(posixPath.join(), posix.join());
+// On Windows node:path is win32. Its basename and extname agree on what the callers pass: names without "\" or a
+// leading drive (folder listings, stored file names, archive entries) and stored gallery paths with "\" made "/",
+// absolute ones included.
+const windowsInputs = pathInputs.filter((input) => !input.includes("\\") && !/^[A-Za-z]:/u.test(input));
+windowsInputs.push("C:/Users/me/data/gallery/chat-1/abc.png", "C:/data/gallery/chat-1/.hidden", "D:/a.b/c");
+for (const input of windowsInputs) {
+  assert.equal(posixPath.basename(input), win32.basename(input), `win32 basename(${JSON.stringify(input)})`);
+  assert.equal(posixPath.extname(input), win32.extname(input), `win32 extname(${JSON.stringify(input)})`);
+}

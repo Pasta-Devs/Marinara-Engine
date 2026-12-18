@@ -762,21 +762,14 @@ export function StoryboardAgentSettingsPanel({
           {showAnimationStages ? (
             <label className="space-y-1.5" data-storyboard-animation-only>
               <span className="text-[0.6875rem] font-medium">{localizeUi("ui.agents.storyboard.duration")}</span>
-              <input
-                type="number"
+              <DraftNumberInput
                 min={GAME_STORYBOARD_ANIMATION_DURATION_SECONDS_MIN}
                 max={GAME_STORYBOARD_ANIMATION_DURATION_SECONDS_MAX}
                 value={settings.animationDurationSeconds}
-                onChange={(event) =>
-                  update({
-                    animationDurationSeconds: Math.min(
-                      GAME_STORYBOARD_ANIMATION_DURATION_SECONDS_MAX,
-                      Math.max(
-                        GAME_STORYBOARD_ANIMATION_DURATION_SECONDS_MIN,
-                        Number(event.target.value) || GAME_STORYBOARD_ANIMATION_DURATION_SECONDS_MIN,
-                      ),
-                    ),
-                  })
+                allowEmpty
+                commitOnValidChange
+                onCommit={(next) =>
+                  update({ animationDurationSeconds: next ?? GAME_STORYBOARD_ANIMATION_DURATION_SECONDS_MIN })
                 }
                 className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)]"
               />

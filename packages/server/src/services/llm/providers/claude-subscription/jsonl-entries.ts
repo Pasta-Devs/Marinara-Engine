@@ -18,9 +18,6 @@ import type { ChatMessage } from "../../base-provider.js";
 import { logger } from "../../../../lib/logger.js";
 import { buildAssistantPrefillContinuationPrompt } from "./assistant-prefill.js";
 
-export { SDK_VERSION } from "./installed-cli.js";
-export { buildAssistantPrefillContinuationPrompt } from "./assistant-prefill.js";
-
 // Content block shapes the Anthropic API accepts. Re-declared locally rather
 // than imported from the SDK so this module stays SDK-free (callers can
 // unit-test it without triggering the lazy SDK import cascade).

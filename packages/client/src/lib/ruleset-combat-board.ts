@@ -23,7 +23,7 @@ import type {
 import { rulesetAreaCells, rulesetWallShape, TERRAIN_DATA, type TacticalGrid } from "@marinara-engine/shared";
 import { rulesetConditionName } from "./ruleset-condition-name";
 import type { TFunction } from "i18next";
-import type { RulesetAimLay, RulesetMenuStep } from "./ruleset-combat-menu";
+import type { RulesetMenuStep } from "./ruleset-combat-menu";
 
 /** What this ruleset calls one cell's worth of distance. */
 export type RulesetBoardDistance = { label: string; perCell: number };
@@ -45,8 +45,9 @@ export interface RulesetBoardCell {
   /** The cell their token is drawn from, the top-left one they fill (1.194). */
   anchor?: true;
   /** Set while a walk is being chosen: what ending here costs of the allowance, in cells, and the
-   *  ids of the standing enemies the path would be struck at by. */
-  reach?: { cost: number; provokes: string[] };
+   *  ids of the standing enemies the path would be struck at by. `actions` is how many actions
+   *  ending here buys beyond the free allowance; absent when it costs none. */
+  reach?: { cost: number; provokes: string[]; actions?: number };
   /** Set while a target is being chosen and a legal one stands here. */
   targetable?: boolean;
   /** Set while a shape is being aimed: the ids this aim would catch, which may be nobody. */
@@ -127,88 +128,6 @@ export function rulesetCarryCells(option: DirectedRulesetOption, targets: readon
 /** Whether a shape has any square it may be aimed at right now. */
 export function rulesetOptionHasAim(option: DirectedRulesetOption): boolean {
   return (option.aim?.length ?? 0) > 0;
-}
-
-/** What an aimed shape sends: where it lands, and how it is laid (1.177, 1.178). */
-export interface RulesetAimChoice {
-  at: RulesetCombatCell;
-  toward?: RulesetCombatCell;
-  side?: "near" | "far";
-  ring?: boolean;
-  also?: RulesetCombatCell[];
-}
-
-/** The cells a choice made on the board carries: where a walk goes, or where a shape lands and how
- *  it is laid. */
-export type RulesetCellChoice = {
-  to?: RulesetCombatCell;
-  wall?: RulesetCombatCell;
-  /** A lasting area ended instead of a creature (1.427). */
-  dispel?: { casterId: string; actionId: string };
-  /** A condition struck at to cut it away (1.531). */
-  cut?: { holderId: string; condition: string };
-  /** Which of its target's conditions it ends (1.427). */
-  ends?: string[];
-  /** Who goes along on a teleport (1.276). */
-  carries?: string[];
-  /** Whom a layered wall spares (1.492). */
-  designates?: string[];
-  /** Stored instead of done (1.524). */
-  storesIn?: { holderId: string; item?: number };
-  /** How many levels up a target moved to `to` is lifted (1.565). */
-  rises?: number;
-} & Partial<RulesetAimChoice>;
-
-/** Whether a wall being aimed has been set down and waits for the way it runs: any cell picks it. */
-export function rulesetAimTurning(option: DirectedRulesetOption, lay: RulesetAimLay | undefined): boolean {
-  return option.area?.shape === "wall" && !lay?.ring && !!lay?.at;
-}
-
-/** Whether a pick that sends this shape is the last of several that laid it (a wall's way, a copy
- *  after the first), which its prompts already name as the confirming one. A ring chosen in the menu
- *  has no square yet: its first pick only shows who it catches, like any single-pick aim. */
-export function rulesetAimLaidOverPicks(lay: RulesetAimLay | undefined): boolean {
-  return !!lay?.at;
-}
-
-/** What is sent for the shape as it is laid so far, or null while nothing has been set down. */
-export function rulesetAimSoFar(lay: RulesetAimLay | undefined): RulesetAimChoice | null {
-  if (!lay?.at) return null;
-  return {
-    at: { ...lay.at },
-    ...(lay.side ? { side: lay.side } : {}),
-    ...(lay.ring ? { ring: true } : {}),
-    ...(lay.also?.length ? { also: lay.also.map((cell) => ({ ...cell })) } : {}),
-  };
-}
-
-/**
- * Picking a cell while a shape is aimed. Most shapes are sent there and then. A wall is set down on
- * the first cell and turned by the second, which is the cell it runs toward (the first again lays
- * it across its maker's line); a ring is sent at once. A shape set down several times (1.178) takes
- * one cell for each copy, and is sent with the last one it may have.
- */
-export function rulesetAimTake(
-  option: DirectedRulesetOption,
-  lay: RulesetAimLay | undefined,
-  cell: RulesetCombatCell,
-): { send: RulesetAimChoice } | { lay: RulesetAimLay } {
-  const at = { x: cell.x, y: cell.y };
-  const area = option.area;
-  if (area?.shape === "wall") {
-    if (lay?.ring) return { send: { ...rulesetAimSoFar({ ...lay, at })!, ring: true } };
-    if (!lay?.at) return { lay: { ...lay, at } };
-    const across = lay.at.x === at.x && lay.at.y === at.y;
-    return { send: { ...rulesetAimSoFar(lay)!, ...(across ? {} : { toward: at }) } };
-  }
-  if ((area?.copies ?? 1) > 1) {
-    if (!lay?.at) return { lay: { ...lay, at } };
-    const taken = [lay.at, ...(lay.also ?? [])].some((one) => one.x === at.x && one.y === at.y);
-    if (taken) return { lay };
-    const next = { ...lay, also: [...(lay.also ?? []), at] };
-    return 1 + next.also.length >= area!.copies! ? { send: rulesetAimSoFar(next)! } : { lay: next };
-  }
-  return { send: { at } };
 }
 
 /**
@@ -343,10 +262,14 @@ export function rulesetBoardCells(view: DirectedRulesetView, step: RulesetMenuSt
       }
     }
   }
-  const reach = new Map<string, { cost: number; provokes: string[] }>();
+  const reach = new Map<string, { cost: number; provokes: string[]; actions?: number }>();
   if (step?.stage === "move") {
     for (const cell of step.option.cells ?? []) {
-      reach.set(rulesetCellKey(cell), { cost: cell.cost, provokes: [...cell.provokes] });
+      reach.set(rulesetCellKey(cell), {
+        cost: cell.cost,
+        provokes: [...cell.provokes],
+        ...(cell.actions ? { actions: cell.actions } : {}),
+      });
     }
   }
   const aims = new Map<string, { targetIds: string[]; teleport?: true; carry?: true }>();
@@ -459,6 +382,19 @@ export function rulesetPathTo(step: RulesetMenuStep | null, cell: { x: number; y
 export function rulesetDistanceText(cells: number, distance: RulesetBoardDistance | undefined, t: TFunction): string {
   if (!distance) return String(cells);
   return t("game.combat.ruleset.board.distance", { amount: cells * distance.perCell, unit: distance.label });
+}
+
+/** What ending a walk on a square costs: its distance, and the actions it buys when it buys any,
+ *  as "25 ft · 1 action". */
+export function rulesetReachText(
+  reach: { cost: number; actions?: number },
+  distance: RulesetBoardDistance | undefined,
+  t: TFunction,
+): string {
+  const walked = rulesetDistanceText(reach.cost, distance, t);
+  return reach.actions
+    ? t("game.combat.ruleset.board.reachCostsActions", { distance: walked, count: reach.actions })
+    : walked;
 }
 
 /** Why somebody is not offered as a target now, in words: "Ogre: 61 ft away, reach 60
@@ -579,7 +515,7 @@ export function rulesetCellSentences(cell: RulesetBoardCell, view: DirectedRules
   if (cell.reach) {
     said.push(
       t("game.combat.ruleset.board.reachable", {
-        amount: rulesetDistanceText(cell.reach.cost, view.grid?.distance, t),
+        amount: rulesetReachText(cell.reach, view.grid?.distance, t),
       }),
     );
     if (cell.reach.provokes.length > 0) {

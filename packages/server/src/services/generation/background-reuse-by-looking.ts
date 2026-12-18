@@ -2,8 +2,6 @@
 // for a place, a decision model that reads pictures looks at a few that share
 // words with it (and, with an Embeddings model that reads pictures, the ones
 // that look closest) and reuses one that shows the place. Optional, per chat.
-// ──────────────────────────────────────────────
-import { join } from "node:path";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
@@ -43,10 +41,9 @@ export async function reuseLibraryBackgroundByLooking(
     MAX_BACKGROUNDS_LOOKED_AT,
   );
   if (filenames.length === 0) return null;
-  const dir = dataPath(DATA_DIR, "backgrounds");
   const candidates: Array<{ id: string; picture: string }> = [];
   for (const filename of filenames) {
-    const picture = await pictureFileDataUrl(join(dir, filename));
+    const picture = await pictureFileDataUrl(dataPath(DATA_DIR, "backgrounds", filename));
     if (picture) candidates.push({ id: filename, picture });
   }
   const picked = await pickPictureShowingPlace({ backend, place, candidates });

@@ -2,7 +2,6 @@
 //
 // The write side of `game_worlds`. A change is read, checked and written in one transaction, so two
 // makers saving at once never leave a world that does not hold together.
-import { randomBytes } from "node:crypto";
 import { eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { gameWorlds } from "../../db/schema/index.js";
@@ -13,6 +12,12 @@ export interface GameWorldRow {
   name: string;
   file: string;
   updatedAt: string;
+}
+
+/** "w_" and 12 lowercase hexadecimal characters: 6 random bytes. */
+function newGameWorldId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  return `w_${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
 }
 
 export function createGameWorldsStorage(db: DB) {
@@ -28,7 +33,7 @@ export function createGameWorldsStorage(db: DB) {
     },
 
     async create(name: string, file: string): Promise<GameWorldRow> {
-      const row: GameWorldRow = { id: `w_${randomBytes(6).toString("hex")}`, name, file, updatedAt: now() };
+      const row: GameWorldRow = { id: newGameWorldId(), name, file, updatedAt: now() };
       await db.insert(gameWorlds).values(row);
       return row;
     },

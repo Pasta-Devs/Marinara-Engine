@@ -1,8 +1,8 @@
 import { parseChatImageGenerationRecord } from "@marinara-engine/shared";
-import { existsSync } from "node:fs";
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
+import { openMediaStore } from "../../platform/media-store.js";
 import type { CreateCharacterImageInput } from "../storage/character-gallery.storage.js";
 import type { CreatePersonaImageInput } from "../storage/persona-gallery.storage.js";
 import {
@@ -62,7 +62,7 @@ export async function persistGeneratedImageToEntityGalleries(
     async () => {
       input.signal?.throwIfAborted();
       const sourceFile = resolveStoredGalleryFile(input.sourceFilePath, galleryRoot);
-      if (!sourceFile || !existsSync(sourceFile.absolutePath)) {
+      if (!sourceFile || !openMediaStore("gallery", galleryRoot).existsSync(sourceFile.path)) {
         logger.warn("[image-gallery] Generated source image is missing: %s", input.sourceFilePath);
         return { characterCount: 0, personaCount: 0 };
       }

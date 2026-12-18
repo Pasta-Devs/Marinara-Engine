@@ -27,6 +27,7 @@ import { MacroTextarea } from "../ui/MacroTextarea";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { CardFieldWand } from "./CardFieldWand";
 import { Checkbox } from "../ui/Checkbox";
+import { characterKeys } from "../../hooks/use-characters";
 
 type ChatChoice = { id: string; name: string };
 type Props = {
@@ -58,7 +59,7 @@ export function CardFieldAlternatives(props: Props) {
   const { t } = useTranslation();
   const own = props.alternatives.filter((alternative) => alternative.field === props.field);
   const chats = useQuery({
-    queryKey: ["card-field-chats", props.kind, props.entityId],
+    queryKey: characterKeys.cardFieldChats(props.kind, props.entityId),
     queryFn: ({ signal }) =>
       api.get<ChatChoice[]>(
         `/characters/${props.kind === "persona" ? "personas/" : ""}${encodeURIComponent(props.entityId!)}/card-field-chats`,

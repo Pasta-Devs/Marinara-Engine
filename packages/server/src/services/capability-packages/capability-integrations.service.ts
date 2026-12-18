@@ -1,6 +1,5 @@
 import { withBackgroundWorkContext } from "../background-work.js";
 import { reportAddOnCall, reportAddOnStream } from "./capability-background-work.js";
-import { existsSync } from "node:fs";
 import { buildChatImageGenerationRecord } from "@marinara-engine/shared";
 import type {
   CapabilityChatGalleryImageInput,
@@ -14,6 +13,7 @@ import type {
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
+import { pathExists } from "../../platform/files.js";
 import type { BaseLLMProvider } from "../llm/base-provider.js";
 import { getLocalSidecarProvider } from "../llm/local-sidecar.js";
 import { createLLMProvider } from "../llm/provider-registry.js";
@@ -131,7 +131,7 @@ export function createCapabilityIntegrationHost(
       addToChatGallery: guarded("storage", async (input: CapabilityChatGalleryImageInput) => {
         // Only a file images.save wrote inside the gallery folder becomes a gallery row.
         const file = resolveStoredGalleryFile(input.filePath);
-        if (!file || !existsSync(file.absolutePath)) throw new Error("Gallery images must be saved with images.save.");
+        if (!file || !pathExists(file.absolutePath)) throw new Error("Gallery images must be saved with images.save.");
         const dimensions = await readStoredGalleryImageDimensions(file);
         const row = await createGalleryStorage(requireDb()).create({
           chatId: input.chatId,

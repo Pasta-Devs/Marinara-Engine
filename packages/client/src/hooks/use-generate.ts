@@ -4,7 +4,13 @@ import { noteRegenerationForTips } from "../lib/feature-tips";
 import { requestChatPeekPrompt } from "../lib/chat-floating-ui-events";
 import { audioManager } from "../lib/game-audio";
 import { normalizeEchoChamberMessages } from "../lib/echo-chamber-queue";
-import { characterDataSchema, findChatPlayerCard, normalizeAvatarCrop, type AvatarCrop } from "@marinara-engine/shared";
+import {
+  characterDataSchema,
+  findChatPlayerCard,
+  normalizeAvatarCrop,
+  type AvatarCrop,
+  trimmedStringOrNull,
+} from "@marinara-engine/shared";
 import { useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
 import { toast, type ExternalToast } from "sonner";
 import { api, ApiError, isPassiveStreamDisconnect, requestTimeoutSignal } from "../lib/api-client";
@@ -57,7 +63,8 @@ import { queueAnnouncement, replyAnnouncementText, type ReplyAnnouncement } from
 import { isChatOnScreen, shouldNotifyReply } from "../lib/chat-on-screen";
 import { waitForPendingChatMetadataSaves } from "../lib/chat-metadata-save-barrier";
 import { agentKeys } from "./use-agents";
-import { advancedMemoryKeys, ADVANCED_MEMORY_SETTINGS_EVENT, notifyAdvancedMemoryFailure } from "./use-advanced-memory";
+import { ADVANCED_MEMORY_SETTINGS_EVENT, notifyAdvancedMemoryFailure } from "./use-advanced-memory";
+import { advancedMemoryKeys } from "../lib/chat-keys";
 import type { AdvancedMemoryJob, AdvancedMemoryReceipt, AdvancedMemoryStatus } from "@marinara-engine/shared";
 import { discardPendingGameStatePatch } from "./use-game-state-patcher";
 import { spatialContextKeys } from "./use-spatial-context";
@@ -90,6 +97,8 @@ import {
   type ThinkingTagPair,
 } from "@marinara-engine/shared";
 import { markThingTried } from "../lib/things-to-try-progress";
+import { backgroundKeys, spotifyKeys } from "../lib/query-keys";
+import { galleryKeys } from "./use-gallery";
 
 type RetryAgentsOptions = {
   lorebookKeeperBackfill?: boolean;
@@ -297,17 +306,13 @@ type AgentWarningToastData = {
   model?: unknown;
 };
 
-function readAgentWarningString(value: unknown): string | null {
-  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
-}
-
 function getAgentWarningToastKey(data: AgentWarningToastData | null, chatId: string, message: string): string {
-  const code = readAgentWarningString(data?.code) ?? "agent_warning";
+  const code = trimmedStringOrNull(data?.code) ?? "agent_warning";
 
   if (code === "default_agent_connection_active") {
     const connectionSignature =
-      readAgentWarningString(data?.connectionId) ?? readAgentWarningString(data?.connectionName) ?? "unknown";
-    const modelSignature = readAgentWarningString(data?.model) ?? "unknown";
+      trimmedStringOrNull(data?.connectionId) ?? trimmedStringOrNull(data?.connectionName) ?? "unknown";
+    const modelSignature = trimmedStringOrNull(data?.model) ?? "unknown";
     return `${chatId}:${code}:${connectionSignature}:${modelSignature}`;
   }
 
@@ -854,6 +859,39 @@ function sortMessagesByCreatedAt(messages: Message[]): Message[] {
 function withoutDeletedMessages(qc: QueryClient, chatId: string, messages: Message[]) {
   const hidden = getHiddenMessageIds(qc, chatId);
   return hidden.size ? messages.filter((message) => !hidden.has(message.id)) : messages;
+}
+
+/**
+ * Put the server's Get reply now mark on a cached message (#10980). True only when that message is the newest one
+ * cached, the only message the row shows under; otherwise the toast stays the notice.
+ */
+function markMessageUnansweredInCache(qc: QueryClient, chatId: string, messageId: string, characterIds: unknown) {
+  if (!Array.isArray(characterIds)) return false;
+  let found = false;
+  let newer = false;
+  let markedAt = Number.NaN;
+  qc.setQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId), (old) => {
+    if (!old?.pages) return old;
+    return {
+      ...old,
+      pages: old.pages.map((page) =>
+        page.map((message) => {
+          if (message.id !== messageId) return message;
+          found = true;
+          markedAt = Date.parse(message.createdAt);
+          const presenceUnanswered = characterIds.filter((id): id is string => typeof id === "string");
+          const extra = { ...parseMessageExtraRecord(message.extra), presenceUnanswered };
+          // Saved messages carry extra as JSON text; keep the shape the cache has.
+          const next = typeof message.extra === "string" ? JSON.stringify(extra) : extra;
+          return { ...message, extra: next as Message["extra"] };
+        }),
+      ),
+    };
+  });
+  if (!found) return false;
+  for (const page of qc.getQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId))?.pages ?? [])
+    for (const message of page) if (message.id !== messageId && Date.parse(message.createdAt) > markedAt) newer = true;
+  return !newer;
 }
 
 export function upsertPersistedMessages(qc: QueryClient, chatId: string, saved: Message[]) {
@@ -1446,6 +1484,8 @@ export function useGenerate() {
       forCharacterId?: string;
       smartResponse?: boolean;
       skipPresenceDelay?: boolean;
+      /** Conversation: answer even when the schedule says Offline (#10980). See `generateRequestSchema`. */
+      presenceBypass?: "reply-now" | "story";
       narrativeDirectorMode?: "natural" | "random";
       generationGuide?: string;
       generationGuideSource?: "narrator" | "guide" | "game_start";
@@ -1499,6 +1539,8 @@ export function useGenerate() {
       useChatStore.getState().setAbortController(params.chatId, abortController);
       useChatStore.getState().setPendingVnReply(params.chatId, null);
       useChatStore.getState().clearThinkingBuffer(params.chatId);
+      // Kept per chat: a swipe here must not hide another chat's live reply, and returning here restores it.
+      setRegenerateMessageId(params.regenerateMessageId ?? null, params.chatId);
 
       // Helper: returns true when this generation's chat is the one the user is viewing.
       // Used to guard global UI state updates (typing indicator, delayed info, stream
@@ -1598,7 +1640,6 @@ export function useGenerate() {
         if (agentState.mariChipsChatId === params.chatId) clearMariChips();
         if (agentState.mariPlanChatId === params.chatId) clearMariPlan();
         clearFailedAgentTypes(params.chatId);
-        setRegenerateMessageId(params.regenerateMessageId ?? null);
         if (params.regenerateMessageId) {
           const tipChatId = params.chatId;
           noteRegenerationForTips(tipChatId, params.regenerateMessageId, () => requestChatPeekPrompt(tipChatId));
@@ -2473,7 +2514,7 @@ export function useGenerate() {
                   invalidateCurrentMessagesIfSafe();
                 }
                 if (result.resultType === "spotify_control") {
-                  qc.invalidateQueries({ queryKey: ["spotify", "player"] });
+                  qc.invalidateQueries({ queryKey: spotifyKeys.player });
                 }
               }
 
@@ -2602,7 +2643,7 @@ export function useGenerate() {
                   void qc.invalidateQueries({ queryKey: chatKeys.detail(params.chatId) });
                 }
                 if (bg.generated) {
-                  qc.invalidateQueries({ queryKey: ["backgrounds"] });
+                  qc.invalidateQueries({ queryKey: backgroundKeys.all });
                 }
               }
 
@@ -3170,8 +3211,8 @@ export function useGenerate() {
                 clearStreamBuffer(params.chatId);
                 setStreamedMessageId(params.chatId, null);
                 useChatStore.getState().setAbortController(params.chatId, null);
+                setRegenerateMessageId(null, params.chatId);
                 if (isActiveChat()) {
-                  setRegenerateMessageId(null);
                   setStreamingCharacterId(null);
                   setTypingCharacterName(null);
                   setDelayedCharacterInfo(null);
@@ -3254,7 +3295,7 @@ export function useGenerate() {
                   ? translate("generation.video.sent", { name: videoData.characterName })
                   : translate("ui.chat.chatarea.videoSavedToGalleryOnly"),
               );
-              void qc.invalidateQueries({ queryKey: ["gallery", "scene-videos", params.chatId] });
+              void qc.invalidateQueries({ queryKey: galleryKeys.sceneVideos(params.chatId) });
               // A clip usually lands after "done"; one that beats the streamed reply waits for the final refresh.
               if (sawDoneEvent || (!streamingEnabled && !isGameGeneration)) {
                 await refreshMessagesAuthoritatively(qc, params.chatId, persistedMessages.values());
@@ -3374,7 +3415,7 @@ export function useGenerate() {
               const trackName = spotifyData.track?.name ?? spotifyData.title ?? "Spotify track";
               const artistName = spotifyData.track?.artist ?? spotifyData.artist ?? "Spotify";
               toast(`Playing ${trackName} - ${artistName}`, { icon: "🎵" });
-              qc.invalidateQueries({ queryKey: ["spotify", "player"] });
+              qc.invalidateQueries({ queryKey: spotifyKeys.player });
               break;
             }
 
@@ -3406,7 +3447,7 @@ export function useGenerate() {
               if (!isGameGeneration && canRefreshCurrentMessagesNow()) {
                 await refreshMessagesAuthoritatively(qc, params.chatId, persistedMessages.values());
               }
-              void qc.invalidateQueries({ queryKey: ["gallery", params.chatId] });
+              void qc.invalidateQueries({ queryKey: galleryKeys.chat(params.chatId) });
               break;
             }
 
@@ -3541,7 +3582,11 @@ export function useGenerate() {
                     qc.invalidateQueries({ queryKey: chatKeys.messages(actionData.chatId) });
                   }
                 }
-              } else if (actionData.action === "influence_sent" || actionData.action === "influence_removed") {
+              } else if (
+                actionData.action === "influence_sent" ||
+                actionData.action === "influence_removed" ||
+                actionData.action === "dm_reply_posted"
+              ) {
                 // Now if the stream allows it (a video can keep it open), and again when it closes.
                 linkedChatRecordsChanged = true;
                 invalidateCurrentMessagesIfSafe();
@@ -3649,6 +3694,23 @@ export function useGenerate() {
             case "offline": {
               const names = (event as any).characters as string[] | undefined;
               const sceneBusy = (event as any).reason === "scene_busy";
+              // The server marked the unanswered message: this chat shows Get reply now under it in place of the toast,
+              // once the messages are read again (#10980). The toast stays for a chat you are not looking at.
+              const unansweredMessageId = sceneBusy ? null : (event as any).unansweredMessageId;
+              if (typeof unansweredMessageId === "string") {
+                // The server saved the mark: put it on the cached message too, so the Get reply now row shows at
+                // once, without waiting on a refetch that may fail. In the active chat the row replaces the toast.
+                const marked = markMessageUnansweredInCache(
+                  qc,
+                  params.chatId,
+                  unansweredMessageId,
+                  (event as any).characterIds,
+                );
+                if (marked && isActiveChat()) {
+                  setProcessingRun(agentProcessingRunId, false, params.chatId);
+                  break;
+                }
+              }
               toast(
                 translate(sceneBusy ? "chat.presence.sceneBusyNotice" : "chat.presence.offlineNotice", {
                   names: names?.length ? names.join(", ") : translate("chat.presence.characters"),
@@ -4118,8 +4180,8 @@ export function useGenerate() {
           if (useChatStore.getState().streamingChatId === params.chatId) setStreaming(false);
           clearStreamBuffer(params.chatId);
           setStreamedMessageId(params.chatId, null);
+          setRegenerateMessageId(null, params.chatId);
           if (isActiveChat()) {
-            setRegenerateMessageId(null);
             setStreamingCharacterId(null);
             setTypingCharacterName(null);
             setDelayedCharacterInfo(null);
@@ -4376,7 +4438,7 @@ export function useGenerate() {
                   qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
                 }
                 if (result.resultType === "spotify_control") {
-                  qc.invalidateQueries({ queryKey: ["spotify", "player"] });
+                  qc.invalidateQueries({ queryKey: spotifyKeys.player });
                 }
               }
 
@@ -4497,7 +4559,7 @@ export function useGenerate() {
                     void qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
                   }
                   if (bg.generated) {
-                    qc.invalidateQueries({ queryKey: ["backgrounds"] });
+                    qc.invalidateQueries({ queryKey: backgroundKeys.all });
                     if (bg.chosen) generatedBackground = bg.chosen;
                   }
                 }
@@ -4634,7 +4696,7 @@ export function useGenerate() {
               // Refresh messages so the illustration attachment appears
               if (isActiveChat()) {
                 qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
-                qc.invalidateQueries({ queryKey: ["gallery", chatId] });
+                qc.invalidateQueries({ queryKey: galleryKeys.chat(chatId) });
               }
               break;
             }
@@ -4653,7 +4715,7 @@ export function useGenerate() {
                   ? translate("generation.video.sent", { name: videoData.characterName })
                   : translate("ui.chat.chatarea.videoSavedToGalleryOnly"),
               );
-              void qc.invalidateQueries({ queryKey: ["gallery", "scene-videos", chatId] });
+              void qc.invalidateQueries({ queryKey: galleryKeys.sceneVideos(chatId) });
               // Also when the user moved to another chat meanwhile: an inactive query is only marked stale.
               void qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
               break;

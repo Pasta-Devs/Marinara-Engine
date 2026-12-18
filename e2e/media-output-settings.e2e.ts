@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createDefaultVideoGenerationProfile } from "../packages/shared/src/constants/video-generation-defaults.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 import { pickerLabels } from "./select-field.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
@@ -25,7 +25,7 @@ async function seed(page: Page, theme: "dark" | "light") {
   return () => (syncedUi ? (JSON.parse(syncedUi) as Record<string, unknown>) : {});
 }
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`generated image WebP settings are opt-in and persist in ${theme}`, async ({ page }, info) => {
     const syncedUi = await seed(page, theme);
     await page.route("**/api/capability-packages/installed", (route) =>

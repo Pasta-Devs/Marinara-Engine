@@ -30,6 +30,7 @@ import {
 } from "@/components/music/MobileMusicWidget";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "@/components/ui/Spinner";
+import { Slider } from "@/components/ui/Slider";
 import { MD_UP_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 // The YouTube IFrame API attaches itself to window; it has no bundled types.
@@ -293,13 +294,13 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
       >
         <VolumeIcon size="0.75rem" />
       </button>
-      <input
-        type="range"
+      <Slider
+        accent={false}
         min={0}
         max={100}
         step={1}
         value={playerVolume}
-        onChange={(event) => setPlayerVolume(Number(event.target.value))}
+        onChange={(volume) => setPlayerVolume(volume)}
         className="mari-youtube-volume-slider w-full"
         title={localizeUi("game.toolbar.volume")}
         aria-label={localizeUi("ui.chat.youtubeplayer.youtubeVolume")}

@@ -159,13 +159,16 @@ const cases: RegressionCase[] = [
         "message:previous|tracker-lorebooks-on",
       );
 
-      const retryRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate/retry-agents-route.ts", import.meta.url),
+      const retryExecutionSource = readFileSync(
+        new URL(
+          "../../../packages/server/src/services/generation/agent-retry/retry-agent-execution.ts",
+          import.meta.url,
+        ),
         "utf8",
       );
-      assert.match(retryRouteSource, /applyTrackerLorebookContextPolicy\(/u);
-      assert.match(retryRouteSource, /chatMeta\?\.attachLorebooksToTrackers === true/u);
-      assert.match(retryRouteSource, /getTrackerAgentTypes\(\)/u);
+      assert.match(retryExecutionSource, /applyTrackerLorebookContextPolicy\(/u);
+      assert.match(retryExecutionSource, /chatMeta\?\.attachLorebooksToTrackers === true/u);
+      assert.match(retryExecutionSource, /getTrackerAgentTypes\(\)/u);
 
       const chatSettingsSource = readFileSync(
         new URL(

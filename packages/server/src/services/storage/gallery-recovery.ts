@@ -24,9 +24,7 @@
 // its host unit loads, so its image can be re-registered as a duplicate
 // row. The pre-#5612 scan only avoided that by loading every unit —
 // the exact behavior this fix removes.
-import { existsSync, readdirSync, statSync } from "node:fs";
 import { logger } from "../../lib/logger.js";
-import { join, extname } from "node:path";
 import { eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { isLazyUnitTable, type FileNativeStoreController } from "../../db/file-backed-store.js";
@@ -34,6 +32,8 @@ import { chatImages, chats } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
+import { extname } from "../../utils/posix-path.js";
+import { fileInfoSync, listFolderSync, listSubfoldersSync, pathExists } from "../../platform/files.js";
 
 const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 
@@ -108,18 +108,17 @@ async function knownFilePathsFor(
 }
 
 export async function recoverGalleryImages(db: DB) {
-  const galleryDir = dataPath(getDataDir(), "gallery");
-  if (!existsSync(galleryDir)) return;
+  const dataDir = getDataDir();
+  const galleryDir = dataPath(dataDir, "gallery");
+  if (!pathExists(galleryDir)) return;
 
-  const chatDirs = readdirSync(galleryDir, { withFileTypes: true }).filter((d) => d.isDirectory());
+  const chatIds = listSubfoldersSync(galleryDir);
   let recovered = 0;
   const store = db._fileStore;
   const chatImagesIsLazy = isLazyUnitTable("chat_images");
 
-  for (const dir of chatDirs) {
+  for (const chatId of chatIds) {
     try {
-      const chatId = dir.name;
-
       // Only recover for chats that still exist (chats is an eager table, so
       // this lookup never loads a chat unit).
       const chatRow = await db.select({ id: chats.id }).from(chats).where(eq(chats.id, chatId)).limit(1);
@@ -127,10 +126,9 @@ export async function recoverGalleryImages(db: DB) {
 
       // Scan image files on disk before touching chat_images at all: a
       // directory with nothing recoverable costs no storage access.
-      const chatGalleryDir = join(galleryDir, chatId);
-      const files = readdirSync(chatGalleryDir).filter((f) => {
+      const files = listFolderSync(dataPath(dataDir, "gallery", chatId)).filter((f) => {
         const ext = extname(f).toLowerCase();
-        return IMAGE_EXTS.has(ext) && statSync(join(chatGalleryDir, f)).isFile();
+        return IMAGE_EXTS.has(ext) && fileInfoSync(dataPath(dataDir, "gallery", chatId, f)).isFile;
       });
       if (files.length === 0) continue;
 
@@ -156,7 +154,7 @@ export async function recoverGalleryImages(db: DB) {
         recovered++;
       }
     } catch (err) {
-      logger.warn(err, "[gallery-recovery] Failed to process directory %s", dir.name);
+      logger.warn(err, "[gallery-recovery] Failed to process directory %s", chatId);
     }
   }
 

@@ -149,6 +149,7 @@ import {
   gameActionRows,
   type GamePaneActionId,
 } from "./game-actions";
+import { formatNumber } from "../../lib/format";
 
 const GamePeekPromptButton = lazy(() => import("./GamePeekPromptButton"));
 
@@ -202,7 +203,7 @@ function formatTokenEstimate(tokens: number): string {
   if (tokens >= 1_000_000) return `${(tokens / 1_000_000).toFixed(tokens >= 10_000_000 ? 0 : 1).replace(/\.0$/, "")}m`;
   if (tokens >= 10_000) return `${Math.round(tokens / 1_000)}k`;
   if (tokens >= 1_000) return `${(tokens / 1_000).toFixed(1).replace(/\.0$/, "")}k`;
-  return tokens.toLocaleString();
+  return formatNumber(tokens);
 }
 
 export interface NarrationSegment {
@@ -4956,9 +4957,7 @@ export function GameNarration({
         }}
         onEdit={activeCanEditSegment ? () => setEditingContent(active.content ?? "") : undefined}
         onBranch={
-          activeCanBranchAtInput && activeSourceMessageId
-            ? () => onBranchMessage?.(activeSourceMessageId)
-            : undefined
+          activeCanBranchAtInput && activeSourceMessageId ? () => onBranchMessage?.(activeSourceMessageId) : undefined
         }
         more={activeTranslateButton ? <div className="mari-message-actions grid">{activeTranslateButton}</div> : null}
         onClose={() => setHoldSheetOpen(false)}

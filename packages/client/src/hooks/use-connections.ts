@@ -41,6 +41,7 @@ import type {
   GenerativeAudioSource,
   ImageGenerationQuality,
 } from "@marinara-engine/shared";
+import { ttsKeys } from "../lib/query-keys";
 
 export const connectionKeys = {
   all: ["connections"] as const,
@@ -49,6 +50,11 @@ export const connectionKeys = {
   /** Invalidated with every connection save, so a new key or address reloads the list. */
   models: (id: string) => [...connectionKeys.all, "models", id] as const,
   defaultEmbedding: () => [...connectionKeys.all, "default-embedding"] as const,
+  subscriptionUsage: (id: string) => [...connectionKeys.detail(id), "subscription-usage"] as const,
+  moveCandidates: (id: string, accountId: string) => [...connectionKeys.all, "move-candidates", id, accountId] as const,
+  accessCheck: (provider: string | null, baseUrl: string, apiKey: string, accountId: string | null) =>
+    ["connection-access-check", provider, baseUrl, apiKey, accountId] as const,
+  localServers: () => ["local-servers"] as const,
 };
 
 const DEFAULT_EMBEDDING_PATH = `/app-settings/${DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY}`;
@@ -301,7 +307,7 @@ export function useMoveConnection() {
         qc.invalidateQueries({ queryKey: connectionAccountKeys.all }),
         // A move to another service changes the model id that chats show for this Model.
         qc.invalidateQueries({ queryKey: chatKeys.list() }),
-        qc.invalidateQueries({ queryKey: [...chatKeys.all, "detail"] }),
+        qc.invalidateQueries({ queryKey: chatKeys.details() }),
       ]),
   });
 }
@@ -333,9 +339,9 @@ export function useDeleteConnection() {
       // The delete already cleared the chats' Model, or moved a catalog pick onto another Model of the
       // Connection: refetch rather than clear the cached Model, which would drop that pick.
       qc.invalidateQueries({ queryKey: chatKeys.list() });
-      qc.invalidateQueries({ queryKey: [...chatKeys.all, "detail"] });
+      qc.invalidateQueries({ queryKey: chatKeys.details() });
       // The TTS settings say whether the narrator's own source can still read (#9970), and it can be this Model.
-      qc.invalidateQueries({ queryKey: ["tts", "config"] });
+      qc.invalidateQueries({ queryKey: ttsKeys.config });
     },
   });
 }
@@ -382,7 +388,7 @@ export function useAccessCheck(input: {
   const baseUrl = useDebouncedValue(typedUrl, 600);
   const apiKey = useDebouncedValue(typedKey, 600);
   const query = useQuery({
-    queryKey: ["connection-access-check", input.provider, baseUrl, apiKey, input.accountId ?? null],
+    queryKey: connectionKeys.accessCheck(input.provider, baseUrl, apiKey, input.accountId ?? null),
     queryFn: ({ signal }) =>
       api.post<AccessCheck>(
         "/connections/check",
@@ -946,11 +952,6 @@ function useRefusedParameters(
   return enabled ? (data?.parameters ?? null) : null;
 }
 
-/** The editor's Fetch Models button: always asks the provider, and the result replaces the saved list. */
-export function useFetchModels() {
-  return useRefreshConnectionModels();
-}
-
 /** One NanoGPT quota window; counters are null when the lookup was unavailable. */
 export type NanoGptQuotaWindow = {
   used: number | null;
@@ -991,7 +992,7 @@ export function usageAtLimit(usage: SubscriptionUsage | undefined): boolean {
 /** Read a connection's subscription usage for the usage widget. */
 export function useSubscriptionUsage(connectionId: string | null, enabled: boolean) {
   return useQuery({
-    queryKey: [...connectionKeys.detail(connectionId ?? ""), "subscription-usage"],
+    queryKey: connectionKeys.subscriptionUsage(connectionId ?? ""),
     queryFn: () => api.get<SubscriptionUsage>(`/connections/${connectionId}/subscription-usage`),
     enabled: enabled && !!connectionId,
     // Quotas move slowly, NanoGPT and ChatGPT may rate limit reads, and a Claude
@@ -1029,7 +1030,7 @@ export function useUploadConnectionAccountImage() {
 /** Model servers on the Marinara server's machine: asked once each time the panel opens, never polled. */
 export function useLocalServers(enabled = true) {
   return useQuery({
-    queryKey: ["local-servers"],
+    queryKey: connectionKeys.localServers(),
     enabled,
     queryFn: () => api.get<{ servers: LocalServer[] }>("/connections/local-servers"),
     select: (data) => data.servers,

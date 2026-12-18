@@ -57,6 +57,7 @@ import {
   PersonalExtensionContributionsMenu,
   PersonalExtensionTopbarButtons,
 } from "./PersonalExtensionContributionsMenu";
+import { matchesMediaQuery } from "../../hooks/use-match-media";
 
 const SpotifyMiniPlayer = lazy(() =>
   import("../spotify/SpotifyMiniPlayer").then((module) => ({ default: module.SpotifyMiniPlayer })),
@@ -362,7 +363,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
       const headerWidth = header.getBoundingClientRect().width;
       const leftControlsWidth = leftControls.getBoundingClientRect().width;
       const rightNavWidth = rightNav.getBoundingClientRect().width;
-      const minPlayerWidth = window.matchMedia(LG_UP_QUERY).matches
+      const minPlayerWidth = matchesMediaQuery(LG_UP_QUERY)
         ? SPOTIFY_TOPBAR_MIN_WIDTH_WITH_VOLUME
         : SPOTIFY_TOPBAR_MIN_WIDTH;
 

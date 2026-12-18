@@ -76,7 +76,11 @@ import {
   rulesetAimCells,
   rulesetAnswerDeflects,
   rulesetItemSlotPayment,
+  rulesetMovementCostBudget,
+  rulesetMovementPurchasesAffordable,
   rulesetBlowKind,
+  rulesetCanWalk,
+  rulesetWithoutBoughtReach,
   rulesetCombatant,
   rulesetCombatEffects,
   rulesetCreatureKind,
@@ -4152,8 +4156,11 @@ function rulesetGiftStrikes(
   const span = rulesetSpanOf(actor);
   // Where it could still stand this turn, walked the way the board lets it: a foe across a pit is
   // not in reach for being near in a straight line.
-  let stands: Array<{ x: number; y: number }> | undefined;
-  const reaches = (foe: RulesetCombatant, reach: number) => {
+  let stands: Array<{ x: number; y: number; actions?: number }> | undefined;
+  // Where walking is paid for, a cell counts only if the walk there and the blow both fit what the
+  // budget holds.
+  const walkBudget = definition.combat && rulesetMovementCostBudget(definition.combat);
+  const reaches = (foe: RulesetCombatant, reach: number, budget: string, count: number, price: number) => {
     if (!here) return true;
     if (rulesetGapFrom(here, span, foe) <= reach) return true;
     // Nor is one it would have to leave its charge to reach (a guarding fighter
@@ -4161,7 +4168,10 @@ function rulesetGiftStrikes(
     stands ??= rulesetWalkableCells(definition, encounter, actor.id).filter(
       (cell) => !leash || rulesetGapFrom(cell, span, leash.charge) <= leash.within,
     );
-    return stands.some((cell) => rulesetGapFrom(cell, span, foe) <= reach);
+    const fits = (actions = 0) =>
+      actions === 0 ||
+      (walkBudget === budget ? actions + price <= count : actions <= (actor.budgets[walkBudget!] ?? 0));
+    return stands.some((cell) => fits(cell.actions) && rulesetGapFrom(cell, span, foe) <= reach);
   };
   // Only what its menu would offer with the budget in hand: a handaxe in its pack is not a blow.
   const offered = (budget: string, count: number) => {
@@ -4191,7 +4201,7 @@ function rulesetGiftStrikes(
           foe.side !== actor.side &&
           rulesetCombatStanding(foe) &&
           !foe.down &&
-          reaches(foe, rulesetActionReach(action)),
+          reaches(foe, rulesetActionReach(action), budget, count, rulesetActionPrice(option)),
       );
       if (!reached) continue;
       // A Multiattack's parts are not read here: it counts as a blow bought, worth at least a little.
@@ -4609,8 +4619,15 @@ function weighRulesetTeam(
   // Getting away from nobody gets it nothing: with no opponent beside it, Disengage is left out (a
   // goblin's Nimble Escape spent eight times out in the open), and so it is with no walk left to
   // get away on.
-  if (!foes.some((foe) => near(actor, foe)) || (actor.movement !== undefined && (actor.movementLeft ?? 0) < 1)) {
-    const kept = candidates.filter((candidate) => rulesetDefensiveName(candidate.action.option) !== "disengage");
+  // A Disengage paid for out of the budget walking is bought with leaves the walk only what remains of it.
+  const beside = foes.some((foe) => near(actor, foe));
+  const disengages = (option: RulesetCombatOption) =>
+    beside && (actor.movement === undefined || rulesetCanWalkAfter(definition.combat!, actor, option));
+  if (candidates.some((candidate) => rulesetDefensiveName(candidate.action.option) === "disengage")) {
+    const kept = candidates.filter(
+      (candidate) =>
+        rulesetDefensiveName(candidate.action.option) !== "disengage" || disengages(candidate.action.option),
+    );
     if (kept.length > 0) candidates.splice(0, candidates.length, ...kept);
   }
   // Hidden already, hiding again gets it nothing (a rogue hid twice in a
@@ -4840,6 +4857,10 @@ function rulesetCandidatesAfterMoving(
     span: actor.span,
     squeezedFrom: actor.squeezedFrom,
   };
+  // Where walking is paid for out of a budget, what getting to the cell bought comes off it too, so
+  // only what is still affordable from there is scored.
+  const costBudget = definition.combat && rulesetMovementCostBudget(definition.combat);
+  const budgetLeft = costBudget === undefined ? undefined : actor.budgets[costBudget];
   const span = rulesetSpanOf(actor);
   const candidates: Array<CombatAiCandidate<RulesetCandidate>> = [];
   const deadline = Date.now() + RULESET_MOVE_PLAN_MS;
@@ -4856,6 +4877,7 @@ function rulesetCandidatesAfterMoving(
     actor.x = cell.x;
     actor.y = cell.y;
     actor.movementLeft = 0;
+    if (costBudget !== undefined && cell.actions) actor.budgets[costBudget] = (budgetLeft ?? 0) - cell.actions;
     if (squeeze) {
       actor.squeezedFrom = home.squeezedFrom ?? span;
       actor.span = squeeze.span;
@@ -4865,11 +4887,16 @@ function rulesetCandidatesAfterMoving(
     }
     let from: Array<CombatAiCandidate<RulesetCandidate>> = [];
     try {
-      from = rulesetCandidatesFrom(definition, encounter, actorId, cell);
+      // Nothing walked from here is scored, so no walking is bought to find where it could go.
+      from = rulesetWithoutBoughtReach(() => rulesetCandidatesFrom(definition, encounter, actorId, cell));
     } finally {
       actor.x = home.x;
       actor.y = home.y;
       actor.movementLeft = home.movementLeft;
+      if (costBudget !== undefined) {
+        if (budgetLeft === undefined) delete actor.budgets[costBudget];
+        else actor.budgets[costBudget] = budgetLeft;
+      }
       if (home.span === undefined) delete actor.span;
       else actor.span = home.span;
       if (home.squeezedFrom === undefined) delete actor.squeezedFrom;
@@ -7995,10 +8022,12 @@ function repositionCell(
     (!paid ||
       nearest(here) >
         Math.max(...reaches) +
-          (actor.movementLeft ??
-            (definition.combat?.distance?.perCell
+          (actor.movementLeft === undefined
+            ? definition.combat?.distance?.perCell
               ? rulesetInCells(actor.speed, definition.combat.distance.perCell)
-              : 6)))
+              : 6
+            : // With the walks it can still buy, where walking is paid for.
+              actor.movementLeft + rulesetMovementPurchasesAffordable(combat, actor) * (actor.movement ?? 0)))
   ) {
     // Closing: the cell nearest an enemy that puts one in reach.
     const reach = Math.max(...reaches);
@@ -8118,7 +8147,10 @@ export function rulesetClosingMove(
   const pool = Math.max(1, (health?.value ?? 1) + (health?.temp ?? 0));
   const crowded = (cell: { x: number; y: number }) =>
     Math.min(2, (2 * rulesetCrowdHarmAt(definition, encounter, actor, cell)) / pool);
-  type Stop = { cell: { x: number; y: number; cost: number; provokes: string[] }; away: number } | null;
+  type Stop = {
+    cell: { x: number; y: number; cost: number; provokes: string[]; actions?: number };
+    away: number;
+  } | null;
   let best: Stop = null;
   // Where it would stop with nobody to keep apart from, to tell when keeping apart moved it.
   let plain: Stop = null;
@@ -8139,10 +8171,14 @@ export function rulesetClosingMove(
     // companion at 5 health walked out of melee toward another foe and was struck down): it stays
     // and does what it can where it stands.
     if (combat && cell.provokes.length > 0 && rulesetPartingHarm(encounter, cell.provokes) >= pool) continue;
+    // Fewest actions bought first, where walking is paid for: the rest of the turn is worth more than
+    // the extra distance.
     const beats = (than: Stop, away: number) =>
       !than ||
-      away < than.away ||
-      (away === than.away &&
+      (cell.actions ?? 0) < (than.cell.actions ?? 0) ||
+      ((cell.actions ?? 0) === (than.cell.actions ?? 0) && away < than.away) ||
+      ((cell.actions ?? 0) === (than.cell.actions ?? 0) &&
+        away === than.away &&
         (cell.provokes.length < than.cell.provokes.length ||
           (cell.provokes.length === than.cell.provokes.length && cell.cost < than.cell.cost)));
     // Inside the spacing it deployed with, from its own side under a blast, only when no cell that
@@ -8614,7 +8650,7 @@ function weighChoices(
     // With none of the free in reach, it goes for the nearest of them where it can walk there rather
     // than strike the held at all; else its blows on the held count half.
     const loose =
-      free > 0 || (actor.movementLeft ?? 0) < 1
+      free > 0 || !rulesetCanWalk(definition.combat!, actor)
         ? undefined
         : encounter.combatants
             .filter((one) => one.side === "party" && !one.down && rulesetCombatStanding(one) && !spared.has(one.id))
@@ -11045,7 +11081,7 @@ function keepRulesetRange(
   const within = (cell: { x: number; y: number }, reach: number) =>
     foes.some((foe) => rulesetGapFrom(cell, span, foe) <= reach);
   if (!within(home, long)) return false;
-  if (!kites || (actor.movement !== undefined && (actor.movementLeft ?? 0) < 1)) return true;
+  if (!kites || (actor.movement !== undefined && !rulesetCanWalk(definition.combat!, actor))) return true;
   const reach = normal > 1 && within(home, normal) ? normal : long;
   const inRange = (cell: { x: number; y: number }) => within(cell, reach);
   // The danger first, then the furthest from the nearest opponent: the edge of a walk reads as no
@@ -11088,13 +11124,15 @@ function hitAndRun(
   if (!actor || !tactics || tactics.mind === "mindless" || !fight.encounter.board?.grid) return false;
   if (tactics.role !== "skirmisher" && tactics.adjective !== "cautious" && tactics.adjective !== "cowardly")
     return false;
-  if (actor.movement !== undefined && (actor.movementLeft ?? 0) < 1) return false;
+  if (actor.movement !== undefined && !rulesetCanWalk(definition.combat!, actor)) return false;
   const foes = fight.encounter.combatants.filter(
     (one) => one.side !== actor.side && rulesetCombatStanding(one) && rulesetPositionOf(one),
   );
   if (!foes.some((foe) => rulesetGap(actor, foe) <= 1)) return false;
   const disengage = rulesetCombatOptions(definition, fight.encounter, actorId).find(
-    (option) => rulesetDefensiveName(option) === "disengage",
+    (option) =>
+      rulesetDefensiveName(option) === "disengage" &&
+      (actor.movement === undefined || rulesetCanWalkAfter(definition.combat!, actor, option)),
   );
   if (disengage && !applyChoice(definition, state, fight, { actorId, optionId: disengage.id, targetIds: [] }).refused) {
     const away = rulesetRetreatCell(definition, fight.encounter, actorId);
@@ -11523,6 +11561,18 @@ function stepOutOfHarm(
   return true;
 }
 
+/** Whether it could still walk once `option` is paid for. Paid out of the budget walking is bought
+ *  with, the option ends what is left of the current walk and its price comes before any purchase. */
+function rulesetCanWalkAfter(
+  combat: NonNullable<RulesetDefinition["combat"]>,
+  actor: RulesetCombatant,
+  option: RulesetCombatOption,
+): boolean {
+  const budget = rulesetMovementCostBudget(combat);
+  if (!budget || option.budget !== budget) return rulesetCanWalk(combat, actor);
+  return (actor.movement ?? 0) >= 1 && (actor.budgets[budget] ?? 0) - (option.price ?? 1) >= 1;
+}
+
 /** Nothing in reach: close the distance, sprinting first when the ruleset has a sprint and the
  *  actor has nothing else to spend its turn on. False when there is nowhere better to stand, which
  *  is what ends the turn rather than shuffling on the spot. */
@@ -11539,7 +11589,7 @@ function walkTowardsTrouble(
 ): boolean {
   if (!fight.encounter.board?.grid) return false;
   const actor = rulesetCombatant(fight.encounter, actorId);
-  if (!actor || (actor.movementLeft ?? 0) < 1) return false;
+  if (!actor || !definition.combat || !rulesetCanWalk(definition.combat, actor)) return false;
   const closing = rulesetClosingMove(definition, fight.encounter, actorId, leash, toward);
   if (!closing) return false;
   const walked = (sprinted: boolean): boolean => {
@@ -11561,12 +11611,22 @@ function walkTowardsTrouble(
     (definition.combat?.standard ?? []).includes("dash") &&
     !actor.flags.dashed &&
     (closing.walked === undefined || closing.walked >= (actor.movementLeft ?? 0));
-  if (sprint) {
-    // On another budget where an ability of its own grants one (a monk's Step of the Wind, a rogue's
-    // Cunning Action), so the turn's action is left for whoever the walk reaches (never once used).
-    const granted = rulesetCombatOptions(definition, fight.encounter, actorId).find(
-      (option) => option.kind === "standard" && !!option.grantedBy && rulesetStandardName(option.id) === "dash",
-    );
+  // On another budget where an ability of its own grants one (a monk's Step of the Wind, a rogue's
+  // Cunning Action), so the turn's action is left for whoever the walk reaches (never once used).
+  const granted = !sprint
+    ? undefined
+    : rulesetCombatOptions(definition, fight.encounter, actorId).find(
+        (option) => option.kind === "standard" && !!option.grantedBy && rulesetStandardName(option.id) === "dash",
+      );
+  // Where walking is bought out of a budget, the closing walk already reaches as far as that budget
+  // pays for: a sprint paid out of the same budget would only buy the same distance again.
+  const costBudget = definition.combat && rulesetMovementCostBudget(definition.combat);
+  const dash =
+    granted ??
+    (sprint && costBudget
+      ? rulesetCombatOptions(definition, fight.encounter, actorId).find((option) => option.id === "standard:dash")
+      : undefined);
+  if (sprint && (!costBudget || (dash && dash.budget !== costBudget))) {
     const sprinted = applyChoice(definition, state, fight, {
       actorId,
       optionId: granted?.id ?? "standard:dash",

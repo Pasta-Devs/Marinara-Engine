@@ -140,7 +140,7 @@ export function useApplyChatPreset() {
       if (data) syncCachedChat(qc, guardServerChatSnapshot(qc, data, context?.metadataVersion ?? 0));
       qc.invalidateQueries({ queryKey: chatKeys.detail(variables.chatId) });
       qc.invalidateQueries({ queryKey: chatKeys.list() });
-      qc.invalidateQueries({ queryKey: [...chatKeys.all, "group"] });
+      qc.invalidateQueries({ queryKey: chatKeys.groups() });
       // A profile persona keeps earlier messages under their persona and can add a "now playing as" turn.
       qc.invalidateQueries({ queryKey: chatKeys.messages(variables.chatId) });
       qc.invalidateQueries({ queryKey: chatKeys.messageCount(variables.chatId) });
@@ -165,7 +165,7 @@ export function useApplyChatPresetToFollowers() {
     onSuccess: ({ chatIds }) => {
       for (const chatId of chatIds) qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
       qc.invalidateQueries({ queryKey: chatKeys.list() });
-      qc.invalidateQueries({ queryKey: [...chatKeys.all, "group"] });
+      qc.invalidateQueries({ queryKey: chatKeys.groups() });
     },
   });
 }

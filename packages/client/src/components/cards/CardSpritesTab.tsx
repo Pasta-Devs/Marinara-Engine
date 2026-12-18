@@ -37,6 +37,7 @@ import { cn } from "../../lib/utils";
 import { downloadSpriteFile } from "../../lib/sprite-download";
 import { readBlobAsDataUrl } from "../../lib/read-file";
 import { Modal } from "../ui/Modal";
+import { Slider } from "../ui/Slider";
 import { SHEET_BUTTON_DESTRUCTIVE, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
 import { SpriteFrameEditor } from "../ui/SpriteFrameEditor";
 import { SpriteWandCleanupEditor } from "../ui/SpriteWandCleanupEditor";
@@ -45,6 +46,7 @@ import { normalizeSpriteExpressionLabel } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import type { CardLibrary } from "@marinara-engine/shared";
+import { pickFiles } from "../../lib/pick-files";
 
 // Copy that names the library; everything else is shared.
 const CARD_SPRITES_COPY = {
@@ -142,7 +144,6 @@ export function CardSpritesTab({
   const [deletingSprites, setDeletingSprites] = useState<"single" | "selected" | null>(null);
   const [folderProgress, setFolderProgress] = useState<{ done: number; total: number } | null>(null);
   const [spriteGenOpen, setSpriteGenOpen] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const pendingExpressionRef = useRef("");
   const pendingReplaceRef = useRef(false);
 
@@ -238,8 +239,8 @@ export function CardSpritesTab({
     [allSprites, category],
   );
 
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleUpload = async (files: FileList) => {
+    const file = files[0];
     if (!file) return;
     const expression = pendingExpressionRef.current;
     if (!expression) return;
@@ -266,8 +267,6 @@ export function CardSpritesTab({
         setUploading(false);
       },
     );
-    // Reset input so same file can be re-selected
-    e.target.value = "";
   };
 
   /** Open the sprite picker unless another single-file upload is already running. */
@@ -275,7 +274,7 @@ export function CardSpritesTab({
     if (uploading || !expression) return;
     pendingExpressionRef.current = expression;
     pendingReplaceRef.current = replace;
-    fileInputRef.current?.click();
+    pickFiles({ accept: "image/*", onSelect: (files) => void handleUpload(files) });
   };
 
   const handleImageFiles = async (files: File[]) => {
@@ -637,8 +636,6 @@ export function CardSpritesTab({
           </>
         }
       >
-        <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleUpload} />
-
         {exportAnchor && (
           <ContextMenu
             x={exportAnchor.x}
@@ -738,16 +735,15 @@ export function CardSpritesTab({
             </label>
             <div className="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
               <span>{localizeUi("ui.characters.spritestab.soft")}</span>
-              <input
+              <Slider
                 id={cleanupPanelId + "-strength"}
-                type="range"
                 min={0}
                 max={100}
                 step={1}
                 value={savedCleanupStrength}
                 disabled={cleaningSprites}
-                onChange={(event) => setSavedCleanupStrength(Number(event.target.value))}
-                className="min-w-0 flex-1 accent-[var(--primary)]"
+                onChange={setSavedCleanupStrength}
+                className="min-w-0 flex-1"
               />
               <span>{localizeUi("ui.characters.spritestab.aggressive")}</span>
               <output htmlFor={cleanupPanelId + "-strength"} className="tabular-nums">

@@ -15,7 +15,7 @@ import { insertLibraryItems } from "../../lib/library-order";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
 import type { WardrobeItem } from "@marinara-engine/shared";
-import { PHONE_LAYOUT_QUERY } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 
 const button = "mari-editor-action min-h-[44px]! min-w-[44px]! px-3 md:min-h-9! md:min-w-9!";
 
@@ -377,10 +377,10 @@ export function SpriteFolderGrid({
       data-drag-kind="sprite"
       data-drag-id={sprite.expression}
       onPointerDown={(event) => {
-        touchInput.current = event.pointerType === "touch" && window.matchMedia(PHONE_LAYOUT_QUERY).matches;
+        touchInput.current = event.pointerType === "touch" && matchesMediaQuery(PHONE_LAYOUT_QUERY);
       }}
       onTouchStart={(event) => {
-        if (window.matchMedia(PHONE_LAYOUT_QUERY).matches) {
+        if (matchesMediaQuery(PHONE_LAYOUT_QUERY)) {
           touchInput.current = true;
           if (!disabled) startTouchDrag(event, sprite.expression, { sourceElement: event.currentTarget });
         }

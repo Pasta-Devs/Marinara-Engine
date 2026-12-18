@@ -27,6 +27,7 @@ import {
   normalizeAvatarCrop,
   getRoleplayWhispers,
   getRoleplayDirectMessages,
+  getRoleplayDmReply,
   getRoleplayPersonaDm,
   getRoleplayStoryInfluence,
   readRoleplayPersonaDmText,
@@ -35,6 +36,8 @@ import {
   getRoleplayArtifacts,
   getRoleplayCommandContentOffset,
   type AvatarCrop,
+  trimmedStringOrNull,
+  escapeXmlAttribute,
 } from "@marinara-engine/shared";
 import { applyInlineMarkdown, renderMarkdownBlocks, applyInlineMarkdownHTML } from "../../lib/markdown";
 import { SystemMessage } from "./SystemMessage";
@@ -70,7 +73,12 @@ import {
 } from "../../lib/card-asset-links";
 import { useCharacterSummaries, useChatGalleryFilenameIndex } from "../../hooks/use-characters";
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
-import { COARSE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import {
+  COARSE_POINTER_QUERY,
+  PHONE_LAYOUT_QUERY,
+  useMatchMedia,
+  matchesMediaQuery,
+} from "../../hooks/use-match-media";
 import { PendingTypingDots } from "./PendingTypingDots";
 import { ChatImagePreview } from "./ChatImagePreview";
 import {
@@ -240,6 +248,8 @@ import { buttonShortcut } from "../../lib/keyboard-shortcuts";
 import { REGENERATE_KEYS } from "../../lib/message-keys";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { useChatContextMenuActions } from "./ChatContextQuickPickers";
+import { formatNumber } from "../../lib/format";
+import { Slider } from "../ui/Slider";
 
 /** The full ⋯ menu: no action is showing as its own button (the classic layout's always-on row). */
 const NOTHING_ON_MESSAGE: ReadonlySet<MessageButtonId> = new Set();
@@ -307,10 +317,6 @@ interface ChatMessageImageLightboxState {
   characterId?: string | null;
 }
 
-function readString(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
 function readPositiveNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
 }
@@ -368,19 +374,19 @@ function buildAttachmentChatImage(
   index: number,
   message: Pick<Message, "chatId" | "createdAt" | "id">,
 ): ChatImage | null {
-  const url = readString(attachment.url) ?? readString(attachment.data);
+  const url = trimmedStringOrNull(attachment.url) ?? trimmedStringOrNull(attachment.data);
   if (!url) return null;
 
-  const id = readString(attachment.galleryId) ?? `${message.id}:attachment:${index}`;
-  const filename = readString(attachment.filename) ?? readString(attachment.name);
+  const id = trimmedStringOrNull(attachment.galleryId) ?? `${message.id}:attachment:${index}`;
+  const filename = trimmedStringOrNull(attachment.filename) ?? trimmedStringOrNull(attachment.name);
   return buildChatMessageImage({
     id,
     chatId: message.chatId,
     url,
-    prompt: readString(attachment.prompt),
-    filePath: readString(attachment.filePath) ?? filename,
-    provider: readString(attachment.provider),
-    model: readString(attachment.model),
+    prompt: trimmedStringOrNull(attachment.prompt),
+    filePath: trimmedStringOrNull(attachment.filePath) ?? filename,
+    provider: trimmedStringOrNull(attachment.provider),
+    model: trimmedStringOrNull(attachment.model),
     width: readPositiveNumber(attachment.width),
     height: readPositiveNumber(attachment.height),
     createdAt: message.createdAt,
@@ -1504,10 +1510,6 @@ function highlightDialogue(
 
 const MD_IMAGE_HTML_RE = /!\[([^\]]*)\]\(((?:https?:\/\/[^)\s]+|card:\/\/[^)\s]+|\/api\/[^)\s]+))\)/g;
 
-function escapeHtmlAttr(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
 /**
  * Extract the brightest solid color from a gradient string.
  * Handles formats like: gradient(linear-gradient(90deg, #ff6b6b, #4ecdc4))
@@ -1938,8 +1940,8 @@ function renderContent(
   // to avoid the dialogue-bolding regex mangling attribute quotes.
   const withImages = resolveCardAssetImageSources(
     normalizeCardAssetImageSyntax(withBreaks).replace(MD_IMAGE_HTML_RE, (_m, alt: string, url: string) => {
-      const src = escapeHtmlAttr(resolveCardAssetUrl(url));
-      const safeAlt = escapeHtmlAttr(alt || "image");
+      const src = escapeXmlAttribute(resolveCardAssetUrl(url));
+      const safeAlt = escapeXmlAttribute(alt || "image");
       return `<img src="${src}" alt="${safeAlt}" loading="lazy" decoding="async">`;
     }),
   );
@@ -2361,7 +2363,7 @@ export const ChatMessage = memo(function ChatMessage({
           id: `${message.id}:image:${url}`,
           chatId: message.chatId,
           url,
-          prompt: readString(prompt),
+          prompt: trimmedStringOrNull(prompt),
           createdAt: message.createdAt,
         }),
         alt: "Image",
@@ -2375,14 +2377,16 @@ export const ChatMessage = memo(function ChatMessage({
     (attachment: MessageImageAttachmentLike, index: number) => {
       const image = buildAttachmentChatImage(attachment, index, message);
       if (!image) return;
-      const alt = (readString(attachment.filename) ?? readString(attachment.name) ?? image.prompt) || "Gallery image";
+      const alt =
+        (trimmedStringOrNull(attachment.filename) ?? trimmedStringOrNull(attachment.name) ?? image.prompt) ||
+        "Gallery image";
       setImageLightbox({
         image,
         alt,
         pinEnabled: true,
         downloadEnabled: true,
         // Only generated images saved to the chat gallery can be regenerated (#7767).
-        ...(readString(attachment.galleryId) ? { regenerate: { messageId: message.id } } : {}),
+        ...(trimmedStringOrNull(attachment.galleryId) ? { regenerate: { messageId: message.id } } : {}),
       });
     },
     [message],
@@ -2441,7 +2445,7 @@ export const ChatMessage = memo(function ChatMessage({
         return false;
       }
       if (isMessageQuickEditIgnoredTarget(target)) return false;
-      if (matchMedia(COARSE_POINTER_QUERY).matches && hasActiveTextSelection()) return false;
+      if (matchesMediaQuery(COARSE_POINTER_QUERY) && hasActiveTextSelection()) return false;
       window.getSelection()?.removeAllRanges();
       setShowActions(false);
       startEditing();
@@ -2478,7 +2482,7 @@ export const ChatMessage = memo(function ChatMessage({
 
   const handleMobileTap = useCallback(
     (e: React.MouseEvent) => {
-      if (matchMedia(COARSE_POINTER_QUERY).matches && hasActiveTextSelection()) {
+      if (matchesMediaQuery(COARSE_POINTER_QUERY) && hasActiveTextSelection()) {
         lastQuickTapRef.current = null;
         return;
       }
@@ -2493,7 +2497,7 @@ export const ChatMessage = memo(function ChatMessage({
         return;
       }
       // Only toggle on touch devices
-      if (!matchMedia(COARSE_POINTER_QUERY).matches) return;
+      if (!matchesMediaQuery(COARSE_POINTER_QUERY)) return;
       // Don't toggle when tapping buttons, links, or the edit textarea
       const target = e.target as HTMLElement;
       if (
@@ -2616,7 +2620,7 @@ export const ChatMessage = memo(function ChatMessage({
   // A tap on the hidden action bar only reveals it; the button under the finger waits for the next tap.
   const revealActionsOnTap = useCallback(
     (e: React.MouseEvent) => {
-      if (!matchMedia(COARSE_POINTER_QUERY).matches) return;
+      if (!matchesMediaQuery(COARSE_POINTER_QUERY)) return;
       // e.detail is 0 for a keyboard or assistive-tech click, which has no finger to wait for.
       // React bubbles a portaled menu's click through the bar, so only cancel taps on the bar's own DOM.
       if (
@@ -2770,10 +2774,10 @@ export const ChatMessage = memo(function ChatMessage({
         );
       }
       if ((genInfo.tokensCachedPrompt ?? 0) > 0) {
-        parts.push(`cache hit ${genInfo.tokensCachedPrompt!.toLocaleString()}`);
+        parts.push(`cache hit ${formatNumber(genInfo.tokensCachedPrompt!)}`);
       }
       if ((genInfo.tokensCacheWritePrompt ?? 0) > 0) {
-        parts.push(`cache write ${genInfo.tokensCacheWritePrompt!.toLocaleString()}`);
+        parts.push(`cache write ${formatNumber(genInfo.tokensCacheWritePrompt!)}`);
       }
       if (genInfo.durationMs != null) parts.push(`${(genInfo.durationMs / 1000).toFixed(1)}s`);
     }
@@ -2787,7 +2791,7 @@ export const ChatMessage = memo(function ChatMessage({
     if (scrollRestoreRef.current) {
       const { el, top } = scrollRestoreRef.current;
       el.scrollTop = top;
-      if (editing && window.matchMedia(PHONE_LAYOUT_QUERY).matches) {
+      if (editing && matchesMediaQuery(PHONE_LAYOUT_QUERY)) {
         const editor = msgRef.current?.querySelector<HTMLTextAreaElement>("[data-chat-message-editor]");
         if (editor) {
           editor.scrollTop = 0;
@@ -4972,20 +4976,23 @@ export const ChatMessage = memo(function ChatMessage({
     );
   }
 
-  // A text you sent from the story with /dm (#10937).
-  const personaDm = isSystem && isRoleplay ? getRoleplayPersonaDm(extra) : null;
+  // A text you sent from the story with /dm (#10937), or the reply to it (#10961).
+  const dmReply = isSystem && isRoleplay ? getRoleplayDmReply(extra) : null;
+  const personaDm = isSystem && isRoleplay ? (dmReply ?? getRoleplayPersonaDm(extra)) : null;
   if (personaDm) {
     const targetChatName = chatList?.find((chat) => chat.id === personaDm.chatId)?.name?.trim();
-    const personaDmTitle = personaDm.private
-      ? localizeUi("roleplay.linkedChat.youTextedPrivate", { name: personaDm.characterName })
-      : personaDm.characterId === null
-        ? localizeUi("roleplay.linkedChat.youTexted", { name: targetChatName || personaDm.characterName })
-        : targetChatName
-          ? localizeUi("roleplay.linkedChat.youTextedIn", { name: personaDm.characterName, chat: targetChatName })
-          : localizeUi("roleplay.linkedChat.youTextedInLinked", { name: personaDm.characterName });
+    const personaDmTitle = dmReply
+      ? localizeUi("roleplay.linkedChat.textFrom", { name: dmReply.characterName })
+      : personaDm.private
+        ? localizeUi("roleplay.linkedChat.youTextedPrivate", { name: personaDm.characterName })
+        : personaDm.characterId === null
+          ? localizeUi("roleplay.linkedChat.youTexted", { name: targetChatName || personaDm.characterName })
+          : targetChatName
+            ? localizeUi("roleplay.linkedChat.youTextedIn", { name: personaDm.characterName, chat: targetChatName })
+            : localizeUi("roleplay.linkedChat.youTextedInLinked", { name: personaDm.characterName });
     return (
       <RoleplayDmContextCard
-        kind="you-texted"
+        kind={dmReply ? "texted-back" : "you-texted"}
         sourceChatName={null}
         title={personaDmTitle}
         icon={linkedChatAvatar(personaDm.characterId, personaDm.characterName, "mt-0.5 h-6 w-6")}
@@ -6672,14 +6679,14 @@ function TTSLineVolumeSlider({
       >
         <Volume2 size={MESSAGE_ACTION_ICON_SIZE} className="shrink-0" />
       </span>
-      <input
+      <Slider
         ref={inputRef}
-        type="range"
+        accent={false}
         min={0}
         max={100}
         step={1}
         value={volume}
-        onChange={(event) => onVolumeChange(Number(event.currentTarget.value))}
+        onChange={(nextVolume) => onVolumeChange(nextVolume)}
         className="mari-tts-line-volume-slider w-28"
         aria-label={localizeUi("ui.chat.ttslinevolumecontrol.lineVolume")}
         title={localizeUi("ui.chat.ttslinevolumecontrol.lineVolume")}

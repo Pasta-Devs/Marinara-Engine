@@ -4,6 +4,8 @@ import {
   isRegexApplyMode,
   resolveRegexPatternLiteralMacros,
   type RegexApplyMode,
+  finiteNumberOrNull,
+  isTrueFlag,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { vmRegexReplaceGuard } from "../lorebook/regex-timeout.js";
@@ -46,16 +48,8 @@ type ApplyRegexScriptOptions = {
   targetedOnly?: boolean;
 };
 
-function isEnabled(value: unknown): boolean {
-  return value === true || value === "true";
-}
-
-function isPromptOnly(value: unknown): boolean {
-  return value === true || value === "true";
-}
-
 function getApplyMode(script: RegexScriptLike): RegexApplyMode {
-  return isRegexApplyMode(script.applyMode) ? script.applyMode : isPromptOnly(script.promptOnly) ? "prompt" : "display";
+  return isRegexApplyMode(script.applyMode) ? script.applyMode : isTrueFlag(script.promptOnly) ? "prompt" : "display";
 }
 
 function parsePlacement(value: unknown): RegexPlacement[] {
@@ -91,10 +85,6 @@ function parseStringArray(value: unknown): string[] {
   } catch {
     return [];
   }
-}
-
-function depthValue(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 function resolveScriptString(value: string, options: ApplyRegexScriptOptions | undefined): string {
@@ -157,7 +147,7 @@ function applyRegexScriptsForModes(
 ): string {
   let result = text;
   for (const script of scripts) {
-    if (!isEnabled(script.enabled)) continue;
+    if (!isTrueFlag(script.enabled)) continue;
     if (!modes.includes(getApplyMode(script))) continue;
     const placements = parsePlacement(script.placement);
     if (placements.length === 0) {
@@ -179,8 +169,8 @@ function applyRegexScriptsForModes(
       if (!targetPromptPresetId || !targetPromptPresetIds.includes(targetPromptPresetId)) continue;
     }
 
-    const minDepth = depthValue(script.minDepth);
-    const maxDepth = depthValue(script.maxDepth);
+    const minDepth = finiteNumberOrNull(script.minDepth);
+    const maxDepth = finiteNumberOrNull(script.maxDepth);
     if (minDepth != null && depth < minDepth) continue;
     if (maxDepth != null && depth > maxDepth) continue;
 

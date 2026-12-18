@@ -33,7 +33,6 @@ import { migrateGenerativeAudioConnections } from "./services/connections/genera
 import { migrateTripoConnectionsToApiKey } from "./services/avatars/generation/tripo-key.js";
 import { migrateLegacyDefaultAgentPrompts } from "./services/agents/default-prompt-migration.js";
 import { APP_VERSION, resetTurnGameRegistry } from "@marinara-engine/shared";
-import { existsSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getBuildCommit, getBuildLabel } from "./config/build-info.js";
@@ -47,6 +46,8 @@ import {
 } from "./config/runtime-config.js";
 import { corsDelegate } from "./config/cors-config.js";
 import { getHostCapabilities } from "./platform/host.js";
+import { describeServerOs } from "./platform/host-machine.js";
+import { pathExists } from "./platform/files.js";
 import { localModels } from "./services/sidecar/local-models.js";
 import { startServerAutonomousScheduler } from "./services/conversation/server-autonomous-scheduler.service.js";
 import { createMultiplayerAutonomyAdapter, type MultiplayerAutonomyService } from "./services/multiplayer/autonomy.js";
@@ -58,6 +59,7 @@ import { initializeCapabilityAgentRegistry } from "./services/capability-package
 import { capabilityPackageManager } from "./services/capability-packages/package-manager.service.js";
 import { warmOfficialAgentCatalogKnowledge } from "./services/professor-mari/official-agent-knowledge.js";
 import { capabilityModuleRuntime } from "./services/capability-packages/capability-module-runtime.service.js";
+import { acceptAnyBodyOnWebRoutes } from "./services/capability-packages/capability-route-registration.service.js";
 import { migrateLegacyCapabilities } from "./services/capability-packages/legacy-capability-migration.js";
 import { createClientNotFoundHandler, createClientStaticOptions } from "./platform/client-static-config.js";
 import { hostValidationHook } from "./middleware/host-validation.js";
@@ -66,8 +68,6 @@ import {
   androidLocalLoginRoute,
   isAndroidLocalAuthSatisfied,
 } from "./middleware/android-local-auth.js";
-import { arch, platform, release } from "node:os";
-import { execFileSync } from "node:child_process";
 import { getRuntimeMemorySnapshot } from "./platform/runtime-memory.js";
 import { getLastFreeze } from "./lib/freeze-detector.js";
 import { buildSidecarHealthSection } from "./services/sidecar/sidecar-slot-report.js";
@@ -87,34 +87,10 @@ import { createChatsStorage } from "./services/storage/chats.storage.js";
 const hasLocalModels = getHostCapabilities().localModels;
 const MAX_UPLOAD_BYTES = 256 * 1024 * 1024;
 
-function resolveServerOs(): string {
-  const hostPlatform = platform();
-  const hostRelease = release();
-  const hostArch = arch();
-  if (hostPlatform === "darwin") {
-    try {
-      const version = execFileSync("sw_vers", ["-productVersion"], {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-        timeout: 2_000,
-      }).trim();
-      return `macOS ${version || hostRelease} (${hostArch})`;
-    } catch {
-      return `macOS ${hostRelease} (${hostArch})`;
-    }
-  }
-  if (hostPlatform === "win32") return `Windows ${hostRelease} (${hostArch})`;
-  if (hostPlatform === "android" || process.env.PREFIX?.includes("com.termux")) {
-    return `Android / Termux ${hostRelease} (${hostArch})`;
-  }
-  if (hostPlatform === "linux") return `Linux ${hostRelease} (${hostArch})`;
-  return `${hostPlatform} ${hostRelease} (${hostArch})`;
-}
-
-const SERVER_OS = resolveServerOs();
+const SERVER_OS = describeServerOs();
 
 export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
-  const hadUserStateBeforeStartup = existsSync(join(getFileStorageDir(), "manifest.json"));
+  const hadUserStateBeforeStartup = pathExists(join(getFileStorageDir(), "manifest.json"));
   // Local models' runtime folder and the GPU probe their page shows, started as early as importing
   // the service used to start them. Skipped on a host without local models (the Lite build).
   if (hasLocalModels) localModels.start();
@@ -390,7 +366,9 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     await androidLocalLoginRoute(app);
   });
 
-  // Trusted downloaded server capabilities register while Fastify is still mutable.
+  // Trusted downloaded server capabilities register while Fastify is still mutable. Packages' web routes take a body of
+  // any type through one parser, added first because Fastify takes none once it has started (Capability API 1.868).
+  acceptAnyBodyOnWebRoutes(app);
   await startup.phase("capabilities.start", () => capabilityModuleRuntime.start(app));
   // A package can install its own art during activate(), which runs AFTER the boot-time scan above, so
   // without this its assets stay invisible to everything reading the manifest until the NEXT restart.
@@ -446,7 +424,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   const __dirname = dirname(fileURLToPath(import.meta.url));
   const clientDist = resolve(__dirname, "..", "..", "client", "dist");
   const clientIndex = resolve(clientDist, "index.html");
-  if (existsSync(clientIndex)) {
+  if (pathExists(clientIndex)) {
     await app.register(fastifyStatic, createClientStaticOptions(clientDist));
 
     // Only navigation falls back to HTML; missing modules must remain a 404.

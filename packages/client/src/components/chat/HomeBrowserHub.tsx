@@ -125,6 +125,8 @@ import { fitHomeModesRow } from "./home-modes-fit";
 import { useMainAreaLevel } from "../overhaul/ultrawide/main-area-level";
 import { UwShowPanel, useUwPanelHidden } from "../overhaul/ultrawide/UwPanel";
 import { HOME_CONTINUE_PAGE_KEY } from "../overhaul/ultrawide/settings-home-layout";
+import { homeBrowserKeys } from "../../lib/query-keys";
+import { readStoredJson, readStoredText, writeStoredJson, writeStoredText } from "../../lib/stored-settings";
 
 const HOME_BROWSER_PANEL_ID = "marinara-home-browser-panel";
 // Ultrawide only: loaded the first time a wide main area shows it, so phones and tablets never fetch it.
@@ -165,7 +167,7 @@ function CustomAgentHomeWidget({
 }) {
   const { t } = useTranslation();
   const state = useQuery({
-    queryKey: ["agent-home-widget", agentId, widgetId],
+    queryKey: homeBrowserKeys.agentWidget(agentId, widgetId),
     queryFn: () =>
       api.get<{ text: string; updatedAt: string | null }>(
         `/agents/${encodeURIComponent(agentId)}/home-widgets/${encodeURIComponent(widgetId)}/state`,
@@ -224,20 +226,12 @@ function CustomAgentHomeWidget({
 }
 
 function readSeenNoodleRefreshMarker(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.localStorage.getItem(NOODLE_REFRESH_SEEN_STORAGE_KEY);
-  } catch {
-    return null;
-  }
+  return readStoredText(NOODLE_REFRESH_SEEN_STORAGE_KEY);
 }
 
+/** Where storage is unavailable, the badge still clears for the current mount. */
 function rememberSeenNoodleRefreshMarker(marker: string) {
-  try {
-    window.localStorage.setItem(NOODLE_REFRESH_SEEN_STORAGE_KEY, marker);
-  } catch {
-    /* Local storage is optional; the badge still clears for the current mount. */
-  }
+  writeStoredText(NOODLE_REFRESH_SEEN_STORAGE_KEY, marker);
 }
 
 const DEFAULT_HOME_WIDGET_ORDER = [
@@ -302,17 +296,12 @@ type HomeBrowserHubProps = {
 };
 
 function readHomeWidgetOrder(): HomeWidgetId[] {
-  if (typeof window === "undefined") return [...DEFAULT_HOME_WIDGET_ORDER];
-  try {
-    const parsed = JSON.parse(window.localStorage.getItem(HOME_WIDGET_ORDER_STORAGE_KEY) ?? "null") as unknown;
-    if (!Array.isArray(parsed)) return [...DEFAULT_HOME_WIDGET_ORDER];
-    const valid = parsed.filter(
-      (value, index): value is HomeWidgetId => isHomeWidgetId(value) && parsed.indexOf(value) === index,
-    );
-    return valid.length > 0 ? valid : [...DEFAULT_HOME_WIDGET_ORDER];
-  } catch {
-    return [...DEFAULT_HOME_WIDGET_ORDER];
-  }
+  const parsed = readStoredJson(HOME_WIDGET_ORDER_STORAGE_KEY);
+  if (!Array.isArray(parsed)) return [...DEFAULT_HOME_WIDGET_ORDER];
+  const valid = parsed.filter(
+    (value, index): value is HomeWidgetId => isHomeWidgetId(value) && parsed.indexOf(value) === index,
+  );
+  return valid.length > 0 ? valid : [...DEFAULT_HOME_WIDGET_ORDER];
 }
 
 function homeWidgetSpotCount(
@@ -608,17 +597,10 @@ function homePlacementProps(placement: HomeWidgetPlacement | undefined) {
 
 function readHomeWidgetLayouts(visibleWidgets = readHomeWidgetVisibility()): HomeWidgetLayouts {
   const legacyOrder = readHomeWidgetOrder();
-  let parsed: Partial<Record<HomeGridColumns, unknown>> = {};
-  if (typeof window !== "undefined") {
-    try {
-      const stored = JSON.parse(window.localStorage.getItem(HOME_WIDGET_LAYOUT_STORAGE_KEY) ?? "null") as unknown;
-      if (stored && typeof stored === "object" && !Array.isArray(stored)) {
-        parsed = stored as Partial<Record<HomeGridColumns, unknown>>;
-      }
-    } catch {
-      /* A malformed preference falls back to the stable legacy order. */
-    }
-  }
+  const stored = readStoredJson(HOME_WIDGET_LAYOUT_STORAGE_KEY);
+  // A malformed preference falls back to the stable legacy order.
+  const parsed: Partial<Record<HomeGridColumns, unknown>> =
+    stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
   return {
     1: normalizeHomeWidgetSlots(parsed[1], 1, legacyOrder, visibleWidgets),
     2: normalizeHomeWidgetSlots(parsed[2], 2, legacyOrder, visibleWidgets),
@@ -1352,7 +1334,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   const dragPreviewRemovalTimerRef = useRef<number | null>(null);
   const [discoveryIndex, setDiscoveryIndex] = useState(0);
   const noodleRefreshIndicator = useQuery({
-    queryKey: ["home-browser", "noodle-refresh-indicator", noodleBrowserPackage?.version ?? "unavailable"],
+    queryKey: homeBrowserKeys.noodleRefreshIndicator(noodleBrowserPackage?.version ?? "unavailable"),
     queryFn: () => api.get<{ marker: string | null }>("/noodle/refresh-indicator"),
     enabled: pageActive && Boolean(noodleBrowserPackage),
     staleTime: 10_000,
@@ -1430,13 +1412,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
 
   useEffect(() => {
     if (!customWidgetsQuery.isSuccess) return;
-    let knownIds: string[] = [];
-    try {
-      const parsed = JSON.parse(window.localStorage.getItem(HOME_CUSTOM_WIDGET_KNOWN_STORAGE_KEY) ?? "[]") as unknown;
-      if (Array.isArray(parsed)) knownIds = parsed.filter((id): id is string => typeof id === "string");
-    } catch {
-      /* A malformed marker simply makes the current catalog visible once. */
-    }
+    // A malformed marker simply makes the current catalog visible once.
+    const parsed = readStoredJson(HOME_CUSTOM_WIDGET_KNOWN_STORAGE_KEY);
+    const knownIds = Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
     const catalogIds = customWidgets.map((widget) => widget.id);
     const catalogWidgetIds = new Set(catalogIds.map(customHomeWidgetId));
     const newlyCreated = catalogIds.filter((id) => !knownIds.includes(id)).map(customHomeWidgetId);
@@ -1444,11 +1422,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       ...current.filter((id) => !id.startsWith("custom:") || catalogWidgetIds.has(id)),
       ...newlyCreated.filter((id) => !current.includes(id)),
     ]);
-    try {
-      window.localStorage.setItem(HOME_CUSTOM_WIDGET_KNOWN_STORAGE_KEY, JSON.stringify(catalogIds));
-    } catch {
-      /* Local storage is optional; the current session still updates. */
-    }
+    writeStoredJson(HOME_CUSTOM_WIDGET_KNOWN_STORAGE_KEY, catalogIds);
   }, [customWidgets, customWidgetsQuery.isSuccess, setVisibleWidgets]);
 
   useEffect(() => {
@@ -1616,15 +1590,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   }, [activeTab, latestNoodleRefreshMarker]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(HOME_WIDGET_LAYOUT_STORAGE_KEY, JSON.stringify(widgetLayouts));
-      window.localStorage.setItem(
-        HOME_WIDGET_ORDER_STORAGE_KEY,
-        JSON.stringify(widgetOrderFromSlots(activeWidgetSlots)),
-      );
-    } catch {
-      /* Local storage is optional; the current-session order still works. */
-    }
+    writeStoredJson(HOME_WIDGET_LAYOUT_STORAGE_KEY, widgetLayouts);
+    writeStoredJson(HOME_WIDGET_ORDER_STORAGE_KEY, widgetOrderFromSlots(activeWidgetSlots));
   }, [activeWidgetSlots, visibleWidgets, widgetLayouts]);
 
   const installedIds = useMemo(() => new Set((installed.data ?? []).map((item) => item.id)), [installed.data]);

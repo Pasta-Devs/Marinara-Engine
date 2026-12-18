@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps,
 import { ApiError } from "../../lib/api-client";
 import type {
   CombatDecisionOption,
+  CombatSummary,
+  DirectedCombatView,
   MarinaraDamageType,
   RulesetDefinition,
   TacticalBattlefieldBrief,
@@ -19,7 +21,7 @@ import { RulesetCombatStatus } from "./RulesetCombatStatus";
 import { readSpendChoice, writeSpendChoice } from "./RulesetSpendToggle";
 import { rulesetValueLabel } from "../../lib/ruleset-combat-log";
 import { rulesetSpendCarry, runRulesetSpendCarry, type RulesetSpendCarried } from "../../lib/ruleset-combat-menu";
-import type { RulesetCellChoice } from "../../lib/ruleset-combat-board";
+import type { RulesetCellChoice } from "../../lib/ruleset-aim";
 import { TacticalCombatUI } from "./TacticalCombatUI";
 import { CombatAiControls } from "./CombatAiControls";
 import { MarinaraFightPanel } from "./MarinaraFightPanel";
@@ -28,8 +30,16 @@ import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { GAME_SECTION_CLASS } from "../../lib/chat-widget-colors";
 
-type Props = ComponentProps<typeof GameCombatUI> & {
+export type DirectedFightOrigin = {
   anchor: string;
+  instanceId?: string;
+  roomTurn?: DirectedCombatView["roomTurn"];
+  failedStart?: boolean;
+};
+type Props = Omit<ComponentProps<typeof GameCombatUI>, "onCombatEnd"> & {
+  onCombatEnd: (outcome: CombatSummary["outcome"], summary: CombatSummary, fight?: DirectedFightOrigin) => void;
+  anchor: string;
+  roomTurn?: DirectedCombatView["roomTurn"];
   style: "classic" | "tactical" | "ruleset";
   environment?: string;
   /** The battlefield the scene is laid out like, for the board's colours; the server is
@@ -48,6 +58,8 @@ type Props = ComponentProps<typeof GameCombatUI> & {
 };
 export function DirectedCombatUI(props: Props) {
   const { t, i18n } = useTranslation();
+  // The board is keyed by chat and anchor. A poll cannot move a failed start to a later turn.
+  const startingTurn = useRef(props.roomTurn);
   // The AI's reasons for its Classic Marinara picks are shown only with Debug on.
   const debugMode = useUIStore((state) => state.debugMode);
   const {
@@ -159,7 +171,15 @@ export function DirectedCombatUI(props: Props) {
           <button
             onClick={() =>
               leaving
-                ? props.onCombatEnd("flee", { outcome: "flee", rounds: 0, party: [], enemies: [] })
+                ? props.onCombatEnd(
+                    "flee",
+                    { outcome: "flee", rounds: 0, party: [], enemies: [] },
+                    {
+                      anchor: props.anchor,
+                      roomTurn: startingTurn.current,
+                      failedStart: true,
+                    },
+                  )
                 : setLeaving(true)
             }
             className="ml-3 min-h-11 px-3"
@@ -182,10 +202,17 @@ export function DirectedCombatUI(props: Props) {
     // ruleset's pools, its conditions and its rounds, not from a share of a maximum.
     if (s.summary) {
       const fought = s.ruleset?.summary;
-      props.onCombatEnd(s.summary.outcome, fought ? { ...s.summary, ruleset: fought } : s.summary);
+      props.onCombatEnd(s.summary.outcome, fought ? { ...s.summary, ruleset: fought } : s.summary, {
+        anchor: props.anchor,
+        instanceId: s.instanceId,
+        roomTurn: s.roomTurn ?? startingTurn.current,
+      });
     } else send({ type: "flee" });
   };
-  const canAct = s.stage === "action" && !s.window && !busy;
+  const seats = s.roomControls;
+  const acting = s.window?.actorId ?? s.actorId;
+  const waiting = acting && seats && !seats.yours.includes(acting) ? seats.players[acting] : undefined;
+  const canAct = s.stage === "action" && !s.window && !busy && !waiting;
   const logLine = (e: (typeof s.log)[number]) =>
     `${e.message ? t(e.message.key, { ...e.message.params, defaultValue: e.text }) : e.text}${
       e.message?.suffixKey ? ` ${t(e.message.suffixKey)}` : ""
@@ -349,7 +376,7 @@ export function DirectedCombatUI(props: Props) {
                   }),
                   actorId: s.actorId,
                   canAct,
-                  busy: busy || !!s.window,
+                  busy: busy || !!s.window || !!waiting,
                   onAction: (action) =>
                     send(
                       action.type === "flee"
@@ -374,7 +401,7 @@ export function DirectedCombatUI(props: Props) {
                   actorId: s.actorId,
                   canAct,
                   round: s.round,
-                  paused: !!s.mercy,
+                  paused: !!s.mercy || !!waiting,
                   outcome: s.outcome,
                   onAction: (action) => send(action.type === "flee" ? { type: "flee" } : { type: "classic", action }),
                   onControl: (unitId, controller) => send({ type: "control", unitId, controller }),
@@ -513,6 +540,7 @@ export function DirectedCombatUI(props: Props) {
                   {s.party
                     .filter(
                       (u) =>
+                        (!seats || seats.yours.includes(u.id)) &&
                         u.hp > 0 &&
                         !s.tactical?.units.find((tu) => tu.id === u.id)?.hasActed &&
                         u.speed +
@@ -539,7 +567,12 @@ export function DirectedCombatUI(props: Props) {
                     ))}
                 </div>
               )}
-              {s.window && (
+              {waiting && (
+                <p role="status" className="mt-2 font-medium">
+                  {t("multiplayer.guest.fightWaitingOn", { name: waiting.name })}
+                </p>
+              )}
+              {s.window && !waiting && (
                 <div className="mt-2" aria-live="polite">
                   <p className="font-medium">
                     {t(`game.combat.director.window.${s.window.kind}`, {

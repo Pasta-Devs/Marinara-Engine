@@ -5,11 +5,8 @@ import {
   findImageStyleProfile,
   IMAGE_DEFAULTS_STORAGE_KEY,
   type ImageStyleProfileSettings,
+  trimmedStringOrNull,
 } from "@marinara-engine/shared";
-
-function readId(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
 
 function readRecord(value: unknown): Record<string, unknown> {
   if (typeof value === "string") {
@@ -26,13 +23,14 @@ function readRecord(value: unknown): Record<string, unknown> {
 export function chatImageStyleId(chatMetadata: Record<string, unknown> | null | undefined): string | null {
   if (!chatMetadata) return null;
   return (
-    readId(chatMetadata.imageStyleProfileId) ?? readId(readRecord(chatMetadata.gameSetupConfig).imageStyleProfileId)
+    trimmedStringOrNull(chatMetadata.imageStyleProfileId) ??
+    trimmedStringOrNull(readRecord(chatMetadata.gameSetupConfig).imageStyleProfileId)
   );
 }
 
 /** The style saved on a Model's image settings. */
 export function connectionImageStyleId(defaultParameters: unknown): string | null {
-  return readId(readRecord(readRecord(defaultParameters)[IMAGE_DEFAULTS_STORAGE_KEY]).styleProfileId);
+  return trimmedStringOrNull(readRecord(readRecord(defaultParameters)[IMAGE_DEFAULTS_STORAGE_KEY]).styleProfileId);
 }
 
 export type GenerationStyle = {

@@ -1,7 +1,8 @@
 import type { TFunction } from "i18next";
 import { DECISION_TIMEOUT_MS, type ConnectionTestResult } from "@marinara-engine/shared";
+import { uiLocale } from "./format";
 
-const formatSeconds = (ms: number) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(ms / 1000);
+const formatSeconds = (ms: number) => new Intl.NumberFormat(uiLocale(), { maximumFractionDigits: 2 }).format(ms / 1000);
 
 /**
  * A Decision connection's Test result, with the real answer time next to the limit

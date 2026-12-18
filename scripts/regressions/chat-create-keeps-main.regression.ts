@@ -1,28 +1,22 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-create-main-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("create-main");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../packages/server/src/db/connection.js");
 const { chatsRoutes } = await import("../../packages/server/src/routes/chats.routes.js");
 const { chatPresetsRoutes } = await import("../../packages/server/src/routes/chat-presets.routes.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
 let content = '[react: emoji="😂"]';
-const provider = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const provider = await startFakeProvider((_req, res, raw) => {
+  const body = JSON.parse(raw);
   if (body.stream) {
     res.writeHead(200, { "content-type": "text/event-stream" });
     res.end(
@@ -42,13 +36,10 @@ app.decorate("db", db);
 await app.register(chatsRoutes, { prefix: "/api/chats" });
 await app.register(chatPresetsRoutes, { prefix: "/api/chat-presets" });
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Local fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: "fixture",
   });
@@ -115,7 +106,7 @@ try {
   const second = await createConnectionsStorage(db).create({
     name: "Second fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture-2",
     apiKey: "fixture",
   });
@@ -138,7 +129,7 @@ try {
   const { createConnectionAccountsStorage } =
     await import("../../packages/server/src/services/storage/connection-accounts.storage.js");
   const { readChatModelOverride } = await import("../../packages/shared/src/index.js");
-  const baseUrl = `http://127.0.0.1:${address.port}/v1`;
+  const baseUrl = `${provider.origin}/v1`;
   const account = await createConnectionAccountsStorage(db).create({
     name: "Fixture service",
     provider: "custom",
@@ -197,9 +188,7 @@ try {
   assert.deepEqual(await fallbackReasons(), [], "the carried pick needs no notice");
   console.log("New chats are created without an explicit connection.");
 } finally {
-  provider.closeAllConnections();
-  provider.close();
+  await provider.close();
   await app.close();
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await store.remove();
 }

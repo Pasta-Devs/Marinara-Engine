@@ -78,6 +78,7 @@ import {
   accountStateLabel,
   groupModelsByAccount,
   orderAccountGroups,
+  pickKeepsHost,
   roleBadges,
   viaName,
 } from "../../lib/connection-groups";
@@ -100,7 +101,8 @@ import { familyOf } from "../../lib/model-families";
 import { groupModelVariants, variantLabel } from "../../lib/model-variants";
 import { reorderStars, starAnchorOf, starsOfRows, useHiddenModelIds, useModelStar } from "../../hooks/use-model-star";
 import { useVoiceRowId } from "../../hooks/use-tts";
-import { FINE_POINTER_QUERY, MD_UP_QUERY } from "../../hooks/use-match-media";
+import { FINE_POINTER_QUERY, MD_UP_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
+import { Button, IconButton } from "../ui/Button";
 
 type SwitcherRow = {
   id: string;
@@ -177,7 +179,7 @@ function EntryRows({
       count={entries.length}
       getItemKey={(index) => entries[index]!.key}
       renderRow={(index) => render(entries[index]!)}
-      estimateSize={window.matchMedia?.(MD_UP_QUERY).matches ? 64 : 47}
+      estimateSize={matchesMediaQuery(MD_UP_QUERY) ? 64 : 47}
       scrollToIndex={scrollToIndex}
     />
   );
@@ -548,6 +550,8 @@ export function ConnectionSwitcherBody({
     /** The unset state is its own row, not the Main model. */ own?: boolean;
     /** The Model the unset state runs on when it is not Main (a job that follows the Agents default). */
     rowId?: string;
+    /** A pick of the Model the unset state runs becomes the host's own choice (Chat Settings, #10933). */
+    pins?: boolean;
   };
   /** The slot's saved Model kind; without it the picker lists chat Models. */
   kind?: ConnectionPickerKind;
@@ -804,7 +808,7 @@ export function ConnectionSwitcherBody({
 
   // The search box shows once both lists are in, so it is focused then, not on the first frame.
   useEffect(() => {
-    if (!listsReady || !autoFocusSearch || !window.matchMedia?.(FINE_POINTER_QUERY).matches) return;
+    if (!listsReady || !autoFocusSearch || !matchesMediaQuery(FINE_POINTER_QUERY)) return;
     const frame = window.requestAnimationFrame(() => searchRef.current?.focus());
     return () => window.cancelAnimationFrame(frame);
   }, [autoFocusSearch, listsReady]);
@@ -821,7 +825,7 @@ export function ConnectionSwitcherBody({
         const { connectionId } = await saveModel.mutateAsync({ accountId: entry.group.account.id, model: entry.model });
         entry = { ...entry, choice: { connectionId } };
       }
-      const keeps = isNow(entry) || sameChoice(entry.choice, current);
+      const keeps = pickKeepsHost(isNow(entry), { current, followDefault });
       let applied: void | false = undefined;
       if (!keeps || (confirmCurrent && current)) applied = await onApply(entry.choice);
       // While the host follows its default, the current value is that default.
@@ -855,18 +859,17 @@ export function ConnectionSwitcherBody({
     openModal("connection-account", { accountId: account.id });
   };
   const fixButton = (group: SwitcherGroup) => (
-    <button
-      type="button"
+    <Button
       data-switcher-fix={group.key}
       onClick={() => fix(group)}
       aria-label={t(
         group.account?.state === "off" ? "connections.switcher.fixTurnOn" : "connections.switcher.fixAddKey",
         { connection: group.name },
       )}
-      className="mari-chrome-control shrink-0 whitespace-nowrap px-3 text-xs"
+      className="shrink-0 whitespace-nowrap px-3 text-xs"
     >
       {fixLabel(group)}
-    </button>
+    </Button>
   );
 
   // The star (decision 30): starring saves the model when it is not saved yet (and points the chat at the saved
@@ -1315,9 +1318,7 @@ export function ConnectionSwitcherBody({
   const limitReached = (group: SwitcherGroup | undefined, cost: string | null | undefined) => {
     if (!group?.account) return false;
     const usage = group.rows
-      .map((row) =>
-        usageQueryClient.getQueryData<SubscriptionUsage>([...connectionKeys.detail(row.id), "subscription-usage"]),
-      )
+      .map((row) => usageQueryClient.getQueryData<SubscriptionUsage>(connectionKeys.subscriptionUsage(row.id)))
       .find(Boolean);
     if (usage && !("windows" in usage) && cost !== "included" && !cost?.startsWith("multiplier:")) return false;
     return usageAtLimit(usage);
@@ -1508,7 +1509,8 @@ export function ConnectionSwitcherBody({
         disabled={busy}
         onClick={() => {
           if (unavailable && group) return fix(group);
-          if (now && !confirmCurrent) return onDone();
+          // Tapping Now closes the list, but in Chat Settings it also saves the Main model the chat follows (#10933).
+          if (now && !confirmCurrent && pickKeepsHost(true, { current, followDefault })) return onDone();
           void apply(entry);
         }}
         onMouseEnter={index !== undefined ? () => setHighlight(index) : undefined}
@@ -2162,8 +2164,7 @@ export function ConnectionSwitcherBody({
             catalogBrowse &&
             scopeAnchorId &&
             !unavailableOf(shownGroup) && (
-              <button
-                type="button"
+              <IconButton
                 data-model-refresh
                 onClick={() =>
                   refreshModels.mutate(scopeAnchorId, {
@@ -2172,16 +2173,15 @@ export function ConnectionSwitcherBody({
                   })
                 }
                 disabled={refreshModels.isPending || scopeModels.isFetching}
-                aria-label={t("connections.modelPicker.refresh")}
-                title={t("connections.modelPicker.refresh")}
-                className="mari-chrome-control mari-chrome-control--icon"
+                label={t("connections.modelPicker.refresh")}
+                className="mari-chrome-control--icon"
               >
                 <RefreshCw
                   size="0.875rem"
                   className={cn((refreshModels.isPending || scopeModels.isFetching) && "animate-spin")}
                   aria-hidden
                 />
-              </button>
+              </IconButton>
             )
           }
           end={unavailableOf(shownGroup) && fixButton(shownGroup)}
@@ -2531,16 +2531,16 @@ export function ConnectionSwitcherBody({
         listsFailed ? (
           <div role="alert" className="flex flex-col items-center gap-2 border-t border-foreground/10 px-3 py-3">
             <p className="text-center text-[0.6875rem] text-foreground/60">{t("connections.picker.loadFailed")}</p>
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 void connectionsQuery.refetch();
                 void accountsQuery.refetch();
               }}
-              className="mari-chrome-control mari-chrome-control--small text-xs"
+              size="small"
+              className="text-xs"
             >
               {t("connections.picker.retry")}
-            </button>
+            </Button>
           </div>
         ) : (
           <ListStatus className="border-t border-foreground/10">{t("connections.modelPicker.loading")}</ListStatus>

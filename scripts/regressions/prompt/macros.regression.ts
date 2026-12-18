@@ -567,7 +567,7 @@ const cases: RegressionCase[] = [
         "utf8",
       );
       const dryRunRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate/dry-run-route.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/generation/dry-run/prepare-dry-run.ts", import.meta.url),
         "utf8",
       );
       assert.match(assemblerSource, /groupCharacterIds: input\.groupCharacterIds/);
@@ -849,7 +849,7 @@ const cases: RegressionCase[] = [
         "utf8",
       );
       const dryRunRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate/dry-run-route.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/generation/dry-run/prepare-dry-run.ts", import.meta.url),
         "utf8",
       );
       assert.match(generateRouteSource, /const preparedMessagesForGen = resolvePromptMessageMacros\(/);

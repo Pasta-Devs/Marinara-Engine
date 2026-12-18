@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useMotionValue } from "framer-motion";
 import { Lock, Unlock } from "lucide-react";
 import { cn } from "../../lib/utils";
+import { readStoredJson, readStoredText, writeStoredJson, writeStoredText } from "../../lib/stored-settings";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 const STORAGE_PREFIX = "marinara-game-panel:";
@@ -24,28 +25,12 @@ function storageKey(scopeId: string, panelId: string): string {
 }
 
 function readPanelState(key: string): PanelState {
-  if (typeof window === "undefined") return { locked: true, x: 0, y: 0 };
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return { locked: true, x: 0, y: 0 };
-    const parsed = JSON.parse(raw) as Partial<PanelState>;
-    return {
-      locked: parsed.locked !== false,
-      x: Number.isFinite(parsed.x) ? (parsed.x as number) : 0,
-      y: Number.isFinite(parsed.y) ? (parsed.y as number) : 0,
-    };
-  } catch {
-    return { locked: true, x: 0, y: 0 };
-  }
-}
-
-function writePanelState(key: string, state: PanelState) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(key, JSON.stringify(state));
-  } catch {
-    // quota / unavailable — best-effort only
-  }
+  const parsed = (readStoredJson(key) ?? {}) as Partial<PanelState>;
+  return {
+    locked: parsed.locked !== false,
+    x: Number.isFinite(parsed.x) ? (parsed.x as number) : 0,
+    y: Number.isFinite(parsed.y) ? (parsed.y as number) : 0,
+  };
 }
 
 function clampOffsetToViewport(value: number, axis: "x" | "y") {
@@ -87,7 +72,7 @@ export function useDraggablePanel(scopeId: string, panelId: string) {
     const next = clampPanelState({ locked, x: x.get(), y: y.get() });
     if (next.x !== x.get()) x.set(next.x);
     if (next.y !== y.get()) y.set(next.y);
-    writePanelState(key, next);
+    writeStoredJson(key, next);
   }, [key, locked, x, y]);
 
   useEffect(() => {
@@ -100,7 +85,7 @@ export function useDraggablePanel(scopeId: string, panelId: string) {
   const toggleLocked = useCallback(() => {
     setLocked((prev) => {
       const next = !prev;
-      writePanelState(key, clampPanelState({ locked: next, x: x.get(), y: y.get() }));
+      writeStoredJson(key, clampPanelState({ locked: next, x: x.get(), y: y.get() }));
       return next;
     });
   }, [key, x, y]);
@@ -112,7 +97,7 @@ export function useDraggablePanel(scopeId: string, panelId: string) {
   const resetPosition = useCallback(() => {
     x.set(0);
     y.set(0);
-    writePanelState(key, { locked, x: 0, y: 0 });
+    writeStoredJson(key, { locked, x: 0, y: 0 });
   }, [key, locked, x, y]);
 
   return { locked, toggleLocked, resetPosition, x, y, handleDragEnd };
@@ -126,13 +111,8 @@ export function useDraggablePanel(scopeId: string, panelId: string) {
 export function usePersistedPanelFlag(scopeId: string, flagId: string, fallback: boolean) {
   const key = storageKey(scopeId, flagId);
   const read = useCallback((): boolean => {
-    if (typeof window === "undefined") return fallback;
-    try {
-      const raw = window.localStorage.getItem(key);
-      return raw === "1" ? true : raw === "0" ? false : fallback;
-    } catch {
-      return fallback;
-    }
+    const raw = readStoredText(key);
+    return raw === "1" ? true : raw === "0" ? false : fallback;
   }, [key, fallback]);
   const [value, setValue] = useState(read);
   // Another chat, or the same chat in another state (in a fight or out of one), has its own.
@@ -140,12 +120,7 @@ export function usePersistedPanelFlag(scopeId: string, flagId: string, fallback:
   const set = useCallback(
     (next: boolean) => {
       setValue(next);
-      if (typeof window === "undefined") return;
-      try {
-        window.localStorage.setItem(key, next ? "1" : "0");
-      } catch {
-        // quota / unavailable — best-effort only
-      }
+      writeStoredText(key, next ? "1" : "0");
     },
     [key],
   );

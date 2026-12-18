@@ -11,9 +11,7 @@
  *   - A packaged ruleset with the meter declares 1.829.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   applyRulesetSheetOp,
@@ -24,14 +22,12 @@ import {
   serializeSheetCommandTag,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue, parsed } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-practice-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("ruleset-practice");
 
 try {
-  const { getCapabilityPackageInstallIssue } =
-    await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
   const emberText = readFileSync(
     fileURLToPath(new URL("../../../docs/examples/rulesets/ember-roads.json", import.meta.url)),
     "utf8",
@@ -44,11 +40,6 @@ try {
     document.sheet.skills.find((skill: { id: string }) => skill.id === "sway").section = "knacks";
     edit?.(document);
     return document;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const definition = parsed(doc());
   const build = {
@@ -217,7 +208,5 @@ try {
   assert.match(getCapabilityPackageInstallIssue(manifest(828) as any, doc()) ?? "", /capabilityApi 1\.829/);
   assert.equal(getCapabilityPackageInstallIssue(manifest(829) as any, doc()), null);
 } finally {
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

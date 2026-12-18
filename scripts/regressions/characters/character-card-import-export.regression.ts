@@ -2,10 +2,8 @@
 // and their limits, gallery references on update, validating card data on save and on native import, and card JSON
 // stored in compressed zTXt PNG chunks.
 import assert from "node:assert/strict";
-import {
-  buildCompatibleCharacterExport,
-  validateCharacterGalleryReferences,
-} from "../../../packages/server/src/routes/characters.routes.js";
+import { buildCompatibleCharacterExport } from "../../../packages/server/src/services/characters/card-export.js";
+import { validateCharacterGalleryReferences } from "../../../packages/server/src/services/characters/card-extensions.js";
 import {
   embeddedSpriteSizesAreWithinLimits,
   MAX_EMBEDDED_SPRITE_COUNT,
@@ -181,7 +179,9 @@ assert.equal(
   // A sprite set an older import left in the stored card stays home unless this export adds sprites (p10-07).
   const stale = buildCompatibleCharacterExport({
     description: "",
-    extensions: { marinara: { sprites: [{ filename: "a.png", data: "data:image/png;base64,AA==" }], spriteCatalog: {} } },
+    extensions: {
+      marinara: { sprites: [{ filename: "a.png", data: "data:image/png;base64,AA==" }], spriteCatalog: {} },
+    },
   }).data.extensions.marinara as Record<string, unknown>;
   assert.equal(Object.hasOwn(stale, "sprites"), false, "stored embedded sprites are not exported again");
   assert.equal(Object.hasOwn(stale, "spriteCatalog"), false);

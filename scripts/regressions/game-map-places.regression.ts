@@ -7,7 +7,6 @@
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -33,6 +32,7 @@ import {
   worldCast,
   type GameWorld,
 } from "../../packages/shared/src/index.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-map-places-"));
 process.env.DATA_DIR = dataDir;
@@ -112,9 +112,7 @@ try {
   const settlements = game.world.places.filter((place) => place.rank !== undefined);
   const city = settlements.reduce((best, place) => (place.rank! > best.rank! ? place : best));
   const prompts: string[] = [];
-  const standIn = createServer(async (req, res) => {
-    let body = "";
-    for await (const chunk of req) body += chunk;
+  const standIn = await startFakeProvider((_req, res, body) => {
     prompts.push(body);
     res.writeHead(200, { "content-type": "application/json" });
     res.end(
@@ -123,9 +121,6 @@ try {
       }),
     );
   });
-  await new Promise<void>((resolve) => standIn.listen(0, "127.0.0.1", resolve));
-  const address = standIn.address();
-  assert.ok(address && typeof address !== "string");
   const db = await getDB();
   const app = Fastify();
   app.decorate("db", db);
@@ -136,7 +131,7 @@ try {
       createConnectionSchema.parse({
         name: "Stand-in",
         provider: "custom",
-        baseUrl: `http://127.0.0.1:${address.port}/v1`,
+        baseUrl: `${standIn.origin}/v1`,
         model: "stand-in",
         apiKey: "sk-stand-in",
       }),
@@ -367,7 +362,7 @@ try {
   } finally {
     await app.close();
     await closeDB();
-    await new Promise<void>((resolve) => standIn.close(() => resolve()));
+    await standIn.close();
   }
 
   console.log("Map places: caves, mines and crypts in town are gone down into, and left back into town.");

@@ -8,8 +8,7 @@ import { decryptCustomHeaders } from "../../utils/stored-secrets.js";
 import { sleep } from "../../utils/sleep.js";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { sha256Hex } from "../../utils/sha256.js";
-import { existsSync, mkdirSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { crc32Buffer } from "../../utils/crc32.js";
 import { inflateRawSync, inflateSync } from "node:zlib";
 import { WebSocket } from "undici";
 import { newId } from "../../utils/id-generator.js";
@@ -107,7 +106,8 @@ import {
 } from "../media/atlas-cloud.js";
 import { generateToAPIsImage, isToAPIsMediaUrl, ToAPIsSubmittedTaskError } from "../media/toapis-media.js";
 import { formatGeneratedImageForStorage } from "./generated-image-format.js";
-import { GALLERY_DIR, galleryImageDestination, type SavedImageGenResult } from "./generated-image-files.js";
+import { galleryImageDestination, type SavedImageGenResult } from "./generated-image-files.js";
+import { openMediaStore } from "../../platform/media-store.js";
 import { withGeneratedImageFiles } from "../../platform/generated-image-staging.js";
 import { findGeminiImageData, MAX_GEMINI_IMAGE_RESPONSE_BYTES, streamGeminiImage } from "./gemini-image-stream.js";
 import { requestedImageTier } from "./image-sizing.js";
@@ -117,33 +117,11 @@ import {
   getOpenAIChatGPTAuth,
 } from "../llm/openai-chatgpt-auth.js";
 import { isRecord } from "../../utils/large-json.js";
-import { writeFileAtomicSync } from "../../utils/atomic-write.js";
 import { readImageDimensions } from "../../utils/image-metadata.js";
-
-// sharp is an optional native module (no prebuilds on some platforms like Termux).
-// Lazy-load so the server boots even when sharp is missing. The Draw Things img2img
-// init resize falls back to passing the original; NovelAI director reference prep
-// (prepareNovelAiDirectorReferenceImages) hard-throws when sharp is unavailable.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type SharpFn = any;
-let _sharp: SharpFn | null = null;
-let _sharpLoadAttempted = false;
-async function tryLoadSharp(): Promise<SharpFn | null> {
-  if (_sharp || _sharpLoadAttempted) return _sharp;
-  _sharpLoadAttempted = true;
-  try {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore - optional native dep
-    const mod = await import("sharp");
-    _sharp = (mod.default ?? mod) as SharpFn;
-    return _sharp;
-  } catch {
-    return null;
-  }
-}
+import { getSharp } from "../../utils/sharp.js";
 
 async function resizeBase64ToExactSize(b64: string, width: number, height: number): Promise<string> {
-  const sharpFn = await tryLoadSharp();
+  const sharpFn = await getSharp();
   if (!sharpFn) return b64;
   try {
     const buf = Buffer.from(b64, "base64");
@@ -781,7 +759,6 @@ async function generateImageResult(
 }
 
 import type { SaveImageToDiskOptions } from "@marinara-engine/shared";
-export type { SaveImageToDiskOptions } from "@marinara-engine/shared";
 
 /**
  * Save a generated image to the gallery directory on disk.
@@ -795,23 +772,19 @@ export function saveImageToDisk(
 ): string {
   const detectedMime = detectImageMimeType(base64);
   const effectiveExt = (detectedMime ? imageExtensionFromMimeType(detectedMime) : null) ?? ext;
-  const { absolutePath, filePath } = galleryImageDestination(chatId, effectiveExt, options);
-  mkdirSync(dirname(absolutePath), { recursive: true });
-  writeFileAtomicSync(absolutePath, Buffer.from(base64, "base64"));
+  const { filePath } = galleryImageDestination(chatId, effectiveExt, options);
+  openMediaStore("gallery").writeSync(filePath, Buffer.from(base64, "base64"));
   return filePath;
 }
 
 export function removeSavedImageFromDisk(filePath: string): void {
-  const fullPath = resolveInside(GALLERY_DIR, filePath);
-  try {
-    unlinkSync(fullPath);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-  }
+  openMediaStore("gallery").removeSync(filePath);
 }
 
 import type { StagedGalleryImage } from "@marinara-engine/shared";
-export type { StagedGalleryImage } from "@marinara-engine/shared";
+
+/** Noodle's staged images, inside the gallery folder so a promotion is a rename. */
+const NOODLE_STAGING_FOLDER = ".staging/noodle";
 
 /**
  * Staged files are named for the writing process and only survive it if that process was killed
@@ -819,14 +792,13 @@ export type { StagedGalleryImage } from "@marinara-engine/shared";
  * startup sweep reclaims the space.
  */
 export function sweepStagedImages(): number {
-  const stagingDir = resolveInside(GALLERY_DIR, ".staging", "noodle");
+  const gallery = openMediaStore("gallery");
   let removed = 0;
   try {
-    for (const entry of readdirSync(stagingDir)) {
+    for (const entry of gallery.listSync(NOODLE_STAGING_FOLDER)) {
       if (!entry.endsWith(".tmp")) continue;
       try {
-        unlinkSync(resolveInside(stagingDir, entry));
-        removed += 1;
+        if (gallery.removeSync(`${NOODLE_STAGING_FOLDER}/${entry}`)) removed += 1;
       } catch {
         /* best-effort sweep */
       }
@@ -841,17 +813,20 @@ export function sweepStagedImages(): number {
 export function stageImageToDisk(chatId: string, base64: string, ext: string): StagedGalleryImage {
   const detectedMime = detectImageMimeType(base64);
   const effectiveExt = (detectedMime ? imageExtensionFromMimeType(detectedMime) : null) ?? ext;
+  const gallery = openMediaStore("gallery");
   const filename = `${newId()}.${effectiveExt}`;
   const relativePath = `${chatId}/${filename}`;
-  const finalPath = resolveInside(GALLERY_DIR, relativePath);
-  const stagingDir = resolveInside(GALLERY_DIR, ".staging", "noodle");
-  const stagedPath = resolveInside(stagingDir, `${filename}.${process.pid}.${Date.now()}.tmp`);
-  mkdirSync(stagingDir, { recursive: true });
+  // Refuses a chat id that leads out of the gallery before anything is written.
+  gallery.pathOf(relativePath);
+  const stagedName = `${filename}.${process.pid}.${Date.now()}.tmp`;
+  // Refuses an extension that leads out of the staging folder, where the startup sweep could not reclaim the file.
+  resolveInside(gallery.pathOf(NOODLE_STAGING_FOLDER), stagedName);
+  const stagedPath = `${NOODLE_STAGING_FOLDER}/${stagedName}`;
   try {
-    writeFileSync(stagedPath, Buffer.from(base64, "base64"));
+    gallery.writeSync(stagedPath, Buffer.from(base64, "base64"));
   } catch (error) {
     try {
-      if (existsSync(stagedPath)) unlinkSync(stagedPath);
+      if (gallery.existsSync(stagedPath)) gallery.removeSync(stagedPath);
     } catch {
       /* best-effort cleanup */
     }
@@ -861,13 +836,12 @@ export function stageImageToDisk(chatId: string, base64: string, ext: string): S
   return {
     filePath: relativePath,
     promote() {
-      mkdirSync(dirname(finalPath), { recursive: true });
-      renameSync(stagedPath, finalPath);
+      gallery.moveSync(stagedPath, relativePath);
     },
     compensate() {
-      for (const path of [stagedPath, finalPath]) {
+      for (const path of [stagedPath, relativePath]) {
         try {
-          if (existsSync(path)) unlinkSync(path);
+          if (gallery.existsSync(path)) gallery.removeSync(path);
         } catch {
           /* best-effort compensation */
         }
@@ -2200,7 +2174,7 @@ async function fitSpicyApiReference(reference: unknown): Promise<unknown> {
   if (typeof reference !== "string" || fitsSpicyApiInlineLimit(reference)) return reference;
   // ponytail: checks type and bytes only, so an under-1 MB reference over SpicyAPI's 8 MP pixel cap still gets
   // its 400 reply. Upgrade: read the size with sharp metadata and shrink those references too.
-  const sharpFn = await tryLoadSharp();
+  const sharpFn = await getSharp();
   if (sharpFn) {
     try {
       const source = Buffer.from(reference.slice(reference.indexOf(",") + 1), "base64");
@@ -2665,7 +2639,7 @@ async function generatePollinations(request: ImageGenRequest): Promise<ImageGenR
 
 const HORDE_ANON_API_KEY = "0000000000";
 
-function hordeUrl(baseUrl: string, targetPath: string): string {
+export function buildHordeUrl(baseUrl: string, targetPath: string): string {
   try {
     const url = new URL(baseUrl);
     const parts = url.pathname.split("/").filter(Boolean);
@@ -2680,7 +2654,7 @@ function hordeUrl(baseUrl: string, targetPath: string): string {
   }
 }
 
-function hordeHeaders(apiKey: string): Record<string, string> {
+export function hordeHeaders(apiKey: string): Record<string, string> {
   return {
     "Content-Type": "application/json",
     Accept: "application/json",
@@ -2719,7 +2693,7 @@ async function generateHorde(baseUrl: string, apiKey: string, request: ImageGenR
   if (request.model) body.models = [request.model];
 
   const startResp = await imageFetch(
-    hordeUrl(baseUrl, "generate/async"),
+    buildHordeUrl(baseUrl, "generate/async"),
     {
       method: "POST",
       headers: hordeHeaders(apiKey),
@@ -2742,7 +2716,7 @@ async function generateHorde(baseUrl: string, apiKey: string, request: ImageGenR
   let completed = false;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const checkResp = await imageFetch(
-      hordeUrl(baseUrl, `generate/check/${encodeURIComponent(jobId)}`),
+      buildHordeUrl(baseUrl, `generate/check/${encodeURIComponent(jobId)}`),
       {
         headers: hordeHeaders(apiKey),
         signal: imageRequestSignal(request),
@@ -2774,7 +2748,7 @@ async function generateHorde(baseUrl: string, apiKey: string, request: ImageGenR
   }
 
   const statusResp = await imageFetch(
-    hordeUrl(baseUrl, `generate/status/${encodeURIComponent(jobId)}`),
+    buildHordeUrl(baseUrl, `generate/status/${encodeURIComponent(jobId)}`),
     {
       headers: hordeHeaders(apiKey),
       signal: imageRequestSignal(request),
@@ -2805,7 +2779,7 @@ async function generateHorde(baseUrl: string, apiKey: string, request: ImageGenR
   return { base64: image, mimeType, ext: imageExtensionFromMimeType(mimeType) };
 }
 
-function buildStabilityUrl(baseUrl: string, targetPath: string): string {
+export function buildStabilityUrl(baseUrl: string, targetPath: string): string {
   try {
     const url = new URL(baseUrl);
     const parts = url.pathname.split("/").filter(Boolean);
@@ -2820,7 +2794,7 @@ function buildStabilityUrl(baseUrl: string, targetPath: string): string {
   }
 }
 
-function isStabilityV1Base(baseUrl: string): boolean {
+export function isStabilityV1Base(baseUrl: string): boolean {
   try {
     const parts = new URL(baseUrl).pathname.split("/").filter(Boolean);
     return parts.includes("v1") && !parts.includes("v2beta");
@@ -3307,7 +3281,7 @@ async function prepareImageEditInputs(
     throw new NovelAiEditInputError(`Edit source image could not be decoded.${detail}`);
   }
 
-  const sharpFn = await tryLoadSharp();
+  const sharpFn = await getSharp();
   if (!sharpFn) {
     throw new Error(
       "Image editing requires server image preprocessing, but the optional sharp dependency is unavailable.",
@@ -3513,7 +3487,7 @@ function selectNovelAiV5ReferenceBucket(width: number, height: number): { width:
 async function prepareNovelAiDirectorReferenceImages(referenceImages: string[], v5 = false): Promise<string[]> {
   if (referenceImages.length === 0) return [];
 
-  const sharpFn = await tryLoadSharp();
+  const sharpFn = await getSharp();
   if (!sharpFn) {
     throw new Error(
       "NovelAI precise reference images require server image preprocessing, but the optional sharp dependency is unavailable.",
@@ -4259,19 +4233,8 @@ function buildPngChunk(type: string, data: Buffer): Buffer {
   const length = Buffer.alloc(4);
   length.writeUInt32BE(data.length);
   const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(Buffer.concat([typeBytes, data])) >>> 0);
+  crc.writeUInt32BE(crc32Buffer(Buffer.concat([typeBytes, data])));
   return Buffer.concat([length, typeBytes, data, crc]);
-}
-
-function crc32(buf: Buffer): number {
-  let crc = 0xffffffff;
-  for (let i = 0; i < buf.length; i++) {
-    crc ^= buf[i]!;
-    for (let j = 0; j < 8; j++) {
-      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
-    }
-  }
-  return (crc ^ 0xffffffff) >>> 0;
 }
 
 /**
@@ -5374,7 +5337,7 @@ async function generateComfyUI(baseUrl: string, request: ImageGenRequest, apiKey
 
 // SwarmUI
 
-function swarmUiHeaders(apiKey: string): Record<string, string> {
+export function swarmUiHeaders(apiKey: string): Record<string, string> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   const token = apiKey.trim();
   if (token) headers.Cookie = `swarm_token=${encodeURIComponent(token)}`;

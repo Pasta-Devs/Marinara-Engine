@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Crop, RotateCcw, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { Slider } from "./Slider";
 import { Spinner } from "./Spinner";
 
 interface SpriteFrameAdjustments {
@@ -188,15 +189,14 @@ export function SpriteFrameEditor({ imageUrl, label, applying = false, onApply, 
             {FRAME_CONTROLS.map(({ key, label: controlLabel }) => (
               <label key={key} className="flex items-center gap-2 text-[0.6875rem]">
                 <span className="w-12 shrink-0 text-[var(--foreground)]">{controlLabel}</span>
-                <input
-                  type="range"
+                <Slider
                   disabled={busy}
                   min={0}
                   max={MAX_SINGLE_EDGE_CROP}
                   step={0.5}
                   value={frame[key]}
-                  onChange={(e) => handleFrameChange(key, Number(e.target.value))}
-                  className="min-w-0 flex-1 accent-[var(--primary)]"
+                  onChange={(value) => handleFrameChange(key, value)}
+                  className="min-w-0 flex-1"
                 />
                 <span className="w-12 text-right tabular-nums text-[var(--muted-foreground)]">
                   {frame[key].toFixed(1)}%

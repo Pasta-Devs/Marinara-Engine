@@ -187,6 +187,7 @@ import { restoredRulesetLayers, rulesetLayerOptions, toggleRulesetLayer } from "
 import { Spinner } from "../ui/Spinner";
 import { Checkbox } from "../ui/Checkbox";
 import { folderMoveOptions, withFolderDescendants } from "../../lib/folder-tree";
+import { spotifyKeys } from "../../lib/query-keys";
 
 /** The "Surprise me!" chip, told apart from the localized ideas by this value, never by its text. */
 const SURPRISE_SUGGESTION = "__surprise__";
@@ -964,7 +965,7 @@ function GameSetupWizardInner({
   const lorebookKeeperInstalled = installedAgentIds.has("lorebook-keeper");
   const illustratorInstalled = installedAgentIds.has("illustrator");
   const spotifyPlaylistsQuery = useQuery({
-    queryKey: ["spotify", "playlists", 50],
+    queryKey: spotifyKeys.playlists(50),
     queryFn: () =>
       api.get<{
         playlists: Array<{

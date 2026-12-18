@@ -4,6 +4,7 @@
  * it. Kept in this browser and on the server, merged, so every device shows the same count and the same next steps
  * (QC panel 4 #43: 7 of 10 on the computer, 4 of 10 on the tablet).
  */
+import { recordOrEmpty } from "@marinara-engine/shared";
 import type { DiscoveryTrailId } from "@marinara-engine/shared";
 import { markFeatureTipSeen, type FeatureTipId } from "./feature-tips";
 import { THINGS_TO_TRY_BY_ID } from "./things-to-try";
@@ -33,8 +34,7 @@ const TASK_TIPS: Partial<Record<string, FeatureTipId>> = {
   S2: "peekPrompt",
 };
 
-const record = (value: unknown): Record<string, number> =>
-  value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, number>) : {};
+const record = (value: unknown) => recordOrEmpty(value) as Record<string, number>;
 
 export function readThingsToTry(): ThingsToTryState {
   try {

@@ -8,7 +8,7 @@ import { characters, chats, chatPresets, lorebooks } from "../../db/schema/index
 import { newId, now } from "../../utils/id-generator.js";
 import { logger } from "../../lib/logger.js";
 import { createChatsStorage, takeSummaryEntries, withChatMetadataPatchQueue } from "./chats.storage.js";
-import { summaryHidingChanges, summaryHidingPatch } from "../../routes/generate/generate-route-utils.js";
+import { summaryHidingChanges, summaryHidingPatch } from "../generation/roleplay-summary-messages.js";
 import { parsePromptPresetChoices } from "../generation/conversation-context-utils.js";
 import {
   CHAT_FOLLOWS_MAIN_KEY,

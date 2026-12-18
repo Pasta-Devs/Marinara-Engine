@@ -16,6 +16,15 @@ const LIST_FILE = "scripts/helper-copies.txt";
 const LIST_LINE = /^(\S+) ([\w$]+): (\S.*)$/u;
 
 const LARGE_JSON = "utils/large-json.ts";
+const JSON_RECORD = "packages/shared/src/utils/json-record.ts";
+const VALUE_READERS = "packages/shared/src/utils/value-readers.ts";
+
+/** What each package imports for a helper that packages/shared exports: shared code imports the module itself. */
+const sharedUse = (names, module) => ({
+  client: `${names} from @marinara-engine/shared`,
+  server: `${names} from @marinara-engine/shared`,
+  shared: `${names} from ${module}`,
+});
 
 /**
  * The shared helpers whose copies fail the check. `use` names what each package imports instead, and a helper is
@@ -30,19 +39,25 @@ export const HELPERS = [
       server: `isRecord from ${LARGE_JSON}`,
       shared: "isJsonRecord from utils/json-record.ts",
     },
-    originals: ["packages/server/src/utils/large-json.ts", "packages/shared/src/utils/json-record.ts"],
+    originals: [JSON_RECORD],
     // `value` is an object and not null or an array, and nothing else is checked.
+    matches: ({ params, body }) => oneParameter(params) && isRecordTest(returned(body)),
+  },
+  ...["{}", "null"].map((fallback) => ({
+    helper: fallback === "{}" ? "recordOrEmpty" : "recordOrNull",
+    use: sharedUse(fallback === "{}" ? "recordOrEmpty" : "recordOrNull", "utils/json-record.ts"),
+    originals: [JSON_RECORD],
+    // The value itself when the isRecord test passes, cast or not, and the fallback otherwise.
     matches: ({ params, body }) => {
-      const conjuncts = returned(body)?.split("&&") ?? [];
+      const choice = /^(.+)\?(?:\$0|\(\$0 as [^()?:]+\)):(\{\}|null)$/u.exec(returned(body) ?? "");
+      const test = choice?.[1];
       return (
         oneParameter(params) &&
-        conjuncts.length === 3 &&
-        conjuncts.some((part) => /^(?:!!\$0|\$0|\$0!==?null|Boolean\(\$0\))$/u.test(part)) &&
-        conjuncts.includes('typeof $0==="object"') &&
-        conjuncts.includes("!Array.isArray($0)")
+        choice?.[2] === fallback &&
+        (/^(?:isRecord|isJsonRecord)\(\$0\)$/u.test(test) || isRecordTest(test))
       );
     },
-  },
+  })),
   {
     helper: "parseJsonRecord",
     use: { server: `parseJsonRecord from ${LARGE_JSON}` },
@@ -59,8 +74,11 @@ export const HELPERS = [
   },
   {
     helper: "trimmedStringOrNull",
-    use: { server: `trimmedStringOrNull or trimmedStringOrEmpty from ${LARGE_JSON}` },
-    originals: ["packages/server/src/utils/large-json.ts"],
+    use: {
+      ...sharedUse("trimmedStringOrNull or trimmedStringOrEmpty", "utils/trimmed-string.ts"),
+      server: `trimmedStringOrNull or trimmedStringOrEmpty from ${LARGE_JSON}`,
+    },
+    originals: ["packages/shared/src/utils/trimmed-string.ts"],
     // A string's trimmed text, with null or "" for anything else, and no other work: the body reads nothing but the
     // parameter and its own locals, so a length limit or another check makes it something else.
     matches: ({ name, params, returns, body }) =>
@@ -83,6 +101,76 @@ export const HELPERS = [
       /^new Promise(?:<void>)?\(\(?([\w$]+)\)?=>\{?(?:globalThis\.)?setTimeout\(\1,\$0\);?\}?\)$/u.test(
         returned(body) ?? "",
       ),
+  },
+  {
+    helper: "escapeRegExp",
+    use: sharedUse("escapeRegExp", "utils/escape-regexp.ts"),
+    originals: ["packages/shared/src/utils/escape-regexp.ts"],
+    // `text.replace(/[…]/g, "\\$&")` over exactly the characters a regular expression gives a meaning, in any order.
+    matches: ({ params, body }) => {
+      const set = /^\$0\.replace\(\/\[(.+)\]\/gu?,"\\\\\$&"\)$/u.exec(returned(body) ?? "")?.[1];
+      return oneParameter(params) && set !== undefined && characterSet(set) === REGEXP_SYNTAX;
+    },
+  },
+  {
+    helper: "clamp",
+    use: sharedUse("clamp", "utils/clamp.ts"),
+    originals: ["packages/shared/src/utils/clamp.ts"],
+    // Math.min(Math.max(value, min), max), the arguments of each in either order. Math.max(min, Math.min(max, value))
+    // is not a copy: it returns `min` where `min` is larger than `max`.
+    matches: ({ params, body }) =>
+      /^\$0(?::number)?,\$1(?::number)?,\$2(?::number)?$/u.test(params) &&
+      /^Math\.min\((?:Math\.max\((?:\$0,\$1|\$1,\$0)\),\$2|\$2,Math\.max\((?:\$0,\$1|\$1,\$0)\))\)$/u.test(
+        returned(body) ?? "",
+      ),
+  },
+  ...[
+    ["stringOrEmpty", /^typeof \$0==="string"\?\$0:""$/u],
+    ["finiteNumberOrNull", /^typeof \$0==="number"&&Number\.isFinite\(\$0\)\?\$0:null$/u],
+    ["isTrueFlag", /^(?:\$0===true\|\|\$0==="true"|\$0==="true"\|\|\$0===true)$/u],
+  ].map(([helper, expression]) => ({
+    helper,
+    use: sharedUse(helper, "utils/value-readers.ts"),
+    originals: [VALUE_READERS],
+    // Returns exactly this expression of its one parameter.
+    matches: ({ params, body }) => oneParameter(params) && expression.test(returned(body) ?? ""),
+  })),
+  {
+    helper: "errorMessage",
+    use: sharedUse("errorMessage", "utils/value-readers.ts"),
+    originals: [VALUE_READERS],
+    // An Error's message, and any other thrown value as text.
+    matches: ({ params, body }) =>
+      oneParameter(params) && returned(body) === "$0 instanceof Error?$0.message:String($0)",
+  },
+  {
+    helper: "Object.hasOwn",
+    use: { client: "Object.hasOwn", server: "Object.hasOwn", shared: "Object.hasOwn" },
+    originals: [],
+    // Whether an object has a key of its own: the built-in Object.hasOwn does it.
+    matches: ({ params, body }) =>
+      /^\$0(?::.+)?,\$1(?::.+)?$/u.test(params) &&
+      !params.includes("$2") &&
+      /^Object\.(?:prototype\.hasOwnProperty\.call|hasOwn)\(\$0,\$1\)$/u.test(returned(body) ?? ""),
+  },
+  {
+    helper: "escapeXmlAttribute",
+    use: sharedUse("escapeXmlAttribute", "utils/xml-wrapper.ts"),
+    originals: ["packages/shared/src/utils/xml-wrapper.ts"],
+    // `&` first, then `"`, `<` and `>` in any order, each to its entity, and no other character.
+    matches: ({ params, body }) => {
+      const steps = /^\$0\.replace\(\/&\/gu?,"&amp;"\)((?:\.replace\(\/[^/]\/gu?,"&\w+;"\)){3})$/u.exec(
+        returned(body) ?? "",
+      )?.[1];
+      return (
+        oneParameter(params) &&
+        steps !== undefined &&
+        [...steps.matchAll(/\/(.)\/gu?,"(&\w+;)"/gu)]
+          .map(([, character, entity]) => `${character}${entity}`)
+          .sort()
+          .join() === '"&quot;,<&lt;,>&gt;'
+      );
+    },
   },
   {
     helper: "crc32",
@@ -108,6 +196,30 @@ const KEYWORDS = new Set(["if", "for", "while", "switch", "catch", "return", "ty
 
 /** One parameter, of any type or none. */
 const oneParameter = (params) => /^\$0\??(?::[^,]*)?$/u.test(params);
+
+/** Whether `expression` tests that `$0` is an object and not null or an array, and nothing else. */
+function isRecordTest(expression = "") {
+  const conjuncts = expression.split("&&");
+  return (
+    conjuncts.length === 3 &&
+    conjuncts.some((part) => /^(?:!!\$0|\$0|\$0!==?null|Boolean\(\$0\))$/u.test(part)) &&
+    conjuncts.includes('typeof $0==="object"') &&
+    conjuncts.includes("!Array.isArray($0)")
+  );
+}
+
+/** The characters a regular expression gives a meaning outside a class, sorted, as escapeRegExp escapes them. */
+const REGEXP_SYNTAX = [..."$()*+.?[\\]^{|}"].sort().join("");
+
+/** The characters a regular-expression class source lists, escapes read, sorted and without repeats. */
+function characterSet(source) {
+  const characters = new Set();
+  for (let index = 0; index < source.length; index++) {
+    if (source[index] === "\\") index++;
+    characters.add(source[index]);
+  }
+  return [...characters].sort().join("");
+}
 
 /** The expression a function returns when its body is that expression or a single return statement. */
 function returned(body) {
@@ -294,8 +406,9 @@ export function checkHelperCopies(files, listed) {
     found.add(key);
     if (known.has(key)) continue;
     problems.push(
-      `${path}:${line}: ${name} does what ${helper} does. Import ${use} instead of keeping a private copy, so ` +
-        `a fix to the shared helper reaches this file too. If this copy has to differ, add the line ` +
+      `${path}:${line}: ${name} does what ${helper} does. ${use.includes(" from ") ? "Import" : "Call"} ${use} ` +
+        `instead of keeping a private copy, so a fix to the shared helper reaches this file too. If this copy has to ` +
+        `differ, add the line ` +
         `"${key}: <the reason>" to ${LIST_FILE} and give the reason in the pull request.`,
     );
   }

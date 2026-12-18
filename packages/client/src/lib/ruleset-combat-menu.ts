@@ -21,13 +21,9 @@ import {
   RULESET_STAND_OPTION,
   RULESET_CLIMB_OUT_OPTION,
 } from "@marinara-engine/shared";
+import type { RulesetAimLay, RulesetCellChoice } from "./ruleset-aim";
 import type { TFunction } from "i18next";
-import {
-  rulesetCarryCells,
-  rulesetDistanceText,
-  type RulesetBoardDistance,
-  type RulesetCellChoice,
-} from "./ruleset-combat-board";
+import { rulesetCarryCells, rulesetDistanceText, type RulesetBoardDistance } from "./ruleset-combat-board";
 
 /** The order a menu reads in: what a symbol throw's leftovers buy (1.382), then where you go, what
  *  you swing, what you cast, what a stat block can do, the contests it may start, the moves the kind
@@ -115,15 +111,6 @@ export interface RulesetMenuStep {
   rises?: number;
   /** Where a walk on a touch screen would end, tapped once and waiting for a second tap to go. */
   to?: { x: number; y: number };
-}
-
-/** A shape half laid on the board: the cell it was first set down on, further copies of it, and for
- *  a wall whether it is a ring and which side faces out. */
-export interface RulesetAimLay {
-  at?: { x: number; y: number };
-  also?: Array<{ x: number; y: number }>;
-  ring?: boolean;
-  side?: "near" | "far";
 }
 
 export interface RulesetMenuGroup {
@@ -378,6 +365,8 @@ export function rulesetOptionCostText(
       }),
     );
   }
+  // Walking priced in actions: a move with no square (flying up a level) says what it buys.
+  if (option.actions) parts.push(t("game.combat.ruleset.board.costsActions", { count: option.actions }));
   for (const cost of option.cost ?? []) {
     // Paid out of a pool of its own name (Action Surge on Action Surge's card) says nothing the
     // button does not.

@@ -1667,8 +1667,13 @@ const generateSource = readFileSync(
 );
 assert.match(
   generateSource,
-  /setRegenerateMessageId\(params\.regenerateMessageId \?\? null\);[\s\S]{0,400}?\s+const swipeSpeaker = getIndividualGroupSwipeSpeaker\(qc, params\.chatId, params\.regenerateMessageId\);\s+if \(swipeSpeaker\) setStreamingCharacterId\(swipeSpeaker\);/u,
+  /clearFailedAgentTypes\(params\.chatId\);[\s\S]{0,400}?\s+const swipeSpeaker = getIndividualGroupSwipeSpeaker\(qc, params\.chatId, params\.regenerateMessageId\);\s+if \(swipeSpeaker\) setStreamingCharacterId\(swipeSpeaker\);/u,
   "a swipe names its member as the streaming character",
+);
+assert.match(
+  generateSource,
+  /setRegenerateMessageId\(params\.regenerateMessageId \?\? null, params\.chatId\);[\s\S]*?const swipeSpeaker = getIndividualGroupSwipeSpeaker\(qc, params\.chatId, params\.regenerateMessageId\);/u,
+  "the swipe target is set before the swipe's member is named",
 );
 assert.match(
   generateSource,

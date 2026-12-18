@@ -1,4 +1,4 @@
-import { chatRequestBaseUrl } from "@marinara-engine/shared";
+import { chatRequestBaseUrl, recordOrEmpty } from "@marinara-engine/shared";
 import { isProviderLocalUrlsEnabled } from "../../config/runtime-config.js";
 import { isLocalInferenceBaseUrl } from "../../middleware/ip-allowlist.js";
 import { safeFetch } from "../../utils/security.js";
@@ -31,28 +31,24 @@ export function canRefreshLocalContext(connection: LocalConnection): boolean {
   );
 }
 
-function record(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 /** Read configured runtime capacity, never the model's training window or shared cache size. */
 export function readLocalContextLimit(value: unknown, endpoint: string, model = ""): number | null {
-  const data = record(value);
+  const data = recordOrEmpty(value);
   const raw =
     endpoint === "/api/extra/true_max_context_length"
       ? data.value
       : endpoint === "/props"
-        ? record(data.default_generation_settings).n_ctx
+        ? recordOrEmpty(data.default_generation_settings).n_ctx
         : endpoint === "/v1/model"
-          ? record(data.parameters).max_seq_len
+          ? recordOrEmpty(data.parameters).max_seq_len
           : endpoint === "/api/ps"
             ? // Ollama: the context the running model was loaded with.
-              record(pickLoadedModel(data.models, model, (row) => [row.name, row.model])).context_length
+              recordOrEmpty(pickLoadedModel(data.models, model, (row) => [row.name, row.model])).context_length
             : endpoint === "/api/v0/models"
               ? // LM Studio: only a loaded model reports the context it runs with.
-                record(
+                recordOrEmpty(
                   pickLoadedModel(
-                    (Array.isArray(data.data) ? data.data : []).filter((row) => record(row).state === "loaded"),
+                    (Array.isArray(data.data) ? data.data : []).filter((row) => recordOrEmpty(row).state === "loaded"),
                     model,
                     (row) => [row.id],
                   ),
@@ -64,9 +60,10 @@ export function readLocalContextLimit(value: unknown, endpoint: string, model = 
                   ? // The OpenAI-style list: vLLM's max_model_len, or a context_length a server or proxy reports for
                     // the model it serves. Not llama.cpp's meta.n_ctx_train, the window it was trained with.
                     ((row) => row.max_model_len ?? row.context_length)(
-                      record(pickLoadedModel(data.data, model, (row) => [row.id])),
+                      recordOrEmpty(pickLoadedModel(data.data, model, (row) => [row.id])),
                     )
-                  : (record(data.model_info).truncation_length ?? record(data.settings).truncation_length);
+                  : (recordOrEmpty(data.model_info).truncation_length ??
+                    recordOrEmpty(data.settings).truncation_length);
   const limit = typeof raw === "number" ? raw : typeof raw === "string" && /^\d+$/.test(raw) ? Number(raw) : NaN;
   return Number.isSafeInteger(limit) && limit > 0 ? limit : null;
 }
@@ -77,7 +74,7 @@ function pickLoadedModel(
   model: string,
   names: (row: Record<string, unknown>) => unknown[],
 ): Record<string, unknown> | null {
-  const list = (Array.isArray(rows) ? rows : []).map(record);
+  const list = (Array.isArray(rows) ? rows : []).map(recordOrEmpty);
   const wanted = model.trim();
   if (!wanted) return list[0] ?? null;
   return list.find((row) => names(row).some((name) => name === wanted || name === `${wanted}:latest`)) ?? null;
@@ -154,7 +151,8 @@ export async function fetchLocalContextLimit(
   if (limit) return limit;
   // Ollama without the model running: a num_ctx the model sets for itself.
   const ollama = answers[endpoints.indexOf("/api/ps")];
-  const name = model || String(record(pickLoadedModel(record(ollama).models, "", (row) => [row.name])).name ?? "");
+  const name =
+    model || String(recordOrEmpty(pickLoadedModel(recordOrEmpty(ollama).models, "", (row) => [row.name])).name ?? "");
   if (ollama === null || !name) return null;
   const shown = await localServerJson(root, "/api/show", connection.apiKey, {
     method: "POST",
@@ -183,13 +181,13 @@ export async function resolveLoadedLocalModel(
     localServerJson(root, "/api/ps", connection.apiKey),
     localServerJson(root, "/api/v0/models", connection.apiKey),
   ]);
-  const ollamaRow = ollama === null ? null : pickLoadedModel(record(ollama).models, "", (row) => [row.name]);
-  const lmStudioRows = (Array.isArray(record(lmStudio).data) ? (record(lmStudio).data as unknown[]) : []).filter(
-    (row) => record(row).state === "loaded",
-  );
+  const ollamaRow = ollama === null ? null : pickLoadedModel(recordOrEmpty(ollama).models, "", (row) => [row.name]);
+  const lmStudioRows = (
+    Array.isArray(recordOrEmpty(lmStudio).data) ? (recordOrEmpty(lmStudio).data as unknown[]) : []
+  ).filter((row) => recordOrEmpty(row).state === "loaded");
   const name = ollamaRow
     ? String(ollamaRow.model ?? ollamaRow.name ?? "")
-    : String(record(pickLoadedModel(lmStudioRows, "", (row) => [row.id])).id ?? "");
+    : String(recordOrEmpty(pickLoadedModel(lmStudioRows, "", (row) => [row.id])).id ?? "");
   if (ollama !== null && !name) {
     throw new Error(
       "Ollama has no model running, so the Default model has nothing to use. Pick a model in Connections, or start one with `ollama run <model>`.",

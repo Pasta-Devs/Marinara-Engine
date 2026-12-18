@@ -15,6 +15,8 @@ import { isApplePlatform } from "../../lib/command-center";
 import { useChatStore } from "../../stores/chat.store";
 import { translateDraftText } from "../../lib/draft-translation";
 import { readBlobAsDataUrl } from "../../lib/read-file";
+import { pickFiles } from "../../lib/pick-files";
+import { readStoredText, removeStoredValue, writeStoredText } from "../../lib/stored-settings";
 import {
   formatTextQuotes,
   skillCheckSymbolText,
@@ -49,6 +51,9 @@ interface GameInputProps {
     options?: { commitPendingMove?: boolean; pendingSpatialTransition?: PendingSpatialTransition },
   ) => Promise<boolean | void> | boolean | void;
   onRollDice: (notation: string) => Promise<DiceRollResult | null>;
+  /** Room turns only accept text. */
+  hostedRoom?: boolean;
+  roomRoundId?: string;
   /** When true, allow "Talk to Party" in the address selector. */
   hasPartyMembers?: boolean;
   /** Pending staged destination from the map UI. */
@@ -93,12 +98,12 @@ const QUICK_DICE = ["d20", "d6", "2d6", "d10", "d100", "d4", "d8", "d12"];
 
 function readGameInputDraft(storageKey: string | null): string {
   if (!storageKey) return "";
+  const stored = readStoredText(storageKey);
+  if (stored !== null) return stored;
   try {
-    const stored = localStorage.getItem(storageKey);
-    if (stored !== null) return stored;
     const legacy = sessionStorage.getItem(storageKey);
     if (legacy !== null) {
-      localStorage.setItem(storageKey, legacy);
+      writeStoredText(storageKey, legacy);
       sessionStorage.removeItem(storageKey);
       return legacy;
     }
@@ -108,24 +113,24 @@ function readGameInputDraft(storageKey: string | null): string {
   return "";
 }
 
-function writeGameInputDraft(storageKey: string | null, value: string): void {
-  if (!storageKey) return;
+function removeLegacyGameInputDraft(storageKey: string): void {
   try {
-    localStorage.setItem(storageKey, value);
     sessionStorage.removeItem(storageKey);
   } catch {
     /* ignore */
   }
 }
 
+function writeGameInputDraft(storageKey: string | null, value: string): void {
+  if (!storageKey) return;
+  writeStoredText(storageKey, value);
+  removeLegacyGameInputDraft(storageKey);
+}
+
 function clearGameInputDraft(storageKey: string | null): void {
   if (!storageKey) return;
-  try {
-    localStorage.removeItem(storageKey);
-    sessionStorage.removeItem(storageKey);
-  } catch {
-    /* ignore */
-  }
+  removeStoredValue(storageKey);
+  removeLegacyGameInputDraft(storageKey);
 }
 
 function formatDiceResultTag(result: DiceRollResult): string {
@@ -148,6 +153,8 @@ function isIllustrateSlashCommand(value: string): boolean {
 export function GameInput({
   onSend,
   onRollDice,
+  hostedRoom = false,
+  roomRoundId,
   hasPartyMembers,
   pendingMoveLabel,
   onClearPendingMove,
@@ -206,7 +213,9 @@ export function GameInput({
     return () => cancelAnimationFrame(frame);
   }, [showDice]);
   const [customDice, setCustomDice] = useState("");
-  const [queuedDice, setQueuedDice] = useState<string | null>(null);
+  const [queuedDice, setQueuedDice] = useState<{ notation: string; tag?: string } | null>(null);
+  const draftRevision = useRef(0);
+  const [failedTurn, setFailedTurn] = useState<{ body: string; roundId: string; move?: string } | null>(null);
   const [rollingQueuedDice, setRollingQueuedDice] = useState(false);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [isTranslatingDraft, setIsTranslatingDraft] = useState(false);
@@ -214,7 +223,6 @@ export function GameInput({
   const [addressMode, setAddressMode] = useState<AddressMode>("scene");
   const [addressMenuOpen, setAddressMenuOpen] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const emojiButtonRef = useRef<HTMLButtonElement>(null);
   const inputBarRef = useRef<HTMLDivElement>(null);
   // A phone always gives the box its own row above the buttons: between four 40 px buttons it was 108 px wide and cut
@@ -226,7 +234,7 @@ export function GameInput({
   const addressMenuRef = useRef<HTMLDivElement>(null);
   const activeChat = useChatStore((s) => s.activeChat);
   const pendingSpatialTransition = useChatStore((s) =>
-    draftKey ? (s.pendingSpatialTransitions.get(draftKey) ?? null) : null,
+    !hostedRoom && draftKey ? (s.pendingSpatialTransitions.get(draftKey) ?? null) : null,
   );
   const canSubmitSpatialMove = pendingSpatialTransition?.status === "ready" && addressMode === "scene";
   const chatMetadata = useMemo(() => {
@@ -241,8 +249,14 @@ export function GameInput({
   const showDraftTranslateButton = chatMetadata.showInputTranslateButton === true;
 
   useEffect(() => {
+    draftRevision.current++;
+    setFailedTurn(null);
+  }, [roomRoundId, storageKey]);
+
+  useEffect(() => {
     const draft = readGameInputDraft(storageKey);
     setText(draft);
+    setQueuedDice(null);
     requestAnimationFrame(() => {
       if (!inputRef.current) return;
       resizeChatInputTextarea(inputRef.current, DESKTOP_INPUT_MAX_HEIGHT);
@@ -279,6 +293,7 @@ export function GameInput({
   /** Update text state and persist draft */
   const updateText = useCallback(
     (value: string) => {
+      draftRevision.current++;
       const formatted = formatTextQuotes(value, quoteFormat);
       setText(formatted);
       writeGameInputDraft(storageKey, formatted);
@@ -292,6 +307,7 @@ export function GameInput({
   }, [storageKey]);
 
   const handleAddressModeSelect = useCallback((nextMode: Exclude<AddressMode, "scene">) => {
+    draftRevision.current++;
     setAddressMode((current) => (current === nextMode ? "scene" : nextMode));
     setAddressMenuOpen(false);
     inputRef.current?.focus();
@@ -321,6 +337,7 @@ export function GameInput({
       return;
     }
 
+    const revision = draftRevision.current;
     let body = trimmed;
     if (commitPendingMove && pendingMoveLabel) {
       body = body ? `*moves to ${pendingMoveLabel}*\n${body}` : `*moves to ${pendingMoveLabel}*`;
@@ -329,18 +346,19 @@ export function GameInput({
     const pendingAttachments =
       attachments.length > 0 ? attachments.map((a) => ({ type: a.type, data: a.data })) : undefined;
 
+    let diceTag = queuedDice?.tag;
     if (queuedDice) {
-      setRollingQueuedDice(true);
-      let diceResult: DiceRollResult | null;
-      try {
-        diceResult = await onRollDice(queuedDice);
-      } finally {
-        setRollingQueuedDice(false);
+      if (!diceTag) {
+        setRollingQueuedDice(true);
+        try {
+          const result = await onRollDice(queuedDice.notation);
+          if (!result) return;
+          diceTag = formatDiceResultTag(result);
+        } finally {
+          setRollingQueuedDice(false);
+        }
       }
-      if (!diceResult) return;
-      const diceTag = formatDiceResultTag(diceResult);
       body = body ? `${body}\n${diceTag}` : diceTag;
-      setQueuedDice(null);
     }
 
     if (addressMode === "party") {
@@ -351,21 +369,36 @@ export function GameInput({
 
     const submittedText = text;
     const submittedAttachments = attachments;
-    setText("");
-    clearDraft();
-    setAttachments([]);
-    if (inputRef.current) inputRef.current.style.height = "auto";
-    inputRef.current?.focus();
+    if (queuedDice) setQueuedDice((current) => (current === queuedDice ? null : current));
+    if (!hostedRoom || revision === draftRevision.current) {
+      setText("");
+      clearDraft();
+      setAttachments([]);
+      if (inputRef.current) inputRef.current.style.height = "auto";
+      inputRef.current?.focus();
+    }
     const succeeded = await onSend(body, pendingAttachments, {
       commitPendingMove,
       ...(canSubmitSpatialMove && pendingSpatialTransition
         ? { pendingSpatialTransition: pendingSpatialTransition.transition }
         : {}),
     });
+    if (hostedRoom && succeeded !== false) setFailedTurn(null);
     if (succeeded === false) {
+      // The next draft belongs to the player. Keep the exact rejected roll separately.
+      if (roomRoundId && revision !== draftRevision.current) {
+        setFailedTurn({
+          body,
+          roundId: roomRoundId,
+          move: commitPendingMove ? (pendingMoveLabel ?? undefined) : undefined,
+        });
+        return;
+      }
       setText(submittedText);
       writeGameInputDraft(storageKey, submittedText);
       setAttachments(submittedAttachments);
+      // A lost acknowledgement must retry the exact roll and room operation.
+      if (hostedRoom && queuedDice && diceTag) setQueuedDice({ notation: queuedDice.notation, tag: diceTag });
       requestAnimationFrame(() => {
         if (!inputRef.current) return;
         resizeChatInputTextarea(inputRef.current, DESKTOP_INPUT_MAX_HEIGHT);
@@ -404,13 +437,12 @@ export function GameInput({
   };
 
   const handleDiceRoll = (notation: string) => {
-    setQueuedDice(notation);
+    draftRevision.current++;
+    setQueuedDice({ notation });
     setShowDice(false);
   };
 
-  const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files?.length) return;
+  const handleFileUpload = useCallback((files: FileList) => {
     for (const file of Array.from(files)) {
       if (file.size > 20 * 1024 * 1024) continue;
       // A file that can't be read adds no attachment.
@@ -419,7 +451,6 @@ export function GameInput({
         () => undefined,
       );
     }
-    e.target.value = "";
   }, []);
 
   const handleEmojiSelect = useCallback(
@@ -506,7 +537,7 @@ export function GameInput({
       style={inline ? undefined : { minHeight: 61 }}
     >
       <WindowTitle where="composer" />
-      {spatialCapabilityEnabled && draftKey ? (
+      {!hostedRoom && spatialCapabilityEnabled && draftKey ? (
         <CapabilityElement
           packageId="hierarchical-maps"
           view="runtime"
@@ -617,10 +648,13 @@ export function GameInput({
             <span className="shrink-0" aria-hidden="true">
               🎲
             </span>
-            <span className="min-w-0 truncate">{t("game.input.queuedRoll", { dice: queuedDice })}</span>
+            <span className="min-w-0 truncate">{t("game.input.queuedRoll", { dice: queuedDice.notation })}</span>
             <button
               type="button"
-              onClick={() => setQueuedDice(null)}
+              onClick={() => {
+                draftRevision.current++;
+                setQueuedDice(null);
+              }}
               className="inline-flex shrink-0 items-center justify-center text-foreground/45 transition-colors hover:text-foreground/80 ov-hit-y touch:-mr-2.5 touch:min-w-11"
               title={t("game.input.clearQueuedRoll")}
               aria-label={t("game.input.clearQueuedRoll")}
@@ -631,6 +665,29 @@ export function GameInput({
         </div>
       )}
 
+      {failedTurn && failedTurn.roundId === roomRoundId && (
+        <div className="flex items-center gap-2 px-2 py-1 text-xs">
+          <span className="min-w-0 flex-1 truncate text-foreground/75" title={failedTurn.body}>
+            {failedTurn.body}
+          </span>
+          <button
+            type="button"
+            className="shrink-0 rounded-lg bg-foreground/10 px-2 py-1.5 disabled:opacity-50"
+            disabled={disabled || rollingQueuedDice}
+            onClick={async () => {
+              const accepted = await onSend(failedTurn.body, undefined, {
+                commitPendingMove: !!failedTurn.move && failedTurn.move === pendingMoveLabel,
+              });
+              if (accepted !== false) setFailedTurn(null);
+            }}
+          >
+            {t("game.toolbar.retryTurn")}
+          </button>
+          <button type="button" className="p-1.5" onClick={() => setFailedTurn(null)} aria-label={t("common.close")}>
+            ✕
+          </button>
+        </div>
+      )}
       {pendingMoveLabel && (
         <div className={cn("flex items-center", inline ? "px-0 pb-1" : "border-b border-foreground/10 px-4 py-2")}>
           <div className="flex min-w-0 items-center gap-1.5 rounded-lg border border-foreground/10 bg-foreground/10 px-2.5 py-1 text-[0.6875rem] text-foreground/80">
@@ -674,28 +731,28 @@ export function GameInput({
         style={forceInterruptStyle}
       >
         {/* Left: Attach files + address selector */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*,video/*,audio/*,.pdf,.txt,.md,.json,.csv"
-          multiple
-          className="hidden"
-          onChange={handleFileUpload}
-        />
-        <button
-          onClick={() => fileInputRef.current?.click()}
-          aria-label={localizeUi("chat.input.attachFiles")}
-          className={cn(
-            // 40 px on touch screens, with a 44 px tall hit area (phone panel p8-06).
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all active:scale-90 ov-hit-y touch:h-10 touch:w-10",
-            attachments.length
-              ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20 hover:bg-foreground/15"
-              : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
-          )}
-          title={localizeUi("chat.input.attachFiles")}
-        >
-          <Paperclip size={18} />
-        </button>
+        {!hostedRoom && (
+          <button
+            onClick={() =>
+              pickFiles({
+                accept: "image/*,video/*,audio/*,.pdf,.txt,.md,.json,.csv",
+                multiple: true,
+                onSelect: handleFileUpload,
+              })
+            }
+            aria-label={localizeUi("chat.input.attachFiles")}
+            className={cn(
+              // 40 px on touch screens, with a 44 px tall hit area (phone panel p8-06).
+              "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all active:scale-90 ov-hit-y touch:h-10 touch:w-10",
+              attachments.length
+                ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20 hover:bg-foreground/15"
+                : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
+            )}
+            title={localizeUi("chat.input.attachFiles")}
+          >
+            <Paperclip size={18} />
+          </button>
+        )}
 
         <div className="relative shrink-0">
           {addressMenuOpen && (

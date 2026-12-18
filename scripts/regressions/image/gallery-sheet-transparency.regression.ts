@@ -3,7 +3,7 @@ import {
   CHARACTERS_EMOJI_SHEET,
   CHARACTERS_STICKER_SHEET,
 } from "../../../packages/server/src/services/prompt-overrides/registry/characters.js";
-import { withGallerySheetTransparency } from "../../../packages/server/src/routes/characters.routes.js";
+import { withGallerySheetTransparency } from "../../../packages/server/src/services/characters/avatar-generation.js";
 import { imageConnectionMakesTransparentPicture } from "../../../packages/shared/src/utils/openai-image.js";
 import { normalizeImportedConnectionEntry } from "../../../packages/client/src/lib/connection-transfer.js";
 

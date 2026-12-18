@@ -14,11 +14,9 @@
  *   - A thing set up before the fight is named by the creature it calls, without its count.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import { fiveEText } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -36,9 +34,7 @@ import {
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ai-class-pass-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ai-class-pass");
 const { createCombatDirector } =
   await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, directedRulesetView, pickRulesetChoice, rankRulesetChoices } =
@@ -449,5 +445,5 @@ try {
     "AI class pass: a hold cast for the ally beside its target and called out; packs called; burning and nets weighed; a steed ridden from afar; a finishing smite at its lowest slot and a stun; set-ups named by creature.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

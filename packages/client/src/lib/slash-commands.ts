@@ -28,6 +28,7 @@ import {
   type Chat,
   type MessageReply,
   type ParsedDiceNotation,
+  escapeRegExp,
 } from "@marinara-engine/shared";
 
 export interface SlashCommand {
@@ -548,10 +549,6 @@ export function findSceneCharacter<T extends { name: string }>(characters: T[], 
     characters.find((character) => normalizeLookup(character.name).includes(normalized)) ??
     null
   );
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function unescapeCommandQuotedText(value: string): string {

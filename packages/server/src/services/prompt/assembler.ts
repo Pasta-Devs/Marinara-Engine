@@ -1,6 +1,6 @@
 import { applyCardMainPromptOverride } from "./card-main-prompt.js";
 import { parseChoiceOptions, resolveChoiceVariableValue } from "@marinara-engine/shared";
-export { resolveChoiceVariableValue, type ChoiceOptionValue } from "@marinara-engine/shared";
+export { resolveChoiceVariableValue } from "@marinara-engine/shared";
 // Prompt Assembler — Orchestrator
 // Builds the final ChatML message array from a
 // preset, character info, chat history, lorebooks,
@@ -392,7 +392,8 @@ export function extractPresetOutletNames(sections: Array<{ enabled?: boolean; co
 export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOutput> {
   const wrapFormat = (input.preset.wrapFormat || "xml") as WrapFormat;
   const chatSummary = input.advancedMemory ? null : (input.chatSummary ?? null);
-  const chatSummaryLayout = chatSummary ? (input.chatSummaryLayout ?? null) : null;
+  // Not tied to `chatSummary`: entries of private notes alone add no compiled text but still have a layout.
+  const chatSummaryLayout = input.advancedMemory ? null : (input.chatSummaryLayout ?? null);
   const advancedMemoryPlacements: AdvancedMemoryPlacement[] = [];
   const parameters = getPresetGenerationParameters(input.preset);
   const formatting = { ...DEFAULT_GENERATION_PARAMS, ...parameters };
@@ -1615,7 +1616,7 @@ export function appendFallbackChatSummaryToSystemPrompt(
   separateForCache = false,
 ): ChatMLMessage[] {
   const summary = (
-    layout && chatSummary
+    layout
       ? renderChatSummaryLayout(layout, macroCtx, macroOptions, readers, wrapFormat)
       : sanitizePromptLeaf(resolveChatSummaryMacros(chatSummary ?? "", macroCtx, macroOptions, readers), wrapFormat)
   ).trim();

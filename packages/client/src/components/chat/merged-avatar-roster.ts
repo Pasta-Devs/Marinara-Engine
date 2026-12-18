@@ -1,4 +1,4 @@
-import { mergedReplyRoster } from "@marinara-engine/shared";
+import { mergedReplyRoster, escapeRegExp } from "@marinara-engine/shared";
 import { parseMessageExtraRecord } from "../../lib/chat-message-extra";
 import { isFullBodySpriteExpression, type SpriteDisplayMode } from "./sprite-display-modes";
 
@@ -163,7 +163,6 @@ function expressionOwners(extra: MergedRosterExtra): string[] {
   ].filter((id): id is string => typeof id === "string");
 }
 
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** A first word that names nobody on its own ("The Butler", "Dr. Vale"). */
 const TITLE_WORDS = new Set([
   "the",

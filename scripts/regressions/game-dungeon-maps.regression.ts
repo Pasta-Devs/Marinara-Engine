@@ -6,7 +6,6 @@
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -30,6 +29,7 @@ import {
   RESERVED_GM_TAG_NAMES,
   stripGmTags,
 } from "../../packages/shared/src/index.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-dungeon-maps-"));
 process.env.DATA_DIR = dataDir;
@@ -170,10 +170,8 @@ try {
   // ── Through the routes, with a stand-in model ──
   const replies: string[] = [];
   const prompts: string[] = [];
-  const standIn = createServer(async (req, res) => {
-    const chunks: Buffer[] = [];
-    for await (const chunk of req) chunks.push(Buffer.from(chunk));
-    prompts.push(Buffer.concat(chunks).toString());
+  const standIn = await startFakeProvider((_req, res, raw) => {
+    prompts.push(raw);
     if (replies[0] === "__fail__") {
       replies.shift();
       res.writeHead(500, { "content-type": "application/json" }).end('{"error":"down"}');
@@ -186,9 +184,6 @@ try {
       }),
     );
   });
-  await new Promise<void>((resolve) => standIn.listen(0, "127.0.0.1", resolve));
-  const address = standIn.address();
-  assert.ok(address && typeof address !== "string");
   const db = await getDB();
   const app = Fastify();
   app.decorate("db", db);
@@ -199,7 +194,7 @@ try {
       createConnectionSchema.parse({
         name: "Stand-in",
         provider: "custom",
-        baseUrl: `http://127.0.0.1:${address.port}/v1`,
+        baseUrl: `${standIn.origin}/v1`,
         model: "stand-in",
         apiKey: "sk-stand-in",
       }),
@@ -382,7 +377,7 @@ try {
   } finally {
     await app.close();
     await closeDB();
-    await new Promise<void>((resolve) => standIn.close(() => resolve()));
+    await standIn.close();
   }
 
   console.log("Dungeon maps: generated for every set, opened and left by the Game Master, walked and told.");

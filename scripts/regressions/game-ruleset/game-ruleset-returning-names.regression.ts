@@ -8,9 +8,7 @@
  *   - A Dash spends the turn's action: an opponent with one attack has none left after it.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
@@ -19,14 +17,13 @@ import {
   rulesetCombatOptions,
   type RulesetStatBlock,
 } from "../../../packages/shared/src/index.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-returning-names-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("returning-names");
 
 try {
   const { buildInitPrompt, encounterRulesetBrief, encounterReturningNames } =
-    await import("../../../packages/server/src/routes/encounter.routes.js");
+    await import("../../../packages/server/src/services/game/combat-encounter-prompts.js");
   const read = (path: string) => readFileSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)), "utf8");
   const parsed = parseRulesetDefinition(JSON.parse(read("docs/development/ruleset-5e-2014.example.json")));
   assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
@@ -112,5 +109,5 @@ try {
     "Returning names: the foes a game keeps are named to the encounter's Game Master and come back as they left; a Dash leaves no attack.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

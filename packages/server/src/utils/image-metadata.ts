@@ -1,5 +1,5 @@
-import { readFile } from "node:fs/promises";
 import { logger } from "../lib/logger.js";
+import { readFileBytes } from "../platform/files.js";
 // sharp can fail to load on Android/Termux (no native prebuild); getSharp then returns null and the
 // lightweight header parsing below reads the common formats instead.
 import { getSharp } from "./sharp.js";
@@ -146,7 +146,7 @@ export async function readImageDimensionsFromFile(filePath: string): Promise<Ima
     }
   }
 
-  const dimensions = readImageDimensionsFromBuffer(await readFile(filePath));
+  const dimensions = readImageDimensionsFromBuffer(await readFileBytes(filePath));
   if (dimensions) return dimensions;
   throw new Error("Could not read image dimensions from uploaded file.");
 }

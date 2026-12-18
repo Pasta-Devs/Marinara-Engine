@@ -31,6 +31,7 @@ import {
   overworldCamera,
   useOverworldAtlas,
   useTilePackLibrary,
+  tilePackKeys,
 } from "../../hooks/use-overworld-view";
 import { api } from "../../lib/api-client";
 import { useGameStateStore } from "../../stores/game-state.store";
@@ -72,7 +73,7 @@ function useDungeonPack(set: string | undefined, looks?: readonly TilePack[]): T
   const entry = set && !look ? library?.packs.find((pack) => pack.id === set || pack.id === `local/${set}`) : undefined;
   const builtIn = Boolean(set && !look && !entry && library?.builtInDungeons?.includes(set));
   const { data, isPending: packPending } = useQuery({
-    queryKey: ["game", "tile-packs", "dungeon", set, entry?.id ?? null, entry?.version ?? null, builtIn],
+    queryKey: [...tilePackKeys.dungeon(set, entry?.version ?? null), entry?.id ?? null, builtIn],
     queryFn: async () =>
       (
         await api.get<{ pack: TilePack }>(

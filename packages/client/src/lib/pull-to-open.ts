@@ -1,6 +1,7 @@
 // Pull-to-open on the phone top bar: the pure parts. No DOM, so the regression
 // script can drive them with plain numbers. The look and feel is ported from the
 // approved prototype, which is not kept in the repository.
+import { clamp } from "@marinara-engine/shared";
 
 /** Movement before the gesture decides whether it is a pull at all. */
 export const PULL_LOCK_DISTANCE = 10;
@@ -109,7 +110,6 @@ const PULL_BASE_SHARE = 0.42;
 /** How far below the circle's equator (rad) the sheet's sides flow into it. */
 const PULL_SIDE_ANGLE = 0.5;
 
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const clamp01 = (value: number) => clamp(value, 0, 1);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const smooth = (t: number) => {

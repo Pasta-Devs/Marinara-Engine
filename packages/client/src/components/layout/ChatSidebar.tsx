@@ -203,6 +203,8 @@ import { ImportChatModal, type ImportChatMode } from "../modals/ImportChatModal"
 import { appendImportTags, DEFAULT_IMPORT_TAGS, type ImportTagChoice } from "../modals/ImportTagChecks";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { Spinner } from "../ui/Spinner";
+import { Button } from "../ui/Button";
+import { Input } from "../ui/Input";
 
 // Opened from a menu only, so it loads on first use instead of weighing on the AppShell chunk.
 const CharacterScheduleManagerModal = lazy(async () => ({
@@ -1534,16 +1536,15 @@ export const ChatSidebar = memo(function ChatSidebar() {
   }, [multiSelectMode]);
 
   const moveSelectedButton = (
-    <button
-      type="button"
+    <Button
       onClick={() => void handleMoveSelected()}
       disabled={selectedChatIds.size === 0 || modeFolders.length === 0 || movingSelected || applyingProfile}
-      className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+      className="flex-1 px-3 py-2 text-xs"
       title={localizeUi("lorebook.editor.batch.move")}
     >
       <FolderInput size="0.75rem" />
       {localizeUi("lorebook.editor.batch.move")}
-    </button>
+    </Button>
   );
 
   // Opening a chat — the row click and the nested branch rows share one path
@@ -2941,7 +2942,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
               size="0.8125rem"
               className="mari-chrome-field-icon pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
             />
-            <input
+            <Input
               type="text"
               // The mode tabs right above say what is searched, so the box just says "Search": "Search conversations"
               // was cut to "Search conv…" beside the sort on a tablet (QC panel 7, p1-17). Its name keeps the mode.
@@ -2955,7 +2956,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
                   setSearchQuery("");
                 }
               }}
-              className="mari-chrome-field h-10 w-full py-0 pl-8 pr-3 text-xs md:h-9"
+              className="h-10 w-full py-0 pl-8 pr-3 text-xs md:h-9"
             />
           </div>
           {/* New layout: one search box, then the same Tags selector as the Library pages, right beside it
@@ -3412,13 +3413,14 @@ export const ChatSidebar = memo(function ChatSidebar() {
         <div className="ov-chats-rows stagger-children flex flex-col gap-0.5 px-1">
           {activeModeHasChats && !overhaulActive && (
             <div className="flex items-center gap-1">
-              <button
+              <Button
                 onClick={() => void handleCreateFolder()}
-                className="mari-chrome-control mari-chrome-control--small flex-1 justify-center text-[0.6875rem]"
+                size="small"
+                className="flex-1 justify-center text-[0.6875rem]"
               >
                 <FolderPlus size="0.75rem" />
                 {localize("New folder")}
-              </button>
+              </Button>
             </div>
           )}
 
@@ -3462,22 +3464,21 @@ export const ChatSidebar = memo(function ChatSidebar() {
             profileMode === null ? undefined : (
               <>
                 {moveSelectedButton}
-                <button
+                <Button
                   ref={profileTriggerRef}
-                  type="button"
                   data-bulk-profile-trigger=""
                   aria-haspopup="dialog"
                   aria-expanded={profilePickerOpen}
                   onClick={() => setProfilePickerOpen((open) => !open)}
                   disabled={selectedChatIds.size === 0 || applyingProfile || bulkProfiles.length === 0}
-                  className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+                  className="flex-1 px-3 py-2 text-xs"
                   title={localizeUi("chat.settingsProfile.label")}
                 >
                   <SlidersHorizontal size="0.75rem" />
                   {applyingProfile
                     ? localizeUi("ui.layout.chatsidebar.applyingProfile")
                     : localizeUi("chat.settingsProfile.label")}
-                </button>
+                </Button>
               </>
             )
           }
@@ -4182,28 +4183,26 @@ function UserStatusFooter({
       {open && (
         <div className="absolute bottom-full left-2 right-2 mb-1 rounded-xl bg-[var(--popover)] p-1.5 shadow-xl ring-1 ring-[var(--border)]/40">
           {STATUS_OPTIONS.map((opt) => (
-            <button
+            <Button
               key={opt.value}
               onClick={() => {
                 setUserStatusManual(opt.value);
                 setOpen(false);
               }}
-              className={cn(
-                "mari-chrome-control w-full justify-start px-2.5 py-2 text-left",
-                userStatus === opt.value && "mari-chrome-control--selected",
-              )}
+              selected={userStatus === opt.value}
+              className="w-full justify-start px-2.5 py-2 text-left"
             >
               <span className={`h-2 w-2 rounded-full ${opt.color}`} />
               <div className="min-w-0 flex-1">
                 <div className="text-xs font-medium text-[var(--foreground)]">{opt.label}</div>
                 <div className="text-[0.625rem] text-[var(--muted-foreground)]">{opt.description}</div>
               </div>
-            </button>
+            </Button>
           ))}
         </div>
       )}
       <div className="flex min-w-0 items-center gap-1.5">
-        <button
+        <Button
           onClick={() => setOpen((v) => !v)}
           className="mari-chrome-control mari-chrome-control--small min-w-0 shrink-0 px-1.5 py-1 max-md:h-9 max-md:min-h-9"
           // What it is and who sees it, not only what clicking does (QC panel 7 p3-26).
@@ -4212,7 +4211,7 @@ function UserStatusFooter({
         >
           <span className={`h-2 w-2 shrink-0 rounded-full ${current.color}`} />
           <span className="mari-chrome-text max-w-20 truncate text-xs">{current.label}</span>
-        </button>
+        </Button>
         <div
           className="flex min-w-0 flex-1"
           onBlur={(event) => {
@@ -4221,7 +4220,7 @@ function UserStatusFooter({
             setActivityFocused(false);
           }}
         >
-          <input
+          <Input
             ref={activityInputRef}
             value={userActivity}
             onChange={(event) => setUserActivity(event.target.value)}
@@ -4239,7 +4238,8 @@ function UserStatusFooter({
             placeholder={localizeUi("ui.layout.userstatusfooter.whatAreYouDoing")}
             title={localizeUi("ui.layout.userstatusfooter.activityHint")}
             aria-label={localizeUi("ui.layout.userstatusfooter.customActivity")}
-            className="mari-chrome-field mari-chrome-field--compact min-w-0 flex-1 px-2 py-1 text-xs max-md:h-9 max-md:min-h-9"
+            compact
+            className="min-w-0 flex-1 px-2 py-1 text-xs max-md:h-9 max-md:min-h-9"
           />
           {activityFocused && !open && recentActivitySuggestions.length > 0 && (
             <div className="absolute bottom-full left-2 right-2 mb-1 rounded-xl bg-[var(--popover)] p-1.5 shadow-xl ring-1 ring-[var(--border)]/40">
@@ -4250,14 +4250,14 @@ function UserStatusFooter({
                 const removeLabel = localizeUi("ui.layout.userstatusfooter.removeRecentStatus", { activity });
                 return (
                   <div key={activity} className="mari-recent-status-row relative flex">
-                    <button
-                      type="button"
+                    <Button
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => applyRecentActivity(activity)}
-                      className="mari-chrome-control mari-chrome-control--small w-full px-8! text-xs max-md:px-9!"
+                      size="small"
+                      className="w-full px-8! text-xs max-md:px-9!"
                     >
                       <span className="truncate">{activity}</span>
-                    </button>
+                    </Button>
                     <button
                       type="button"
                       aria-label={removeLabel}

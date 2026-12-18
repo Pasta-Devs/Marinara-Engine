@@ -77,11 +77,22 @@ assert.equal(
 );
 
 const generateSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/generate.routes.ts"), "utf8");
-const dryRunSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/generate/dry-run-route.ts"), "utf8");
-const retrySource = readFileSync(
-  join(repositoryRoot, "packages/server/src/routes/generate/retry-agents-route.ts"),
+const dryRunSource = readFileSync(
+  join(repositoryRoot, "packages/server/src/services/generation/dry-run/prepare-dry-run.ts"),
   "utf8",
 );
+// Retry Agents, which runs in services/generation/agent-retry.
+const retrySource = [
+  "run-agent-retry",
+  "retry-agent-resolution",
+  "retry-agent-context",
+  "retry-agent-execution",
+  "retry-agent-effects",
+]
+  .map((name) =>
+    readFileSync(join(repositoryRoot, `packages/server/src/services/generation/agent-retry/${name}.ts`), "utf8"),
+  )
+  .join("\n");
 const assemblerSource = readFileSync(join(repositoryRoot, "packages/server/src/services/prompt/assembler.ts"), "utf8");
 const markerExpanderSource = readFileSync(
   join(repositoryRoot, "packages/server/src/services/prompt/marker-expander.ts"),
@@ -101,7 +112,10 @@ const spriteEffectSource = readFileSync(
   join(repositoryRoot, "packages/server/src/services/generation/agent-result-effects/sprite-expressions.ts"),
   "utf8",
 );
-const chatsRouteSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/chats.routes.ts"), "utf8");
+const peekPromptSource = readFileSync(
+  join(repositoryRoot, "packages/server/src/services/prompt/peek-prompt.ts"),
+  "utf8",
+);
 
 assert.match(
   generateSource,
@@ -223,7 +237,7 @@ assert.match(
   "Retry expression persistence must pass the active cast to the shared sprite effect",
 );
 assert.match(
-  chatsRouteSource,
+  peekPromptSource,
   /personaDescription && !alreadyInPrompt\(personaDescription\)/u,
   "A preset that already contains only the identity description must still receive its other missing fields",
 );

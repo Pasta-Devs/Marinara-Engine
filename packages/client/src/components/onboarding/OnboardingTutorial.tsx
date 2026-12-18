@@ -5,7 +5,7 @@ import { useOverlayFocus } from "../../hooks/use-overlay-focus";
 import { useState, useEffect, useCallback, useMemo, useRef, useLayoutEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { createPortal } from "react-dom";
-import { APP_VERSION, type SettingsSectionId } from "@marinara-engine/shared";
+import { type SettingsSectionId } from "@marinara-engine/shared";
 import { useMobileShellMediaQuery, useUIStore, type ChatModeShortcut, type Panel } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
 import { useTrackAchievement } from "../../hooks/use-achievements";
@@ -21,7 +21,7 @@ import { useMatchMedia } from "../../hooks/use-match-media";
 import { useMariAppearancePack } from "../../hooks/use-mari-appearance-pack";
 import { type MariPose } from "../../lib/mari-work-animations";
 import { formatShortcutKey } from "../../lib/keyboard-shortcuts";
-import { WHATS_NEW_SEEN_VERSION_KEY } from "../modals/WhatsNewModal";
+import { rememberAnnouncementWasShown } from "../modals/WhatsNewModal";
 import { LanguagePicker } from "../ui/LanguagePicker";
 import {
   useOverhaulStore,
@@ -47,6 +47,7 @@ import { openLibrarySection } from "../overhaul/library-navigation";
 import { useHasKeyboard } from "../../lib/hardware-keyboard";
 import { inertOutsideLive } from "../../lib/inert-outside";
 import { fitPhoneTourCard, isPageSizedTourTarget, phoneTourCardBand } from "../../lib/tour-phone-placement";
+import { docsKeys } from "../../hooks/use-docs";
 
 // Step definitions
 
@@ -1147,7 +1148,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
       .then((status) => {
         queryClient.setQueryData(docsLanguageKeys.status(), status);
         // "docs" mirrors docsKeys.all in use-docs.ts — every docs query refetches.
-        void queryClient.invalidateQueries({ queryKey: ["docs"] });
+        void queryClient.invalidateQueries({ queryKey: docsKeys.all });
         toast.success(localizeUi("settings.application.docsLanguage.switched", { language: label }));
       })
       .catch((err: unknown) => {
@@ -1340,11 +1341,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
         useUIStore.getState().setSidebarOpen(start.sidebarOpen);
       }
       // A new user has just met this release in the tour, so What's New must not open right after it.
-      try {
-        window.localStorage.setItem(WHATS_NEW_SEEN_VERSION_KEY, APP_VERSION);
-      } catch {
-        // Storage may be unavailable in private or restricted browser contexts.
-      }
+      rememberAnnouncementWasShown();
       // Either tour shows where things live on this kind of device, so its own walkthrough is done too.
       if (useOverhaulStore.getState().enabled) useUIStore.getState().markWalkthroughDeviceSeen(device);
       // One onboarding prompt at most: the "New to AI chat?" window never follows a tour in the same session

@@ -1,5 +1,3 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join, extname } from "node:path";
 import {
   isSpriteTalkOrBlinkFrame,
   heldBackSpriteFolderIds,
@@ -10,6 +8,8 @@ import {
 } from "@marinara-engine/shared";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
+import { pathExists, readFileBytesSync } from "../../platform/files.js";
+import { extname } from "../../utils/posix-path.js";
 import { listSpriteCatalog } from "../sprites/sprite-catalog.js";
 
 const SPRITE_REFERENCE_EXTS = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif"]);
@@ -180,7 +180,7 @@ export function readPreferredFullBodySpriteBase64(
   if (!characterId || !isSafeSpriteOwnerId(characterId)) return null;
 
   const dir = dataPath(DATA_DIR, "sprites", characterId);
-  if (!existsSync(dir)) return null;
+  if (!pathExists(dir)) return null;
 
   try {
     const fullBodyFiles = listSpriteCatalog(characterId)
@@ -199,7 +199,7 @@ export function readPreferredFullBodySpriteBase64(
 
     return {
       ...preferred,
-      base64: bytesToBase64(readFileSync(join(dir, preferred.filename))),
+      base64: bytesToBase64(readFileBytesSync(dataPath(DATA_DIR, "sprites", characterId, preferred.filename))),
     };
   } catch {
     return null;

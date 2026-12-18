@@ -14,7 +14,10 @@ export const agentKeys = {
   detail: (id: string) => ["agents", id] as const,
   customRuns: (chatId: string) => ["agents", "runs", "custom", chatId] as const,
   // SecretPlotPanel also uses agentKeys.memory() directly, so invalidations stay coherent.
-  memory: (agentType: string, chatId: string) => ["agent-memory", agentType, chatId] as const,
+  memoryRoot: () => ["agent-memory"] as const,
+  memory: (agentType: string, chatId: string) => [...agentKeys.memoryRoot(), agentType, chatId] as const,
+  /** The Agent Suite's copy of a chat's game state. */
+  suiteGameState: (chatId: string) => ["agent-suite", "game-state", chatId] as const,
   importPolicy: () => ["agents", "policy", "import"] as const,
   modelSummary: (chatId: string | null) => ["agents", "model-summary", chatId ?? ""] as const,
 };
@@ -131,19 +134,6 @@ export function useUpdateAgent() {
       // The saved row goes into the list at once, so an editor's Revert before the refetch loads it, not the old row.
       if (agent?.id)
         qc.setQueryData<AgentConfigRow[] | undefined>(agentKeys.all, (rows) => rows && upsertAgentConfig(rows, agent));
-      qc.invalidateQueries({ queryKey: agentKeys.all });
-    },
-  });
-}
-
-/** PATCH an agent by its type, creating the config row for a built-in that has
- *  never been configured. Used by bulk connection assignment (#5539). */
-export function useUpdateAgentByType() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ agentType, ...data }: { agentType: string } & Record<string, unknown>) =>
-      api.patch(`/agents/type/${encodeURIComponent(agentType)}`, data),
-    onSuccess: () => {
       qc.invalidateQueries({ queryKey: agentKeys.all });
     },
   });

@@ -48,9 +48,9 @@ const cyber = worldBattlefields(starter.kit);
 assert.equal(worldSceneForPlace(cyber, "Rooftop", "A rooftop above the old cistern."), "Rooftop");
 assert.equal(worldSceneLike(cyber, worldSceneForPlace(cyber, "Sewer", "")), "dungeon");
 
-// ── The encounter route lays the board out by it ──
+// ── The encounter setup lays the board out by it ──
 const route = readFileSync(
-  fileURLToPath(new URL("../../packages/server/src/routes/encounter.routes.ts", import.meta.url)),
+  fileURLToPath(new URL("../../packages/server/src/services/game/combat-encounter.service.ts", import.meta.url)),
   "utf8",
 );
 assert.match(route, /worldSceneForPlace\(\s*gameWorldBattlefields\(chatMeta\)/);

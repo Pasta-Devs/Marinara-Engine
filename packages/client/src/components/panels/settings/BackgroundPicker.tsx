@@ -52,6 +52,9 @@ import {
   SETTINGS_ICON_BUTTON_CLASS,
   SETTINGS_PRIMARY_FULL_BUTTON_CLASS,
 } from "./SettingControls";
+import { Button, IconButton } from "../../ui/Button";
+import { Input } from "../../ui/Input";
+import { SettingsButton } from "./SettingControls";
 
 type BackgroundPickerProps = {
   selected: string | null;
@@ -121,9 +124,9 @@ function CardNameForm({
         className={CARD_TEXT_FIELD_CLASS}
         autoFocus
       />
-      <button type="submit" disabled={pending} className={SETTINGS_BUTTON_CLASS}>
+      <SettingsButton type="submit" disabled={pending}>
         {saveLabel}
-      </button>
+      </SettingsButton>
     </form>
   );
 }
@@ -181,9 +184,9 @@ function CardTagInput({
           <option key={tag} value={tag} />
         ))}
       </datalist>
-      <button type="button" onClick={submit} disabled={!value.trim() || pending} className={SETTINGS_BUTTON_CLASS}>
+      <SettingsButton onClick={submit} disabled={!value.trim() || pending}>
         {addLabel}
-      </button>
+      </SettingsButton>
     </div>
   );
 }
@@ -564,43 +567,43 @@ export function BackgroundPicker({
             )}
             {isEditable && !pickerOnly && (
               <>
-                <button
-                  type="button"
+                <Button
                   onClick={() => {
                     cancelPendingClose();
                     setRenamingFile(background.id);
                   }}
-                  className={cn(SETTINGS_ICON_BUTTON_CLASS, "max-sm:!hidden")}
+                  size="icon"
+                  className="max-sm:!hidden"
                   title={localizeUi("ui.panels.backgroundpicker.renameBackground")}
                   aria-label={localizeUi("ui.panels.backgroundpicker.renameValue1", { value1: title })}
                 >
                   <Pencil size="0.75rem" />
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
                   data-background-edit-tags
                   onClick={() => {
                     cancelPendingClose();
                     setEditingTags(isEditingTags ? null : background.id);
                   }}
-                  className={cn(SETTINGS_ICON_BUTTON_CLASS, "max-sm:!hidden")}
+                  size="icon"
+                  className="max-sm:!hidden"
                   title={localizeUi("ui.panels.backgroundpicker.editTags")}
                   aria-label={localizeUi("ui.panels.backgroundpicker.editTagsForValue1", { value1: title })}
                   aria-pressed={isEditingTags}
                 >
                   <Tag size="0.75rem" />
-                </button>
+                </Button>
               </>
             )}
             {showRoleplayDefault && (
-              <button
-                type="button"
+              <Button
                 data-background-default-toggle
                 onClick={() => {
                   cancelPendingClose();
                   onDefaultChange(isDefaultRoleplay ? DEFAULT_ROLEPLAY_BACKGROUND_URL : background.url);
                 }}
-                className={cn(SETTINGS_ICON_BUTTON_CLASS, "max-sm:!hidden")}
+                size="icon"
+                className="max-sm:!hidden"
                 title={
                   isDefaultRoleplay
                     ? localizeUi("ui.panels.backgroundpicker.removeAsRoleplayDefault")
@@ -616,21 +619,21 @@ export function BackgroundPicker({
                 aria-pressed={isDefaultRoleplay}
               >
                 <Pin size="0.75rem" />
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
+            <Button
               data-background-download
               onClick={() => {
                 cancelPendingClose();
                 void saveExportUrl(background.url, background.filename);
               }}
-              className={cn(SETTINGS_ICON_BUTTON_CLASS, "max-sm:!hidden")}
+              size="icon"
+              className="max-sm:!hidden"
               title={localizeUi("ui.panels.backgroundpicker.downloadBackground")}
               aria-label={localizeUi("ui.panels.backgroundpicker.downloadValue1", { value1: title })}
             >
               <Download size="0.75rem" />
-            </button>
+            </Button>
             {background.deletable !== false && isEditable && !pickerOnly && (
               <button
                 type="button"
@@ -646,8 +649,7 @@ export function BackgroundPicker({
               </button>
             )}
             {/* Phones: one 44px menu button instead of a crowded row of small icons. */}
-            <button
-              type="button"
+            <IconButton
               onClick={(event) => {
                 cancelPendingClose();
                 const items: ContextMenuItem[] = pickerOnly
@@ -698,12 +700,12 @@ export function BackgroundPicker({
                 }
                 setCardMenu({ x: event.clientX, y: event.clientY, items });
               }}
-              className={cn(SETTINGS_ICON_BUTTON_CLASS, "max-sm:!size-11 sm:!hidden")}
-              title={localizeUi("connections.accounts.header.more")}
-              aria-label={localizeUi("connections.accounts.header.more")}
+              size="icon"
+              className="max-sm:!size-11 sm:!hidden"
+              label={localizeUi("connections.accounts.header.more")}
             >
               <MoreHorizontal size="1rem" />
-            </button>
+            </IconButton>
           </div>
         </div>
 
@@ -735,17 +737,16 @@ export function BackgroundPicker({
               {background.tags.map((tag) =>
                 // While editing, each tag is its own remove chip instead of a tiny X inside the pill.
                 isEditingTags ? (
-                  <button
+                  <SettingsButton
                     key={tag}
-                    type="button"
                     onClick={() => void removeTag(background.filename, background.tags, tag)}
                     disabled={updateTags.isPending}
-                    className={cn(SETTINGS_BUTTON_CLASS, "max-w-full")}
+                    className="max-w-full"
                     aria-label={localizeUi("ui.panels.backgroundpicker.removeTagValue1", { value1: tag })}
                   >
                     <span>{tag}</span>
                     <X size="0.75rem" />
-                  </button>
+                  </SettingsButton>
                 ) : (
                   <span
                     key={tag}
@@ -1045,23 +1046,23 @@ export function BackgroundPicker({
           <div className="flex gap-1.5">
             <div className="relative min-w-0 flex-1">
               <Search size="0.8125rem" className="mari-chrome-field-icon absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
+              <Input
                 type="text"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder={localizeUi("ui.panels.backgroundpicker.searchBackgrounds")}
-                className="mari-chrome-field h-10 w-full py-0 pl-8 pr-8 text-xs max-sm:text-base md:h-9"
+                className="h-10 w-full py-0 pl-8 pr-8 text-xs max-sm:text-base md:h-9"
               />
               {searchQuery.trim() && (
-                <button
-                  type="button"
+                <Button
                   onClick={() => setSearchQuery("")}
-                  className={cn(SETTINGS_ICON_BUTTON_CLASS, "absolute right-1.5 top-1/2 -translate-y-1/2")}
+                  size="icon"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2"
                   title={localizeUi("ui.noodle.noodlehome.clearSearch")}
                   aria-label={localizeUi("ui.panels.backgroundpicker.clearBackgroundSearch")}
                 >
                   <X size="0.75rem" />
-                </button>
+                </Button>
               )}
             </div>
             <div className="relative shrink-0">
@@ -1340,11 +1341,9 @@ export function BackgroundPicker({
                   {localizeUi("ui.panels.backgroundpicker.backgrounds")}
                 </span>
                 {showRoleplayDefault && (
-                  <button
-                    type="button"
+                  <SettingsButton
                     onClick={() => onDefaultChange(DEFAULT_ROLEPLAY_BACKGROUND_URL)}
                     className={cn(
-                      SETTINGS_BUTTON_CLASS,
                       "max-sm:!min-h-11 max-sm:!text-[13px]",
                       defaultRoleplayBackground === DEFAULT_ROLEPLAY_BACKGROUND_URL && "invisible pointer-events-none",
                     )}
@@ -1353,7 +1352,7 @@ export function BackgroundPicker({
                   >
                     <Star size="0.75rem" />
                     {localizeUi("ui.panels.backgroundpicker.resetRoleplayDefault")}
-                  </button>
+                  </SettingsButton>
                 )}
               </div>
 
@@ -1383,16 +1382,15 @@ export function BackgroundPicker({
                       ],
                     ] as const
                   ).map(([value, label, count]) => (
-                    <button
+                    <SettingsButton
                       key={value}
-                      type="button"
                       onClick={() => setCharacterScope(value)}
-                      className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
+                      className="max-sm:!min-h-11 max-sm:!text-[13px]"
                       aria-pressed={characterScope === value}
                     >
                       <span>{label}</span>
                       {count !== null && <span className="tabular-nums opacity-60">{count}</span>}
-                    </button>
+                    </SettingsButton>
                   ))}
                 </div>
               )}
@@ -1489,13 +1487,12 @@ export function BackgroundPicker({
                       </p>
                     )}
                     {!showAllCharacters && (
-                      <button
-                        type="button"
+                      <SettingsButton
                         onClick={() => setCharacterScope("all")}
-                        className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
+                        className="max-sm:!min-h-11 max-sm:!text-[13px]"
                       >
                         {localizeUi("ui.panels.backgroundpicker.showAllCharacters")}
-                      </button>
+                      </SettingsButton>
                     )}
                   </div>
                 )}

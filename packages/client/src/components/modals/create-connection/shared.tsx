@@ -217,7 +217,7 @@ export const kindsOf = (service: ServiceId): Kind[] => {
     ...jobKindsOf(provider),
   ];
 };
-export const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
+export { errorMessage as errorText } from "@marinara-engine/shared";
 
 /** Image, video and voice tools and decision servers that run on a server the user runs (or rents). */
 export const SELF_HOSTED = new Set([

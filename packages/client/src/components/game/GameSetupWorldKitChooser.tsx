@@ -40,6 +40,7 @@ import { GAME_SETUP_GHOST_BUTTON_CLASS, GAME_SETUP_INPUT_CLASS as INPUT } from "
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
 import { ColorField } from "../ui/ColorPicker";
+import { pickFiles } from "../../lib/pick-files";
 
 export interface WorldKitWriteRequest {
   connectionId?: string;
@@ -187,13 +188,10 @@ export function GameSetupWorldKitChooser({
   const [writeError, setWriteError] = useState<string | null>(null);
   // Kit and world files: what was read, or why it could not be.
   const [fileNote, setFileNote] = useState<{ error: boolean; text: string } | null>(null);
-  const kitFileRef = useRef<HTMLInputElement>(null);
-  const worldFileRef = useRef<HTMLInputElement>(null);
   // Only the file picked last is read in: an earlier one still reading never replaces it.
   const lastRead = useRef(0);
-  const readFile = async (input: HTMLInputElement, kind: "kit" | "world") => {
-    const file = input.files?.[0];
-    input.value = "";
+  const readFile = async (files: FileList, kind: "kit" | "world") => {
+    const file = files[0];
     if (!file) return;
     const turn = ++lastRead.current;
     let text: string;
@@ -329,7 +327,9 @@ export function GameSetupWorldKitChooser({
       <div className="mb-2 flex flex-wrap gap-2">
         <button
           type="button"
-          onClick={() => kitFileRef.current?.click()}
+          onClick={() =>
+            pickFiles({ accept: ".json,application/json", onSelect: (files) => void readFile(files, "kit") })
+          }
           className={cn(GAME_SETUP_GHOST_BUTTON_CLASS, "gap-2 ring-1 ring-[var(--border)]")}
         >
           <Upload size={13} />
@@ -337,7 +337,9 @@ export function GameSetupWorldKitChooser({
         </button>
         <button
           type="button"
-          onClick={() => worldFileRef.current?.click()}
+          onClick={() =>
+            pickFiles({ accept: ".json,application/json", onSelect: (files) => void readFile(files, "world") })
+          }
           className={cn(GAME_SETUP_GHOST_BUTTON_CLASS, "gap-2 ring-1 ring-[var(--border)]")}
         >
           <Upload size={13} />
@@ -373,22 +375,6 @@ export function GameSetupWorldKitChooser({
             }))}
           />
         ) : null}
-        <input
-          ref={kitFileRef}
-          type="file"
-          accept=".json,application/json"
-          aria-label={t("game.worldKit.setup.importKit")}
-          className="hidden"
-          onChange={(event) => void readFile(event.currentTarget, "kit")}
-        />
-        <input
-          ref={worldFileRef}
-          type="file"
-          accept=".json,application/json"
-          aria-label={t("game.worldKit.setup.importWorld")}
-          className="hidden"
-          onChange={(event) => void readFile(event.currentTarget, "world")}
-        />
       </div>
       {fileNote && (
         <p

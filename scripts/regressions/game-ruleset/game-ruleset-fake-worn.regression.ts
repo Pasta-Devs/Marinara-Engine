@@ -7,9 +7,7 @@
  *     it was. A fake whose truth the sheet cannot tell apart stays a fake.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -20,9 +18,9 @@ import {
   rulesetItemSources,
   type RulesetSheetItem,
 } from "../../../packages/shared/src/index.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-fake-worn-"));
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("ruleset-fake-worn");
 
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
@@ -30,7 +28,8 @@ const { createChatsStorage } = await import("../../../packages/server/src/servic
 const { createGameRulesetsStorage } =
   await import("../../../packages/server/src/services/storage/game-rulesets.storage.js");
 const { gameInventoryRoutes } = await import("../../../packages/server/src/routes/game-inventory.routes.js");
-const { withFoundOut } = await import("../../../packages/server/src/services/game/game-inventory.service.js");
+const { commitGameInventoryChange, withFoundOut } =
+  await import("../../../packages/server/src/services/game/game-inventory.service.js");
 
 const db = await getDB();
 const app = Fastify();
@@ -44,6 +43,17 @@ try {
   const doc = JSON.parse(read("../../../docs/examples/rulesets/gravewatch.json")) as Record<string, any>;
   const kit = doc.catalogs.find((catalog: { id: string }) => catalog.id === "kit");
   kit.entries.push(
+    {
+      id: "warding-cloth",
+      label: "Warding cloth",
+      item: {
+        category: "coat",
+        slots: { body: 1 },
+        passesFor: "kit/lantern-coat",
+        cost: { amount: 1, unit: "penny" },
+        carried: { modifiers: [{ to: "checks", skills: ["ward"], flat: 1 }] },
+      },
+    },
     {
       id: "chill-coat",
       label: "Chill coat",
@@ -218,6 +228,36 @@ try {
       payload: { chatId: unsheeted.id, ops: [{ op: "equip", id: "st-chill" }] },
     });
     assert.equal(blind.json().inventory[0].truly, "kit/chill-coat");
+    // A guest without a sheet gives a disguised item to a player whose sheet
+    // exposes its carried bonus. The same fake in a third bag stays private.
+    const sheet = { v: 1, build: defaultRulesetSheetBuild(definition) };
+    const disguised = {
+      name: "Lantern-keeper's coat",
+      item: "kit/lantern-coat",
+      quantity: 1,
+      truly: "kit/warding-cloth",
+    };
+    await chats.patchMetadata(unsheeted.id, {
+      gameCharacterCards: [
+        { name: "Juno" },
+        { name: "Moss", rulesetSheet: sheet },
+        { name: "Ada", rulesetSheet: sheet },
+      ],
+      gameInventory: [
+        { ...disguised, id: "gift", holder: "Juno" },
+        { ...disguised, id: "other", holder: "Ada" },
+      ],
+    });
+    const gift = await commitGameInventoryChange(db, unsheeted.id, (stacks) => ({
+      guestHolder: "Juno",
+      gift: { holder: "Moss", recipient: "Moss" },
+      stacks: stacks.map((stack) => (stack.id === "gift" ? { ...stack, holder: "Moss" } : stack)),
+      journal: [],
+      value: null,
+    }));
+    assert.deepEqual(gift?.foundOut, ["Moss's Lantern-keeper's coat was really Warding cloth."]);
+    assert.equal(gift?.stacks.find((s) => s.id === "gift")?.item, "kit/warding-cloth");
+    assert.equal(gift?.stacks.find((s) => s.id === "other")?.truly, "kit/warding-cloth");
     // A difference only a fight reads does not find a fake out.
     const warded = await chats.create({ name: "Ward", mode: "game", characterIds: [] });
     await chats.patchMetadata(warded.id, {
@@ -256,5 +296,5 @@ try {
 } finally {
   await app.close();
   await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

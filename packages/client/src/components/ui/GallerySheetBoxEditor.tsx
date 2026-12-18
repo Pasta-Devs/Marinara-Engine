@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 import { Check, Crop, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { GallerySheetBox } from "../../lib/gallery-sheet-cut";
+import { clamp } from "@marinara-engine/shared";
 
 type Drag =
   | { mode: "move"; pointerId: number; offsetX: number; offsetY: number }
@@ -25,10 +26,6 @@ const CHECKER_STYLE = {
   backgroundImage: "repeating-conic-gradient(rgb(128 128 128 / 0.22) 0% 25%, transparent 0% 50%)",
   backgroundSize: "16px 16px",
 } as const;
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value));
-}
 
 export function GallerySheetBoxEditor({
   sheet,

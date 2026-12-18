@@ -10,7 +10,6 @@ import assert from "node:assert/strict";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
-  parseRulesetDefinition,
   rowsFromCatalogEntry,
   rulesetCombatant,
   rulesetSheetBuildSchema,
@@ -20,7 +19,12 @@ import {
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
-import { fiveEText as text, getCapabilityPackageInstallIssue, manifest } from "../../fixtures/ruleset-harness.js";
+import {
+  fiveEText as text,
+  getCapabilityPackageInstallIssue,
+  manifest,
+  parsed,
+} from "../../fixtures/ruleset-harness.js";
 
 const catchRock = {
   id: "rock-catching",
@@ -56,11 +60,6 @@ const document = () => {
     entries: [catchRock, shield],
   });
   return doc;
-};
-const parsed = (doc: unknown) => {
-  const result = parseRulesetDefinition(doc);
-  assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-  return result.definition;
 };
 const definition = parsed(document());
 const attacker: RulesetStatBlock = {

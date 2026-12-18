@@ -102,6 +102,34 @@ function readRow(list: HTMLElement | null, pill: boolean) {
   };
 }
 
+/**
+ * Scrolls the row, and only the row, until the tab is inside it. scrollIntoView, and focus() without preventScroll,
+ * also scroll the page and every panel around the row, so a bar below the fold pulled them down to it. Screen edges
+ * give the same delta in a right-to-left row, whose scrollLeft runs negative. A scaled ancestor (a desktop Modal enters
+ * at scale(0.97)) shrinks screen pixels, so the delta is divided back into the row's own.
+ */
+function revealInRow(list: HTMLElement, tab: HTMLElement) {
+  const row = list.getBoundingClientRect();
+  const box = tab.getBoundingClientRect();
+  const scale = row.width / list.offsetWidth || 1;
+  if (box.left < row.left) list.scrollLeft += (box.left - row.left) / scale;
+  else if (box.right > row.right) list.scrollLeft += (box.right - row.right) / scale;
+}
+
+/**
+ * Moves keyboard focus to a tab. An underline row is focused without the browser's scroll into view, and the row alone
+ * scrolls to show it. A pill grid wraps instead of scrolling, so the browser's own focus scroll shows a tab in a row
+ * below the edge of the panel around it.
+ */
+export function focusTabInRow(list: HTMLElement, tab: HTMLElement, pill: boolean) {
+  if (pill) {
+    tab.focus();
+    return;
+  }
+  tab.focus({ preventScroll: true });
+  revealInRow(list, tab);
+}
+
 function segmentCellStyle(index: number, count: number, columns: number): CSSProperties {
   const column = index % columns;
   const emptyAfter = index === count - 1 ? columns - 1 - column : 0;
@@ -179,16 +207,7 @@ export function Tabs<T extends string>({
     if (pill) return;
     const list = listRef.current;
     const tab = list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
-    if (!list || !tab) return;
-    // Only the row scrolls: scrollIntoView also scrolls the page and every panel around it, so a bar below the fold
-    // pulled them down to it. Screen edges give the same delta in a right-to-left row, whose scrollLeft runs negative.
-    // A scaled ancestor (a desktop Modal enters at scale(0.97)) shrinks screen pixels, so the delta is divided back
-    // into the row's own.
-    const row = list.getBoundingClientRect();
-    const box = tab.getBoundingClientRect();
-    const scale = row.width / list.offsetWidth || 1;
-    if (box.left < row.left) list.scrollLeft += (box.left - row.left) / scale;
-    else if (box.right > row.right) list.scrollLeft += (box.right - row.right) / scale;
+    if (list && tab) revealInRow(list, tab);
   }, [pill, value]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -202,7 +221,9 @@ export function Tabs<T extends string>({
     if (!next) return;
     event.preventDefault();
     onChange(next.id);
-    listRef.current?.querySelector<HTMLElement>(`[data-tab-id="${CSS.escape(next.id)}"]`)?.focus();
+    const list = listRef.current;
+    const tab = list?.querySelector<HTMLElement>(`[data-tab-id="${CSS.escape(next.id)}"]`);
+    if (list && tab) focusTabInRow(list, tab, pill);
   };
 
   const scrollBy = (direction: 1 | -1) => {

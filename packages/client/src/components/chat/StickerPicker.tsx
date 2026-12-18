@@ -3,7 +3,7 @@
 // use it. Shows the global pool plus the active persona's and chat bots' gallery
 // stickers (read-only here). Renders as a popover beside the sticker button, or
 // inline (embedded) inside the mobile composer sheet.
-import { useState, useRef, useCallback, type ChangeEvent } from "react";
+import { useState, useRef, useCallback } from "react";
 import { ImagePlus, Settings, Trash2 } from "lucide-react";
 import {
   useCustomStickers,
@@ -19,6 +19,7 @@ import {
 import { readImageDimensions, validateDimensionsForKind, slugifyCustomName } from "../../lib/custom-emoji";
 import { showPromptDialog, showConfirmDialog } from "../../lib/app-dialogs";
 import { downloadJsonFile } from "../../lib/download-json";
+import { pickFiles } from "../../lib/pick-files";
 import { api } from "../../lib/api-client";
 import { CustomEmojiSelectionSettings } from "./CustomEmojiSelectionSettings";
 import { GalleryDescribeButton } from "../ui/GalleryDescribeButton";
@@ -51,8 +52,6 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
   const rename = useRenameCustomSticker();
   const remove = useDeleteCustomSticker();
   const importStickers = useImportCustomStickers();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const importFileRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
   const [query, setQuery] = useState("");
@@ -61,10 +60,8 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
   const recentStickers = useRecentMedia("sticker");
 
   const handleFiles = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
-      const files = Array.from(event.target.files ?? []);
-      event.target.value = "";
-      if (files.length === 0) return;
+    async (picked: FileList) => {
+      const files = Array.from(picked);
       setError(null);
 
       for (const file of files) {
@@ -147,9 +144,8 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
   }, []);
 
   const handleImportFile = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      event.target.value = "";
+    async (picked: FileList) => {
+      const file = picked[0];
       if (!file) return;
       setError(null);
       try {
@@ -220,7 +216,9 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => fileRef.current?.click()}
+            onClick={() =>
+              pickFiles({ accept: "image/*", multiple: true, onSelect: (files) => void handleFiles(files) })
+            }
             className="inline-flex items-center gap-1.5 rounded-md bg-foreground/5 px-2 py-1 text-xs text-foreground/70 ring-1 ring-foreground/10 transition-colors hover:bg-foreground/10 hover:text-foreground/90"
           >
             <ImagePlus size="0.875rem" /> {localizeUi("ui.characters.characterclipcard.upload")}
@@ -229,7 +227,9 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
             <>
               <button
                 type="button"
-                onClick={() => importFileRef.current?.click()}
+                onClick={() =>
+                  pickFiles({ accept: ".json,application/json", onSelect: (files) => void handleImportFile(files) })
+                }
                 className="rounded-md bg-foreground/5 px-2 py-1 text-xs text-foreground/70 ring-1 ring-foreground/10 transition-colors hover:bg-foreground/10 hover:text-foreground/90"
               >
                 {localizeUi("ui.chat.chatbranchselector.import")}
@@ -254,14 +254,6 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
             </>
           )}
         </div>
-        <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={handleFiles} />
-        <input
-          ref={importFileRef}
-          type="file"
-          accept=".json,application/json"
-          className="hidden"
-          onChange={handleImportFile}
-        />
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -426,7 +418,7 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
       align="end"
       gap={8}
       // Below a modal (z 10000), as before.
-      zIndex={9999}
+      zIndex="var(--mari-layer-popup)"
       initialFocusRef={searchRef}
       panelAttributes={{ "data-chat-floating-panel": true }}
       // Without the shared fade-in, as before.

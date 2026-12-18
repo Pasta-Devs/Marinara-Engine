@@ -30,7 +30,7 @@ import {
 import { debugJson, logger, logDebugOverride } from "../../../lib/logger.js";
 import { isDebugAgentsEnabled } from "../../../config/runtime-config.js";
 import { resolveThinkingHeadroom } from "../../generation/output-token-limits.js";
-import { isRecord } from "../../../utils/large-json.js";
+import { isRecord, parseJsonRecord } from "../../../utils/large-json.js";
 
 const DEFAULT_CACHING_AT_DEPTH = 5;
 
@@ -243,15 +243,6 @@ function formatAnthropicStreamError(error: unknown): string {
   return "Anthropic stream error";
 }
 
-function parseToolArguments(value: string): Record<string, unknown> {
-  try {
-    const parsed = JSON.parse(value) as unknown;
-    return isRecord(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
 function formatAnthropicTools(tools: LLMToolDefinition[] | undefined): Array<Record<string, unknown>> | undefined {
   if (!tools?.length) return undefined;
   return tools.map((tool) => ({
@@ -440,7 +431,7 @@ function formatAnthropicPayloadMessages(
           type: "tool_use",
           id: call.id,
           name: call.function.name,
-          input: parseToolArguments(call.function.arguments),
+          input: parseJsonRecord(call.function.arguments),
         });
       }
       push(message, { role: "assistant", content });
@@ -827,8 +818,8 @@ export class AnthropicProvider extends BaseLLMProvider {
         id: block.id,
         name: block.name,
         // An accumulated empty string means the model opened the block and sent no
-        // arguments; parseToolArguments folds that to `{}` the same as invalid JSON.
-        input: parseToolArguments(block.partialJson),
+        // arguments; parseJsonRecord folds that to `{}` the same as invalid JSON.
+        input: parseJsonRecord(block.partialJson),
       });
       if (call) toolCalls.push(call);
     }

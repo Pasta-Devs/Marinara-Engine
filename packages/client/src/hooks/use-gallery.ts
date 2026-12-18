@@ -8,6 +8,8 @@ import type {
   SceneIllustrationCharacterPrompt,
 } from "@marinara-engine/shared";
 import type { CustomTagPatch } from "../lib/custom-emoji";
+import { cardGalleryKeys } from "../lib/query-keys";
+import { gameStoryboardKeys } from "./use-game-storyboards";
 
 export interface ChatImage {
   id: string;
@@ -235,10 +237,10 @@ export function useDeleteGalleryImage(chatId: string) {
     },
     onSettled: (_data, _error, variables) => {
       // Version deletion can also change the image shown in messages and storyboards.
-      qc.invalidateQueries({ queryKey: ["chats"] });
-      qc.invalidateQueries({ queryKey: ["game", "storyboards"] });
-      qc.invalidateQueries({ queryKey: ["characters", "gallery"] });
-      qc.invalidateQueries({ queryKey: ["persona-gallery"] });
+      qc.invalidateQueries({ queryKey: chatKeys.all });
+      qc.invalidateQueries({ queryKey: gameStoryboardKeys.all });
+      qc.invalidateQueries({ queryKey: cardGalleryKeys.characterRoot });
+      qc.invalidateQueries({ queryKey: cardGalleryKeys.personaRoot });
       qc.invalidateQueries({ queryKey: galleryKeys.chat(chatId) });
       qc.invalidateQueries({ queryKey: galleryKeys.assets(chatId) });
       // A Game-mode gallery can delete a sibling session's image; that
@@ -281,12 +283,10 @@ export function useAssignGalleryImage(chatId: string) {
     onSuccess: (_result, { target }) => {
       qc.invalidateQueries({
         queryKey:
-          // Same keys as characterKeys.gallery / personaGallery (use-characters is not imported: it pulls the
-          // whole client into the e2e type check).
-          target.type === "character" ? ["characters", "gallery", target.id] : ["persona-gallery", target.id],
+          target.type === "character" ? cardGalleryKeys.character(target.id) : cardGalleryKeys.persona(target.id),
       });
-      // characterKeys.galleryBackgrounds(): the background library's list of every character's backgrounds.
-      if (target.type === "character") qc.invalidateQueries({ queryKey: ["characters", "gallery-backgrounds"] });
+      // The background library's list of every character's backgrounds.
+      if (target.type === "character") qc.invalidateQueries({ queryKey: cardGalleryKeys.characterBackgrounds });
     },
   });
 }

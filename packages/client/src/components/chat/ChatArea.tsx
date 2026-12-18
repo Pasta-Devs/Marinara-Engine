@@ -70,7 +70,7 @@ import {
 import { ChatWindowWelcomeModal } from "../modals/ChatWindowWelcomeModal";
 import { useGameModeStore } from "../../stores/game-mode.store";
 import { useGenerate } from "../../hooks/use-generate";
-import { useGenerateGallerySelfie, type ChatImage } from "../../hooks/use-gallery";
+import { useGenerateGallerySelfie, type ChatImage, galleryKeys } from "../../hooks/use-gallery";
 import { reviewedSelfieCaption, type ConversationSelfieRequest } from "../../lib/selfie-command-args";
 import {
   characterKeys,
@@ -2134,7 +2134,7 @@ const LocalChatArea = memo(function LocalChatArea({
           signal: AbortSignal.timeout(SCENE_VIDEO_GENERATION_TIMEOUT_MS),
         });
         void queryClient.invalidateQueries({ queryKey: chatKeys.messages(activeChatId) });
-        void queryClient.invalidateQueries({ queryKey: ["gallery", "scene-videos", activeChatId] });
+        void queryClient.invalidateQueries({ queryKey: galleryKeys.sceneVideos(activeChatId) });
         toast.success(localizeUi("ui.chat.chatarea.sceneVideoGenerated"), { duration: 1800 });
       } catch (error) {
         toastError(error, localizeUi("ui.game.gamesurfacecomponent.sceneVideoGenerationFailed"));
@@ -2249,7 +2249,7 @@ const LocalChatArea = memo(function LocalChatArea({
           return;
         }
         void queryClient.invalidateQueries({ queryKey: chatKeys.messages(activeChatId) });
-        void queryClient.invalidateQueries({ queryKey: ["gallery", "scene-videos", activeChatId] });
+        void queryClient.invalidateQueries({ queryKey: galleryKeys.sceneVideos(activeChatId) });
         toast.success(localizeUi("ui.chat.chatarea.sceneVideoGenerated"), { duration: 1800 });
       } finally {
         roleplayVideoGeneratingRef.current = false;
@@ -2353,8 +2353,8 @@ const LocalChatArea = memo(function LocalChatArea({
       } finally {
         conversationVideoGeneratingRef.current = false;
         // A selfie or clip can be saved even when the request then failed, so the Gallery always refreshes.
-        void queryClient.invalidateQueries({ queryKey: ["gallery", "scene-videos", activeChatId] });
-        void queryClient.invalidateQueries({ queryKey: ["gallery", activeChatId] });
+        void queryClient.invalidateQueries({ queryKey: galleryKeys.sceneVideos(activeChatId) });
+        void queryClient.invalidateQueries({ queryKey: galleryKeys.chat(activeChatId) });
       }
     },
     [

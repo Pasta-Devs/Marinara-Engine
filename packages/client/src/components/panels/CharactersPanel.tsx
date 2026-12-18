@@ -89,6 +89,7 @@ import { ChatResourceActionButton } from "../chat/ChatResourceActionButton";
 import { CharacterBulkTagsModal } from "../characters/CharacterBulkTagsModal";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import { Button, IconButton } from "../ui/Button";
 
 type CharacterRow = CharacterCatalogSummaryEntry;
 type GroupRow = {
@@ -1340,8 +1341,7 @@ export function CharactersPanel() {
                         className="flex h-5 min-h-5 w-5 items-center justify-center rounded-md p-0 active:scale-90"
                         iconClassName="h-2.5 w-2.5 shrink-0"
                       />
-                      <button
-                        type="button"
+                      <IconButton
                         onClick={(e) => {
                           e.stopPropagation();
                           duplicateCharacter.mutate(memberId, {
@@ -1354,14 +1354,12 @@ export function CharactersPanel() {
                             },
                           });
                         }}
-                        className="mari-chrome-control flex h-5 min-h-5 w-5 items-center justify-center rounded-md p-0 active:scale-90"
-                        title={localizeUi("ui.presets.sectionstab.duplicate")}
-                        aria-label={localizeUi("ui.presets.sectionstab.duplicate")}
+                        className="flex h-5 min-h-5 w-5 items-center justify-center rounded-md p-0 active:scale-90"
+                        label={localizeUi("ui.presets.sectionstab.duplicate")}
                       >
                         <Copy size="0.625rem" />
-                      </button>
-                      <button
-                        type="button"
+                      </IconButton>
+                      <IconButton
                         onClick={async (e) => {
                           e.stopPropagation();
                           if (!(await confirmSoftDelete({ name: quotedName(memberName) }))) {
@@ -1369,14 +1367,12 @@ export function CharactersPanel() {
                           }
                           deleteCharacter.mutate(memberId);
                         }}
-                        className="mari-chrome-control flex h-5 min-h-5 w-5 items-center justify-center rounded-md p-0 text-[var(--destructive)] active:scale-90"
-                        title={localizeUi("lorebook.editor.batch.delete")}
-                        aria-label={localizeUi("lorebook.editor.batch.delete")}
+                        className="flex h-5 min-h-5 w-5 items-center justify-center rounded-md p-0 text-[var(--destructive)] active:scale-90"
+                        label={localizeUi("lorebook.editor.batch.delete")}
                       >
                         <Trash2 size="0.625rem" />
-                      </button>
-                      <button
-                        type="button"
+                      </IconButton>
+                      <IconButton
                         onClick={(e) => {
                           e.stopPropagation();
                           openModal("start-character-chat", {
@@ -1384,28 +1380,23 @@ export function CharactersPanel() {
                             characterName: memberName,
                           });
                         }}
-                        className="mari-chrome-control flex h-5 min-h-5 w-5 items-center justify-center rounded-md border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] p-0 text-[var(--marinara-chat-chrome-button-text-active)] active:scale-90"
-                        title={localizeUi("ui.panels.characterspanel.startNewChatWithValue1", {
-                          value1: memberName,
-                        })}
-                        aria-label={localizeUi("ui.panels.characterspanel.startNewChatWithValue1", {
+                        className="flex h-5 min-h-5 w-5 items-center justify-center rounded-md border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] p-0 text-[var(--marinara-chat-chrome-button-text-active)] active:scale-90"
+                        label={localizeUi("ui.panels.characterspanel.startNewChatWithValue1", {
                           value1: memberName,
                         })}
                       >
                         <MessageCircle size="0.625rem" />
-                      </button>
-                      <button
-                        type="button"
+                      </IconButton>
+                      <IconButton
                         onClick={(e) => {
                           e.stopPropagation();
                           void moveCharactersToFolder([memberId], null);
                         }}
-                        className="mari-chrome-control flex h-5 min-h-5 w-5 items-center justify-center rounded-md p-0 text-[var(--muted-foreground)] active:scale-90"
-                        title={localizeUi("ui.panels.characterspanel.removeFromFolder")}
-                        aria-label={localizeUi("ui.panels.characterspanel.removeFromFolder")}
+                        className="flex h-5 min-h-5 w-5 items-center justify-center rounded-md p-0 text-[var(--muted-foreground)] active:scale-90"
+                        label={localizeUi("ui.panels.characterspanel.removeFromFolder")}
                       >
                         <UserMinus size="0.625rem" />
-                      </button>
+                      </IconButton>
                     </div>
                   )}
                 </div>
@@ -1499,22 +1490,19 @@ export function CharactersPanel() {
       >
         <div className="flex flex-wrap gap-1">
           {(["all", "favorites", "non-favorites"] as const).map((opt) => (
-            <button
+            <Button
               key={opt}
-              type="button"
               onClick={() => setFavFilter(opt)}
               aria-pressed={favFilter === opt}
-              className={cn(
-                "mari-chrome-control mari-chrome-control--compact",
-                favFilter === opt && "mari-chrome-control--selected",
-              )}
+              size="compact"
+              selected={favFilter === opt}
             >
               {opt === "all"
                 ? localizeUi("ui.noodle.stageprofilesourcepicker.all")
                 : opt === "favorites"
                   ? localizeUi("ui.panels.characterspanel.favs")
                   : localizeUi("ui.panels.characterspanel.nonFavs")}
-            </button>
+            </Button>
           ))}
           {allTags.length > 0 && (
             <TagFilterPicker
@@ -1817,8 +1805,7 @@ export function CharactersPanel() {
                     className="mari-character-row-action flex w-7 items-center justify-center max-md:w-6"
                     iconClassName="h-4 w-4 shrink-0 max-md:h-3.5 max-md:w-3.5"
                   />
-                  <button
-                    type="button"
+                  <IconButton
                     onClick={(e) => {
                       e.stopPropagation();
                       duplicateCharacter.mutate(char.id, {
@@ -1831,14 +1818,12 @@ export function CharactersPanel() {
                         },
                       });
                     }}
-                    className="mari-chrome-control mari-character-row-action flex w-7 items-center justify-center max-md:w-6"
-                    title={localizeUi("ui.presets.sectionstab.duplicate")}
-                    aria-label={localizeUi("ui.presets.sectionstab.duplicate")}
+                    className="mari-character-row-action flex w-7 items-center justify-center max-md:w-6"
+                    label={localizeUi("ui.presets.sectionstab.duplicate")}
                   >
                     <Copy className="h-4 w-4 shrink-0 max-md:h-3.5 max-md:w-3.5" />
-                  </button>
-                  <button
-                    type="button"
+                  </IconButton>
+                  <IconButton
                     onClick={async (e) => {
                       e.stopPropagation();
                       if (!(await confirmSoftDelete({ name: quotedName(char.parsed?.name) }))) {
@@ -1846,14 +1831,12 @@ export function CharactersPanel() {
                       }
                       deleteCharacter.mutate(char.id);
                     }}
-                    className="mari-chrome-control mari-character-row-action flex w-7 items-center justify-center max-md:w-6"
-                    title={localizeUi("lorebook.editor.batch.delete")}
-                    aria-label={localizeUi("lorebook.editor.batch.delete")}
+                    className="mari-character-row-action flex w-7 items-center justify-center max-md:w-6"
+                    label={localizeUi("lorebook.editor.batch.delete")}
                   >
                     <Trash2 className="h-4 w-4 shrink-0 max-md:h-3.5 max-md:w-3.5" />
-                  </button>
-                  <button
-                    type="button"
+                  </IconButton>
+                  <IconButton
                     onClick={(e) => {
                       e.stopPropagation();
                       openModal("start-character-chat", {
@@ -1861,16 +1844,13 @@ export function CharactersPanel() {
                         characterName: charName,
                       });
                     }}
-                    className="mari-chrome-control mari-character-row-action flex w-7 items-center justify-center border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] text-[var(--marinara-chat-chrome-button-text-active)] max-md:w-6"
-                    title={localizeUi("ui.panels.characterspanel.startNewChatWithValue1", {
-                      value1: charName,
-                    })}
-                    aria-label={localizeUi("ui.panels.characterspanel.startNewChatWithValue1", {
+                    className="mari-character-row-action flex w-7 items-center justify-center border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] text-[var(--marinara-chat-chrome-button-text-active)] max-md:w-6"
+                    label={localizeUi("ui.panels.characterspanel.startNewChatWithValue1", {
                       value1: charName,
                     })}
                   >
                     <MessageCircle className="h-3.5 w-3.5 shrink-0 max-md:h-3 max-md:w-3" />
-                  </button>
+                  </IconButton>
                 </div>
               )}
             </div>
@@ -1892,25 +1872,23 @@ export function CharactersPanel() {
           }}
           secondaryActions={
             <>
-              <button
-                type="button"
+              <Button
                 onClick={() => void handleMoveSelected()}
                 disabled={selectedCharacterIds.size === 0 || parsedGroups.length === 0 || movingSelected}
-                className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+                className="flex-1 px-3 py-2 text-xs"
                 title={localizeUi("lorebook.editor.batch.move")}
               >
                 <FolderInput size="0.75rem" />
                 {localizeUi("lorebook.editor.batch.move")}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 onClick={() => setBulkTagsOpen(true)}
                 disabled={selectedCharacterIds.size === 0}
-                className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+                className="flex-1 px-3 py-2 text-xs"
               >
                 <Tag size="0.75rem" />
                 {localizeUi("characters.bulkTags.actionShort")}
-              </button>
+              </Button>
             </>
           }
           onExport={() => {

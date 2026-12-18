@@ -67,6 +67,7 @@ import {
   inventoryTrackerComparableName,
   resolveTrackerRowsUpdate,
   type CustomAgentContextSources,
+  escapeRegExp,
 } from "@marinara-engine/shared";
 import {
   AGENT_MAX_TOOL_ROUNDS,
@@ -2094,13 +2095,9 @@ function removeSpans(value: string, spans: ReadonlyArray<readonly [number, numbe
 
 function matchLegacyResultTag(agentType: string, residualText: string): string | null {
   if (!/^[A-Za-z_][A-Za-z0-9_.:-]*$/.test(agentType)) return null;
-  const escaped = escapeRegex(agentType);
+  const escaped = escapeRegExp(agentType);
   const match = residualText.match(new RegExp(`<result_${escaped}>([\\s\\S]*?)</result_${escaped}>`, "i"));
   return match?.[1]?.trim() ?? null;
-}
-
-function escapeRegex(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 // Helpers
@@ -2933,7 +2930,7 @@ export function appendAgentHistoryMessages(
       // A turn that was only markup leaves nothing to read, and some providers reject an empty message.
       if (content.trim()) {
         // Consecutive same-role turns merge below, so group speakers must be named here.
-        if (msg.speakerName && !new RegExp(`^${escapeRegex(msg.speakerName)}\\s*:`, "i").test(content)) {
+        if (msg.speakerName && !new RegExp(`^${escapeRegExp(msg.speakerName)}\\s*:`, "i").test(content)) {
           content = `${msg.speakerName}: ${content}`;
         }
         // Conversation history carries the main prompt's send times, so an agent can tell yesterday from today.
@@ -3134,7 +3131,7 @@ function buildAgentMessages(
 export function formatAgentReplyForPrompt(message: { content: string; speakerName?: string }): string {
   const content = stripHtmlTags(message.content, true).trim();
   if (!content || !message.speakerName) return content;
-  if (new RegExp(`^${escapeRegex(message.speakerName)}\\s*:`, "i").test(content)) return content;
+  if (new RegExp(`^${escapeRegExp(message.speakerName)}\\s*:`, "i").test(content)) return content;
   return `${message.speakerName}: ${content}`;
 }
 

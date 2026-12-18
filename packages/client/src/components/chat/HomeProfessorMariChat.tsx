@@ -204,6 +204,7 @@ import {
   withEditorField,
   continuedThereByContext,
   classifyProfessorMariFailure,
+  PROFESSOR_MARI_ATTACHMENT_ACCEPT,
   PROFESSOR_MARI_ATTACHMENT_MAX_BYTES,
   isSupportedProfessorMariAttachment,
   inferProfessorMariAttachmentType,
@@ -252,6 +253,8 @@ import { MariOmnibarHeaderChrome } from "./mari/MariOmnibarHeaderChrome";
 import { MariOpenOutputLimitContext } from "./mari/MariOutputLimitNote";
 import { requestConnectionFieldFocus } from "../../lib/connection-field-focus";
 import { COARSE_POINTER_QUERY, NARROW_PHONE_QUERY } from "../../hooks/use-match-media";
+import { matchesMediaQuery } from "../../hooks/use-match-media";
+import { pickFiles } from "../../lib/pick-files";
 
 // #10090: her pane's mount asks for her status from two effects in one effect flush, and each answer re-rendered her
 // whole window mid-reveal. Identical reads started in the same task share one request (their updates then land in one
@@ -620,13 +623,10 @@ export function HomeProfessorMariChat({
   const suppressNextScrollEventRef = useRef(false);
   const connectionButtonRef = useRef<HTMLButtonElement>(null);
   const connectionMenuRef = useRef<HTMLDivElement>(null);
-  const skillFileInputRef = useRef<HTMLInputElement>(null);
-  const memoryFileInputRef = useRef<HTMLInputElement>(null);
   const lastSyncedMemoryIdRef = useRef<string | null>(null);
   const lastSyncedSkillIdRef = useRef<string | null>(null);
   const hasLoadedSkillsRef = useRef(false);
   const memoriesLoadSeqRef = useRef(0);
-  const attachmentInputRef = useRef<HTMLInputElement>(null);
   const embeddedTextareaRef = useRef<HTMLTextAreaElement>(null);
   const floatingTextareaRef = useRef<HTMLTextAreaElement>(null);
   const mobileDialogRef = useRef<HTMLDivElement>(null);
@@ -799,7 +799,7 @@ export function HomeProfessorMariChat({
   // An action that removes its own button (a handoff, Accept, Undo, Keep) would drop focus to the
   // page, where Escape and Tab no longer reach her window. Not on touch: focusing the field raises the keyboard.
   const keepKeyboardInWindow = useCallback(() => {
-    if (!window.matchMedia(COARSE_POINTER_QUERY).matches) focusComposer();
+    if (!matchesMediaQuery(COARSE_POINTER_QUERY)) focusComposer();
   }, [focusComposer]);
 
   // Opening her window puts the caret in her box, except on touch: there it would raise the keyboard
@@ -918,7 +918,7 @@ export function HomeProfessorMariChat({
   // A run ended while focus waited on the composer shell: hand it to the field (not on touch, see above).
   useEffect(() => {
     if (isBusy || !document.activeElement?.classList.contains("mari-workspace-composer")) return;
-    if (!window.matchMedia(COARSE_POINTER_QUERY).matches) focusComposer();
+    if (!matchesMediaQuery(COARSE_POINTER_QUERY)) focusComposer();
   }, [focusComposer, isBusy]);
   useEffect(() => {
     messageMutationBusyRef.current = isBusy;
@@ -2366,7 +2366,7 @@ export function HomeProfessorMariChat({
     setWorkspaceDestination("chat");
     setConnectionMenuOpen(false);
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    if (window.matchMedia(NARROW_PHONE_QUERY).matches) {
+    if (matchesMediaQuery(NARROW_PHONE_QUERY)) {
       setMobileFocusMode(true);
       return;
     }
@@ -2599,13 +2599,11 @@ export function HomeProfessorMariChat({
   const {
     handleNewSkill,
     handleSkillUploadClick,
-    handleSkillFileChange,
     handleSaveSkill,
     handleToggleSkill,
     handleDeleteSkill,
     handleNewMemory,
     handleMemoryUploadClick,
-    handleMemoryFileChange,
     handleSaveMemory,
     handleToggleMemoryEnabled,
     handleToggleMemoryPersistent,
@@ -2615,7 +2613,6 @@ export function HomeProfessorMariChat({
     loadSkills,
     memories,
     memoryDraft,
-    memoryFileInputRef,
     refreshWorkspaceStatus,
     selectedMemory,
     selectedSkill,
@@ -2625,7 +2622,6 @@ export function HomeProfessorMariChat({
     setSkillsSaving,
     setWorkspaceDestination,
     skillDraft,
-    skillFileInputRef,
     skills,
   });
 
@@ -2718,6 +2714,12 @@ export function HomeProfessorMariChat({
     },
     [localizeUi, setAttachments, startAttachmentRead],
   );
+  const openAttachmentPicker = () =>
+    pickFiles({
+      accept: PROFESSOR_MARI_ATTACHMENT_ACCEPT,
+      multiple: true,
+      onSelect: (files) => void handleAttachmentUpload(files),
+    });
 
   // Every way a run can fail (an HTTP error from the provider, a timeout, no answer, a dropped
   // stream, a failed regenerate or edited resend) ends here, so each one turns her red with the same
@@ -3352,7 +3354,7 @@ export function HomeProfessorMariChat({
     else if (id === "skills") toggleSkillsMenu();
     else if (id === "memories") toggleMemoriesMenu();
     else if (id === "context") void handleOpenContextViewer();
-    else if (id === "attach") attachmentInputRef.current?.click();
+    else if (id === "attach") openAttachmentPicker();
     else if (id === "model") {
       setPermissionsMenuOpen(false);
       setConnectionMenuOpen(true);
@@ -4444,7 +4446,7 @@ export function HomeProfessorMariChat({
                           refreshWorkspaceStatus={refreshWorkspaceStatus}
                           attachComposerDock={attachComposerDock}
                           attachedContext={attachedContext}
-                          attachmentInputRef={attachmentInputRef}
+                          openAttachmentPicker={openAttachmentPicker}
                           attachments={attachments}
                           canSubmitMessage={canSubmitMessage}
                           chipRowChips={chipRowChips}
@@ -4585,11 +4587,9 @@ export function HomeProfessorMariChat({
                               draft={memoryDraft}
                               loading={memoriesLoading}
                               saving={memoriesSaving}
-                              fileInputRef={memoryFileInputRef}
                               onClose={() => setWorkspaceDestination("chat")}
                               onNew={handleNewMemory}
                               onUploadClick={handleMemoryUploadClick}
-                              onFileChange={handleMemoryFileChange}
                               onSelect={setSelectedMemoryId}
                               onDraftChange={setMemoryDraft}
                               onSave={() => void handleSaveMemory()}
@@ -4618,11 +4618,9 @@ export function HomeProfessorMariChat({
                               loading={skillsLoading}
                               saving={skillsSaving}
                               diagnostics={skillsDiagnostics}
-                              fileInputRef={skillFileInputRef}
                               onClose={() => setWorkspaceDestination("chat")}
                               onNew={handleNewSkill}
                               onUploadClick={handleSkillUploadClick}
-                              onFileChange={handleSkillFileChange}
                               onSelect={setSelectedSkillId}
                               onDraftChange={setSkillDraft}
                               onSave={() => void handleSaveSkill()}

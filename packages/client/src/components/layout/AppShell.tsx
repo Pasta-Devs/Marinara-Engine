@@ -145,6 +145,7 @@ import { DockRow } from "../ui/window-dock/WindowDock";
 import { useSidebarStepsAsideForChatSettings } from "../ui/window-dock/sidebar-step-aside";
 import { keepSideScrollAtZero } from "../../lib/keep-side-scroll";
 import { useShownDockLayout } from "../../stores/window-dock.store";
+import { matchesMediaQuery } from "../../hooks/use-match-media";
 
 const SpotifyMobileWidget = lazy(() =>
   import("../spotify/SpotifyMiniPlayer").then((module) => ({ default: module.SpotifyMobileWidget })),
@@ -560,12 +561,12 @@ export function AppShell({
     // step by step, which moved the chat behind in 5-8 jumps.
     let keyboardDismissed = false;
     let dismissTimer = 0;
-    const supportsVirtualKeyboard = navigator.maxTouchPoints > 0 || window.matchMedia("(any-pointer: coarse)").matches;
+    const supportsVirtualKeyboard = navigator.maxTouchPoints > 0 || matchesMediaQuery("(any-pointer: coarse)");
     const isIosWebKit = isIosWebKitBrowser(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
     // An iPhone Home Screen app: no browser toolbars, so the layout viewport is the whole screen the app may use.
     const isIosHomeScreenApp =
       isIosWebKit &&
-      (window.matchMedia("(display-mode: standalone)").matches ||
+      (matchesMediaQuery("(display-mode: standalone)") ||
         (navigator as Navigator & { standalone?: boolean }).standalone === true);
     root.toggleAttribute("data-mari-ios-webkit", isIosWebKit);
     // Safari zooms the whole page into any field whose text is under 16 px and leaves it zoomed (Nov 15: the

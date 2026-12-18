@@ -405,9 +405,14 @@ console.log("illustrator character prompts regression (manual + executor) passed
     false,
   );
   assert.equal(illustratorAttachesCardAppearance({ illustratorIncludeCharacterAppearance: true }, {}), true);
-  const routeSources = ["generate.routes.ts", "generate/retry-agents-route.ts"].map((path) =>
-    readFileSync(new URL(`../../../packages/server/src/routes/${path}`, import.meta.url), "utf8"),
-  );
+  const read = (path: string) => readFileSync(new URL(`../../../packages/server/src/${path}`, import.meta.url), "utf8");
+  const routeSources = [
+    read("routes/generate.routes.ts"),
+    // Retry Agents: the run and the manual Illustrator request it starts.
+    ["run-agent-retry", "retry-agent-execution"]
+      .map((name) => read(`services/generation/agent-retry/${name}.ts`))
+      .join("\n"),
+  ];
   for (const source of routeSources) {
     assert.match(source, /illustratorCaptionMemory\(\{/u);
     // Both manual callers go through the one entry, which reads that memory.

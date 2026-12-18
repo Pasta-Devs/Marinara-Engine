@@ -29,6 +29,7 @@ import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { Checkbox } from "../ui/Checkbox";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { HelpTooltip } from "../ui/HelpTooltip";
+import { Slider } from "../ui/Slider";
 import { MAX_MASK_BRUSH_PX, MIN_MASK_BRUSH_PX, type MaskTool } from "../ui/ImageMaskCanvas";
 import { NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
 import { Spinner } from "../ui/Spinner";
@@ -356,17 +357,16 @@ function MaskBrushSlider({
           {t("ui.imagemaskcanvas.brushSize")}
         </label>
       )}
-      <input
+      <Slider
         id={compact ? undefined : sliderId}
-        type="range"
         min={MIN_MASK_BRUSH_PX}
         max={MAX_MASK_BRUSH_PX}
         step={2}
         value={maskControls.brushSizePx}
         disabled={disabled}
         aria-label={compact ? t("ui.imagemaskcanvas.brushSize") : undefined}
-        onChange={(event) => maskControls.onBrushSizeChange(Number(event.target.value))}
-        className="min-h-11 min-w-0 flex-1 cursor-pointer accent-[var(--primary)] disabled:cursor-not-allowed"
+        onChange={maskControls.onBrushSizeChange}
+        className="min-h-11 min-w-0 flex-1 cursor-pointer disabled:cursor-not-allowed"
       />
       <span className="w-11 shrink-0 text-right text-xs tabular-nums text-[var(--foreground)]">
         {t("ui.imagemaskcanvas.brushSizeValue", { size: maskControls.brushSizePx })}
@@ -737,20 +737,18 @@ export function ImageRegeneratePanel({
                       {activeStrength.toFixed(2)}
                     </span>
                   </div>
-                  <input
+                  <Slider
                     id={strengthFieldId}
-                    type="range"
                     min={0.01}
                     max={hasMask || !capabilities.noise ? 1 : 0.99}
                     step={0.01}
                     value={activeStrength}
                     disabled={busy}
-                    onChange={(event) => {
-                      const value = Number(event.target.value);
+                    onChange={(value) => {
                       if (hasMask) setInfillStrength(value);
                       else setImg2imgStrength(value);
                     }}
-                    className="min-h-11 w-full cursor-pointer accent-[var(--primary)] disabled:cursor-not-allowed"
+                    className="min-h-11 w-full cursor-pointer disabled:cursor-not-allowed"
                   />
                 </div>
                 {!hasMask && capabilities.noise && (
@@ -771,16 +769,15 @@ export function ImageRegeneratePanel({
                         {img2imgNoise.toFixed(2)}
                       </span>
                     </div>
-                    <input
+                    <Slider
                       id={noiseFieldId}
-                      type="range"
                       min={0}
                       max={0.99}
                       step={0.01}
                       value={img2imgNoise}
                       disabled={busy}
-                      onChange={(event) => setImg2imgNoise(Number(event.target.value))}
-                      className="min-h-11 w-full cursor-pointer accent-[var(--primary)] disabled:cursor-not-allowed"
+                      onChange={setImg2imgNoise}
+                      className="min-h-11 w-full cursor-pointer disabled:cursor-not-allowed"
                     />
                   </div>
                 )}

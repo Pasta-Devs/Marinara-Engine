@@ -10,25 +10,16 @@ import type {
   TTSVoicesResponse,
   TTSSource,
 } from "@marinara-engine/shared";
-import { TTS_API_KEY_MASK } from "@marinara-engine/shared";
 import type { ConnectionModelRow } from "../lib/connection-groups";
 import { voiceJobMigration, voiceRowOf } from "../lib/connection-jobs";
 import { useConnections, useUpdateConnection } from "./use-connections";
-
-const KEYS = {
-  config: ["tts", "config"] as const,
-  // The Audio connection ID keeps two connections on the same adapter and address apart.
-  voices: (source: TTSSource, baseUrl: string, connectionId: string) =>
-    ["tts", "voices", source, baseUrl, connectionId] as const,
-  models: (source: TTSSource, baseUrl: string, connectionId: string) =>
-    ["tts", "models", source, baseUrl, connectionId] as const,
-};
+import { ttsKeys } from "../lib/query-keys";
 
 // Config
 
 export function useTTSConfig() {
   return useQuery({
-    queryKey: KEYS.config,
+    queryKey: ttsKeys.config,
     // A character with a voice of its own always speaks with it; everyone else uses the default voice or pool.
     queryFn: ({ signal }) =>
       api
@@ -40,19 +31,16 @@ export function useTTSConfig() {
 
 /** The text to speech settings already loaded, without asking the server. */
 export function getCachedTTSConfig(qc: QueryClient): TTSConfigResponse | undefined {
-  return qc.getQueryData<TTSConfigResponse>(KEYS.config);
+  return qc.getQueryData<TTSConfigResponse>(ttsKeys.config);
 }
 
 function invalidateTTSSettings(qc: QueryClient) {
-  const catalogKeys = [
-    ["tts", "voices"],
-    ["tts", "models"],
-  ] as const;
+  const catalogKeys = [ttsKeys.voicesRoot, ttsKeys.modelsRoot] as const;
   for (const queryKey of catalogKeys) void qc.invalidateQueries({ queryKey, refetchType: "none" });
   // Catalogs with no Audio connection use the source from the saved config.
-  void qc.invalidateQueries({ queryKey: KEYS.config, exact: true }, { throwOnError: true }).then(
+  void qc.invalidateQueries({ queryKey: ttsKeys.config, exact: true }, { throwOnError: true }).then(
     () => {
-      if (qc.isMutating({ mutationKey: KEYS.config, exact: true })) return;
+      if (qc.isMutating({ mutationKey: ttsKeys.config, exact: true })) return;
       for (const queryKey of catalogKeys) void qc.refetchQueries({ queryKey, type: "active" });
     },
     () => undefined,
@@ -62,17 +50,17 @@ function invalidateTTSSettings(qc: QueryClient) {
 export function useUpdateTTSConfig() {
   const qc = useQueryClient();
   return useMutation({
-    mutationKey: KEYS.config,
+    mutationKey: ttsKeys.config,
     scope: { id: "tts-config" },
     mutationFn: (config: TTSConfig) => api.put<void>("/tts/config", config),
     // A new draft can show its Voice choice as soon as older reads are cancelled.
     onMutate: async ({ enabled, source, connectionId }) => {
-      await qc.cancelQueries({ queryKey: KEYS.config, exact: true });
-      qc.setQueryData<TTSConfigResponse>(KEYS.config, (old) => old && { ...old, enabled, source, connectionId });
+      await qc.cancelQueries({ queryKey: ttsKeys.config, exact: true });
+      qc.setQueryData<TTSConfigResponse>(ttsKeys.config, (old) => old && { ...old, enabled, source, connectionId });
     },
     onSettled: () => {
       // The settling write still counts as pending here. A queued write refreshes when it settles.
-      if (qc.isMutating({ mutationKey: KEYS.config, exact: true }) === 1) invalidateTTSSettings(qc);
+      if (qc.isMutating({ mutationKey: ttsKeys.config, exact: true }) === 1) invalidateTTSSettings(qc);
     },
   });
 }
@@ -82,7 +70,7 @@ export function useVoiceJobMoved() {
   const qc = useQueryClient();
   return useCallback(
     (draft: Pick<TTSConfig, "enabled" | "source" | "connectionId">) => {
-      const live = qc.getQueryData<TTSConfigResponse>(KEYS.config);
+      const live = qc.getQueryData<TTSConfigResponse>(ttsKeys.config);
       return (
         !!live &&
         (live.enabled !== draft.enabled || live.source !== draft.source || live.connectionId !== draft.connectionId)
@@ -102,7 +90,7 @@ export function useFollowVoiceJob() {
   const update = useUpdateTTSConfig();
   return async (connectionId: string | null, source?: TTSSource) => {
     // Read the config fresh: an Undo can run after the render that made this function.
-    const config = qc.getQueryData<TTSConfigResponse>(KEYS.config);
+    const config = qc.getQueryData<TTSConfigResponse>(ttsKeys.config);
     if (!config) return null;
     const enabled = connectionId !== null || source !== undefined;
     const nextSource = source ?? config.source;
@@ -174,7 +162,7 @@ export function useUpdateTTSVoiceMode() {
  */
 export function useLocalVoiceReachable(source: TTSSource | undefined, baseUrl: string | undefined, enabled: boolean) {
   return useQuery({
-    queryKey: ["tts", "reachable", source ?? "", baseUrl ?? ""] as const,
+    queryKey: ttsKeys.reachable(source ?? "", baseUrl ?? ""),
     queryFn: ({ signal }) => api.get<{ reachable: boolean | null; error?: string }>("/tts/reachable", { signal }),
     enabled,
     staleTime: 30_000,
@@ -191,7 +179,7 @@ function ttsCatalogPath(catalog: "voices" | "models", connectionId: string) {
 /** The voices of the card's saved choice: its source settings, or its Audio connection when `connectionId` is set. */
 export function useTTSVoices(source: TTSSource, baseUrl: string, enabled: boolean, connectionId = "") {
   return useQuery({
-    queryKey: KEYS.voices(source, baseUrl, connectionId),
+    queryKey: ttsKeys.voices(source, baseUrl, connectionId),
     queryFn: ({ signal }) => api.get<TTSVoicesResponse>(ttsCatalogPath("voices", connectionId), { signal }),
     enabled: enabled && Boolean(baseUrl),
     staleTime: 5 * 60_000,
@@ -202,7 +190,7 @@ export function useTTSVoices(source: TTSSource, baseUrl: string, enabled: boolea
 /** The voices of one Audio connection or the built-in model by its ID, such as the narrator's own source (#9970). */
 export function useTTSSourceVoices(connectionId: string, enabled: boolean) {
   return useQuery({
-    queryKey: ["tts", "voices", "by-connection", connectionId] as const,
+    queryKey: ttsKeys.sourceVoices(connectionId),
     queryFn: () => api.get<TTSVoicesResponse>(`/tts/voices?connectionId=${encodeURIComponent(connectionId)}`),
     enabled: enabled && Boolean(connectionId),
     staleTime: 5 * 60_000,
@@ -212,14 +200,10 @@ export function useTTSSourceVoices(connectionId: string, enabled: boolean) {
 
 export function useTTSModels(source: TTSSource, baseUrl: string, enabled: boolean, connectionId = "") {
   return useQuery({
-    queryKey: KEYS.models(source, baseUrl, connectionId),
+    queryKey: ttsKeys.models(source, baseUrl, connectionId),
     queryFn: ({ signal }) => api.get<TTSModelsResponse>(ttsCatalogPath("models", connectionId), { signal }),
     enabled: enabled && source === "elevenlabs" && Boolean(baseUrl),
     staleTime: 5 * 60_000,
     retry: 1,
   });
 }
-
-// Speak (fire-and-forget mutation used by tts-service)
-
-export { TTS_API_KEY_MASK };

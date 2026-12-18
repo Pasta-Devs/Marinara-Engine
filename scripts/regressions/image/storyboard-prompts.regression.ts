@@ -602,8 +602,8 @@ const cases: RegressionCase[] = [
         new URL("../../../packages/server/src/routes/game.routes.ts", import.meta.url),
         "utf8",
       );
-      const chatsRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/chats.routes.ts", import.meta.url),
+      const peekPromptSource = readFileSync(
+        new URL("../../../packages/server/src/services/prompt/peek-prompt.ts", import.meta.url),
         "utf8",
       );
       const storyboardOrderOffset = settingsOrderSource.match(
@@ -786,7 +786,7 @@ const cases: RegressionCase[] = [
         setupSource,
         /gameGmPromptTemplateId:\s*gamePresentation === "anime" \? ANIME_GAME_PROMPT_TEMPLATE_ID : null/u,
       );
-      assert.match(chatsRouteSource, /const customPrompt = resolveGameGmPromptTemplate\(chatMeta, setupConfig\);/u);
+      assert.match(peekPromptSource, /const customPrompt = resolveGameGmPromptTemplate\(chatMeta, setupConfig\);/u);
       assert.match(editorSource, /StoryboardAgentSettingsPanel/u);
       assert.match(editorSource, /\{!isStoryboardAgent && !isAvatarAgent && \(\s*<FieldGroup[\s\S]*?agentBudget/u);
       assert.doesNotMatch(

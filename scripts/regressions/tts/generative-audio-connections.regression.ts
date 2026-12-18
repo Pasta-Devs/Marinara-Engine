@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import {
   chmodSync,
   existsSync,
@@ -14,6 +13,7 @@ import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 const data = mkdtempSync(join(tmpdir(), "marinara-generative-audio-"));
 Object.assign(process.env, {
@@ -26,8 +26,10 @@ Object.assign(process.env, {
 const require = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = require("fastify") as typeof import("fastify").default;
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
-const { createAppSettingsStorage } = await import("../../../packages/server/src/services/storage/app-settings.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createAppSettingsStorage } =
+  await import("../../../packages/server/src/services/storage/app-settings.storage.js");
 const { migrateGenerativeAudioConnections } =
   await import("../../../packages/server/src/services/connections/generative-audio-connection-migration.js");
 const { generateAudioAsset } = await import("../../../packages/server/src/services/audio/generative-audio.service.js");
@@ -69,9 +71,7 @@ await app.register(connectionsRoutes, { prefix: "/api/connections" });
 const mp3 = Buffer.from([0xff, 0xfb, 0x90, 0, 1]);
 const calls: { path: string; body: Record<string, unknown>; authorization?: string }[] = [];
 let held: { release: () => void } | undefined;
-const provider = createServer(async (req, res) => {
-  let body = "";
-  for await (const chunk of req) body += chunk;
+const provider = await startFakeProvider(async (req, res, body) => {
   calls.push({ path: req.url!, body: JSON.parse(body), authorization: req.headers.authorization });
   if (req.url === "/v1/error") {
     res.writeHead(500);
@@ -147,10 +147,7 @@ try {
     "profile files cannot forge migration aliases",
   );
   assert.equal(quarantineProfileApiConnectionRow(localGeneration).row.audioGenerationLegacyConnectionId, null);
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address !== "string");
-  const baseUrl = `http://127.0.0.1:${address.port}/v1`;
+  const baseUrl = `${provider.origin}/v1`;
   const create = (extra: Record<string, unknown> = {}) =>
     connections.create(
       createConnectionSchema.parse({
@@ -665,7 +662,7 @@ try {
 } finally {
   held?.release();
   await app.close();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  await provider.close();
   await db._fileStore.close();
   rmSync(data, { recursive: true, force: true });
 }

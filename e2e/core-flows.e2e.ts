@@ -31,6 +31,7 @@ import {
 } from "./chat-settings-tools.js";
 import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
 import { DEFAULT_MESSAGE_ACTION_PINS } from "../packages/client/src/lib/message-action-pins.js";
+import { chooseFiles } from "./file-chooser.js";
 
 const TRANSPARENT_GIF_BASE64 = "R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
 const TRANSPARENT_PNG_BASE64 =
@@ -3332,7 +3333,7 @@ test("NovelAI style plate upload keeps the connection editor mounted", async ({ 
     const editor = page.locator(".mari-editor-shell");
     await expect(editor).toBeVisible();
     await editor.getByRole("button", { name: /NovelAI generation setup/iu }).click();
-    await editor.locator('input[type="file"][accept*="image/png"]').setInputFiles({
+    await chooseFiles(editor.getByRole("button", { name: "Choose image", exact: true }), {
       name: "style-plate.png",
       mimeType: "image/png",
       buffer: readFileSync(
@@ -3482,7 +3483,7 @@ test("NovelAI generation defaults survive connection import", async ({ page, req
     const rightPanel = page.locator('[data-component="RightPanelDesktop"]');
     // Import is behind the toolbar's Import / Export button (#10442).
     const importDialog = await openLibraryImport(rightPanel, "Import / Export Connections", "Import accounts");
-    await importDialog.locator('input[type="file"]').setInputFiles({
+    await chooseFiles(importDialog.getByRole("button", { name: /^Drop one or more provider files/u }), {
       name: "novelai-defaults.connection.json",
       mimeType: "application/json",
       buffer: Buffer.from(
@@ -5970,13 +5971,17 @@ test("character schedules export the live draft and import safely", async ({ pag
     expect(exported.schedule.days.Monday[0]?.activity).toBe("Unsaved export draft");
     expect(exported.schedule.autonomousDailyCapOverride).toBe(1000);
 
-    const fileInput = dialog.locator('input[type="file"][accept*=".json"]');
-    await fileInput.setInputFiles({ name: "invalid.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+    const importSchedule = dialog.getByRole("button", { name: "Import schedule", exact: true });
+    await chooseFiles(importSchedule, {
+      name: "invalid.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{}"),
+    });
     await expect(
       page.getByText("That file does not contain a valid character schedule.", { exact: true }),
     ).toBeVisible();
     await expect(activity).toHaveValue("Unsaved export draft");
-    await fileInput.setInputFiles({
+    await chooseFiles(importSchedule, {
       name: "oversized.json",
       mimeType: "application/json",
       buffer: Buffer.alloc(1024 * 1024 + 1, 0x20),
@@ -5994,7 +5999,7 @@ test("character schedules export the live draft and import safely", async ({ pag
       inactivityThresholdMinutes: 75,
       talkativeness: 70,
     };
-    await fileInput.setInputFiles({
+    await chooseFiles(importSchedule, {
       name: "current.json",
       mimeType: "application/json",
       buffer: Buffer.from(
@@ -6019,7 +6024,7 @@ test("character schedules export the live draft and import safely", async ({ pag
       },
       talkativeness: 90,
     };
-    await dialog.locator('input[type="file"][accept*=".json"]').setInputFiles({
+    await chooseFiles(dialog.getByRole("button", { name: "Import schedule", exact: true }), {
       name: "legacy.json",
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(legacySchedule)),
@@ -9023,10 +9028,7 @@ test("external Agent imports require the Danger Zone gate and explicit capabilit
     await expect(importDialog.getByRole("button", { name: /^Drop an agent package/u })).toBeVisible();
     await expect(importDialog.getByRole("button", { name: "Choose Folder" })).toBeVisible();
 
-    const packageInput = importDialog.locator(
-      'input[type="file"][accept*="application/json"][accept*="application/zip"]',
-    );
-    await packageInput.setInputFiles({
+    await chooseFiles(importDialog.getByRole("button", { name: /^Drop an agent package/u }), {
       name: "permission-review-agent.json",
       mimeType: "application/json",
       buffer: Buffer.from(
@@ -10545,7 +10547,7 @@ test("preset import and save-export feedback follow the active accent", async ({
 
     const importDialog = page.getByRole("dialog", { name: "Import Preset", exact: true });
     await expect(importDialog).toBeVisible();
-    await importDialog.locator('input[type="file"]').setInputFiles({
+    await chooseFiles(importDialog.getByRole("button", { name: /^Drop one or more preset files/u }), {
       name: "theme-aware-preset.json",
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify({ name: "Theme-aware import" })),
@@ -20177,7 +20179,7 @@ test("Settings profile import reuses its preview upload and skips one invalid as
     await clickTopbarPanel(page, "settings");
     await page.getByRole("tab", { name: "Data", exact: true }).click();
     await page.getByRole("button", { name: "All settings", exact: true }).click();
-    await page.locator('input[type="file"][accept*="application/zip"]').setInputFiles({
+    await chooseFiles(page.getByRole("button", { name: "Import Profile (JSON/ZIP)", exact: true }), {
       name: `profile-import-${suffix}.json`,
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(profile)),

@@ -9,6 +9,7 @@ import { useUIStore } from "../../../stores/ui.store";
 // Static: this pane is its own lazy chunk already, and a second lazy level here meant a second Suspense
 // reveal throttle (300 ms) before her chat could start loading.
 import { HomeProfessorMariChat as OmnibarProfessorMariChat } from "../../chat/HomeProfessorMariChat";
+import { Button } from "../../ui/Button";
 
 export interface OmnibarMariPaneProps {
   /** False while the pane stays mounted but parked behind another pane. */
@@ -120,18 +121,13 @@ export function OmnibarMariPane({
           className="flex shrink-0 flex-wrap items-center gap-2 border-t border-[var(--border)] bg-[var(--card)] px-3 py-2"
         >
           {openActions.map((action) => (
-            <button
-              key={action.kind}
-              type="button"
-              onClick={() => onCompletionAction(action)}
-              className="mari-chrome-control mari-chrome-control--small"
-            >
+            <Button key={action.kind} onClick={() => onCompletionAction(action)} size="small">
               {action.kind === "open-resource"
                 ? t("commandCenter.completion.openResource", "Open {{label}}", {
                     label: action.resource?.label ?? "",
                   })
                 : t("commandCenter.completion.openField", "Open {{field}}", { field: action.field ?? "" })}
-            </button>
+            </Button>
           ))}
         </div>
       ) : null}

@@ -96,6 +96,49 @@ const cases = [
         ),
         ["crc"],
       );
+      // The same characters escaped in another order, with or without the u flag.
+      for (const pattern of ["/[.*+?^${}()|[\\]\\\\]/g", "/[\\\\^$.*+?()[\\]{}|]/gu"]) {
+        assert.deepEqual(
+          copied(`function escapeRegex(text: string): string {\n  return text.replace(${pattern}, "\\\\$&");\n}\n`),
+          ["escapeRegex"],
+          pattern,
+        );
+      }
+      assert.deepEqual(
+        copied(
+          "function asRecord(value: unknown): Record<string, unknown> {\n" +
+            '  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};\n}\n',
+        ),
+        ["asRecord"],
+      );
+      assert.deepEqual(
+        copied(
+          "const readLive = (stored: unknown): LiveState =>\n" +
+            '  stored !== null && typeof stored === "object" && !Array.isArray(stored) ? (stored as LiveState) : null;\n',
+        ),
+        ["readLive"],
+      );
+      assert.deepEqual(copied("function record(value: unknown) {\n  return isRecord(value) ? value : null;\n}\n"), [
+        "record",
+      ]);
+      // clamp's two forms that give the same result, and the readers of unknown values.
+      assert.deepEqual(
+        copied(
+          "function clamp(value: number, min: number, max: number) {\n  return Math.min(Math.max(value, min), max);\n}\n" +
+            "const fit = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));\n" +
+            'const text = (value: unknown) => (typeof value === "string" ? value : "");\n' +
+            "function finite(value: unknown): number | null {\n" +
+            '  return typeof value === "number" && Number.isFinite(value) ? value : null;\n}\n' +
+            'const isOn = (value: unknown) => value === "true" || value === true;\n' +
+            "function message(error: unknown): string {\n" +
+            "  return error instanceof Error ? error.message : String(error);\n}\n" +
+            "function hasOwn(source: Record<string, unknown>, key: string): boolean {\n" +
+            "  return Object.prototype.hasOwnProperty.call(source, key);\n}\n" +
+            "function escapeAttr(value: string): string {\n" +
+            '  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;").replace(/>/g, "&gt;");\n}\n',
+        ),
+        ["clamp", "fit", "text", "finite", "isOn", "message", "hasOwn", "escapeAttr"],
+      );
     },
   },
 
@@ -120,6 +163,26 @@ const cases = [
           '  return typeof value === "string" && value.trim().length <= MAX_LENGTH ? value.trim() : null;\n}\n',
         // Names the polynomial without computing a checksum.
         "function crcPolynomial(): number {\n  return 0xedb88320;\n}\n",
+        // Escapes "-" and "/" too, which a u-flag pattern rejects outside a class.
+        "function escapeForClass(text: string): string {\n" +
+          '  return text.replace(/[-/.*+?^${}()|[\\]\\\\]/g, "\\\\$&");\n}\n',
+        // Returns a property of the record, or another fallback.
+        "function readData(value: unknown) {\n" +
+          '  return value && typeof value === "object" && !Array.isArray(value) ? (value as Row).data : {};\n}\n',
+        "function asList(value: unknown) {\n" +
+          '  return value && typeof value === "object" && !Array.isArray(value) ? (value as Row) : [];\n}\n',
+        // A type guard that calls the helper is a narrower name for it, not a copy.
+        "export const isTimingChanges = (value: unknown): value is TimingChanges => isJsonRecord(value);\n",
+        // Returns `min` where `min` is larger than `max`, where clamp returns `max`.
+        "function clampWidth(value: number, min: number, max: number) {\n" +
+          "  return Math.max(min, Math.min(max, value));\n}\n",
+        // Reads "1" and 1 as on too, or only positive numbers, or escapes `'` as well.
+        'function flag(value: unknown) {\n  return value === true || value === "true" || value === "1";\n}\n',
+        "function positive(value: unknown) {\n" +
+          '  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;\n}\n',
+        "function escapeHtml(value: string): string {\n" +
+          '  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")' +
+          '.replace(/\'/g, "&#39;");\n}\n',
       ]) {
         assert.deepEqual(copied(text), [], text);
       }
@@ -131,7 +194,14 @@ const cases = [
     run: () => {
       assert.deepEqual(copied(isRecordCopy, "packages/client/src/lib/thing.ts"), ["isPlainRecord"]);
       assert.deepEqual(copied(isRecordCopy, "packages/shared/src/utils/thing.ts"), ["isPlainRecord"]);
-      assert.deepEqual(copied(isRecordCopy, `${SERVER}utils/large-json.ts`), []);
+      assert.deepEqual(copied(isRecordCopy, "packages/shared/src/utils/json-record.ts"), []);
+      // Shared exports the trimmed-string readers, so client and shared copies are found as well as server ones.
+      const trimmedCopy =
+        'function text(value: unknown): string {\n  return typeof value === "string" ? value.trim() : "";\n}\n';
+      for (const path of [`${SERVER}a.ts`, "packages/client/src/a.ts", "packages/shared/src/utils/a.ts"]) {
+        assert.deepEqual(copied(trimmedCopy, path), ["text"], path);
+      }
+      assert.deepEqual(copied(trimmedCopy, "packages/shared/src/utils/trimmed-string.ts"), []);
       const sleepCopy = "function sleep(ms: number) {\n  return new Promise((r) => setTimeout(r, ms));\n}\n";
       assert.deepEqual(copied(sleepCopy), ["sleep"]);
       assert.deepEqual(copied(sleepCopy, "packages/client/src/lib/thing.ts"), []);
@@ -141,7 +211,7 @@ const cases = [
   {
     name: "on a source tree, a new copy fails and a listed one passes",
     run: () => {
-      const listed = `${SERVER}listed.ts isPlainRecord: Marinara-Agents keeps a copy of this file\n`;
+      const listed = `${SERVER}listed.ts isPlainRecord: the reason it stays\n`;
       const known = tree({ [`${SERVER}listed.ts`]: isRecordCopy, "scripts/helper-copies.txt": listed });
       const added = tree({
         [`${SERVER}listed.ts`]: isRecordCopy,

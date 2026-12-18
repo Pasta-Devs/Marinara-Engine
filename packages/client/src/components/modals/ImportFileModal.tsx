@@ -4,6 +4,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
 import { Spinner } from "../ui/Spinner";
+import { pickFiles } from "../../lib/pick-files";
 
 export interface ImportFileResult {
   filename: string;
@@ -50,7 +51,6 @@ export function ImportFileModal({
   opaque,
 }: ImportFileModalProps) {
   const { t: localizeUi } = useUiTranslation();
-  const fileRef = useRef<HTMLInputElement>(null);
   const inFlightRef = useRef(false);
   const [status, setStatus] = useState<"idle" | "loading" | "done">("idle");
   const [results, setResults] = useState<ImportFileResult[]>([]);
@@ -132,7 +132,7 @@ export function ImportFileModal({
             if (!isLoading) setDragOver(true);
           }}
           onDragLeave={() => setDragOver(false)}
-          onClick={() => fileRef.current?.click()}
+          onClick={() => pickFiles({ accept, multiple, onSelect: (files) => void handleFiles(Array.from(files)) })}
           className={`flex w-full cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-all disabled:cursor-not-allowed disabled:opacity-55 ${
             dragOver
               ? "border-[var(--primary)] bg-[var(--primary)]/10"
@@ -158,19 +158,6 @@ export function ImportFileModal({
             </span>
           )}
         </button>
-
-        <input
-          ref={fileRef}
-          type="file"
-          accept={accept}
-          multiple={multiple}
-          disabled={isLoading}
-          className="hidden"
-          onChange={(event) => {
-            void handleFiles(Array.from(event.target.files ?? []));
-            event.target.value = "";
-          }}
-        />
 
         {extraContent}
 

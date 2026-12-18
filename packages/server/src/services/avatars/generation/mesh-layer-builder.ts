@@ -7,9 +7,9 @@
 // mesh-avatar 0.1.1 treats any sprites.json as the full set (half-closed and smiling eyes, four mouth
 // shapes) and turns its own eyelids and mouth off, so a partial set leaves faces without eyes or a mouth.
 // The work runs on the server's main thread in short slices, so other requests and Cancel get through.
-import { createHash } from "node:crypto";
 import AdmZip from "adm-zip";
 import { getSharp } from "../../image/sharp-runtime.js";
+import { sha256Hex } from "../../../utils/sha256.js";
 import type { MeshRig, MeshRigLayout } from "./mesh-rig-layout.js";
 
 type Point = [number, number];
@@ -657,7 +657,7 @@ export async function buildMeshAvatarLayers(
       1,
     ),
   );
-  const build = createHash("sha256").update(source.png).update(JSON.stringify(rig)).digest("hex").slice(0, 12);
+  const build = sha256Hex(Buffer.concat([source.png, Buffer.from(JSON.stringify(rig))])).slice(0, 12);
   const layersJson = {
     version: 1,
     size: [image.width, image.height],

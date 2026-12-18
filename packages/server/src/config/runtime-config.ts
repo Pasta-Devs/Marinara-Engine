@@ -17,9 +17,7 @@ export {
   detectSteamOs,
   getEnvFilePath,
   getMonorepoRoot,
-  getServerRoot,
-  getTlsFilePaths,
-  loadRuntimeEnv,
+  loadMultiplayerTlsOptions,
   loadTlsOptions,
   reloadRuntimeEnv,
   saveRequestTimeoutSettings,
@@ -438,6 +436,14 @@ export function getWindowsBootIdCachePath() {
   return resolvePath(getDataDir(), ".writer-boot-id.json");
 }
 
+/**
+ * MARINARA_DOCKER is exactly "true": on Linux the writer lease proves its writer alive through a socket. Stricter than
+ * isDockerRuntime(), which also takes 1, yes and on, and MARINARA_DOCKER_USER or MARINARA_DOCKER_GROUP. Read per lease.
+ */
+export function isWriterLeaseDockerFlagSet() {
+  return process.env.MARINARA_DOCKER === "true";
+}
+
 /** Opt-in, Windows only: Ctrl+Break and closing the console window also start the graceful shutdown. */
 export function isShutdownWindowsConsoleSignalsEnabled() {
   return isEnabledFlag(process.env.SHUTDOWN_WINDOWS_CONSOLE_SIGNALS);
@@ -701,6 +707,11 @@ export function getWakeLockStatus() {
   return process.env.MARINARA_WAKE_LOCK_STATUS || null;
 }
 
+/** The process id of the launcher that starts a new server on exit code 75, as the launcher exports it. Read per call. */
+export function getRestartSupervisorSetting() {
+  return process.env.MARINARA_RESTART_SUPERVISOR;
+}
+
 /** MARINARA_GIT_COMMIT, else GitHub Actions' GITHUB_SHA. */
 export function getBuildCommitSetting() {
   return process.env.MARINARA_GIT_COMMIT ?? process.env.GITHUB_SHA;
@@ -823,10 +834,6 @@ export function buildSpotifyRedirectUri(req: RedirectUriRequest): string {
   return getLoopbackFallbackRedirectUri();
 }
 
-export function getSpotifyRedirectUri() {
-  return getSpotifyRedirectUriOverride() ?? getLoopbackFallbackRedirectUri();
-}
-
 /**
  * Cross-origin browser frontends. None by default: Marinara's own pages are same-origin, and so is the
  * Vite dev server, which proxies /api. A default origin would let any program that serves a page on it
@@ -849,10 +856,6 @@ export function getCorsConfig(): { origin: string | string[]; credentials: boole
     origin: origins.length === 1 ? origins[0]! : origins,
     credentials: true,
   };
-}
-
-export function isAutoOpenBrowserDisabled(value = process.env.AUTO_OPEN_BROWSER) {
-  return isDisabledFlag(value);
 }
 
 export function isAutoCreateDefaultConnectionDisabled(value = process.env.AUTO_CREATE_DEFAULT_CONNECTION) {

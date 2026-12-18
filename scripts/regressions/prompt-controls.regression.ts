@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { customRequestHeadersSchema } from "../../packages/shared/src/schemas/prompt.schema.js";
 import { postProcessMessages } from "../../packages/server/src/routes/generate/generate-route-utils.js";
 import { filterPromptMessagesForCharacterAudience } from "../../packages/server/src/services/generation/prompt-message-scope.js";
@@ -9,6 +8,7 @@ import {
   parseIllustratorPromptReviewOverride,
   resolveIllustratorPromptSubmission,
 } from "../../packages/server/src/services/image/illustrator-prompt-review.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const messages: ChatMessage[] = [
   { role: "system", content: "Rules" },
@@ -87,10 +87,8 @@ for (const headers of [
 assert.equal(customRequestHeadersSchema.safeParse({ "X-Provider": "one", "anthropic-beta": "feature" }).success, true);
 
 const requests: Array<{ headers: Record<string, unknown>; body: Record<string, unknown> }> = [];
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const server = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw);
   requests.push({ headers: request.headers, body });
   if (body.stream) {
     response.writeHead(200, { "content-type": "text/event-stream" });
@@ -107,10 +105,7 @@ const server = createServer(async (request, response) => {
   }
 });
 try {
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const address = server.address();
-  assert.ok(address && typeof address !== "string");
-  const origin = `http://127.0.0.1:${address.port}`;
+  const origin = server.origin;
   for (const kind of ["custom", "nanogpt", "anthropic", "google"]) {
     const provider = createLLMProvider(
       kind,
@@ -151,7 +146,7 @@ try {
     }
   }
 } finally {
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await server.close();
 }
 
 const override = parseIllustratorPromptReviewOverride({

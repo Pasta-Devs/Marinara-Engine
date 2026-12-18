@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BackgroundLibraryOrganization } from "../services/background-library-organization.js";
-import { writeFileAtomicSync } from "../utils/atomic-write.js";
+import { writeFileAtomicSync } from "./atomic-write.js";
 
 const organizationPath = (backgroundsDir: string) => join(backgroundsDir, "organization.json");
 

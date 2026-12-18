@@ -11,9 +11,6 @@
  *   - The board draws it once across its cells; the import refusals and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import {
   applyRulesetCombatChoice,
@@ -48,12 +45,9 @@ import {
 } from "../../../../packages/shared/src/index.js";
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
 
-import { fiveEText } from "../../fixtures/ruleset-harness.js";
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-footprints-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+import { fiveEText, getCapabilityPackageInstallIssue, manifest } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+const store = makeTempStore("footprints");
 const { directedRulesetView, rulesetClosingMove, rulesetWalkableCells } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 const { rulesetBoardCells } = await import("../../../../packages/client/src/lib/ruleset-combat-board.js");
@@ -879,19 +873,6 @@ try {
     refused(document((doc) => (doc.combat.sizes.order[2].cells = 0)));
     refused(document((doc) => (doc.combat.sizes.order[2].cells = 7)));
     refused(document((doc) => (doc.combat.sizes.order[2].cells = 1.5)));
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const gate =
       "A ruleset with sizes that fill more than one cell requires schemaVersion 2 and capabilityApi 1.194 or newer";
     assert.equal(getCapabilityPackageInstallIssue(manifest(193) as never, document()), gate);
@@ -904,5 +885,5 @@ try {
     "Ruleset footprints: a Large ogre fills four cells, is set down where it fits, is reached beside any of them, walks and is pushed whole, and is caught, seen and covered by its clearest cell.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

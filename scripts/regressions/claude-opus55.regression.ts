@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { test } from "node:test";
 import {
   findKnownModel,
@@ -13,13 +12,12 @@ import {
   __setSdkForTesting,
 } from "../../packages/server/src/services/llm/providers/claude-subscription.provider.js";
 import type { ChatMessage, ChatOptions } from "../../packages/server/src/services/llm/base-provider.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 // Wire-level fixtures; no paid provider calls or real credentials.
 const requests: Array<Record<string, any>> = [];
-const server = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
+const server = await startFakeProvider((request, response, raw) => {
+  const body = JSON.parse(raw);
   requests.push(body);
   const native = request.url?.startsWith("/anthropic/");
   if (body.stream) {
@@ -63,10 +61,7 @@ const server = createServer(async (request, response) => {
     );
   }
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const address = server.address();
-assert.ok(address && typeof address === "object");
-const baseUrl = `http://127.0.0.1:${address.port}`;
+const baseUrl = server.origin;
 const tool = {
   type: "function" as const,
   function: { name: "lookup", description: "Look up a fact", parameters: { type: "object", properties: {} } },
@@ -324,6 +319,5 @@ try {
     }
   });
 } finally {
-  server.closeAllConnections();
-  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await server.close();
 }

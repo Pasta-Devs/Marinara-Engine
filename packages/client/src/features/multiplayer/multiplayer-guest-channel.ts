@@ -1,5 +1,6 @@
 import {
   MULTIPLAYER_LIMITS,
+  multiplayerActionLimit,
   multiplayerActionSchema,
   multiplayerErrorCodeSchema,
   multiplayerGuestStateSchema,
@@ -120,7 +121,7 @@ export function readGuestMessage(input: unknown): GuestMessage {
     typeof value.id === "string" &&
     TOKEN.test(value.id) &&
     typeof input === "string" &&
-    new TextEncoder().encode(input).byteLength <= MULTIPLAYER_LIMITS.actionBytes
+    new TextEncoder().encode(input).byteLength <= multiplayerActionLimit(value.action as { type?: unknown })
   ) {
     return { type: "action", id: value.id, action: multiplayerActionSchema.parse(value.action) };
   }

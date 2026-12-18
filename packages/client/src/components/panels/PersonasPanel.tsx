@@ -83,6 +83,8 @@ import {
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { readBlobAsDataUrl } from "../../lib/read-file";
 import { COARSE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import { Button } from "../ui/Button";
+import { pickFiles } from "../../lib/pick-files";
 
 type PersonaGroupRow = {
   id: string;
@@ -135,8 +137,6 @@ export function PersonasPanel() {
   const openBotBrowser = useUIStore((s) => s.openBotBrowser);
   const openModal = useUIStore((s) => s.openModal);
 
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [avatarTargetId, setAvatarTargetId] = useState<string | null>(null);
   const [sort, setSort] = useState<SortOption>("name-asc");
   const [search, setSearch] = useState("");
   const [includedTags, setIncludedTags] = useState<string[]>([]);
@@ -215,27 +215,25 @@ export function PersonasPanel() {
 
   const handleAvatarClick = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    setAvatarTargetId(id);
-    fileRef.current?.click();
+    pickFiles({ accept: "image/*", onSelect: (files) => handleAvatarUpload(id, files) });
   };
 
   const handleAvatarUpload = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file || !avatarTargetId) return;
+    (id: string, files: FileList) => {
+      const file = files[0];
+      if (!file) return;
       // A file that can't be read uploads nothing.
       void readBlobAsDataUrl(file).then(
         (dataUrl) =>
           uploadAvatar.mutate({
-            id: avatarTargetId,
+            id,
             avatar: dataUrl,
-            filename: `persona-${avatarTargetId}-${Date.now()}.${file.name.split(".").pop()}`,
+            filename: `persona-${id}-${Date.now()}.${file.name.split(".").pop()}`,
           }),
         () => undefined,
       );
-      e.target.value = "";
     },
-    [avatarTargetId, uploadAvatar],
+    [uploadAvatar],
   );
 
   const allTags = useMemo(() => {
@@ -1134,9 +1132,6 @@ export function PersonasPanel() {
         />
       </LibraryToolbar>
 
-      {/* Hidden file input for avatar uploads */}
-      <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
-
       <div className="flex flex-col gap-0.5">
         {/* Folder rows */}
         {groupTree.roots.map(renderFolder)}
@@ -1349,7 +1344,7 @@ export function PersonasPanel() {
                   <ChatResourceActionButton
                     payload={{ version: 1, kind: "persona", ids: [persona.id], label: persona.name }}
                   />
-                  <button
+                  <Button
                     onClick={(e) => {
                       e.stopPropagation();
                       duplicatePersona.mutate(persona.id, {
@@ -1360,12 +1355,13 @@ export function PersonasPanel() {
                         },
                       });
                     }}
-                    className="mari-chrome-control mari-chrome-control--small p-1.5"
+                    size="small"
+                    className="p-1.5"
                     title={localizeUi("ui.presets.sectionstab.duplicate")}
                   >
                     <Copy size="0.75rem" />
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     onClick={async (e) => {
                       e.stopPropagation();
                       if (!(await confirmSoftDelete({ name: quotedName(persona.name) }))) {
@@ -1373,11 +1369,12 @@ export function PersonasPanel() {
                       }
                       deletePersona.mutate(persona.id);
                     }}
-                    className="mari-chrome-control mari-chrome-control--small p-1.5"
+                    size="small"
+                    className="p-1.5"
                     title={localizeUi("lorebook.editor.batch.delete")}
                   >
                     <Trash2 size="0.75rem" />
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
@@ -1410,16 +1407,15 @@ export function PersonasPanel() {
             }
           }}
           extraAction={
-            <button
-              type="button"
+            <Button
               onClick={() => void handleMoveSelected()}
               disabled={selectedPersonaIds.size === 0 || parsedGroups.length === 0 || movingSelected}
-              className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+              className="flex-1 px-3 py-2 text-xs"
               title={localizeUi("lorebook.editor.batch.move")}
             >
               <FolderInput size="0.75rem" />
               {localizeUi("lorebook.editor.batch.move")}
-            </button>
+            </Button>
           }
           onExport={() => {
             setPendingExportIds(null);

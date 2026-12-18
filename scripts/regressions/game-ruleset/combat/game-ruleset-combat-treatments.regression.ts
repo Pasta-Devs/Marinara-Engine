@@ -11,9 +11,7 @@
  *   - The director treats a friend, the log line, import refusals, and the install gate.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
@@ -33,12 +31,10 @@ import {
   type RulesetSheetItem,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
+import { fiveEText as fiveE, getCapabilityPackageInstallIssue, manifest } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-treatments-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("treatments");
 const { createCombatDirector } =
   await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { commandRulesetCombatDirector, syncRulesetCombatants, rulesetDirectorStage } =
@@ -47,10 +43,6 @@ const { rulesetCombatEventLine, rulesetCombatNames } =
   await import("../../../../packages/client/src/lib/ruleset-combat-log.js");
 
 try {
-  const fiveE = readFileSync(
-    fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
-    "utf8",
-  );
   const treat = {
     id: "treat",
     label: "Treat wounds",
@@ -502,19 +494,6 @@ try {
 
   // ── The gate ──
   {
-    const manifest = (minor: number) => ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "fivee",
-      name: "5e",
-      version: "1.0.0",
-      kind: ["ruleset"],
-      entrypoints: {},
-      contributions: { assets: { paths: ["ruleset.json"] } },
-      files: [{ path: "ruleset.json", sha256: "0".repeat(64), bytes: 10 }],
-      permissions: [],
-      restartRequired: false,
-    });
     const gate =
       "A ruleset with contests rolled against a fixed number, taken on allies, the wounded or the dying, contests that stabilize, or weapons whose damage only a rest restores requires schemaVersion 2 and capabilityApi 1.193 or newer";
     const withContest = (extra: Record<string, unknown>, onWin?: Record<string, unknown>) => {
@@ -560,5 +539,5 @@ try {
     "Ruleset treatments: a Medicine check closes a sword of wounding's wounds or steadies the dying, a contest can be rolled against a fixed number and taken on friends, and hit points only a rest gives back stay sealed until one.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

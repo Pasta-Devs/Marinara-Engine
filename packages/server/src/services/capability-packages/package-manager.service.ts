@@ -1,21 +1,6 @@
 import { runAsBackgroundWork } from "../background-work.js";
-import { createHash } from "node:crypto";
 import { sha256Hex } from "../../utils/sha256.js";
-import { existsSync } from "node:fs";
-import {
-  lstat,
-  mkdir,
-  open,
-  readdir,
-  readFile,
-  realpath,
-  rename,
-  rm,
-  statfs,
-  writeFile,
-  type FileHandle,
-} from "node:fs/promises";
-import { dirname, extname, join, resolve, sep } from "node:path";
+import { extname } from "../../utils/posix-path.js";
 import { z } from "zod";
 import {
   APP_VERSION,
@@ -68,16 +53,37 @@ import {
   type ExperienceFileEvent,
   type ExperienceMusic,
 } from "@marinara-engine/shared";
-import { DATA_DIR } from "../../utils/data-dir.js";
-import { dataPath } from "../../platform/data-layout.js";
+import {
+  CAPABILITY_PACKAGES_DIR,
+  capabilityPackagesPath,
+  createStagedPackageFile,
+  makeEmptyFolder,
+  moveStagedPackageIntoPlace,
+  packagePathInside,
+  readPackageFile,
+  readVerifiedInstalledPackageFile,
+  writeStagedPackageFile,
+  type StagedPackageFileWriter,
+  type VerifiedInstalledPackageFile,
+} from "../../platform/capability-package-folders.js";
+import {
+  freeDiskBytes,
+  linkInfo,
+  listFolderEntries,
+  makeFolder,
+  pathExists,
+  readTextFile,
+  removeFileIfPresent,
+  removeFolder,
+} from "../../platform/files.js";
 import { safeFetch } from "../../utils/security.js";
 import { sanitizeExperienceAsset } from "./experience-asset-sanitizer.js";
 import { readRulesetPackageFile } from "../game/ruleset-package-file.js";
 import { logger } from "../../lib/logger.js";
 import { openZipArchive, type ZipArchive, type ZipEntry, type ZipEntryBudget } from "../../lib/zip-reader.js";
 import { getBuildBranch } from "../../config/build-info.js";
-import { sidecarSpeechService } from "../sidecar/sidecar-speech.service.js";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
+import { sidecarSpeechService } from "../../platform/local-models/sidecar-speech.service.js";
+import { writeFileAtomic } from "../../platform/atomic-write.js";
 import { getAgentCatalogUrlSetting, getMonorepoRoot } from "../../config/runtime-config.js";
 import { createPackageDocumentationReader } from "./package-documentation.service.js";
 import {
@@ -94,17 +100,17 @@ export {
   normalizeArchivePath,
 } from "./package-install-gate.js";
 
-const ROOT = dataPath(DATA_DIR, "capabilityPackages");
+const ROOT = CAPABILITY_PACKAGES_DIR;
 const readPackageDocumentation = createPackageDocumentationReader({
   workspaceRoot: getMonorepoRoot(),
-  cacheRoot: join(ROOT, "documentation-cache-v1"),
+  cacheRoot: capabilityPackagesPath("documentation-cache-v1"),
 });
-const VERSIONS = join(ROOT, "versions");
-const REGISTRY = join(ROOT, "installed.json");
-const UPDATE_DECISIONS = join(ROOT, "update-decisions-v1.json");
-const AVAILABILITY_MIGRATION = join(ROOT, "availability-migration-v1.json");
-const NOODLE_EXTRACTION_MIGRATION = join(ROOT, "noodle-extraction-migration-v1.json");
-const HIERARCHICAL_MAPS_SELECTION_CORRECTION = join(ROOT, "hierarchical-maps-selection-correction-v1.json");
+const VERSIONS = capabilityPackagesPath("versions");
+const REGISTRY = capabilityPackagesPath("installed.json");
+const UPDATE_DECISIONS = capabilityPackagesPath("update-decisions-v1.json");
+const AVAILABILITY_MIGRATION = capabilityPackagesPath("availability-migration-v1.json");
+const NOODLE_EXTRACTION_MIGRATION = capabilityPackagesPath("noodle-extraction-migration-v1.json");
+const HIERARCHICAL_MAPS_SELECTION_CORRECTION = capabilityPackagesPath("hierarchical-maps-selection-correction-v1.json");
 const NON_DOWNLOADABLE_CORE_PACKAGE_IDS = new Set(["about-me-keeper"]);
 const OFFICIAL_AGENT_RAW_ROOT = "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents";
 type OfficialAgentBranch = "main" | "staging";
@@ -345,13 +351,6 @@ export function validatePackageArchiveEntries(zip: ZipArchive, maximumExpandedBy
   return entries;
 }
 
-function inside(root: string, candidate: string): string {
-  const base = resolve(root);
-  const target = resolve(candidate);
-  if (target !== base && !target.startsWith(`${base}${sep}`)) throw new Error("Package contains an unsafe path");
-  return target;
-}
-
 function runtimeBlockReason(installed: InstalledCapabilityPackage): string | null {
   return (
     getCapabilityApiCompatibilityIssue(installed.manifest) ??
@@ -388,9 +387,9 @@ const installedVersionSchema = installedCapabilityPackageSchema.pick({ id: true,
 
 async function readRawRegistry() {
   try {
-    return rawRegistrySchema.parse(JSON.parse(await readFile(REGISTRY, "utf8")));
+    return rawRegistrySchema.parse(JSON.parse(await readTextFile(REGISTRY)));
   } catch (error) {
-    if (!existsSync(REGISTRY)) return { schemaVersion: 1 as const, packages: [] };
+    if (!pathExists(REGISTRY)) return { schemaVersion: 1 as const, packages: [] };
     throw error;
   }
 }
@@ -416,7 +415,7 @@ async function readInstalledVersion(packageId: string) {
 }
 
 async function writeRegistry(packages: InstalledCapabilityPackage[]) {
-  await mkdir(ROOT, { recursive: true });
+  await makeFolder(ROOT);
   // Operational reads omit unsupported manifests, but writes must retain their raw records.
   // Re-read here so an unrelated readiness/update write cannot erase an unseen sibling.
   const ids = new Set(packages.map((item) => item.id));
@@ -443,7 +442,7 @@ function emptyUpdateDecisions(): CapabilityPackageUpdateDecisions {
 
 async function readUpdateDecisions(): Promise<CapabilityPackageUpdateDecisions> {
   try {
-    const parsed = JSON.parse(await readFile(UPDATE_DECISIONS, "utf8")) as Record<string, unknown>;
+    const parsed = JSON.parse(await readTextFile(UPDATE_DECISIONS)) as Record<string, unknown>;
     if (parsed.schemaVersion !== 1 || !parsed.declined || typeof parsed.declined !== "object") {
       return emptyUpdateDecisions();
     }
@@ -466,7 +465,7 @@ async function readUpdateDecisions(): Promise<CapabilityPackageUpdateDecisions> 
 }
 
 async function writeUpdateDecisions(decisions: CapabilityPackageUpdateDecisions) {
-  await mkdir(ROOT, { recursive: true });
+  await makeFolder(ROOT);
   await writeFileAtomic(UPDATE_DECISIONS, JSON.stringify(decisions, null, 2), { mode: 0o600 });
 }
 
@@ -478,7 +477,7 @@ async function clearDeclinedUpdate(packageId: string) {
 }
 
 async function writeAvailabilityMigration(kind: "fresh" | "legacy") {
-  await mkdir(ROOT, { recursive: true });
+  await makeFolder(ROOT);
   await writeFileAtomic(
     AVAILABILITY_MIGRATION,
     JSON.stringify({ schemaVersion: 1, kind, completedAt: new Date().toISOString() }, null, 2),
@@ -492,7 +491,7 @@ function hasValidCompletionTimestamp(value: unknown): value is string {
 
 async function readAvailabilityMigrationKind(): Promise<"fresh" | "legacy" | null> {
   try {
-    const parsed = JSON.parse(await readFile(AVAILABILITY_MIGRATION, "utf8")) as Record<string, unknown>;
+    const parsed = JSON.parse(await readTextFile(AVAILABILITY_MIGRATION)) as Record<string, unknown>;
     return parsed.schemaVersion === 1 &&
       (parsed.kind === "fresh" || parsed.kind === "legacy") &&
       hasValidCompletionTimestamp(parsed.completedAt)
@@ -505,7 +504,7 @@ async function readAvailabilityMigrationKind(): Promise<"fresh" | "legacy" | nul
 
 async function readNoodleExtractionMigrationKind(): Promise<"fresh" | "legacy" | null> {
   try {
-    const parsed = JSON.parse(await readFile(NOODLE_EXTRACTION_MIGRATION, "utf8")) as Record<string, unknown>;
+    const parsed = JSON.parse(await readTextFile(NOODLE_EXTRACTION_MIGRATION)) as Record<string, unknown>;
     return parsed.schemaVersion === 1 &&
       (parsed.kind === "fresh" || parsed.kind === "legacy") &&
       hasValidCompletionTimestamp(parsed.completedAt)
@@ -517,7 +516,7 @@ async function readNoodleExtractionMigrationKind(): Promise<"fresh" | "legacy" |
 }
 
 async function writeNoodleExtractionMigration(kind: "fresh" | "legacy") {
-  await mkdir(ROOT, { recursive: true });
+  await makeFolder(ROOT);
   await writeFileAtomic(
     NOODLE_EXTRACTION_MIGRATION,
     JSON.stringify({ schemaVersion: 1, kind, completedAt: new Date().toISOString() }, null, 2),
@@ -526,7 +525,7 @@ async function writeNoodleExtractionMigration(kind: "fresh" | "legacy") {
 }
 
 async function writeHierarchicalMapsSelectionCorrection() {
-  await mkdir(ROOT, { recursive: true });
+  await makeFolder(ROOT);
   await writeFileAtomic(
     HIERARCHICAL_MAPS_SELECTION_CORRECTION,
     JSON.stringify({ schemaVersion: 1, completedAt: new Date().toISOString() }, null, 2),
@@ -536,10 +535,7 @@ async function writeHierarchicalMapsSelectionCorrection() {
 
 async function readHierarchicalMapsSelectionCorrectionComplete(): Promise<boolean> {
   try {
-    const parsed = JSON.parse(await readFile(HIERARCHICAL_MAPS_SELECTION_CORRECTION, "utf8")) as Record<
-      string,
-      unknown
-    >;
+    const parsed = JSON.parse(await readTextFile(HIERARCHICAL_MAPS_SELECTION_CORRECTION)) as Record<string, unknown>;
     return parsed.schemaVersion === 1 && hasValidCompletionTimestamp(parsed.completedAt);
   } catch {
     return false;
@@ -696,14 +692,14 @@ async function readInstalledAgentDefinitions(installed: InstalledCapabilityPacka
   const entrypoint = installed.manifest.entrypoints.agents;
   if (!entrypoint) return [];
   const file = await verifyInstalledPackageFile(installed, entrypoint);
-  return packagedAgentDefinitionsSchema.parse(JSON.parse(await readFile(file, "utf8")));
+  return packagedAgentDefinitionsSchema.parse(JSON.parse(await readTextFile(file)));
 }
 
 async function hydratePreviousManifest(installed: InstalledCapabilityPackage): Promise<InstalledCapabilityPackage> {
   if (installed.previousManifest || !installed.previousVersion) return installed;
-  const manifestFile = inside(VERSIONS, join(VERSIONS, installed.id, installed.previousVersion, "manifest.json"));
-  if (!existsSync(manifestFile)) return installed;
-  const previousManifest = capabilityPackageManifestSchema.parse(JSON.parse(await readFile(manifestFile, "utf8")));
+  const manifestFile = packagePathInside(VERSIONS, installed.id, installed.previousVersion, "manifest.json");
+  if (!pathExists(manifestFile)) return installed;
+  const previousManifest = capabilityPackageManifestSchema.parse(JSON.parse(await readTextFile(manifestFile)));
   if (previousManifest.id !== installed.id || previousManifest.version !== installed.previousVersion) return installed;
   return { ...installed, previousManifest };
 }
@@ -719,42 +715,6 @@ async function resolveServableInstalledPackage(
     version: hydrated.previousVersion,
     manifest: hydrated.previousManifest,
   };
-}
-
-type VerifiedInstalledPackageFile = { file: string; data: Buffer };
-
-async function readVerifiedInstalledPackageFile(
-  installed: InstalledCapabilityPackage,
-  relativePath: string,
-): Promise<VerifiedInstalledPackageFile> {
-  const normalized = normalizeArchivePath(relativePath);
-  const declaration = installed.manifest.files.find((item) => normalizeArchivePath(item.path) === normalized);
-  if (!declaration) throw new Error(`Package ${installed.id} requested undeclared file ${normalized}`);
-  const packageRoot = inside(VERSIONS, join(VERSIONS, installed.id, installed.version));
-  const file = inside(packageRoot, join(packageRoot, normalized));
-  const [canonicalRoot, canonicalFile, before] = await Promise.all([
-    realpath(packageRoot),
-    realpath(file),
-    lstat(file, { bigint: true }),
-  ]);
-  if (!before.isFile() || canonicalFile !== inside(canonicalRoot, join(canonicalRoot, normalized))) {
-    throw new Error(`Installed package ${installed.id} contains a non-canonical file for ${normalized}`);
-  }
-  const data = await readFile(file);
-  const after = await lstat(file, { bigint: true });
-  if (
-    !after.isFile() ||
-    before.dev !== after.dev ||
-    before.ino !== after.ino ||
-    before.size !== after.size ||
-    before.mtimeNs !== after.mtimeNs ||
-    before.ctimeNs !== after.ctimeNs ||
-    data.byteLength !== declaration.bytes ||
-    sha256Hex(data) !== declaration.sha256
-  ) {
-    throw new Error(`Installed package ${installed.id} failed integrity verification for ${normalized}`);
-  }
-  return { file, data };
 }
 
 async function verifyInstalledPackageFile(
@@ -904,14 +864,14 @@ function readRulesetFileEntries(bytes: Buffer): PackageEntry[] {
 // holds none. Without a pack (offline, none listed, one that is not the file listed) the ruleset reads
 // in English, as it always could; the next install or change of language tries again.
 
-const RULESET_LANGUAGE = join(ROOT, "ruleset-language-v1.json");
+const RULESET_LANGUAGE = capabilityPackagesPath("ruleset-language-v1.json");
 /** One change of language at a time, so two pages cannot interleave their fetches and removals. */
 let rulesetLanguageQueue: Promise<unknown> = Promise.resolve();
 
 /** The language the Engine was last set to, for the packs: English until a page says otherwise. */
 async function readRulesetLanguage(): Promise<string> {
   try {
-    const parsed = JSON.parse(await readFile(RULESET_LANGUAGE, "utf8")) as {
+    const parsed = JSON.parse(await readTextFile(RULESET_LANGUAGE)) as {
       schemaVersion?: unknown;
       language?: unknown;
     };
@@ -924,24 +884,22 @@ async function readRulesetLanguage(): Promise<string> {
 }
 
 async function writeRulesetLanguage(language: string) {
-  await mkdir(ROOT, { recursive: true });
+  await makeFolder(ROOT);
   await writeFileAtomic(RULESET_LANGUAGE, JSON.stringify({ schemaVersion: 1, language }), { mode: 0o600 });
 }
 
 function rulesetLocalePackFile(packageId: string, version: string, locale: string): string {
-  const packageRoot = inside(VERSIONS, join(VERSIONS, packageId, version));
-  return inside(packageRoot, join(packageRoot, rulesetLocalePackFileName(packageId, version, locale)));
+  const packageRoot = packagePathInside(VERSIONS, packageId, version);
+  return packagePathInside(packageRoot, rulesetLocalePackFileName(packageId, version, locale));
 }
 
 /** The packs kept in one installed version's folder, by language. */
 async function keptRulesetLocalePacks(packageId: string, version: string): Promise<Map<string, string>> {
   const prefix = `${packageId}-${version}.`;
   const kept = new Map<string, string>();
-  const entries = await readdir(inside(VERSIONS, join(VERSIONS, packageId, version)), { withFileTypes: true }).catch(
-    () => [],
-  );
+  const entries = await listFolderEntries(packagePathInside(VERSIONS, packageId, version)).catch(() => []);
   for (const entry of entries) {
-    if (!entry.isFile() || !entry.name.startsWith(prefix) || !entry.name.endsWith(".json")) continue;
+    if (!entry.isFile || !entry.name.startsWith(prefix) || !entry.name.endsWith(".json")) continue;
     const locale = entry.name.slice(prefix.length, -".json".length);
     if (isRulesetLocaleCode(locale)) kept.set(locale, rulesetLocalePackFile(packageId, version, locale));
   }
@@ -1007,7 +965,7 @@ async function syncRulesetLocalePack(
       if (locale && pack) {
         const file = rulesetLocalePackFile(installed.id, installed.version, locale);
         const name = rulesetLocalePackFileName(installed.id, installed.version, locale);
-        const existing = kept.has(locale) ? await readFile(file).catch(() => null) : null;
+        const existing = kept.has(locale) ? await readPackageFile(file).catch(() => null) : null;
         let already = false;
         if (existing) {
           try {
@@ -1053,11 +1011,11 @@ async function syncRulesetLocalePack(
 
 /** Removes every pack of a package, in every version kept, but `keep`. */
 async function pruneRulesetLocalePacks(packageId: string, keep: string | null) {
-  const versions = await readdir(inside(VERSIONS, join(VERSIONS, packageId)), { withFileTypes: true }).catch(() => []);
+  const versions = await listFolderEntries(packagePathInside(VERSIONS, packageId)).catch(() => []);
   for (const version of versions) {
-    if (!version.isDirectory()) continue;
+    if (!version.isDirectory) continue;
     for (const file of (await keptRulesetLocalePacks(packageId, version.name)).values()) {
-      if (file !== keep) await rm(file, { force: true });
+      if (file !== keep) await removeFileIfPresent(file);
     }
   }
 }
@@ -1072,11 +1030,11 @@ async function readRulesetLocalePack(
   let data: Buffer;
   try {
     const file = rulesetLocalePackFile(installed.id, installed.version, locale);
-    const stats = await lstat(file);
-    if (!stats.isFile()) return null;
+    const stats = await linkInfo(file);
+    if (!stats.isFile) return null;
     if (stats.size > RULESET_LOCALE_MAX_BYTES)
       return { issue: `${name} is ${stats.size} bytes, over the ${RULESET_LOCALE_MAX_BYTES}-byte limit` };
-    data = await readFile(file);
+    data = await readPackageFile(file);
   } catch {
     return null;
   }
@@ -1257,22 +1215,17 @@ async function installCatalogPackageListed(
     if (rulesetIssue) throw new Error(rulesetIssue);
   }
 
-  const temporary = join(ROOT, `.install-${manifest.id}-${Date.now()}`);
-  await rm(temporary, { recursive: true, force: true });
-  await mkdir(temporary, { recursive: true });
+  const temporary = capabilityPackagesPath(`.install-${manifest.id}-${Date.now()}`);
+  await makeEmptyFolder(temporary);
   try {
-    await writeFile(join(temporary, "manifest.json"), manifestBytes, { mode: 0o600 });
-    for (const [name, data] of verifiedFiles) {
-      const output = inside(temporary, join(temporary, name));
-      await mkdir(dirname(output), { recursive: true });
-      await writeFile(output, data, { mode: 0o600 });
-    }
+    await writeStagedPackageFile(temporary, "manifest.json", manifestBytes);
+    for (const [name, data] of verifiedFiles) await writeStagedPackageFile(temporary, name, data);
     const installed = await commitPackageInstall(manifest, temporary, activateDuringStartup);
     // Then its pack in the Engine's language, if the catalog lists one; the version before it keeps none.
     if (isRuleset) await syncRulesetLocalePack(installed, await readRulesetLanguage(), entry, download);
     return { ...installed, usesDecisions };
   } finally {
-    await rm(temporary, { recursive: true, force: true });
+    await removeFolder(temporary);
   }
 }
 
@@ -1301,10 +1254,7 @@ async function commitPackageInstall(
   temporary: string,
   activateDuringStartup = false,
 ): Promise<InstalledCapabilityPackage> {
-  const destination = join(VERSIONS, manifest.id, manifest.version);
-  await mkdir(dirname(destination), { recursive: true });
-  await rm(destination, { recursive: true, force: true });
-  await rename(temporary, destination);
+  await moveStagedPackageIntoPlace(temporary, manifest.id, manifest.version);
   const registry = await readRegistry();
   const registryPrevious = registry.packages.find((item) => item.id === manifest.id);
   const previous = registryPrevious ? await hydratePreviousManifest(registryPrevious) : undefined;
@@ -1357,7 +1307,9 @@ async function installExperienceFile(
     }
   };
   const reader = new ExperienceFileReader();
-  const temporary = join(ROOT, `.import-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+  const temporary = capabilityPackagesPath(
+    `.import-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  );
   let manifest: CapabilityPackageManifest | null = null;
   let rawManifest: unknown = null;
   let declared = new Map<string, CapabilityPackageManifest["files"][number]>();
@@ -1365,9 +1317,8 @@ async function installExperienceFile(
   let current: {
     path: string;
     declaration: CapabilityPackageManifest["files"][number];
-    hash: ReturnType<typeof createHash>;
     bytes: number;
-    handle: FileHandle;
+    writer: StagedPackageFileWriter;
   } | null = null;
 
   const onManifest = async (raw: unknown) => {
@@ -1403,13 +1354,12 @@ async function installExperienceFile(
     }
     if (declared.has("manifest.json")) throw new ExperienceFileError("manifest.json is the manifest's own name");
     const needed = next.files.reduce((total, file) => total + file.bytes, 0);
-    await mkdir(ROOT, { recursive: true });
-    const space = await statfs(ROOT).catch(() => null);
-    if (space && Number(space.bavail) * Number(space.bsize) < needed + 16 * 1024 * 1024) {
+    await makeFolder(ROOT);
+    const space = await freeDiskBytes(ROOT).catch(() => null);
+    if (space !== null && space < needed + 16 * 1024 * 1024) {
       throw new ExperienceFileError("There is not enough free disk space to import this Experience");
     }
-    await rm(temporary, { recursive: true, force: true });
-    await mkdir(temporary, { recursive: true });
+    await makeEmptyFolder(temporary);
     manifest = next;
     rawManifest = raw;
   };
@@ -1425,14 +1375,11 @@ async function installExperienceFile(
           const declaration = declared.get(path);
           if (!declaration)
             throw new ExperienceFileError(`The Experience file holds ${path}, which its manifest does not list`);
-          const output = inside(temporary, join(temporary, path));
-          await mkdir(dirname(output), { recursive: true });
           current = {
             path,
             declaration,
-            hash: createHash("sha256"),
             bytes: 0,
-            handle: await open(output, "wx", 0o600),
+            writer: await createStagedPackageFile(temporary, path),
           };
           return;
         }
@@ -1442,18 +1389,17 @@ async function installExperienceFile(
           if (file.bytes > file.declaration.bytes) {
             throw new ExperienceFileError(`${file.path} is larger than its manifest says`);
           }
-          file.hash.update(event.data);
-          await file.handle.write(event.data);
+          await file.writer.write(event.data);
           return;
         }
         case "file-end": {
           const file = current!;
           current = null;
-          await file.handle.close();
+          await file.writer.close();
           if (file.bytes !== file.declaration.bytes) {
             throw new ExperienceFileError(`${file.path} is not the size its manifest says`);
           }
-          if (file.hash.digest("hex") !== file.declaration.sha256) {
+          if (file.writer.sha256Hex() !== file.declaration.sha256) {
             throw new ExperienceFileError(`${file.path} does not match its manifest's checksum`);
           }
           written.add(file.path);
@@ -1476,11 +1422,10 @@ async function installExperienceFile(
     // records the bytes that are stored, so serving still verifies every file.
     const stored = new Map<string, { sha256: string; bytes: number }>();
     for (const path of written) {
-      const output = inside(temporary, join(temporary, path));
-      const original = await readFile(output);
+      const original = await readPackageFile(packagePathInside(temporary, path));
       const sanitized = sanitizeExperienceAsset(path, original);
       if (sanitized.equals(original)) continue;
-      await writeFile(output, sanitized, { mode: 0o600 });
+      await writeStagedPackageFile(temporary, path, sanitized);
       stored.set(path, { sha256: sha256Hex(sanitized), bytes: sanitized.length });
     }
     const restate = <T extends { path: string; sha256: string; bytes: number }>(file: T): T => {
@@ -1492,12 +1437,12 @@ async function installExperienceFile(
     const storedManifest: CapabilityPackageManifest = { ...read, files: read.files.map(restate) };
     const raw = rawManifest as { files: Array<{ path: string; sha256: string; bytes: number }> };
     const storedRaw = { ...raw, files: raw.files.map(restate) };
-    await writeFile(join(temporary, "manifest.json"), `${JSON.stringify(storedRaw, null, 2)}\n`, { mode: 0o600 });
+    await writeStagedPackageFile(temporary, "manifest.json", `${JSON.stringify(storedRaw, null, 2)}\n`);
     return await commitPackageInstall(storedManifest, temporary, options.activateDuringStartup);
   } finally {
-    const unfinished = current as { handle: FileHandle } | null;
-    if (unfinished) await unfinished.handle.close().catch(() => undefined);
-    await rm(temporary, { recursive: true, force: true });
+    const unfinished = current as { writer: StagedPackageFileWriter } | null;
+    if (unfinished) await unfinished.writer.close().catch(() => undefined);
+    await removeFolder(temporary);
   }
 }
 
@@ -1813,7 +1758,7 @@ export const capabilityPackageManager = {
     const removed = registry.packages.filter((item) => NON_DOWNLOADABLE_CORE_PACKAGE_IDS.has(item.id));
     if (removed.length === 0) return [];
     await writeRegistry(registry.packages.filter((item) => !NON_DOWNLOADABLE_CORE_PACKAGE_IDS.has(item.id)));
-    await Promise.all(removed.map((item) => rm(join(VERSIONS, item.id), { recursive: true, force: true })));
+    await Promise.all(removed.map((item) => removeFolder(capabilityPackagesPath("versions", item.id))));
     return removed.map((item) => item.id);
   },
 
@@ -1898,9 +1843,11 @@ export const capabilityPackageManager = {
       )
       .map((installed) => ({
         installed,
-        serverEntrypoint: inside(
+        serverEntrypoint: packagePathInside(
           VERSIONS,
-          join(VERSIONS, installed.id, installed.version, normalizeArchivePath(installed.manifest.entrypoints.server!)),
+          installed.id,
+          installed.version,
+          normalizeArchivePath(installed.manifest.entrypoints.server!),
         ),
       }));
   },
@@ -2453,9 +2400,9 @@ export const capabilityPackageManager = {
     const index = registry.packages.findIndex((installed) => installed.id === packageId);
     const current = index >= 0 ? registry.packages[index] : undefined;
     if (!current?.previousVersion) return null;
-    const previousManifestFile = inside(VERSIONS, join(VERSIONS, current.id, current.previousVersion, "manifest.json"));
-    if (!existsSync(previousManifestFile)) return null;
-    const manifest = capabilityPackageManifestSchema.parse(JSON.parse(await readFile(previousManifestFile, "utf8")));
+    const previousManifestFile = packagePathInside(VERSIONS, current.id, current.previousVersion, "manifest.json");
+    if (!pathExists(previousManifestFile)) return null;
+    const manifest = capabilityPackageManifestSchema.parse(JSON.parse(await readTextFile(previousManifestFile)));
     const restored: InstalledCapabilityPackage = {
       ...current,
       version: current.previousVersion,
@@ -2474,10 +2421,7 @@ export const capabilityPackageManager = {
     return server
       ? {
           installed: restored,
-          serverEntrypoint: inside(
-            VERSIONS,
-            join(VERSIONS, restored.id, restored.version, normalizeArchivePath(server)),
-          ),
+          serverEntrypoint: packagePathInside(VERSIONS, restored.id, restored.version, normalizeArchivePath(server)),
         }
       : null;
   },
@@ -2690,12 +2634,11 @@ export const capabilityPackageManager = {
         if (installed.id !== installed.manifest.id) continue;
         if (installed.status === "restart-required" || installed.readiness === "pending") continue;
         const keep = new Set([installed.version, installed.previousVersion]);
-        const packageRoot = join(VERSIONS, installed.id);
-        const entries = await readdir(packageRoot, { withFileTypes: true }).catch(() => []);
+        const entries = await listFolderEntries(capabilityPackagesPath("versions", installed.id)).catch(() => []);
         for (const entry of entries) {
-          if (!entry.isDirectory() || keep.has(entry.name)) continue;
+          if (!entry.isDirectory || keep.has(entry.name)) continue;
           try {
-            await rm(join(packageRoot, entry.name), { recursive: true, force: true });
+            await removeFolder(capabilityPackagesPath("versions", installed.id, entry.name));
             removed.push(`${installed.id}@${entry.name}`);
           } catch (error) {
             logger.warn(error, "Could not remove capability package %s version %s", installed.id, entry.name);
@@ -2725,7 +2668,7 @@ export const capabilityPackageManager = {
       await sidecarSpeechService.deleteAllModels();
     }
     await writeRegistry(registry.packages.filter((item) => item.id !== packageId));
-    await rm(join(VERSIONS, packageId), { recursive: true, force: true });
+    await removeFolder(capabilityPackagesPath("versions", packageId));
     try {
       await clearDeclinedUpdate(packageId);
     } catch (error) {

@@ -4,7 +4,15 @@
 // in (extensions.classic); a persona keeps the same in personaStats.classic. A new Classic progression
 // reads them by name, so a game card written before the picks still gets them.
 import {
+  createMarinaraJoinerProgression,
+  gameCardTemperament,
+  type gameRouteMarinaraJoinBodySchema,
+  marinaraTemperamentForSister,
   normalizeCharacterLookupName,
+  partyTemperamentFallback,
+  readMarinaraCardProgression,
+  readMarinaraStatAmounts,
+  type MarinaraPartyTemperament,
   readMarinaraCardClassic,
   type MarinaraCardClassic,
 } from "@marinara-engine/shared";
@@ -88,4 +96,58 @@ export async function partyLibraryDescriptions(
     if (persona?.name && text) out.set(normalizeCharacterLookupName(persona.name), text);
   }
   return out;
+}
+
+/** The same build for a guest whether the host has the Game screen open or stays in the room. */
+export function marinaraJoinPatch(
+  current: Record<string, unknown>,
+  input: ReturnType<typeof gameRouteMarinaraJoinBodySchema.parse>,
+  classic?: MarinaraCardClassic,
+  participantId?: string,
+) {
+  const setup = current.gameSetupConfig as { marinaraClasses?: unknown } | null;
+  if (setup?.marinaraClasses !== true || current.gameRuleset != null)
+    return { refusal: "This game doesn't use MRPG classes." };
+  const cards = Array.isArray(current.gameCharacterCards)
+    ? (current.gameCharacterCards as Array<Record<string, unknown>>)
+    : [];
+  const key = normalizeCharacterLookupName(input.name);
+  const matches = cards.filter(
+    (card) => typeof card.name === "string" && normalizeCharacterLookupName(card.name) === key,
+  );
+  const card = matches[0];
+  if (!card || (participantId && (matches.length !== 1 || card.multiplayerParticipantId !== participantId)))
+    return { refusal: "No party member has that name." };
+  if (readMarinaraCardProgression(card.marinara)) return { refusal: "They already have their MRPG level." };
+  const name = String(card.name);
+  const growths = readMarinaraStatAmounts(input.growths);
+  const stats = readMarinaraStatAmounts(input.stats);
+  const had = (gameCardTemperament(card)?.initial ??
+    partyTemperamentFallback(input.chatId, name)) as MarinaraPartyTemperament;
+  const temperament = marinaraTemperamentForSister(input.sister, had) ?? had;
+  // A new game starts everyone at level 1. The GM's level counts once the party is under way.
+  const underWay = cards.some((one) => {
+    const progression = readMarinaraCardProgression(one.marinara);
+    return !!progression && (progression.level > 1 || progression.xp > 0);
+  });
+  const progression = createMarinaraJoinerProgression({
+    gameId: input.chatId,
+    card: card as unknown as Parameters<typeof createMarinaraJoinerProgression>[0]["card"],
+    temperament,
+    ...(classic ? { classic } : {}),
+    terms: {
+      ...(input.level && underWay ? { level: input.level } : {}),
+      ...(growths ? { growths } : {}),
+      ...(stats ? { stats } : {}),
+    },
+  });
+  const updated = {
+    ...card,
+    marinara: progression,
+    ...(temperament !== had || !gameCardTemperament(card) ? { temperament, temperamentInitial: temperament } : {}),
+  };
+  return {
+    joined: { name, level: progression.level },
+    patch: { gameCharacterCards: cards.map((one) => (one === card ? updated : one)) },
+  };
 }

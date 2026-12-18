@@ -207,6 +207,18 @@ export function recentModels<R extends ConnectionModelRow>(
   return result;
 }
 
+/**
+ * Whether a pick in the model switcher leaves the host as it is: `runsNow` says the picked model is what the host
+ * runs, by its own choice or by following its default. A host whose default `pins` (Chat Settings) takes a pick of
+ * the Model it follows as its own choice, so a chat keeps the Model it was shown even when Main can't answer (#10933).
+ */
+export function pickKeepsHost(
+  runsNow: boolean,
+  host: { current: unknown; followDefault?: { active: boolean; pins?: boolean } },
+): boolean {
+  return runsNow && !(!host.current && host.followDefault?.active && host.followDefault.pins);
+}
+
 export type RoleBadge = "main" | "agents" | "fallback" | "random";
 
 /** The roles a Model holds, as plain keys; the row badges take their names from the job table (`modelRoleLabels`). */

@@ -72,22 +72,25 @@ assert.deepEqual(prepared.memory._capabilityAgentContexts, {
 const finalized = await finalizeCapabilityAgentResults([result], [agent], prepared);
 assert.deepEqual(finalized[0]?.data, { nags_needed: true, memoryIds: ["promise"] });
 
-const retryRouteSource = readFileSync(
-  new URL("../../packages/server/src/routes/generate/retry-agents-route.ts", import.meta.url),
-  "utf8",
-);
-const retryBatchStart = retryRouteSource.indexOf("async function executeRetryBatches(");
-const retryBatchEnd = retryRouteSource.indexOf("function mergeRetryPairedBuiltInRewriteAgents", retryBatchStart);
-const retryBatchSource = retryRouteSource.slice(retryBatchStart, retryBatchEnd);
+const retrySource = (name: string) =>
+  readFileSync(
+    new URL(`../../packages/server/src/services/generation/agent-retry/${name}.ts`, import.meta.url),
+    "utf8",
+  );
+const retryExecutionSource = retrySource("retry-agent-execution");
+const retryBatchStart = retryExecutionSource.indexOf("export async function executeRetryBatches(");
+const retryBatchEnd = retryExecutionSource.indexOf("function mergeRetryPairedBuiltInRewriteAgents", retryBatchStart);
+const retryBatchSource = retryExecutionSource.slice(retryBatchStart, retryBatchEnd);
 assert.ok(retryBatchStart >= 0 && retryBatchEnd > retryBatchStart);
 assert.match(
   retryBatchSource,
   /prepareCapabilityAgentContexts\(groupAgents, group\.context\)[\s\S]*executeAgentBatch\(\s*configs,\s*preparedGroupContext/u,
   "manual Agent reruns must prepare capability runtime context before building provider requests",
 );
-const retryFinalizeStart = retryRouteSource.indexOf("results = await Promise.all(");
-const retryResultEventsStart = retryRouteSource.indexOf("// ── Pre-validate expression results", retryFinalizeStart);
-const retryFinalizeSource = retryRouteSource.slice(retryFinalizeStart, retryResultEventsStart);
+const retryRunSource = retrySource("run-agent-retry");
+const retryFinalizeStart = retryRunSource.indexOf("results = await Promise.all(");
+const retryResultEventsStart = retryRunSource.indexOf("// ── Pre-validate expression results", retryFinalizeStart);
+const retryFinalizeSource = retryRunSource.slice(retryFinalizeStart, retryResultEventsStart);
 assert.ok(retryFinalizeStart >= 0 && retryResultEventsStart > retryFinalizeStart);
 assert.match(
   retryFinalizeSource,

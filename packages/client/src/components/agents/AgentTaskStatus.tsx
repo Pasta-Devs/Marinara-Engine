@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAgentStore } from "../../stores/agent.store";
 import { agentTaskBlocks, type AgentTaskAgent } from "../../lib/agent-task-blocks";
 import { cn } from "../../lib/utils";
+import { formatNumber } from "../../lib/format";
 
 export function AgentTaskStatus({
   chatId,
@@ -96,7 +97,7 @@ export function AgentTaskStatus({
                   : latest.stage;
               const tokens = (field: "promptTokens" | "completionTokens") =>
                 calls.every((call) => call[field] !== undefined)
-                  ? calls.reduce((total, call) => total + call[field]!, 0).toLocaleString()
+                  ? formatNumber(calls.reduce((total, call) => total + call[field]!, 0))
                   : t("agents.progress.unreported");
               return (
                 <div key={key} className="space-y-1 border-t border-[var(--border)] pt-2">

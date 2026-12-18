@@ -22,7 +22,7 @@ import {
   withUniqueOnboardingIds,
   withoutUnreadableOnboarding,
 } from "../../packages/shared/src/index.js";
-import { buildCompatibleCharacterExport } from "../../packages/server/src/routes/characters.routes.js";
+import { buildCompatibleCharacterExport } from "../../packages/server/src/services/characters/card-export.js";
 import { normalizeNativeCharacterData } from "../../packages/server/src/services/import/marinara.importer.js";
 
 const VARIABLE_DEFAULTS = {

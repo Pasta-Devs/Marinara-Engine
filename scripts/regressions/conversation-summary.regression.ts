@@ -183,17 +183,17 @@ assert.deepEqual(cutWeek.daySummaries["03.08.2026"], dayEntry);
 const proseDay = await summarizeDay("Short evening chat, both tired.", "2026-08-04T12:00:00.000Z");
 assert.deepEqual(proseDay.daySummaries["02.08.2026"], { summary: "Short evening chat, both tired.", keyDetails: [] });
 
-const chatsRouteSource = await readFile(
-  new URL("../../packages/server/src/routes/chats.routes.ts", import.meta.url),
+const summaryGenerationSource = await readFile(
+  new URL("../../packages/server/src/services/chat-summary/summary-generation.ts", import.meta.url),
   "utf8",
 );
 assert.match(
-  chatsRouteSource,
-  /backfill-summaries[\s\S]*?resolveChatSummaryConnection\([\s\S]*?maxTokens: clampRoleplaySummaryMaxTokens/u,
+  summaryGenerationSource,
+  /backfillConversationSummaries[\s\S]*?resolveChatSummaryConnection\([\s\S]*?maxTokens: clampRoleplaySummaryMaxTokens/u,
   "Conversation backfills should use the selected summary connection and configured output budget",
 );
 assert.match(
-  chatsRouteSource,
+  summaryGenerationSource,
   /computeSummaryMessageRange\(allMessages, selectedMessages\)[\s\S]*?rangeStartIndex: selectedRangeStartIndex/u,
   "Manual and backfilled summaries should persist their covered message range",
 );
@@ -293,7 +293,7 @@ assert.match(
   "Collapsing the drawer or closing Chat settings during a batch should abort and discard active work",
 );
 assert.match(
-  chatsRouteSource,
+  summaryGenerationSource,
   /provider\.chatComplete\([\s\S]*?signal,[\s\S]*?throwIfChatSummaryAborted\(signal\)/u,
   "Summary generation should propagate disconnect cancellation and check it before persistence",
 );

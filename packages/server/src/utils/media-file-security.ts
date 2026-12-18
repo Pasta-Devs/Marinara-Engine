@@ -2,6 +2,8 @@ import { open, realpath, type FileHandle } from "node:fs/promises";
 import { basename, extname, posix, resolve, win32 } from "node:path";
 import type { FastifyReply } from "fastify";
 import { getDataDir, getFileStorageDir } from "../config/runtime-config.js";
+import type { MediaStore } from "../platform/media-store.js";
+import { notFound } from "./not-found.js";
 import { isAllowedImageBuffer, resolveInside } from "./security.js";
 
 const RASTER_IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
@@ -61,6 +63,36 @@ function parseSingleByteRange(header: string | undefined, size: number): ByteRan
 }
 
 /**
+ * How to answer a request for a file of `size` bytes last changed at `mtimeMs`: its validators, whether the
+ * client's copy is current (304), and the byte range to send (null for the whole file).
+ */
+export function planFileAnswer(
+  headers: { ifNoneMatch?: string; ifModifiedSince?: string; ifRange?: string | string[]; range?: string },
+  size: number,
+  mtimeMs: number,
+) {
+  const etag = `W/"${size}-${mtimeMs}"`;
+  const lastModified = new Date(mtimeMs).toUTCString();
+  const lastModifiedTime = Date.parse(lastModified);
+  // RFC 9110 §13.2.2: If-None-Match (weak comparison) replaces If-Modified-Since, and both precede Range.
+  const notModified =
+    headers.ifNoneMatch !== undefined
+      ? headers.ifNoneMatch.split(",").some((tag) => {
+          const value = tag.trim();
+          return value === "*" || value.replace(/^W\//u, "") === etag.slice("W/".length);
+        })
+      : lastModifiedTime <= Date.parse(headers.ifModifiedSince ?? "");
+  // As @fastify/send did, an If-Range naming this ETag or Last-Modified keeps the Range; any other
+  // value asks for the whole current file rather than a slice of changed bytes.
+  const rangeIsFresh =
+    headers.ifRange === undefined ||
+    headers.ifRange === etag ||
+    Date.parse(String(headers.ifRange)) === lastModifiedTime;
+  const range = parseSingleByteRange(rangeIsFresh ? headers.range : undefined, size);
+  return { etag, lastModified, notModified, range };
+}
+
+/**
  * Send the already-validated descriptor, retaining ordinary single-range video playback.
  * ETag and Last-Modified come from the descriptor's own fstat, so a revisit costs a 304.
  */
@@ -69,36 +101,26 @@ export async function sendValidatedMediaFile(
   media: ValidatedImageFile | ValidatedVideoFile,
   options: { method?: string; rangeHeader?: string; cacheControl?: string } = {},
 ) {
-  const etag = `W/"${media.size}-${media.mtimeMs}"`;
-  const lastModified = new Date(media.mtimeMs).toUTCString();
-  const lastModifiedTime = Date.parse(lastModified);
   const {
     "if-none-match": ifNoneMatch,
     "if-modified-since": ifModifiedSince,
     "if-range": ifRange,
   } = reply.request.headers;
+  const { etag, lastModified, notModified, range } = planFileAnswer(
+    { ifNoneMatch, ifModifiedSince, ifRange, range: options.rangeHeader },
+    media.size,
+    media.mtimeMs,
+  );
   reply
     .header("Cache-Control", options.cacheControl ?? "public, max-age=0")
     .header("ETag", etag)
     .header("Last-Modified", lastModified);
 
-  // RFC 9110 §13.2.2: If-None-Match (weak comparison) replaces If-Modified-Since, and both precede Range.
-  const notModified =
-    ifNoneMatch !== undefined
-      ? ifNoneMatch.split(",").some((tag) => {
-          const value = tag.trim();
-          return value === "*" || value.replace(/^W\//u, "") === etag.slice("W/".length);
-        })
-      : lastModifiedTime <= Date.parse(ifModifiedSince ?? "");
   if (notModified) {
     await media.handle.close().catch(() => undefined);
     return reply.status(304).send();
   }
 
-  // As @fastify/send did, an If-Range naming this ETag or Last-Modified keeps the Range; any other
-  // value asks for the whole current file rather than a slice of changed bytes.
-  const rangeIsFresh = ifRange === undefined || ifRange === etag || Date.parse(String(ifRange)) === lastModifiedTime;
-  const range = parseSingleByteRange(rangeIsFresh ? options.rangeHeader : undefined, media.size);
   reply.header("Content-Type", media.mimeType).header("Accept-Ranges", "bytes");
 
   if (range === "unsatisfiable") {
@@ -456,4 +478,30 @@ export function resolveFlatMediaFile(rootDir: string, storedFilePath: unknown): 
   } catch {
     return null;
   }
+}
+
+/** A picture name as the preset, Agent, Connection and Lorebook picture routes take it: no "..", slash or NUL. */
+export function isPlainPictureName(filename: string): boolean {
+  return (
+    !!filename &&
+    !filename.includes("..") &&
+    !filename.includes("/") &&
+    !filename.includes("\\") &&
+    !filename.includes("\0")
+  );
+}
+
+/**
+ * Sends the picture of a preset, Agent, Connection or Lorebook, a file directly in `store`'s folder, as the image type
+ * its bytes show. Each upload gets a new name, so the answer is cached for a year. 404 "Image not found" for a name
+ * isPlainPictureName refuses, no file, or bytes that are no picture.
+ */
+export async function sendStoredPicture(reply: FastifyReply, store: MediaStore, filename: string) {
+  const bytes = isPlainPictureName(filename) ? await store.read(filename) : null;
+  const image = bytes ? isAllowedImageBuffer(bytes) : null;
+  if (!image) return notFound(reply, "Image not found");
+  return reply
+    .header("Content-Type", image.mimeType)
+    .header("Cache-Control", "public, max-age=31536000, immutable")
+    .send(bytes);
 }

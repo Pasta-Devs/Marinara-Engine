@@ -19,9 +19,6 @@ import type { FastifyInstance } from "fastify";
 import type { DB } from "../db/connection.js";
 import { eq } from "../db/file-query.js";
 import { lorebookEntries } from "../db/schema/index.js";
-import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { extname } from "node:path";
 import { logger } from "../lib/logger.js";
 import { validationDetails } from "../middleware/error-handler.js";
 import {
@@ -95,10 +92,10 @@ import {
 } from "../services/memory-recall-embedding.js";
 import { localModels } from "../services/sidecar/local-models.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
-import { DATA_DIR } from "../utils/data-dir.js";
-import { dataPath } from "../platform/data-layout.js";
+import { openMediaStore } from "../platform/media-store.js";
+import { sendStoredPicture } from "../utils/media-file-security.js";
 import { uniqueExportName } from "../utils/export-stream.js";
-import { extensionFromImageMime, isAllowedImageBuffer, resolveInside, toSafeExportName } from "../utils/security.js";
+import { extensionFromImageMime, isAllowedImageBuffer, toSafeExportName } from "../utils/security.js";
 import { parseImageUpload } from "../utils/image-sniffing.js";
 import { parseLibraryPageQuery } from "../utils/list-pagination.js";
 import { createSeededRandom } from "../services/lorebook/seeded-random.js";
@@ -108,7 +105,7 @@ import { notFound } from "../utils/not-found.js";
 import { registerLibraryTrashPurger } from "../services/storage/library-trash.js";
 import { parseJsonRecord } from "../utils/large-json.js";
 
-const LOREBOOK_IMAGES_DIR = dataPath(DATA_DIR, "lorebookImages");
+const lorebookImages = openMediaStore("lorebookImages");
 /** Pasted test text is capped; the scanner only looks at recent context anyway. */
 const LOREBOOK_TEST_MAX_TEXT = 200_000;
 /** Request cap for the test route: room for the capped text in any encoding, far below the upload limit. */
@@ -124,15 +121,6 @@ function parseCsvQuery(value: unknown) {
 
 type ExportFormat = "native" | "compatible";
 type EntryTransferOperation = "copy" | "move";
-
-function getSafeLorebookImagePath(filename: string): string | null {
-  if (!filename || filename.includes("..") || filename.includes("/") || filename.includes("\\")) return null;
-  try {
-    return resolveInside(LOREBOOK_IMAGES_DIR, filename);
-  } catch {
-    return null;
-  }
-}
 
 function resolveExportFormat(query: unknown, fallback: ExportFormat = "native"): ExportFormat {
   const raw = query && typeof query === "object" ? (query as Record<string, unknown>).format : undefined;
@@ -460,19 +448,9 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     return storage.list();
   });
 
-  app.get<{ Params: { filename: string } }>("/images/file/:filename", async (req, reply) => {
-    const filepath = getSafeLorebookImagePath(req.params.filename);
-    if (!filepath || !existsSync(filepath)) return notFound(reply, "Image not found");
-
-    const buffer = await readFile(filepath);
-    const imageInfo = isAllowedImageBuffer(buffer, extname(req.params.filename));
-    if (!imageInfo) return notFound(reply, "Image not found");
-
-    return reply
-      .header("Content-Type", imageInfo.mimeType)
-      .header("Cache-Control", "public, max-age=31536000, immutable")
-      .send(buffer);
-  });
+  app.get<{ Params: { filename: string } }>("/images/file/:filename", (req, reply) =>
+    sendStoredPicture(reply, lorebookImages, req.params.filename),
+  );
 
   app.get<{ Params: { filename: string } }>("/entry-images/:filename", async (req, reply) => {
     const data = await readLorebookImageDataUrl(`/api/lorebooks/entry-images/${req.params.filename}`);
@@ -573,10 +551,8 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     if (!imageInfo) return reply.status(400).send({ error: "Unsupported or invalid lorebook image" });
 
     const ext = extensionFromImageMime(imageInfo.mimeType);
-    await mkdir(LOREBOOK_IMAGES_DIR, { recursive: true });
     const filename = `lorebook-${req.params.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const filepath = resolveInside(LOREBOOK_IMAGES_DIR, filename);
-    await writeFile(filepath, buffer);
+    await lorebookImages.write(filename, buffer);
 
     // A new picture starts uncropped.
     const updated = await storage.update(req.params.id, {

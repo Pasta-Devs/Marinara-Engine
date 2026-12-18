@@ -6,16 +6,7 @@ import { TagFilterActiveChips, TagFilterPicker } from "../ui/TagFilterPicker";
 import { matchesTagFilter } from "../../lib/tag-filter";
 // Panel: Lorebooks (overhauled)
 // Category tabs, search, click-to-edit, AI generate
-import {
-  useState,
-  useMemo,
-  useCallback,
-  useRef,
-  type ChangeEvent,
-  type DragEvent,
-  type ReactNode,
-  type TouchEvent,
-} from "react";
+import { useState, useMemo, useCallback, useRef, type DragEvent, type ReactNode, type TouchEvent } from "react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import {
@@ -91,6 +82,8 @@ import { EmptyState } from "../ui/EmptyState";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
 import { ChatResourceActionButton } from "../chat/ChatResourceActionButton";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import { Button } from "../ui/Button";
+import { pickFiles } from "../../lib/pick-files";
 
 const CATEGORIES: Array<{ id: LorebookCategory | "all" | "active"; label: string }> = [
   { id: "all", label: "All" },
@@ -193,7 +186,6 @@ export function LorebooksPanel() {
   const [movingSelected, setMovingSelected] = useState(false);
   const isMobileOverlay = useMatchMedia(PHONE_LAYOUT_QUERY);
   const [draggedLorebookId, setDraggedLorebookId] = useState<string | null>(null);
-  const lorebookImageInputRef = useRef<HTMLInputElement>(null);
   const imageTargetLorebookIdRef = useRef<string | null>(null);
   const suppressLorebookClickRef = useRef(false);
 
@@ -587,14 +579,6 @@ export function LorebooksPanel() {
     exitSelectionMode();
   }, [selectedLorebookIds, deleteLorebook, exitSelectionMode, localizeUi]);
 
-  const handlePickLorebookImage = useCallback((lorebookId: string) => {
-    imageTargetLorebookIdRef.current = lorebookId;
-    if (lorebookImageInputRef.current) {
-      lorebookImageInputRef.current.value = "";
-      lorebookImageInputRef.current.click();
-    }
-  }, []);
-
   const handleDuplicateLorebook = useCallback(
     async (lorebook: Lorebook) => {
       try {
@@ -609,8 +593,8 @@ export function LorebooksPanel() {
   );
 
   const handleLorebookImageSelected = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
+    (files: FileList) => {
+      const file = files[0];
       const lorebookId = imageTargetLorebookIdRef.current;
       if (!file || !lorebookId) return;
 
@@ -638,6 +622,14 @@ export function LorebooksPanel() {
       );
     },
     [uploadLorebookImage, localizeUi],
+  );
+
+  const handlePickLorebookImage = useCallback(
+    (lorebookId: string) => {
+      imageTargetLorebookIdRef.current = lorebookId;
+      pickFiles({ accept: "image/*", onSelect: handleLorebookImageSelected });
+    },
+    [handleLorebookImageSelected],
   );
 
   const handleCreateFolder = useCallback(async () => {
@@ -922,14 +914,6 @@ export function LorebooksPanel() {
 
   return (
     <div className="flex min-h-full flex-col gap-2 p-3">
-      <input
-        ref={lorebookImageInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handleLorebookImageSelected}
-      />
-
       <LibraryToolbar
         tone="lorebooks"
         library={{
@@ -1035,16 +1019,15 @@ export function LorebooksPanel() {
         {PRIMARY_CATEGORIES.map((cat) => {
           const isActive = activeCategory === cat.id;
           return (
-            <button
+            <Button
               key={cat.id}
               onClick={() => setActiveCategory(cat.id)}
-              className={cn(
-                "mari-chrome-control mari-chrome-control--small whitespace-nowrap text-[0.6875rem]",
-                isActive && "mari-chrome-control--selected",
-              )}
+              size="small"
+              selected={isActive}
+              className="whitespace-nowrap text-[0.6875rem]"
             >
               {cat.label}
-            </button>
+            </Button>
           );
         })}
         {allTags.length > 0 && (
@@ -1066,17 +1049,15 @@ export function LorebooksPanel() {
         {TAGGED_CATEGORIES.map((cat) => {
           const isActive = activeCategory === cat.id;
           return (
-            <button
+            <Button
               key={cat.id}
-              type="button"
               onClick={() => setActiveCategory(isActive ? "all" : cat.id)}
-              className={cn(
-                "mari-chrome-control mari-chrome-control--compact cursor-pointer",
-                isActive && "mari-chrome-control--selected",
-              )}
+              size="compact"
+              selected={isActive}
+              className="cursor-pointer"
             >
               {cat.label}
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -1176,16 +1157,15 @@ export function LorebooksPanel() {
           secondaryActions={
             <>
               <LorebookSelectionEnableActions selectedIds={selectedLorebookIds} />
-              <button
-                type="button"
+              <Button
                 onClick={() => void handleMoveSelected()}
                 disabled={selectedLorebookIds.size === 0 || lorebookFolders.length === 0 || movingSelected}
-                className="mari-chrome-control min-w-0 flex-1 px-2 py-2 text-xs"
+                className="min-w-0 flex-1 px-2 py-2 text-xs"
                 title={localizeUi("lorebook.editor.batch.move")}
               >
                 <FolderInput size="0.75rem" className="shrink-0" />
                 <span className="truncate">{localizeUi("lorebook.editor.batch.move")}</span>
-              </button>
+              </Button>
             </>
           }
           onExport={() => {
@@ -1495,26 +1475,28 @@ function LorebookRow({
           <ChatResourceActionButton
             payload={{ version: 1, kind: "lorebook", ids: [lorebook.id], label: lorebook.name }}
           />
-          <button
+          <Button
             onClick={(e) => {
               e.stopPropagation();
               onDuplicate();
             }}
-            className="mari-chrome-control mari-chrome-control--small p-1.5"
+            size="small"
+            className="p-1.5"
             title={localizeUi("lorebook.editor.batch.copy")}
           >
             <Copy size="0.75rem" />
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={(e) => {
               e.stopPropagation();
               onDelete();
             }}
-            className="mari-chrome-control mari-chrome-control--small p-1.5"
+            size="small"
+            className="p-1.5"
             title={localizeUi("lorebook.editor.batch.delete")}
           >
             <Trash2 size="0.75rem" />
-          </button>
+          </Button>
         </div>
       )}
     </div>

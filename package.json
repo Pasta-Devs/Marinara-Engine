@@ -70,7 +70,7 @@
     "clean": "node ./scripts/pnpm-runner.mjs -r --if-present run clean && node ./scripts/clean-workspace.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.66.0",
     "@types/node": "^24.19.4",
     "adm-zip": "^0.6.1",
     "esbuild": "^0.28.1",

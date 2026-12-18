@@ -4,36 +4,25 @@
  * and no foe is never thrown as support. Ruleset-neutral: any area whatever it does.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
-import { fiveEText } from "../../fixtures/ruleset-harness.js";
+import { fiveEText, parsed } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
-  parseRulesetDefinition,
   rulesetCombatant,
   rulesetWindowOptions,
-  type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetStatBlock,
 } from "../../../../packages/shared/src/index.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-unread-areas-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("unread-areas");
 const { createCombatDirector } =
   await import("../../../../packages/server/src/services/game/combat-director.service.js");
 const { pickRulesetChoice } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
-  };
   const definition = parsed(JSON.parse(fiveEText));
   const combat = definition.combat!;
   const block = (actions: unknown[], extra: Record<string, unknown> = {}): RulesetStatBlock =>
@@ -186,5 +175,5 @@ try {
   }
   console.info("Unread areas: thrown at a foe, kept off friends and its maker, never over friends alone.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

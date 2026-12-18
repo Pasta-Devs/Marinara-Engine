@@ -31,9 +31,7 @@
  *   - Capability API 1.34, inline and in a catalog file.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -84,7 +82,7 @@ import {
   type RulesetFightOpponent,
 } from "../../../../packages/server/src/services/game/ruleset-combat-director.service.js";
 import type { Combatant } from "../../../../packages/shared/src/types/game.js";
-import { fiveEText as fiveEBaseText } from "../../fixtures/ruleset-harness.js";
+import { fiveEText as fiveEBaseText, getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 /** The reference less 1.43's contests and the checks they read, which every gate this lane proves
@@ -1857,8 +1855,6 @@ const spellbook = parsedOrThrow(
   assert.deepEqual(rulesetBestiarySheetCatalogIds(ember, withoutSheets), []);
 }
 
-// ── Capability API 1.34 ──
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
 // ── An invented caster casts what its sheet pays for, and keeps a few spells for its one role ──
 // (at most 6 leveled spells, "unless it's supposed to be some legendary Elminster
 // or Daurgothoth level entity or literal Deity".)
@@ -2476,11 +2472,8 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
   assert.ok(!legend.adjustments.some((line) => /an invented caster keeps/.test(line)));
 }
 
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
-try {
-  const { getCapabilityPackageInstallIssue } =
-    await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+// ── Capability API 1.34 ──
+{
   const manifest = (minor: number) =>
     ({
       schemaVersion: 2,
@@ -2532,10 +2525,6 @@ try {
   ]);
   assert.match(getCapabilityPackageInstallIssue(manifest(33), asAsset, assets) ?? "", sheetIssue);
   assert.equal(getCapabilityPackageInstallIssue(manifest(34), asAsset, assets), null);
-} finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
 }
 
 console.info("game ruleset creature sheet regressions passed.");

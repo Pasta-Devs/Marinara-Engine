@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createServer, type Server } from "node:http";
 import { readFileSync } from "node:fs";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
-import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -262,7 +262,7 @@ test("mobile: Ctrl+J in a chat with existing Mari history appends the arrival", 
  * like ⌘J. From a chat, and from an editor, that has no Mari thread of its own while another thread has
  * messages, she continues that thread and offers "Continue here" / "New about <context>".
  */
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`mobile: the pull-down from a chat or an editor offers where to continue (${theme})`, async ({
     page,
     request,

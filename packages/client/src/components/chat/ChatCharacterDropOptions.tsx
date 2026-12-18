@@ -22,6 +22,7 @@ import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-
 import { CharacterOnboardingModal } from "../characters/CharacterOnboardingModal";
 import { RoleplayMessagePreview } from "./ChatMessage";
 import { Checkbox } from "../ui/Checkbox";
+import { lorebookKeys } from "../../hooks/use-lorebooks";
 
 type CharacterLorebook = { id: string; name: string };
 
@@ -64,7 +65,7 @@ export function ChatCharacterDropOptions({
   const chat = activeChat?.id === chatId ? activeChat : null;
   const chatVariables = useMemo(() => readChatVariables(chat?.metadata), [chat?.metadata]);
   const { data: lorebooks = [], isLoading: lorebooksLoading } = useQuery({
-    queryKey: ["lorebooks", "by-character", characterId],
+    queryKey: lorebookKeys.byCharacter(characterId),
     queryFn: () => api.get<CharacterLorebook[]>(`/lorebooks?characterId=${encodeURIComponent(characterId)}`),
   });
 

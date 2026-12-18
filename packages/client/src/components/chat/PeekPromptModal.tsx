@@ -43,15 +43,13 @@ import { markThingTried } from "../../lib/things-to-try-progress";
 import { ReplyCheckupFacts } from "./ReplyCheckup";
 import { describeReplyOutput } from "../../lib/reply-end";
 import { peekSentTokens, peekUnlistedTokens } from "../../lib/peek-sent-tokens";
+import { Button } from "../ui/Button";
+import { formatNumber } from "../../lib/format";
 
 const PROMPT_TAG_CLASS =
   "border border-[var(--marinara-chat-chrome-button-border)] bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-highlight-text)]";
 const PROMPT_TAG_ACTIVE_CLASS =
   "border border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] text-[var(--marinara-chat-chrome-button-text-active)]";
-
-function fmtTokens(n: number): string {
-  return n.toLocaleString();
-}
 
 interface GenerationInfo {
   model?: string;
@@ -556,7 +554,7 @@ function CollapsibleBlock({
           {plainLabel ? label : prettifyTag(label)}
         </span>
         <span className="ml-auto text-[0.625rem] text-[var(--muted-foreground)]">
-          ~{fmtTokens(tokens)} {localizeUi("ui.chat.collapsibleblock.token")}
+          ~{formatNumber(tokens)} {localizeUi("ui.chat.collapsibleblock.token")}
           {tokens !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}
         </span>
       </button>
@@ -628,7 +626,7 @@ function ChatHistorySection({
           })}
         </span>
         <span className="ml-auto text-[0.625rem] text-[var(--muted-foreground)]">
-          ~{fmtTokens(tokens)} {localizeUi("ui.chat.collapsibleblock.token")}
+          ~{formatNumber(tokens)} {localizeUi("ui.chat.collapsibleblock.token")}
           {tokens !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}
         </span>
       </button>
@@ -677,7 +675,9 @@ function ChatHistoryMessage({ pieces, roleColor }: { pieces: ChatHistoryEntry[];
         {!open && (
           <span className="min-w-0 flex-1 truncate text-[0.625rem] text-[var(--muted-foreground)]">{preview}</span>
         )}
-        <span className="shrink-0 ml-auto text-[0.5625rem] text-[var(--muted-foreground)]">~{fmtTokens(tokens)}</span>
+        <span className="shrink-0 ml-auto text-[0.5625rem] text-[var(--muted-foreground)]">
+          ~{formatNumber(tokens)}
+        </span>
       </button>
       {open && (
         <div className="space-y-1.5 border-t border-[var(--border)]/30 px-2.5 py-1.5">
@@ -962,7 +962,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
       }
     } else if (gen) {
       if (gen.temperature != null) pills.push({ label: "Temperature", value: String(gen.temperature) });
-      if (gen.maxTokens != null) pills.push({ label: "Max Output Tokens", value: fmtTokens(gen.maxTokens) });
+      if (gen.maxTokens != null) pills.push({ label: "Max Output Tokens", value: formatNumber(gen.maxTokens) });
       if (gen.reasoningEffort)
         pills.push({ label: "Reasoning", value: generationLevelLabel(gen.reasoningEffort, localizeUi) });
       if (gen.verbosity) pills.push({ label: "Verbosity", value: generationLevelLabel(gen.verbosity, localizeUi) });
@@ -974,7 +974,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
       if (params.topK != null && params.topK !== 0) pills.push({ label: "Top K", value: String(params.topK) });
       if (params.minP != null && params.minP !== 0) pills.push({ label: "Min P", value: String(params.minP) });
       if (params.maxTokens != null)
-        pills.push({ label: "Max Output Tokens", value: fmtTokens(params.maxTokens as number) });
+        pills.push({ label: "Max Output Tokens", value: formatNumber(params.maxTokens as number) });
       if (params.frequencyPenalty != null && params.frequencyPenalty !== 0)
         pills.push({ label: "Freq Penalty", value: String(params.frequencyPenalty) });
       if (params.presencePenalty != null && params.presencePenalty !== 0)
@@ -1088,11 +1088,11 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
     const unlistedTokens = peekUnlistedTokens(sentTokens, kindTotals.system + kindTotals.character + kindTotals.you);
     const partsBreakdown = ovT("ui.chat.peekpromptmodal.ov.partsEstimate", "Estimate: {{parts}}", {
       parts: [
-        `${peekRoleName("system", ovT)} ~${fmtTokens(kindTotals.system)}`,
-        `${ovT("ui.chat.peekpromptmodal.ov.characters", "Replies")} ~${fmtTokens(kindTotals.character)}`,
-        `${peekRoleName("you", ovT)} ~${fmtTokens(kindTotals.you)}`,
+        `${peekRoleName("system", ovT)} ~${formatNumber(kindTotals.system)}`,
+        `${ovT("ui.chat.peekpromptmodal.ov.characters", "Replies")} ~${formatNumber(kindTotals.character)}`,
+        `${peekRoleName("you", ovT)} ~${formatNumber(kindTotals.you)}`,
         ...(unlistedTokens != null
-          ? [ovT("ui.chat.peekpromptmodal.ov.otherTokens", "Other ~{{count}}", { count: fmtTokens(unlistedTokens) })]
+          ? [ovT("ui.chat.peekpromptmodal.ov.otherTokens", "Other ~{{count}}", { count: formatNumber(unlistedTokens) })]
           : []),
       ].join(" · "),
     });
@@ -1151,7 +1151,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
     if (gen?.tokensLastRequestInput != null)
       infoNotices.push(
         <p key="last" className="ov-peek__note">
-          {localizeUi("ui.chat.peekpromptmodal.lastRequestInput", { tokens: fmtTokens(gen.tokensLastRequestInput) })}
+          {localizeUi("ui.chat.peekpromptmodal.lastRequestInput", { tokens: formatNumber(gen.tokensLastRequestInput) })}
         </p>,
       );
     if ((gen?.requestCount ?? 0) > 1)
@@ -1166,8 +1166,8 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
           {localizeUi("ui.chat.peekpromptmodal.toolPlanner")}: {planner.provider} / {planner.model} ·{" "}
           {planner.usage?.promptTokens != null && planner.usage.completionTokens != null
             ? localizeUi("ui.chat.peekpromptmodal.plannerUsage", {
-                input: fmtTokens(planner.usage.promptTokens),
-                output: fmtTokens(planner.usage.completionTokens),
+                input: formatNumber(planner.usage.promptTokens),
+                output: formatNumber(planner.usage.completionTokens),
               })
             : localizeUi("ui.chat.peekpromptmodal.plannerUsageUnavailable")}
         </p>,
@@ -1282,16 +1282,16 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
               >
                 {sent && sent.cached > 0
                   ? localizeUi("ui.chat.peekpromptmodal.ov.tokensSentCached", {
-                      count: fmtTokens(sent.total),
-                      fresh: fmtTokens(sent.total - sent.cached),
-                      cached: fmtTokens(sent.cached),
+                      count: formatNumber(sent.total),
+                      fresh: formatNumber(sent.total - sent.cached),
+                      cached: formatNumber(sent.cached),
                     })
                   : sentTokens != null
                     ? ovT("ui.chat.peekpromptmodal.ov.tokensSent", "{{count}} tokens sent (provider count)", {
-                        count: fmtTokens(sentTokens),
+                        count: formatNumber(sentTokens),
                       })
                     : ovT("ui.chat.peekpromptmodal.ov.tokensEst", "~{{count}} tokens (estimate)", {
-                        count: fmtTokens(totalTokens),
+                        count: formatNumber(totalTokens),
                       })}
               </span>
               {replyOutput ? (
@@ -1486,7 +1486,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                       >
                         <span className="ov-peek__mark" aria-hidden="true" />
                         <span className="ov-peek__item-name">{name}</span>
-                        <span className="ov-peek__item-tok">{fmtTokens(part.tokens)}</span>
+                        <span className="ov-peek__item-tok">{formatNumber(part.tokens)}</span>
                       </button>,
                     );
                   }
@@ -1581,7 +1581,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                           : row.kind === "system"
                             ? localizeUi("ui.chat.peekpromptmodal.value1", { value1: prettifyTag(row.parts[0]!.label) })
                             : ""}
-                        ~{fmtTokens(row.tokens)}
+                        ~{formatNumber(row.tokens)}
                       </span>
                     </div>
                     {row.parts.map((part, index) => (
@@ -1665,7 +1665,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
               {sections.length} {localizeUi("ui.chat.peekpromptmodal.section")}
               {sections.length !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}{" "}
               {localizeUi("ui.chat.peekpromptmodal.middot")}
-              {fmtTokens(totalTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
+              {formatNumber(totalTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
@@ -1689,13 +1689,14 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
             >
               <Copy size="1rem" />
             </button>
-            <button
+            <Button
               onClick={onClose}
-              className="mari-chat-style-control mari-chrome-control mari-chrome-control--small p-1.5"
+              size="small"
+              className="mari-chat-style-control p-1.5"
               aria-label={localizeUi("ui.chat.peekpromptmodal.closeAssembledPrompt")}
             >
               <X size="1rem" />
-            </button>
+            </Button>
           </div>
         </div>
         <div data-phone-toast-header className={cn(NEUTRAL_PANEL_HEADER, "shrink-0 px-4 py-2")}>
@@ -1871,11 +1872,11 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                   </span>
                 )}
                 <span className="text-[var(--muted-foreground)]">
-                  ~{fmtTokens(totalTokens)} {localizeUi("ui.chat.peekpromptmodal.estTokens")}
+                  ~{formatNumber(totalTokens)} {localizeUi("ui.chat.peekpromptmodal.estTokens")}
                   {gen?.tokensPrompt != null && (
                     <>
                       {" "}
-                      · {fmtTokens(gen.tokensPrompt)}{" "}
+                      · {formatNumber(gen.tokensPrompt)}{" "}
                       {(gen.requestCount ?? 0) > 1
                         ? localizeUi("ui.chat.peekpromptmodal.turnPromptTokens", { count: gen.requestCount })
                         : localizeUi("ui.chat.peekpromptmodal.reportedPromptTokens")}
@@ -1884,13 +1885,14 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                   {(gen?.tokensCachedPrompt ?? 0) > 0 && (
                     <>
                       {" "}
-                      · {fmtTokens(gen?.tokensCachedPrompt ?? 0)} {localizeUi("ui.chat.peekpromptmodal.cached")}
+                      · {formatNumber(gen?.tokensCachedPrompt ?? 0)} {localizeUi("ui.chat.peekpromptmodal.cached")}
                     </>
                   )}
                   {(gen?.tokensCacheWritePrompt ?? 0) > 0 && (
                     <>
                       {" "}
-                      · {fmtTokens(gen?.tokensCacheWritePrompt ?? 0)} {localizeUi("ui.chat.peekpromptmodal.cacheWrite")}
+                      · {formatNumber(gen?.tokensCacheWritePrompt ?? 0)}{" "}
+                      {localizeUi("ui.chat.peekpromptmodal.cacheWrite")}
                     </>
                   )}
                 </span>
@@ -1900,7 +1902,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
               {gen?.tokensLastRequestInput != null && (
                 <p className="text-[0.6875rem] text-[var(--muted-foreground)]">
                   {localizeUi("ui.chat.peekpromptmodal.lastRequestInput", {
-                    tokens: fmtTokens(gen.tokensLastRequestInput),
+                    tokens: formatNumber(gen.tokensLastRequestInput),
                   })}
                 </p>
               )}
@@ -1917,8 +1919,8 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                   <span>
                     {planner.usage?.promptTokens != null && planner.usage.completionTokens != null
                       ? localizeUi("ui.chat.peekpromptmodal.plannerUsage", {
-                          input: fmtTokens(planner.usage.promptTokens),
-                          output: fmtTokens(planner.usage.completionTokens),
+                          input: formatNumber(planner.usage.promptTokens),
+                          output: formatNumber(planner.usage.completionTokens),
                         })
                       : localizeUi("ui.chat.peekpromptmodal.plannerUsageUnavailable")}
                   </span>

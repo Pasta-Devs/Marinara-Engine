@@ -24,6 +24,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { ConnectionSelect } from "./ConnectionSelect";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
+import { Button } from "../ui/Button";
 
 /** Why an entry cannot serve, in the user's language, with the detail the server gave. */
 export function decisionUnavailableReason(t: TFunction, entry: DecisionModelOption) {
@@ -199,14 +200,10 @@ export function DecisionDefaultControl({
         )}
       </div>
       {needsBuiltIn && (
-        <button
-          type="button"
-          onClick={() => openAddConnection({ category: "device", item: "local-model" })}
-          className="mari-chrome-control self-start"
-        >
+        <Button onClick={() => openAddConnection({ category: "device", item: "local-model" })} className="self-start">
           <Download size="0.75rem" aria-hidden />
           {t("connections.builtin.setUp")}
-        </button>
+        </Button>
       )}
 
       {/* Only with a model chosen: with None there is nothing to ask, and the chat

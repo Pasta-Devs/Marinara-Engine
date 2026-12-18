@@ -25,6 +25,7 @@ import { cn } from "../../lib/utils";
 import { EmptySection } from "../../features/tracker-panel/components/controls/SectionControls";
 import { TRACKER_TEXT_ROW } from "../../features/tracker-panel/lib/tracker-panel.constants";
 import { hudActionClass, hudActionsFooterClass } from "./hud-action-style";
+import { formatClockTime } from "../../lib/format";
 
 const TRACKER_ACTIVITY_OUTPUT_CLASS = cn(
   TRACKER_TEXT_ROW,
@@ -753,12 +754,6 @@ function getRunPreview(data: unknown): string {
   return data == null ? "" : String(data);
 }
 
-function formatRunTime(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-}
-
 function CustomAgentRunItem({ run, trackerPanel }: { run: AgentRunRow; trackerPanel?: boolean }) {
   return (
     <AgentOutputSpoiler hidden={run.hideOutput}>
@@ -774,7 +769,7 @@ function CustomAgentRunContent({ run, trackerPanel }: { run: AgentRunRow; tracke
   const record = data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : null;
   const contextKey = record && Object.hasOwn(record, "agent-context") ? "agent-context" : "agentContext";
   const hasContext = !!record && Object.hasOwn(record, contextKey);
-  const timestamp = formatRunTime(run.createdAt);
+  const timestamp = formatClockTime(run.createdAt);
   const save = async (resultData: unknown) => {
     await updateRun.mutateAsync({ id: run.id, chatId: run.chatId, resultData });
   };

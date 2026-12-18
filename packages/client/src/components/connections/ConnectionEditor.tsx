@@ -32,7 +32,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ChangeEvent,
   type ReactNode,
 } from "react";
 import { suggestModelAddressPath } from "../../lib/model-address-suggest";
@@ -187,6 +186,9 @@ import { Spinner } from "../ui/Spinner";
 import { Select } from "../ui/Select";
 import { Checkbox } from "../ui/Checkbox";
 import { formatCompactTokenCount } from "../../lib/professor-mari-context-budget";
+import { Button } from "../ui/Button";
+import { Input, Textarea } from "../ui/Input";
+import { pickFiles } from "../../lib/pick-files";
 
 /** Links where users can obtain API keys for each provider */
 const DEFAULT_CACHING_AT_DEPTH = 5;
@@ -2388,59 +2390,55 @@ export function ConnectionEditor({
         {/* A chat Model of a Connection is tested on its card; only a Model with its own endpoint tests here. A
             Decision Model always does: only this Test reports an answer slower than its time limit. */}
         {(!accountLinked || hasOwnEndpoint || isDecisionProvider) && (
-          <button
-            onClick={handleTestConnection}
-            disabled={testConnection.isPending}
-            className="mari-chrome-control px-3"
-          >
+          <Button onClick={handleTestConnection} disabled={testConnection.isPending} className="px-3">
             {testConnection.isPending ? <Spinner size="sm" /> : <Wifi size="0.8125rem" />}
             {localizeUi("ui.connections.connectioneditor.testConnection")}
-          </button>
+          </Button>
         )}
         {!isMediaGenerationProvider && (
-          <button
+          <Button
             onClick={testMessageStartedAt !== null ? cancelTestMessage : handleTestMessage}
             disabled={testMessageStartedAt === null && (testMessage.isPending || !canSendTestMessage)}
-            className="mari-chrome-control px-3"
+            className="px-3"
           >
             {testMessageStartedAt !== null ? <Spinner size="sm" /> : <MessageSquare size="0.8125rem" />}
             {testMessageStartedAt !== null
               ? localizeUi("ui.connections.connectioneditor.cancelTestMessage", { seconds: testMessageElapsed })
               : localizeUi("ui.connections.connectioneditor.sendTestMessage")}
-          </button>
+          </Button>
         )}
         {localProvider === "image_generation" && (
-          <button
+          <Button
             onClick={handleTestImage}
             disabled={testImageGeneration.isPending}
-            className="mari-chrome-control px-3"
+            className="px-3"
             title={dirty ? localizeUi("ui.connections.connectioneditor.saveFirstToTestImageGeneration") : undefined}
           >
             {testImageGeneration.isPending ? <Spinner size="sm" /> : <ImageIcon size="0.8125rem" />}
             {localizeUi("ui.connections.connectioneditor.testImage")}
-          </button>
+          </Button>
         )}
         {localProvider === "video_generation" && (
-          <button
+          <Button
             onClick={handleTestVideo}
             disabled={testVideoGeneration.isPending}
-            className="mari-chrome-control px-3"
+            className="px-3"
             title={dirty ? localizeUi("ui.connections.connectioneditor.saveFirstToTestVideoGeneration") : undefined}
           >
             {testVideoGeneration.isPending ? <Spinner size="sm" /> : <Film size="0.8125rem" />}
             {localizeUi("ui.connections.connectioneditor.testVideo")}
-          </button>
+          </Button>
         )}
         {isClaudeSubscriptionProvider && (
-          <button
+          <Button
             onClick={handleDiagnoseClaudeSubscription}
             disabled={diagnoseClaudeSubscription.isPending || !localModel}
-            className="mari-chrome-control px-3"
+            className="px-3"
             title={localizeUi("ui.connections.connectioneditor.verifyWhichModelTheSdkActuallyBillsAgainstCatches")}
           >
             {diagnoseClaudeSubscription.isPending ? <Spinner size="sm" /> : <AlertCircle size="0.8125rem" />}
             {localizeUi("ui.connections.connectioneditor.diagnoseModelRouting")}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -2700,14 +2698,15 @@ export function ConnectionEditor({
           <label className="block text-xs" htmlFor="decision-state-tokens">
             {t("connections.decision.stateTokens")}
           </label>
-          <input
+          <DraftNumberInput
             id="decision-state-tokens"
-            type="number"
             min={1}
             max={30000}
             value={localMaxStateTokens}
-            onChange={(event) => {
-              setLocalMaxStateTokens(Math.min(30000, Math.max(1, Math.trunc(Number(event.target.value)) || 1)));
+            allowEmpty
+            commitOnValidChange
+            onCommit={(next) => {
+              setLocalMaxStateTokens(next ?? 1);
               markDirty();
             }}
             className="mari-chrome-field h-11 w-32 px-3 text-xs md:h-9"
@@ -2760,13 +2759,13 @@ export function ConnectionEditor({
         <span className="text-xs font-medium text-[var(--muted-foreground)]">
           {localizeUi("ui.connections.connectioneditor.defaultVoice")}
         </span>
-        <input
+        <Input
           value={localAudioVoice}
           onChange={(event) => {
             setLocalAudioVoice(event.target.value);
             markDirty();
           }}
-          className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+          className="h-11 w-full px-3 text-xs md:h-9"
           placeholder={
             AUDIO_SOURCE_OPTIONS.find((candidate) => candidate.id === localAudioSource)?.defaultVoice ||
             localizeUi("ui.connections.connectioneditor.eGAVoiceIdFromYourProvider")
@@ -2870,13 +2869,13 @@ export function ConnectionEditor({
         <FieldGroup label={localizeUi("ui.connections.connectioneditor.semanticSearchEmbeddings")}>
           {supportsDirectEmbeddingConfig ? (
             <>
-              <input
+              <Input
                 value={localEmbeddingModel}
                 onChange={(e) => {
                   setLocalEmbeddingModel(e.target.value);
                   markDirty();
                 }}
-                className="mari-chrome-field h-11 w-full px-3 font-mono text-xs md:h-9"
+                className="h-11 w-full px-3 font-mono text-xs md:h-9"
                 placeholder={localizeUi("ui.connections.connectioneditor.eGTextEmbedding3Small")}
               />
 
@@ -2885,14 +2884,14 @@ export function ConnectionEditor({
                 <label className="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">
                   {localizeUi("ui.connections.connectioneditor.embeddingEndpointUrl")}
                 </label>
-                <input
+                <Input
                   value={localEmbeddingBaseUrl}
                   onChange={(e) => {
                     setLocalEmbeddingBaseUrl(e.target.value);
                     markDirty();
                   }}
                   className={cn(
-                    "mari-chrome-field h-11 w-full px-3 font-mono text-xs md:h-9",
+                    "h-11 w-full px-3 font-mono text-xs md:h-9",
                     embeddingBaseUrlValidation.error ? "border-[var(--destructive)]" : undefined,
                   )}
                   placeholder={localizeUi("ui.connections.connectioneditor.eGHttpLocalhost5002V1")}
@@ -2948,15 +2947,14 @@ export function ConnectionEditor({
           </div>
 
           <div className="mt-3 space-y-3">
-            <button
-              type="button"
+            <Button
               onClick={handleTestEmbedding}
               disabled={testEmbedding.isPending || !canTestEmbedding}
-              className="mari-chrome-control px-3"
+              className="px-3"
             >
               {testEmbedding.isPending ? <Spinner size="sm" /> : <Search size="0.8125rem" />}
               {t("connections.embeddingTest.button")}
-            </button>
+            </Button>
             {embeddingTestResult && (
               <TestResultCard
                 label={t("connections.embeddingTest.button")}
@@ -3017,14 +3015,14 @@ export function ConnectionEditor({
         {part === "imageDefaults" && imageDefaultsFields}
         {saveError && <p className="text-xs text-[var(--destructive)]">{saveError}</p>}
         {dirty && (
-          <button
-            type="button"
+          <Button
             onClick={() => void handleSave().catch(() => {})}
             disabled={editorBusy}
-            className="mari-chrome-control mari-chrome-control--primary text-xs disabled:opacity-50"
+            variant="primary"
+            className="text-xs disabled:opacity-50"
           >
             {localizeUi("ui.noodle.noodlehome.save")}
-          </button>
+          </Button>
         )}
       </div>
     );
@@ -3154,13 +3152,13 @@ export function ConnectionEditor({
           {/* ── Model Name ── */}
 
           <FieldGroup label={localizeUi("connections.editor.name")}>
-            <input
+            <Input
               value={localName}
               onChange={(e) => {
                 setLocalName(e.target.value);
                 markDirty();
               }}
-              className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+              className="h-11 w-full px-3 text-xs md:h-9"
               placeholder={localizeUi("connections.editor.modelName")}
             />
           </FieldGroup>
@@ -3388,7 +3386,7 @@ export function ConnectionEditor({
               {/* API Key */}
               {!accountLinked && (
                 <FieldGroup label={localizeUi("ui.connections.connectioneditor.apiKey")}>
-                  <input
+                  <Input
                     disabled={isDecisionProvider && !!localCredentialsFrom}
                     value={localApiKey}
                     onChange={(e) => {
@@ -3396,7 +3394,7 @@ export function ConnectionEditor({
                       markDirty();
                     }}
                     type="password"
-                    className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+                    className="h-11 w-full px-3 text-xs md:h-9"
                     placeholder={localizeUi("ui.connections.connectioneditor.leaveEmptyToKeepExistingKey")}
                   />
                   {apiKeyLink && (
@@ -3424,14 +3422,14 @@ export function ConnectionEditor({
                 // space-y-6, so this block carries its own vertical rhythm.
                 <div className="space-y-6">
                   <FieldGroup label={localizeUi("ui.connections.connectioneditor.managementToken")}>
-                    <input
+                    <Input
                       value={localManagementToken}
                       onChange={(e) => {
                         setLocalManagementToken(e.target.value);
                         markDirty();
                       }}
                       type="password"
-                      className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+                      className="h-11 w-full px-3 text-xs md:h-9"
                       placeholder={localizeUi("ui.connections.connectioneditor.leaveEmptyToKeepExistingKey")}
                     />
                     <label className="mt-1.5 flex w-fit cursor-pointer items-center gap-1.5 text-[0.625rem] text-[var(--muted-foreground)]">
@@ -3464,7 +3462,7 @@ export function ConnectionEditor({
               {/* Base URL */}
               {(!accountLinked || hasOwnEndpoint) && (
                 <FieldGroup label={localizeUi("ui.connections.connectioneditor.baseUrl")}>
-                  <input
+                  <Input
                     disabled={isDecisionProvider && localDecisionSource === "openrouter"}
                     value={localBaseUrl}
                     onChange={(e) => {
@@ -3472,7 +3470,7 @@ export function ConnectionEditor({
                       markDirty();
                     }}
                     className={cn(
-                      "mari-chrome-field h-11 w-full px-3 font-mono text-xs md:h-9",
+                      "h-11 w-full px-3 font-mono text-xs md:h-9",
                       baseUrlValidation.error ? "border-[var(--destructive)]" : undefined,
                     )}
                     placeholder={providerDef?.defaultBaseUrl || "https://api.example.com/v1"}
@@ -3530,7 +3528,7 @@ export function ConnectionEditor({
           {canOwnAddress &&
             (ownAddressOpen ? (
               <FieldGroup label={t("connections.ownAddress.label")} help={t("connections.ownAddress.help")}>
-                <input
+                <Input
                   data-own-address
                   value={localModelBaseUrl}
                   // Tab in the empty field takes the suggested path, the way a search box completes its hint.
@@ -3549,7 +3547,7 @@ export function ConnectionEditor({
                   autoCorrect="off"
                   inputMode="url"
                   className={cn(
-                    "mari-chrome-field h-11 w-full px-3 font-mono text-xs max-sm:text-base md:h-9",
+                    "h-11 w-full px-3 font-mono text-xs max-sm:text-base md:h-9",
                     modelBaseUrlValidation.error ? "border-[var(--destructive)]" : undefined,
                   )}
                   placeholder={suggestedAddress ?? t("connections.ownAddress.placeholder")}
@@ -3954,15 +3952,10 @@ export function ConnectionEditor({
           >
             {isGrokSubscriptionProvider && (
               // An empty model id lets the Grok CLI pick its own default.
-              <button
-                type="button"
-                aria-pressed={!localModel}
-                onClick={() => selectModel({ model: "" })}
-                className="mari-chrome-control mb-2"
-              >
+              <Button aria-pressed={!localModel} onClick={() => selectModel({ model: "" })} className="mb-2">
                 {!localModel && <Check aria-hidden="true" />}
                 {localizeUi("ui.connections.connectioneditor.useGrokCliDefault")}
-              </button>
+              </Button>
             )}
             {modelSummary ? (
               <div className="ov-field-model" data-model-summary>
@@ -4048,7 +4041,7 @@ export function ConnectionEditor({
           {/* RunPod Endpoint ID */}
           {localProvider === "image_generation" && selectedImageService === "runpod_comfyui" && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.runpodEndpointId")}>
-              <input
+              <Input
                 type="text"
                 value={localImageEndpointId}
                 onChange={(e) => {
@@ -4056,7 +4049,7 @@ export function ConnectionEditor({
                   markDirty();
                 }}
                 placeholder={localizeUi("ui.connections.connectioneditor.abc123def456")}
-                className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+                className="h-11 w-full px-3 text-xs md:h-9"
               />
             </FieldGroup>
           )}
@@ -4071,7 +4064,7 @@ export function ConnectionEditor({
                     : localizeUi("ui.connections.connectioneditor.optional"),
               })}
             >
-              <textarea
+              <Textarea
                 ref={comfyWorkflowTextareaRef}
                 value={localComfyuiWorkflow}
                 onChange={(e) => {
@@ -4082,7 +4075,7 @@ export function ConnectionEditor({
                   "ui.connections.connectioneditor.pasteWorkflowJsonHereExportedFromComfyuiViaSave",
                 )}
                 className={cn(
-                  "mari-chrome-field max-h-[300px] min-h-[120px] w-full resize-y px-3 py-2 font-mono text-xs",
+                  "max-h-[300px] min-h-[120px] w-full resize-y px-3 py-2 font-mono text-xs",
                   comfyWorkflowValidation?.parseError || swarmUiWorkflowError
                     ? "border-[var(--destructive)]"
                     : undefined,
@@ -4170,7 +4163,7 @@ export function ConnectionEditor({
 
           {localProvider === "image_generation" && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.imagePromptingInstructions")}>
-              <textarea
+              <Textarea
                 value={localImagePromptInstructions}
                 maxLength={MAX_IMAGE_PROMPT_INSTRUCTIONS_LENGTH}
                 onChange={(event) => {
@@ -4186,7 +4179,7 @@ export function ConnectionEditor({
 
           {isVideoGenerationProvider && (
             <FieldGroup label={localizeUi("ui.connections.connectioneditor.videoPromptingInstructions")}>
-              <textarea
+              <Textarea
                 value={localVideoPromptInstructions}
                 maxLength={MAX_IMAGE_PROMPT_INSTRUCTIONS_LENGTH}
                 onChange={(event) => {
@@ -5015,7 +5008,6 @@ function ImageGenerationDefaultsPanel({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const activeServiceRef = useRef(service);
-  const novelAiStylePlateInputRef = useRef<HTMLInputElement>(null);
   activeServiceRef.current = service;
   const updateSeed = (seed: number) => {
     onChange({ ...value, seed });
@@ -5066,18 +5058,15 @@ function ImageGenerationDefaultsPanel({
     });
   };
 
-  const handleNovelAiStylePlateUpload = async (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
+  const handleNovelAiStylePlateUpload = async (files: FileList) => {
+    const file = files[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) {
       toast.error(localizeUi("ui.connections.imagegenerationdefaultspanel.chooseAnImageFileForTheNovelaiStylePlate"));
-      input.value = "";
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
       toast.error(localizeUi("ui.connections.imagegenerationdefaultspanel.theNovelaiStylePlateMustBe10MbOr"));
-      input.value = "";
       return;
     }
 
@@ -5095,8 +5084,6 @@ function ImageGenerationDefaultsPanel({
     } catch (error) {
       console.error("[ConnectionEditor] Failed to prepare NovelAI style plate", error);
       toast.error(localizeUi("ui.connections.imagegenerationdefaultspanel.theNovelaiStylePlateCouldNotBeRead"));
-    } finally {
-      input.value = "";
     }
   };
 
@@ -5460,7 +5447,12 @@ function ImageGenerationDefaultsPanel({
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => novelAiStylePlateInputRef.current?.click()}
+                        onClick={() =>
+                          pickFiles({
+                            accept: "image/png,image/jpeg,image/webp",
+                            onSelect: (files) => void handleNovelAiStylePlateUpload(files),
+                          })
+                        }
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-[0.625rem] font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)]"
                       >
                         <Upload size="0.6875rem" />
@@ -5468,14 +5460,6 @@ function ImageGenerationDefaultsPanel({
                           ? localizeUi("settings.notifications.customSound.actions.replace")
                           : localizeUi("ui.connections.imagegenerationdefaultspanel.chooseImage")}
                       </button>
-                      <input
-                        ref={novelAiStylePlateInputRef}
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        className="sr-only"
-                        tabIndex={-1}
-                        onChange={handleNovelAiStylePlateUpload}
-                      />
                       {novelai.styleReferenceImage && (
                         <button
                           type="button"
@@ -5597,12 +5581,12 @@ function TextSetting({
   return (
     <label className="mari-gendefaults__field block">
       <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">{label}</span>
-      <textarea
+      <Textarea
         value={value}
         onChange={(event) => onChange(event.target.value)}
         rows={2}
         placeholder={placeholder}
-        className="mari-chrome-field mt-1 w-full resize-y px-3 py-2 text-xs"
+        className="mt-1 w-full resize-y px-3 py-2 text-xs"
       />
     </label>
   );
@@ -6166,7 +6150,7 @@ function NumberSetting({
   return (
     <label className="mari-gendefaults__field block">
       <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">{label}</span>
-      <input
+      <Input
         value={draft}
         type="number"
         min={min}
@@ -6188,7 +6172,7 @@ function NumberSetting({
             event.currentTarget.blur();
           }
         }}
-        className="mari-chrome-field mt-1 h-11 w-full px-3 text-xs md:h-9"
+        className="mt-1 h-11 w-full px-3 text-xs md:h-9"
       />
     </label>
   );

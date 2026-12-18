@@ -220,6 +220,7 @@ try {
           listPendingInfluences: async () => [],
           markInfluenceConsumed: async () => undefined,
           listNotes: async () => [],
+          listMessages: async () => [],
           getById: async () => ({
             mode: "conversation",
             name: "DMs",

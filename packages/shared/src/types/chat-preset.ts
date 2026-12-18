@@ -139,6 +139,7 @@ export const CHAT_PRESET_EXCLUDED_METADATA_KEYS: readonly string[] = [
   // Generated Game state is session identity/history, not reusable setup.
   "gameId",
   "gameSessionNumber",
+  "gameSoloOriginChatId",
   "gameSessionStatus",
   "gameIntroPresented",
   "gameCurrentSessionStartedAt",
@@ -183,6 +184,7 @@ export const CHAT_PRESET_EXCLUDED_METADATA_KEYS: readonly string[] = [
   "multiplayerGameSetup",
   "multiplayerCharacterMemories",
   "multiplayerGameAppliedMessages",
+  "multiplayerGamePending",
   "multiplayerGameTurn",
   "advancedMemoryState",
   "macroVariables",

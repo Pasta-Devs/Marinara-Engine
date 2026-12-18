@@ -60,6 +60,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { ConnectionSelect } from "../../../components/connections/ConnectionSelect";
 import { Spinner } from "../../../components/ui/Spinner";
 import { Checkbox } from "../../../components/ui/Checkbox";
+import { formatNumber, formatShortDateTime } from "../../../lib/format";
 
 export interface AgentSuiteAgent {
   id: string;
@@ -132,12 +133,6 @@ const CATEGORY_LABELS: Record<string, string> = {
 function serializeValue(value: unknown, mode: "text" | "json"): string {
   if (mode === "text") return typeof value === "string" ? value : String(value ?? "");
   return JSON.stringify(value ?? null, null, 2);
-}
-
-function formatRunTimestamp(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 // Editable data block with AI-assisted selection rewrite
@@ -257,12 +252,19 @@ function DataBlock({
       return;
     }
     if (selectedText.length > MAX_REWRITE_SELECTION_CHARS) {
-      setError(`Selection too large for AI rewrite (max ${MAX_REWRITE_SELECTION_CHARS.toLocaleString()} characters)`);
+      setError(
+        localizeUi("ui.chat.datablock.selectionTooLargeForRewrite", {
+          maxCharacters: formatNumber(MAX_REWRITE_SELECTION_CHARS),
+        }),
+      );
       return;
     }
     if (contextOverLimit) {
       setError(
-        `Attached context is too large (max ${MAX_CONTEXT_SECTIONS} sources / ${MAX_CONTEXT_TOTAL_CHARS.toLocaleString()} characters) — deselect some sources`,
+        localizeUi("ui.chat.datablock.attachedContextTooLarge", {
+          maxSources: MAX_CONTEXT_SECTIONS,
+          maxCharacters: formatNumber(MAX_CONTEXT_TOTAL_CHARS),
+        }),
       );
       return;
     }
@@ -508,7 +510,7 @@ export function AgentSuiteModal({
   const { data: connections } = useConnections();
   const memoryQuery = useAgentMemory(effectiveAgentId, chat.id, open);
   const updateMemory = useUpdateAgentMemory();
-  const gameStateKey = useMemo(() => ["agent-suite", "game-state", chat.id] as const, [chat.id]);
+  const gameStateKey = useMemo(() => agentKeys.suiteGameState(chat.id), [chat.id]);
   const gameStateQuery = useQuery({
     queryKey: gameStateKey,
     queryFn: () => api.get<GameState | null>(`/chats/${chat.id}/game-state`),
@@ -560,7 +562,7 @@ export function AgentSuiteModal({
   // letting a later save silently clobber agent-written data.
   useEffect(() => {
     if (wasProcessingRef.current && !isAgentProcessing && open) {
-      void qc.invalidateQueries({ queryKey: ["agent-memory"] });
+      void qc.invalidateQueries({ queryKey: agentKeys.memoryRoot() });
       void qc.invalidateQueries({ queryKey: gameStateKey });
     }
     wasProcessingRef.current = isAgentProcessing;
@@ -878,8 +880,7 @@ export function AgentSuiteModal({
                     />
                     <span className="min-w-0 flex-1 truncate">{source.display}</span>
                     <span className="shrink-0 text-[0.5rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                      ~{estimateTextTokens(source.content).toLocaleString()}{" "}
-                      {localizeUi("ui.agents.agenteditor.tokens")}
+                      ~{formatNumber(estimateTextTokens(source.content))} {localizeUi("ui.agents.agenteditor.tokens")}
                     </span>
                   </label>
                 ))}
@@ -898,9 +899,12 @@ export function AgentSuiteModal({
           {selectedContextSources.length} {localizeUi("ui.chat.agentsuitemodal.source")}
           {selectedContextSources.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}{" "}
           {localizeUi("ui.chat.agentsuitemodal.attached")}
-          {contextTotalTokens.toLocaleString()} {localizeUi("ui.agents.agenteditor.tokens")}
+          {formatNumber(contextTotalTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
           {contextOverLimit &&
-            ` — too large (max ${MAX_CONTEXT_SECTIONS} sources / ${MAX_CONTEXT_TOTAL_CHARS.toLocaleString()} characters), deselect some sources`}
+            ` ${localizeUi("ui.chat.agentsuitemodal.attachedContextTooLarge", {
+              maxSources: MAX_CONTEXT_SECTIONS,
+              maxCharacters: formatNumber(MAX_CONTEXT_TOTAL_CHARS),
+            })}`}
         </p>
       )}
     </div>
@@ -1156,7 +1160,7 @@ export function AgentSuiteModal({
                               key={run.id}
                               blockId={run.id}
                               label={run.resultType.replace(/_/g, " ")}
-                              description={formatRunTimestamp(run.createdAt)}
+                              description={formatShortDateTime(run.createdAt)}
                               mode={mode}
                               value={serializeValue(run.resultData, mode)}
                               onSave={async (draftText) => {

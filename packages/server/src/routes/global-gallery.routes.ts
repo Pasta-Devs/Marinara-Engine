@@ -1,12 +1,9 @@
 import type { FastifyInstance } from "fastify";
-import { existsSync, mkdirSync, unlinkSync } from "node:fs";
-import { writeFile } from "node:fs/promises";
-import { basename, join, extname } from "node:path";
+import { basename, extname } from "node:path";
 import { createGlobalGalleryStorage } from "../services/storage/global-gallery.storage.js";
 import { newId } from "../utils/id-generator.js";
-import { DATA_DIR } from "../utils/data-dir.js";
-import { dataPath } from "../platform/data-layout.js";
-import { assertInsideDir, isAllowedImageBuffer } from "../utils/security.js";
+import { openMediaStore } from "../platform/media-store.js";
+import { isAllowedImageBuffer } from "../utils/security.js";
 import { logger } from "../lib/logger.js";
 import { resolveFlatMediaFile, sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
 import { findGlobalGalleryCapabilityReferences } from "../services/image/global-gallery-capability-references.js";
@@ -18,7 +15,7 @@ import {
 } from "../services/image/gallery-file-lifecycle.js";
 import { notFound } from "../utils/not-found.js";
 
-const GLOBAL_GALLERY_ROOT = dataPath(DATA_DIR, "globalGallery");
+const globalGallery = openMediaStore("globalGallery");
 const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 const GALLERY_UPLOAD_MAX_BYTES = 20 * 1024 * 1024;
 const CUSTOM_NAME_RE = /^[a-z0-9_]{1,32}$/;
@@ -26,13 +23,6 @@ const CUSTOM_KIND_MAX_DIMENSION = {
   emoji: 256,
   sticker: 512,
 } as const;
-
-function ensureDir() {
-  if (!existsSync(GLOBAL_GALLERY_ROOT)) {
-    mkdirSync(GLOBAL_GALLERY_ROOT, { recursive: true });
-  }
-  return GLOBAL_GALLERY_ROOT;
-}
 
 function buildUrl(filename: string) {
   return `/api/global-gallery/file/${encodeURIComponent(filename)}`;
@@ -112,11 +102,9 @@ export async function globalGalleryRoutes(app: FastifyInstance) {
       if (!folder) folderId = null;
     }
 
-    const dir = ensureDir();
     const filename = `${newId()}${ext}`;
-    let filePath: string;
     try {
-      filePath = assertInsideDir(GLOBAL_GALLERY_ROOT, join(dir, filename));
+      globalGallery.pathOf(filename);
     } catch {
       return reply.status(400).send({ error: "Invalid path" });
     }
@@ -137,9 +125,9 @@ export async function globalGalleryRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Unsupported or invalid image file" });
     }
     try {
-      await writeFile(filePath, buffer);
+      await globalGallery.write(filename, buffer);
     } catch (err) {
-      if (existsSync(filePath)) unlinkSync(filePath);
+      await globalGallery.remove(filename);
       throw err;
     }
 
@@ -167,7 +155,7 @@ export async function globalGalleryRoutes(app: FastifyInstance) {
       };
     } catch (err) {
       // Roll back the just-written file so a metadata failure can't strand an orphan on disk.
-      if (existsSync(filePath)) unlinkSync(filePath);
+      await globalGallery.remove(filename);
       logger.error(err, "Failed to persist global gallery image %s", filename);
       return reply.status(500).send({ error: "Failed to save image metadata" });
     }
@@ -182,17 +170,16 @@ export async function globalGalleryRoutes(app: FastifyInstance) {
         return reply.status(400).send({ error: "Invalid path" });
       }
 
-      const filePath = resolveFlatMediaFile(GLOBAL_GALLERY_ROOT, filename);
-      if (!filePath || !existsSync(filePath)) {
-        return notFound(reply, "Not found");
-      }
+      // A missing file fails validation with the same 404.
+      const filePath = resolveFlatMediaFile(globalGallery.root, filename);
+      if (!filePath) return notFound(reply, "Not found");
 
       const image = await validateImageAssetFile(filePath, filename);
       if (!image) return notFound(reply, "Not found");
 
       // ?w= asks for a downscaled WebP preview; any miss (other width, animation, no sharp) serves the original.
       const width = parseThumbnailWidth(req.query.w);
-      const thumbPath = width ? await resolveThumbPath(filePath, width) : null;
+      const thumbPath = width ? await resolveThumbPath(globalGallery, filename, width, image) : null;
       const preview = thumbPath ? await validateImageAssetFile(thumbPath, basename(thumbPath)) : null;
       if (preview) await image.handle.close().catch(() => undefined);
 

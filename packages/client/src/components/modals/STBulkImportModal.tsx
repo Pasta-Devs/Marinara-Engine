@@ -30,6 +30,7 @@ import { Spinner } from "../ui/Spinner";
 import { describeBulkImportReport, type STBulkImportReport, type STNotBroughtOver } from "../../lib/st-import-report";
 import { Checkbox } from "../ui/Checkbox";
 import { applySillyTavernKeys } from "../../lib/sillytavern-keys";
+import { uiLocale } from "../../lib/format";
 
 interface Props {
   open: boolean;
@@ -219,7 +220,7 @@ function formatModifiedAt(value: string | null) {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString(uiLocale(), {
     year: "numeric",
     month: "short",
     day: "numeric",

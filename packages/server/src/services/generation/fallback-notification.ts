@@ -1,21 +1,15 @@
-import { AsyncLocalStorage } from "node:async_hooks";
-
 import type {
   GenerationFallbackAgent,
   GenerationFallbackNotice,
   GenerationFallbackNotifier,
 } from "@marinara-engine/shared";
-export type {
-  GenerationFallbackAgent,
-  GenerationFallbackCategory,
-  GenerationFallbackNotice,
-  GenerationFallbackNotifier,
-} from "@marinara-engine/shared";
+import { createAsyncContext } from "../../platform/async-context.js";
+export type { GenerationFallbackNotice, GenerationFallbackNotifier } from "@marinara-engine/shared";
 
 export const GENERATION_FALLBACK_HEADER = "X-Marinara-Fallback-Used";
 
-const fallbackNotifierContext = new AsyncLocalStorage<GenerationFallbackNotifier>();
-const fallbackAgentsContext = new AsyncLocalStorage<GenerationFallbackAgent[]>();
+const fallbackNotifierContext = createAsyncContext<GenerationFallbackNotifier>();
+const fallbackAgentsContext = createAsyncContext<GenerationFallbackAgent[]>();
 
 export function runWithGenerationFallbackNotifier<T>(notifier: GenerationFallbackNotifier, callback: () => T): T {
   return fallbackNotifierContext.run(notifier, callback);

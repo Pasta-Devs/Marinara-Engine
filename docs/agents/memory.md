@@ -149,6 +149,7 @@ Like the display options below, these apply to every Roleplay chat until you cha
 ### Display options
 
 - **Summary headers & present range**: labels each entry in the reply prompt with its messages, timeframe and title, for example `Messages #40–#55 · Day 3 — The harbor`, and says which messages the prompt sends in full. Off by default. It applies to every Roleplay chat unless you change it in one chat. Then **Save as default** makes that chat's choice the default, and **Reset** goes back to it.
+- **Private notes**: lets summaries keep facts only some characters know. Off by default, with **Save as default** and **Reset** as above. See [Private notes](#private-notes).
 - **Hide summarised messages**: hides raw messages once a summary covers them. Off by default.
 - **Recent message tail**: keeps this many of the newest messages visible even when hiding is on. The default is 10. Any whole number from 0 up works. 0 hides the whole summarized batch. Higher values make prompts larger and costlier.
 - **Collapse hidden messages**: changes how hidden messages look in the transcript.
@@ -158,6 +159,20 @@ The tail limits summarized messages. A summarized message older than the tail is
 With **Drop old messages in steps** on (Chat settings → Advanced parameters), the tail counts back from the newest message a summary covers instead of the newest message. Summarized messages then leave the prompt only on the turn a new summary is saved, so the start of the chat history stays the same between summaries and prompt caching keeps reusing it. See [Drop old messages in steps](../prompts/generation-parameters.md#drop-old-messages-in-steps).
 
 With **Drop Old Messages in Steps** on (Chat Settings → Advanced Parameters), the tail counts back from the newest message a summary covers instead of the newest message. Summarized messages then leave the prompt only on the turn a new summary is saved, so the start of the chat history stays the same between summaries and prompt caching keeps reusing it. See [Drop old messages in steps](../prompts/generation-parameters.md#drop-old-messages-in-steps).
+
+### Private notes
+
+Some facts belong to only some characters: a secret, a lie only the liar knows, a scene another character missed. With **Private notes** on, the summary model may add such facts to an entry as private notes, each naming the characters who know it. A note names characters by name; a name that matches no character in the chat is dropped, and a note with no known name is dropped with it.
+
+In the reply prompt, each character sees only the notes that name them, after the shared summary text, as one block per group of characters, for example `[Known only to Kaito: Kaito took the key from the desk.]`. In a merged group chat, the characters answering together share one prompt: each block appears once, marked with the characters it names, and the model is told who knows it rather than shown it only to them. Notes go by character name, so two characters with the same name share them. Agents that are sent the chat summary, Advanced Memory and the summary's embeddings never see private notes. An agent that edits the reply prompt reads that prompt as it is, notes included.
+
+While **Private notes** is on, the **Summary Prompt** card gets a **Private notes** tab. Its prompt tells the summary model what counts as private and how to write each note. The built-in prompt asks for facts in the third person, with a short line the character actually said when it shows how they speak, so their voice can be matched later. Select **Edit** to change the prompt in place, for example to have each character keep a first-person recollection; this also works in a chat with one character. **Reset to default** brings back the built-in prompt. The app adds the reply format after your prompt, so editing it can't break how notes are read. The prompt applies to every chat, and the Long-term memory import prompt never gets it.
+
+Expand an entry to read its notes. In **Edit**, change a note's text, pick who knows it, add a note with **Add private note** or delete one. An entry may hold notes and no summary text.
+
+When entries are combined, only the summary text is shortened. Their notes carry over unchanged, each labelled with the entry it came from, such as `Messages #12–#20 — The harbor`. Entries that hold more than 50 notes together can't be combined; delete some notes first.
+
+Turning **Private notes** off stops new notes. Notes already saved stay in their entries and still reach their characters; delete them in **Edit** to remove them. With Advanced Memory on, Chat Summary entries don't go into replies, so private notes reach no one.
 
 ### Semantic retrieval
 
@@ -172,13 +187,24 @@ To compare summaries with the conversation, Marinara turns each one into a vecto
 - **Vectorize N missing** makes the missing vectors now. Use it after turning Semantic retrieval on in a chat that already has summaries.
 - **Re-vectorize all** makes every vector again. Use it after the embedding model changes.
 
+### When messages change
+
+Each summary entry remembers the text of the messages it covers. When you edit one of those messages, swipe to another version of it or delete it, the entry shows **Messages changed**. Hiding or showing a message doesn't count. Entries written before this was added start being tracked the first time Chat Summary checks them, so edits made before then don't show.
+
+A marked entry offers two buttons, and nothing changes until you pick one:
+
+- **Re-summarize** writes the entry again from its messages, including the ones it hid, with the current **Summary Prompt** and context sources. A message you hid from the AI yourself stays out, and the entry stops covering it. The entry keeps its place in the list, stays on or off, and keeps the messages it hid. If you edited the entry by hand, Chat Summary asks first, because your edits are replaced. It also asks for entries written before tracking started, since it can't tell whether they were edited. With **Private notes** on, the new notes replace the old ones; with it off, the entry keeps its notes. An entry that covers more than 500 messages can't be re-summarized.
+- **Keep as is** leaves the text as it is and clears the mark until the messages change again.
+
+Combining a marked entry gives a combined entry that is marked too. With Advanced Memory on, entries are never marked: Advanced Memory keeps its own summaries current.
+
 ### Deleting messages
 
 Deleting messages updates the summary entries too, whether or not the messages go to the **Trash** tab:
 
 - An entry whose messages are all deleted is deleted with them.
 - Deleting the last messages of the chat also deletes each entry that covers one of them, as **Branch from here** leaves such entries out. An entry you typed with **Write** under **Last** covers no messages, so it stays.
-- An entry that loses some of its messages while others remain stays as it is.
+- An entry that loses some of its messages while others remain stays as it is and shows **Messages changed**. See [When messages change](#when-messages-change).
 
 Remaining messages that a deleted entry hid are shown again, as when you delete the entry yourself. Restoring messages from the **Trash** tab does not bring their entries back.
 

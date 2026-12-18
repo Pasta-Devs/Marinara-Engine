@@ -2,7 +2,7 @@ import { clickTopbarPanel } from "./topbar-navigation.js";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { chooseOption } from "./select-field.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 async function prepare(page: Page, state = {}) {
@@ -94,7 +94,7 @@ for (const kind of ["character", "persona", "lorebook"] as const) {
   });
 }
 
-for (const theme of ["light", "dark"] as const) {
+for (const theme of ONE_THEME) {
   for (const kind of ["character", "persona", "lorebook", "preset", "agent", "connection", "chat"] as const) {
     test(`${kind} folder rows follow sidebar sorting (${theme})`, async ({ page, request }, testInfo) => {
       const folderPath = {

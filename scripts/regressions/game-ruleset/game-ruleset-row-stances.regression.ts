@@ -1,31 +1,24 @@
 /** Capability API 1.212: a list's row checks in a resolution stance, so Stewpot's "Fishing
  *  (STILLNESS)" counts dice the way the stance says. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   defaultRulesetSheetBuild,
   parseRulesetDefinition,
   rulesetCheckStance,
-  type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue, parsed } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-row-stances-"));
-const previousDataDir = process.env.DATA_DIR;
-process.env.DATA_DIR = dataDir;
+const store = makeTempStore("ruleset-row-stances");
 
 try {
-  const [
-    { buildSkillCheckRulesetContext, resolveSkillCheckWithContext },
-    { buildGmFormatReminder },
-    { getCapabilityPackageInstallIssue },
-  ] = await Promise.all([
-    import("../../../packages/server/src/services/game/skill-check-resolution.service.js"),
-    import("../../../packages/server/src/services/game/gm-prompts.js"),
-    import("../../../packages/server/src/services/capability-packages/package-manager.service.js"),
-  ]);
+  const [{ buildSkillCheckRulesetContext, resolveSkillCheckWithContext }, { buildGmFormatReminder }] =
+    await Promise.all([
+      import("../../../packages/server/src/services/game/skill-check-resolution.service.js"),
+      import("../../../packages/server/src/services/game/gm-prompts.js"),
+    ]);
   const gravewatchText = readFileSync(
     fileURLToPath(new URL("../../../docs/examples/rulesets/gravewatch.json", import.meta.url)),
     "utf8",
@@ -67,11 +60,6 @@ try {
     });
     edit?.(document);
     return document;
-  };
-  const parsed = (document: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(document);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const definition = parsed(doc());
 
@@ -143,7 +131,5 @@ try {
   assert.equal(getCapabilityPackageInstallIssue(manifest(212) as any, doc()), null);
   console.log("game-ruleset-row-stances: passed");
 } finally {
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

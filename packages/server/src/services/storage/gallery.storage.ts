@@ -70,10 +70,6 @@ export function createGalleryStorage(db: DB) {
       await db.delete(chatImages).where(condition);
     },
 
-    async removeByChatAndFilePath(chatId: string, filePath: string) {
-      await db.delete(chatImages).where(and(eq(chatImages.chatId, chatId), eq(chatImages.filePath, filePath)));
-    },
-
     /** Label a chat picture (emoji, sticker or background) so assigning it carries the label along. */
     async setTag(id: string, chatId: string, patch: { customKind: GalleryTagKind | null; customName: string | null }) {
       await db
@@ -81,10 +77,6 @@ export function createGalleryStorage(db: DB) {
         .set({ customKind: patch.customKind, customName: patch.customName })
         .where(and(eq(chatImages.chatId, chatId), eq(chatImages.id, id)));
       return this.getById(id, chatId);
-    },
-
-    async removeAllForChat(chatId: string) {
-      await db.delete(chatImages).where(eq(chatImages.chatId, chatId));
     },
   };
 }

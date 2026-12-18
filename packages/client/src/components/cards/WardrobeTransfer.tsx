@@ -3,6 +3,7 @@
  * Paste JSON, Export JSON) and an inline panel in the section for pasting and for picking the items to bring in.
  * Review checklist precedent: NovelAI metadata import checklist (all items selected by default, uncheck to skip).
  */
+import { pickFiles } from "../../lib/pick-files";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { AlertTriangle, ClipboardPaste, FileJson, Image as ImageIcon, MoreHorizontal, Upload } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -78,7 +79,6 @@ export function useWardrobeTransfer({ variant, entityId, entityName, items, onIm
   panel: ReactNode;
 } {
   const { t } = useTranslation();
-  const fileRef = useRef<HTMLInputElement>(null);
   const readSessionRef = useRef(0);
   const mountedRef = useRef(false);
   useEffect(() => {
@@ -216,6 +216,13 @@ export function useWardrobeTransfer({ variant, entityId, entityName, items, onIm
       failedFiles: 0,
     });
   };
+
+  const openFilePicker = () =>
+    pickFiles({
+      accept: ".json,application/json",
+      multiple: true,
+      onSelect: (files) => void handleFiles(Array.from(files)),
+    });
 
   const handleFiles = async (files: File[]) => {
     if (!files.length || busy) return;
@@ -403,7 +410,7 @@ export function useWardrobeTransfer({ variant, entityId, entityName, items, onIm
       label: t("ui.cards.wardrobe.transfer.menuImportFile"),
       icon: <FileJson size="0.875rem" />,
       disabled: busy,
-      onSelect: () => fileRef.current?.click(),
+      onSelect: openFilePicker,
     },
     {
       label: t("ui.cards.wardrobe.transfer.menuPaste"),
@@ -461,17 +468,6 @@ export function useWardrobeTransfer({ variant, entityId, entityName, items, onIm
           onClose={() => setMenu(null)}
         />
       )}
-      <input
-        ref={fileRef}
-        type="file"
-        accept=".json,application/json"
-        multiple
-        className="hidden"
-        onChange={(event) => {
-          void handleFiles(Array.from(event.target.files ?? []));
-          event.target.value = "";
-        }}
-      />
     </>
   );
 

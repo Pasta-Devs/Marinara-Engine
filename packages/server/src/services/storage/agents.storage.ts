@@ -485,18 +485,6 @@ export function createAgentsStorage(db: DB) {
       return rows[0]?.agent_runs ?? null;
     },
 
-    /** Get the most recent run of an agent type in a given chat, regardless of success. */
-    async getLastRunByType(agentType: string, chatId: string) {
-      const rows = await db
-        .select()
-        .from(agentRuns)
-        .innerJoin(agentConfigs, eq(agentRuns.agentConfigId, agentConfigs.id))
-        .where(and(eq(agentConfigs.type, agentType), eq(agentRuns.chatId, chatId)))
-        .orderBy(desc(agentRuns.createdAt))
-        .limit(1);
-      return rows[0]?.agent_runs ?? null;
-    },
-
     async hasSuccessfulRunForMessage(agentConfigId: string, chatId: string, messageId: string) {
       const resolvedAgentConfigId = await resolveAgentConfigId(agentConfigId);
       const rows = await db
@@ -731,20 +719,6 @@ export function createAgentsStorage(db: DB) {
     /** Delete all agent memory entries for a specific chat. */
     async clearMemoryForChat(chatId: string) {
       await db.delete(agentMemory).where(eq(agentMemory.chatId, chatId));
-    },
-
-    /** Delete a specific memory key for an agent in a chat. */
-    async deleteMemoryKey(agentConfigId: string, chatId: string, key: string) {
-      const resolvedAgentConfigId = await resolveAgentConfigId(agentConfigId);
-      await db
-        .delete(agentMemory)
-        .where(
-          and(
-            eq(agentMemory.agentConfigId, resolvedAgentConfigId),
-            eq(agentMemory.chatId, chatId),
-            eq(agentMemory.key, key),
-          ),
-        );
     },
 
     /** Delete all memory for a specific agent in a specific chat. */

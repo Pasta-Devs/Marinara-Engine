@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Download, LibraryBig, Pencil, Plus, Save, Pin, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -36,6 +36,7 @@ import { useChatSettingsSubpage } from "../subpage";
 const ChatProfileBuilder = lazy(() =>
   import("../../../components/chat/ChatProfileBuilder").then((module) => ({ default: module.ChatProfileBuilder })),
 );
+import { pickFiles } from "../../../lib/pick-files";
 
 interface SettingsProfilesSectionProps {
   order: number;
@@ -94,8 +95,6 @@ export function SettingsProfilesSection({
   // Mounted from its first open on, so it can close as it opens.
   const [profileBuilderLoaded, setProfileBuilderLoaded] = useState(profileBuilderOpen);
   if (profileBuilderOpen && !profileBuilderLoaded) setProfileBuilderLoaded(true);
-  const presetFileInputRef = useRef<HTMLInputElement | null>(null);
-
   const snapshotCurrentPresetSettings = useCallback((): ChatPresetSettings => {
     return {
       connectionId: chat.connectionId ?? null,
@@ -250,12 +249,11 @@ export function SettingsProfilesSection({
   };
 
   const handleImportClick = () => {
-    presetFileInputRef.current?.click();
+    pickFiles({ accept: ".json,application/json", onSelect: (files) => void handleImportFile(files) });
   };
 
-  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = ""; // allow re-importing the same file
+  const handleImportFile = async (files: FileList) => {
+    const file = files[0];
     if (!file) return;
     try {
       const text = await file.text();
@@ -283,13 +281,6 @@ export function SettingsProfilesSection({
       style={{ order }}
       className="flex shrink-0 flex-col gap-2 border-b border-[var(--border)] px-4 py-3"
     >
-      <input
-        ref={presetFileInputRef}
-        type="file"
-        accept=".json,application/json"
-        className="hidden"
-        onChange={handleImportFile}
-      />
       {profileBuilderLoaded && (
         <Suspense fallback={null}>
           <ChatProfileBuilder

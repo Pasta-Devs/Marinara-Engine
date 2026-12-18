@@ -1,4 +1,5 @@
-import { nameToXmlTag, normalizeTextForMatch, type CharacterMacroProfile } from "@marinara-engine/shared";
+import { nameToXmlTag, normalizeTextForMatch, type CharacterMacroProfile, escapeRegExp } from "@marinara-engine/shared";
+import type { ChatMessage } from "../llm/base-provider.js";
 import type { PromptCardTexts } from "../prompt/card-text.js";
 import { pruneEmptyPromptWrappers } from "./runtime-agent-sections.js";
 
@@ -26,6 +27,28 @@ export type GenerationPromptMessage = {
   providerMetadata?: Record<string, unknown>;
 };
 
+/** The provider request's copy of prompt messages: role, content, and only the flags and attachments that are set. */
+export function toProviderMessages(promptMessages: GenerationPromptMessage[]): ChatMessage[] {
+  return promptMessages.map((message) => ({
+    role: message.role,
+    content: message.content,
+    ...(message.contextKind ? { contextKind: message.contextKind } : {}),
+    ...(message.scopedToUserRole ? { scopedToUserRole: true } : {}),
+    ...(message.historyCacheBreakpoint ? { historyCacheBreakpoint: true } : {}),
+    ...(message.summaryCacheSegment ? { summaryCacheSegment: true } : {}),
+    ...(message.historyPart ? { historyPart: message.historyPart } : {}),
+    ...(message.images?.length ? { images: message.images } : {}),
+    ...(message.files?.length ? { files: message.files } : {}),
+    ...(message.providerMetadata ? { providerMetadata: message.providerMetadata } : {}),
+  }));
+}
+
+/** Puts the messages before the first user or assistant turn, or at the end when there is none. */
+export function insertBeforeFirstTurn<T extends { role: string }>(messages: T[], ...inserted: T[]): void {
+  const firstTurn = messages.findIndex((message) => message.role === "user" || message.role === "assistant");
+  messages.splice(firstTurn >= 0 ? firstTurn : messages.length, 0, ...inserted);
+}
+
 type CharacterPromptScopeInfo = {
   id: string;
   name: string;
@@ -48,20 +71,6 @@ export const WHISPER_ONLY_PLACEHOLDER = "[Private whisper]";
  */
 const PLACEHOLDER = /\uE000(\d+)[\uE001\uE002]/g;
 const KEPT_TEXT_END = "\uE001";
-
-export function isStandaloneCharacterProfileBlock(content: string, characterName: string): boolean {
-  const trimmed = content.trim();
-  if (!trimmed) return false;
-  const xmlTag = nameToXmlTag(characterName);
-  if (
-    (trimmed.startsWith(`<${xmlTag}>`) && trimmed.endsWith(`</${xmlTag}>`)) ||
-    (trimmed.startsWith(`<${characterName}>`) && trimmed.endsWith(`</${characterName}>`))
-  ) {
-    return true;
-  }
-  const escaped = characterName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`^#{1,6}\\s+${escaped}\\s*$`, "m").test(trimmed);
-}
 
 function nameToMarkdownHeadingForMatch(name: string): string {
   return normalizeTextForMatch(name)
@@ -754,8 +763,4 @@ export function scopeIndividualGroupMessagesForTarget(
   reassignHistoryLastMessageWrapper(nonEmpty, messages);
   pruneEmptyPromptWrappers(nonEmpty);
   return nonEmpty;
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

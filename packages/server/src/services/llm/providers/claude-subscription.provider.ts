@@ -18,7 +18,6 @@
 //     same mechanism Zed and other IDE integrations use.
 //   • SDK docs: https://docs.anthropic.com/en/docs/claude-code/sdk
 //
-import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -38,15 +37,15 @@ import {
 } from "../base-provider.js";
 import { resolveAnthropicAdaptiveEffort, supportsAnthropicThinkingDisable } from "./anthropic.provider.js";
 import { logger } from "../../../lib/logger.js";
+import { pathExists } from "../../../platform/files.js";
 import { isClaudeSubscriptionResumeEnabled } from "../../../config/runtime-config.js";
 import {
   assembleEntries,
   currentToSdkUserMessage,
-  SDK_VERSION,
   splitHistoryForResume,
 } from "./claude-subscription/jsonl-entries.js";
 import { ResumeSessionStore, resumeScratchCwd } from "./claude-subscription/session-store.js";
-import { claudeCodeExecutableOption } from "./claude-subscription/installed-cli.js";
+import { claudeCodeExecutableOption, SDK_VERSION } from "./claude-subscription/installed-cli.js";
 import {
   collectSdkErrorDetails,
   extractSystemPrompt,
@@ -74,7 +73,7 @@ const CHAT_CONTEXT_PLUGIN_FILES = [".claude-plugin/plugin.json", "hooks/hooks.js
  * so a load error reported there arrives too late to stop it.
  */
 export function assertChatContextPlugin(dir = CHAT_CONTEXT_PLUGIN_DIR): void {
-  const missing = CHAT_CONTEXT_PLUGIN_FILES.filter((file) => !existsSync(join(dir, file)));
+  const missing = CHAT_CONTEXT_PLUGIN_FILES.filter((file) => !pathExists(join(dir, file)));
   if (missing.length > 0) {
     throw new Error(
       `Claude (Subscription) needs Marinara's chat-context plugin, which keeps your account email and this computer's details out of the prompt. Missing from ${dir}: ${missing.join(", ")}. Reinstall or update Marinara, then try again.`,

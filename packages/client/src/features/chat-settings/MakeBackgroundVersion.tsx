@@ -10,12 +10,14 @@ import {
 } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
 import { chatBackgroundMetadataToUrl } from "../../lib/backgrounds";
-import { cn } from "../../lib/utils";
 import { useChatStore } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
-import { SETTINGS_BUTTON_CLASS } from "../../components/panels/settings/SettingControls";
 import { Select } from "../../components/ui/Select";
 import { openLibrarySection } from "../../components/overhaul/library-navigation";
+import { chatKeys } from "../../lib/chat-keys";
+import { backgroundKeys } from "../../lib/query-keys";
+import { SETTINGS_BUTTON_CLASS } from "../../components/panels/settings/SettingControls";
+import { cn } from "../../lib/utils";
 
 // Both fields are the shared Select (a button), so no phone-only 16px text: that is for typed fields, which iOS zooms
 // into. Chat settings gives them the one dropdown look (overhaul.css).
@@ -175,8 +177,8 @@ export function MakeBackgroundVersion({ chatId, background }: { chatId: string; 
         result.shown !== false && (!onScreen || (useUIStore.getState().chatBackground === shownAtStart && !!url));
       // The same address the picker uses, so its preview names the version that is shown.
       if (shownNow && onScreen && url) useUIStore.getState().setChatBackground(url);
-      qc.invalidateQueries({ queryKey: ["chats"] });
-      qc.invalidateQueries({ queryKey: ["backgrounds"] });
+      qc.invalidateQueries({ queryKey: chatKeys.all });
+      qc.invalidateQueries({ queryKey: backgroundKeys.all });
       toast.success(
         t(
           !shownNow

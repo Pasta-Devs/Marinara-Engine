@@ -1,19 +1,13 @@
 import type { CharacterBook, CharacterBookEntry, CharacterData, DepthPrompt } from "../types/character.js";
 import { estimateTextTokens } from "./token-estimator.js";
+import { recordOrEmpty } from "./json-record.js";
+import { trimmedStringOrEmpty } from "./trimmed-string.js";
 
 type CharacterTokenData = Partial<Omit<CharacterData, "alternate_greetings" | "character_book" | "extensions">> & {
   alternate_greetings?: unknown;
   character_book?: unknown;
   extensions?: unknown;
 };
-
-function asString(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
 
 /** One prompt field (or group of fields) of a card with its estimated tokens. */
 export type CardTokenRow = {
@@ -27,7 +21,7 @@ export type CardTokenRow = {
 };
 
 function tokenRow(id: string, label: string, value: unknown): CardTokenRow | null {
-  const tokens = estimateTextTokens(asString(value));
+  const tokens = estimateTextTokens(trimmedStringOrEmpty(value));
   return tokens > 0 ? { id, label, tokens } : null;
 }
 
@@ -37,17 +31,17 @@ function tokenRow(id: string, label: string, value: unknown): CardTokenRow | nul
  */
 export function characterPromptTokenRows(data: CharacterTokenData | Record<string, unknown>): CardTokenRow[] {
   const card = data as Record<string, unknown>;
-  const extensions = asRecord(card.extensions);
+  const extensions = recordOrEmpty(card.extensions);
   const greetings = [
-    asString(card.first_mes),
-    ...(Array.isArray(card.alternate_greetings) ? card.alternate_greetings.map(asString) : []),
+    trimmedStringOrEmpty(card.first_mes),
+    ...(Array.isArray(card.alternate_greetings) ? card.alternate_greetings.map(trimmedStringOrEmpty) : []),
   ].filter(Boolean);
   const greetingTokens = greetings.reduce((sum, greeting) => sum + estimateTextTokens(greeting), 0);
-  const book = asRecord(card.character_book) as Partial<CharacterBook>;
+  const book = recordOrEmpty(card.character_book) as Partial<CharacterBook>;
   const entries = Array.isArray(book.entries)
-    ? book.entries.map((entry) => asRecord(entry) as Partial<CharacterBookEntry>)
+    ? book.entries.map((entry) => recordOrEmpty(entry) as Partial<CharacterBookEntry>)
     : [];
-  const bookTokens = entries.reduce((sum, entry) => sum + estimateTextTokens(asString(entry.content)), 0);
+  const bookTokens = entries.reduce((sum, entry) => sum + estimateTextTokens(trimmedStringOrEmpty(entry.content)), 0);
   return [
     tokenRow("description", "Description", card.description),
     tokenRow("personality", "Personality", card.personality),
@@ -61,7 +55,7 @@ export function characterPromptTokenRows(data: CharacterTokenData | Record<strin
     tokenRow("mes_example", "Example dialogue", card.mes_example),
     tokenRow("system_prompt", "System prompt", card.system_prompt),
     tokenRow("post_history_instructions", "Post-history instructions", card.post_history_instructions),
-    tokenRow("depth_prompt", "Depth prompt", (asRecord(extensions.depth_prompt) as Partial<DepthPrompt>).prompt),
+    tokenRow("depth_prompt", "Depth prompt", (recordOrEmpty(extensions.depth_prompt) as Partial<DepthPrompt>).prompt),
     bookTokens > 0
       ? { id: "character_book", label: "Embedded lorebook", tokens: bookTokens, count: entries.length }
       : null,
@@ -72,7 +66,10 @@ export function characterPromptTokenRows(data: CharacterTokenData | Record<strin
 export function largestGreetingTokens(data: CharacterTokenData | Record<string, unknown>): number {
   const card = data as Record<string, unknown>;
   const greetings = [card.first_mes, ...(Array.isArray(card.alternate_greetings) ? card.alternate_greetings : [])];
-  return greetings.reduce<number>((largest, greeting) => Math.max(largest, estimateTextTokens(asString(greeting))), 0);
+  return greetings.reduce<number>(
+    (largest, greeting) => Math.max(largest, estimateTextTokens(trimmedStringOrEmpty(greeting))),
+    0,
+  );
 }
 
 /** All rows together. Greetings count once: a chat starts with one of them, so the largest is what a chat pays. */

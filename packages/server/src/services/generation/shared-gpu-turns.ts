@@ -1,8 +1,8 @@
-import { AsyncLocalStorage } from "node:async_hooks";
 import type { ChatCompletionResult, ChatMessage, ChatOptions, LLMUsage } from "../llm/base-provider.js";
 import { BaseLLMProvider } from "../llm/base-provider.js";
 import { resolveGlobalMediaGenerationWaitTimeoutMs } from "../image/image-generation-queue.js";
 import { getSharedGpuHostsSetting } from "../../config/runtime-config.js";
+import { createAsyncContext } from "../../platform/async-context.js";
 
 // Opt-in turn-taking for one GPU shared by a local LLM and a local image/video backend. A swapper
 // such as llama-swap unloads one to load the other, so it only sees requests: a media request
@@ -21,7 +21,7 @@ type Waiter = { grant: () => void };
 type HostState = { active: SharedGpuWork | null; running: number; waiting: Record<SharedGpuWork, Waiter[]> };
 
 const hostStates = new Map<string, HostState>();
-const heldTurns = new AsyncLocalStorage<ReadonlyMap<string, SharedGpuWork>>();
+const heldTurns = createAsyncContext<ReadonlyMap<string, SharedGpuWork>>();
 
 function normalizeHost(value: string): string {
   const trimmed = value.trim();

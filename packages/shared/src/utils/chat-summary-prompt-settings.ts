@@ -3,10 +3,12 @@ import { AGENT_TRACKER_DATA_SECTIONS, type AgentCardContextMode } from "../types
 import { SCENE_SUMMARY_MAX_WORDS, type SceneSummaryPromptSettings } from "../types/scene.js";
 import {
   CHAT_SUMMARY_PROMPT_MAX_LENGTH,
+  DEFAULT_CHAT_SUMMARY_PRIVATE_NOTES_PROMPT,
   DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
   DEFAULT_SCENE_SUMMARY_PROMPT,
   LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT_ID,
 } from "../constants/agent-prompts.js";
+import { trimmedStringOrNull } from "./trimmed-string.js";
 
 export function isLongTermMemoryChatSummaryPromptAllowed(chatMetadata: Record<string, unknown>): boolean {
   return (
@@ -45,10 +47,6 @@ function parseSettingsRecord(value: unknown): Record<string, unknown> | null {
     }
   }
   return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
-}
-
-function normalizeActiveTemplateId(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
 export const CHAT_SUMMARY_PREVIOUS_COUNT = {
@@ -122,12 +120,14 @@ export function normalizeChatSummaryPromptSettings(value: unknown): ChatSummaryP
       combinePrompt: DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT,
       previousSummaryCount: CHAT_SUMMARY_PREVIOUS_COUNT.DEFAULT,
       includeSummaryHeaders: false,
+      privateNotes: false,
+      privateNotesPrompt: "",
       contextSources: { ...DEFAULT_CHAT_SUMMARY_CONTEXT_SOURCES },
     };
   }
 
   const templates = normalizeTemplates(record.templates);
-  const activeTemplateId = normalizeActiveTemplateId(record.activeTemplateId);
+  const activeTemplateId = trimmedStringOrNull(record.activeTemplateId);
   return {
     templates,
     combinePrompt:
@@ -142,6 +142,8 @@ export function normalizeChatSummaryPromptSettings(value: unknown): ChatSummaryP
         : null,
     previousSummaryCount: clampChatSummaryPreviousCount(record.previousSummaryCount),
     includeSummaryHeaders: record.includeSummaryHeaders === true,
+    privateNotes: record.privateNotes === true,
+    privateNotesPrompt: normalizePrivateNotesPrompt(record.privateNotesPrompt),
     contextSources: normalizeChatSummaryContextSources(record.contextSources),
   };
 }
@@ -157,6 +159,33 @@ export function resolveEffectiveChatSummaryIncludeHeaders(
   const override = chatMetadata.summaryIncludeHeaders;
   if (typeof override === "boolean") return override;
   return normalizeChatSummaryPromptSettings(globalSettingsValue).includeSummaryHeaders === true;
+}
+
+/**
+ * Whether summary requests ask for private notes (#10960): a per-chat override (`chatMetadata.summaryPrivateNotes`)
+ * wins over the global default. Notes already saved show in prompts either way.
+ */
+export function resolveEffectiveChatSummaryPrivateNotes(
+  chatMetadata: Record<string, unknown>,
+  globalSettingsValue?: unknown,
+): boolean {
+  const override = chatMetadata.summaryPrivateNotes;
+  if (typeof override === "boolean") return override;
+  return normalizeChatSummaryPromptSettings(globalSettingsValue).privateNotes === true;
+}
+
+/** A saved private-notes prompt: empty, or the built-in default itself, means the built-in default. */
+function normalizePrivateNotesPrompt(value: unknown): string {
+  const prompt = typeof value === "string" ? value.trim().slice(0, CHAT_SUMMARY_PROMPT_MAX_LENGTH) : "";
+  return prompt === DEFAULT_CHAT_SUMMARY_PRIVATE_NOTES_PROMPT ? "" : prompt;
+}
+
+/** What summary requests ask of private notes: the saved prompt, or the built-in default. */
+export function resolveChatSummaryPrivateNotesPrompt(globalSettingsValue?: unknown): string {
+  return (
+    normalizeChatSummaryPromptSettings(globalSettingsValue).privateNotesPrompt ||
+    DEFAULT_CHAT_SUMMARY_PRIVATE_NOTES_PROMPT
+  );
 }
 
 /**
@@ -177,7 +206,7 @@ export function resolveEffectiveChatSummaryPreviousCount(
 export function normalizeSceneSummaryPromptSettings(value: unknown): SceneSummaryPromptSettings {
   const record = parseSettingsRecord(value) ?? {};
   const templates = normalizeTemplates(record.templates);
-  const activeTemplateId = normalizeActiveTemplateId(record.activeTemplateId);
+  const activeTemplateId = trimmedStringOrNull(record.activeTemplateId);
   const { MIN, MAX, DEFAULT } = SCENE_SUMMARY_MAX_WORDS;
   return {
     templates,

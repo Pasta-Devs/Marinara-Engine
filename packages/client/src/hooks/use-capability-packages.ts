@@ -40,6 +40,9 @@ export const capabilityPackageKeys = {
     [...capabilityPackageKeys.rulesets(), "catalog", rulesetId, catalogId, version ?? "latest"] as const,
   rulesetSource: (rulesetId: string, version: number) =>
     [...capabilityPackageKeys.rulesets(), "source", rulesetId, version] as const,
+  rulesetStringsRoot: () => [...capabilityPackageKeys.rulesets(), "strings"] as const,
+  rulesetStrings: (rulesetId: string | undefined, version: number | undefined, locale: string) =>
+    [...capabilityPackageKeys.rulesetStringsRoot(), rulesetId, version ?? "latest", locale] as const,
   releaseNotes: (id: string) => [...capabilityPackageKeys.all, "release-notes", id] as const,
   documentation: (id: string, guide: string) => [...capabilityPackageKeys.all, "documentation", id, guide] as const,
 };
@@ -132,7 +135,7 @@ export async function syncRulesetLanguage(
 ): Promise<void> {
   try {
     await api.post("/capability-packages/rulesets/language", { locale });
-    await queryClient.invalidateQueries({ queryKey: [...capabilityPackageKeys.rulesets(), "strings"] });
+    await queryClient.invalidateQueries({ queryKey: capabilityPackageKeys.rulesetStringsRoot() });
   } catch {
     // English stays on screen; opening the page again tries again.
   }
@@ -142,7 +145,7 @@ export async function syncRulesetLanguage(
  *  none is kept in that language. Under `rulesets()`, so an install or an import refreshes it. */
 export function useRulesetStrings(rulesetId: string | undefined, version: number | undefined, locale: string) {
   return useQuery({
-    queryKey: [...capabilityPackageKeys.rulesets(), "strings", rulesetId, version ?? "latest", locale] as const,
+    queryKey: capabilityPackageKeys.rulesetStrings(rulesetId, version, locale),
     queryFn: () => {
       const query = new URLSearchParams({ rulesetId: rulesetId!, locale });
       if (version !== undefined) query.set("version", String(version));

@@ -29,17 +29,38 @@ import { Checkbox } from "../../ui/Checkbox";
 import { Switch } from "../../ui/Switch";
 import { Select } from "../../ui/Select";
 import { OvSeg } from "../../overhaul/LoreEntryParts";
+import { Button, type ButtonProps } from "../../ui/Button";
 
-/** Secondary: buttons in a row, a header, next to a field or on a list item; also toggle and segmented items (aria-pressed). */
+/**
+ * Secondary: buttons in a row, a header, next to a field or on a list item; also toggle and segmented items
+ * (aria-pressed). `variant="primary"` is the main action inside a dense row of them, `variant="danger"` a delete.
+ */
+export function SettingsButton({ className, ...props }: Omit<ButtonProps, "size">) {
+  return <Button size="small" className={cn("text-[0.6875rem]", className)} {...props} />;
+}
+
+/**
+ * Primary: a section's or sub-form's one main action. Prefer `className="w-full"`: its own line, with a leading
+ * 0.8125rem icon.
+ */
+export function SettingsPrimaryButton({ className, ...props }: Omit<ButtonProps, "variant" | "size">) {
+  return <Button variant="primary" className={cn("text-xs", className)} {...props} />;
+}
+
+// A square icon-only button is `IconButton size="icon"` with a 0.75rem icon (`variant="danger"` to delete), and a
+// one-of-N choice card is `Button variant="card"` with `text-xs`.
+// The next four class lists draw the same looks on a link, a label or another component's trigger, which cannot be one
+// of these buttons; scripts/regressions/ui/shared-controls.regression.ts keeps them in step.
+/** SettingsButton's classes. */
 export const SETTINGS_BUTTON_CLASS = "mari-chrome-control mari-chrome-control--small text-[0.6875rem]";
-/** Primary: a section's or sub-form's one main action; prefer SETTINGS_PRIMARY_FULL_BUTTON_CLASS. */
+/** SettingsPrimaryButton's classes. */
 export const SETTINGS_PRIMARY_BUTTON_CLASS = "mari-chrome-control mari-chrome-control--primary text-xs";
-/** Primary on its own full-width line, with a leading 0.8125rem icon. */
+/** SettingsPrimaryButton with `className="w-full"`. */
 export const SETTINGS_PRIMARY_FULL_BUTTON_CLASS = `${SETTINGS_PRIMARY_BUTTON_CLASS} w-full`;
 /** Primary emphasis at secondary size, for the main action inside a dense row of secondary buttons. */
 export const SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS =
   "mari-chrome-control mari-chrome-control--primary mari-chrome-control--small text-[0.6875rem]";
-/** Square icon-only button with an aria-label and a 0.75rem icon; add mari-chrome-control--danger to delete. */
+/** `IconButton size="icon"`'s classes. */
 export const SETTINGS_ICON_BUTTON_CLASS = "mari-chrome-control mari-chrome-control--small mari-chrome-control--icon";
 /** One-of-N choice card (title, description, optional preview); selected look comes from aria-pressed. */
 export const SETTINGS_CHOICE_CARD_CLASS = "mari-chrome-control mari-chrome-control--card text-xs";
@@ -51,9 +72,12 @@ export const SETTINGS_FIELD_INPUT_CLASS =
   "w-full min-w-0 rounded-lg bg-[var(--background)] px-3 py-2 text-xs font-normal text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]";
 /** A short note under a setting or a field. */
 export const SETTINGS_HINT_CLASS = "text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]";
-/** A full-width chrome field at body size (the voice cards: Text to Speech, Speech to Text). */
-export const SETTINGS_CHROME_FIELD_CLASS =
-  "mari-chrome-field w-full px-3 py-2.5 text-sm placeholder:text-[var(--muted-foreground)]";
+/**
+ * A full-width chrome field at body size (the voice cards: Text to Speech, Speech to Text): `Input` with this class.
+ */
+export const SETTINGS_CHROME_INPUT_CLASS = "w-full px-3 py-2.5 text-sm placeholder:text-[var(--muted-foreground)]";
+/** The same field's classes for a control that is not an `Input`, such as `Select` or `DraftNumberInput`. */
+export const SETTINGS_CHROME_FIELD_CLASS = `mari-chrome-field ${SETTINGS_CHROME_INPUT_CLASS}`;
 
 export function SettingsIntro({ children }: { children: ReactNode }) {
   const localize = useLocalizedUiText();
@@ -480,36 +504,21 @@ function CustomNotificationSoundSetting() {
           </p>
         </div>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={() => playNotificationPing()}
-            disabled={isLoading}
-            className={SETTINGS_BUTTON_CLASS}
-          >
+          <SettingsButton onClick={() => playNotificationPing()} disabled={isLoading}>
             <Play size="0.75rem" />
             {t("settings.notifications.customSound.actions.preview")}
-          </button>
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            disabled={isBusy}
-            className={SETTINGS_BUTTON_CLASS}
-          >
+          </SettingsButton>
+          <SettingsButton onClick={() => inputRef.current?.click()} disabled={isBusy}>
             {uploadSound.isPending ? <Spinner size="sm" /> : <Upload size="0.75rem" />}
             {status?.configured
               ? t("settings.notifications.customSound.actions.replace")
               : t("settings.notifications.customSound.actions.choose")}
-          </button>
+          </SettingsButton>
           {status?.configured && (
-            <button
-              type="button"
-              onClick={() => void handleRemove()}
-              disabled={isBusy}
-              className={cn(SETTINGS_BUTTON_CLASS, "mari-chrome-control--danger")}
-            >
+            <SettingsButton onClick={() => void handleRemove()} disabled={isBusy} variant="danger">
               {removeSound.isPending ? <Spinner size="sm" /> : <Trash2 size="0.75rem" />}
               {t("settings.notifications.customSound.actions.remove")}
-            </button>
+            </SettingsButton>
           )}
         </div>
       </div>

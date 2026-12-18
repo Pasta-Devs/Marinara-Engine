@@ -14,6 +14,7 @@ import { getSearchHitChatDisplayParts } from "../../lib/chat-display";
 import { localDateInputToIso, splitSnippet } from "../../lib/chat-insights-display";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
+import { uiLocale } from "../../lib/format";
 
 const FIELD_CLASS =
   "h-9 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/25";
@@ -44,7 +45,7 @@ function SearchResultRow({ result, onOpen }: { result: GlobalChatSearchResult; o
   const date = new Date(result.createdAt);
   const dateLabel = Number.isNaN(date.getTime())
     ? ""
-    : date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    : date.toLocaleDateString(uiLocale(), { year: "numeric", month: "short", day: "numeric" });
 
   return (
     <button

@@ -3,7 +3,7 @@
 // a time; until then callers rank by text alone. A file replaced under the same name waits for its new vector.
 import { lstatSync, readFileSync, statSync } from "node:fs";
 import { logger } from "../lib/logger.js";
-import { writeFileAtomic } from "../utils/atomic-write.js";
+import { writeFileAtomic } from "../platform/atomic-write.js";
 import { embeddingPictureFromFile, PictureRetryDelays } from "./embedding-pictures.js";
 import type { MemoryRecallEmbeddingSource } from "./memory-recall.js";
 import { beginBackgroundWork, type BackgroundWorkKind } from "./background-work.js";

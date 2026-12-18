@@ -9,6 +9,7 @@
 // Like the find-in-guide marks, this augments the committed DOM, which is safe because both viewers key
 // the content container on the document revision, so React remounts it instead of reconciling.
 // ──────────────────────────────────────────────
+import { escapeRegExp } from "@marinara-engine/shared";
 import { useEffect, useRef, useState } from "react";
 import { announce } from "../../lib/live-announcer";
 import { createPortal } from "react-dom";
@@ -60,8 +61,6 @@ function sectionOf(container: HTMLElement, heading: string): HTMLElement[] | nul
   }
   return out;
 }
-
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * Puts the card in place and highlights the passage. Returns the card's slot, the element to scroll to,

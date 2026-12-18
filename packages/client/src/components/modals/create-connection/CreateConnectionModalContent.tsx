@@ -90,7 +90,7 @@ import {
 } from "./shared";
 import { Spinner } from "../../ui/Spinner";
 import { Checkbox } from "../../ui/Checkbox";
-import { FINE_POINTER_QUERY } from "../../../hooks/use-match-media";
+import { FINE_POINTER_QUERY, matchesMediaQuery } from "../../../hooks/use-match-media";
 
 export interface CreateConnectionModalProps {
   open: boolean;
@@ -340,7 +340,7 @@ export function CreateConnectionModalContent({
       firstStep.current = false;
       return;
     }
-    const fine = window.matchMedia?.(FINE_POINTER_QUERY).matches;
+    const fine = matchesMediaQuery(FINE_POINTER_QUERY);
     if (step === 2 && fine && keyRef.current) keyRef.current.focus();
     else if (step !== 3 || !fine) headingRef.current?.focus();
   }, [step, provider, job]);
@@ -1099,9 +1099,7 @@ export function CreateConnectionModalContent({
       // A plain OpenAI-compatible address keeps its address as its name and the generic icon, even where another
       // account (Ollama) uses that address: "Ollama (2)" with Ollama's icon read as a second Ollama (QC panel 5, p4-02).
       const host = hostOf(accountFields().baseUrl);
-      const base =
-        presetName ||
-        (service && service !== "custom" ? serviceName(service) : host || existingName);
+      const base = presetName || (service && service !== "custom" ? serviceName(service) : host || existingName);
       if (!taken.has(base)) {
         setTwinName(base);
         return;

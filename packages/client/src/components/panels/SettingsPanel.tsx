@@ -278,10 +278,6 @@ import { TrackerSizeTierIcon } from "../ui/TrackerSizeTierIcon";
 import {
   ConversationSoundSetting,
   SETTINGS_BUTTON_CLASS,
-  SETTINGS_CHOICE_CARD_CLASS,
-  SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS,
-  SETTINGS_ICON_BUTTON_CLASS,
-  SETTINGS_PRIMARY_BUTTON_CLASS,
   SETTINGS_PRIMARY_FULL_BUTTON_CLASS,
   DeviceScopeTag,
   SettingsChoiceRow,
@@ -290,6 +286,8 @@ import {
   SettingsSwitch,
   SettingsVisibleSectionsContext,
   ToggleSetting,
+  SettingsButton,
+  SettingsPrimaryButton,
 } from "./settings/SettingControls";
 import { TrackerCardColorSettings } from "./settings/TrackerCardColorSettings";
 import { OvSeg } from "../overhaul/LoreEntryParts";
@@ -343,6 +341,23 @@ import { setTapTimingsEnabled, useTapTimingsEnabled } from "../layout/TapTimings
 import { Spinner } from "@/components/ui/Spinner";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Switch } from "@/components/ui/Switch";
+import { Button, IconButton } from "../ui/Button";
+import {
+  SETTINGS_CHOICE_CARD_CLASS,
+  SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS,
+  SETTINGS_ICON_BUTTON_CLASS,
+  SETTINGS_PRIMARY_BUTTON_CLASS,
+} from "./settings/SettingControls";
+import {
+  accessKeys,
+  appUpdateKeys,
+  backupKeys,
+  customFontKeys,
+  healthKeys,
+  professorMariKeys,
+} from "../../lib/query-keys";
+import { formatNumber, uiLocale } from "../../lib/format";
+import { pickFiles } from "../../lib/pick-files";
 
 type CustomFontFace = {
   filename: string;
@@ -484,14 +499,13 @@ function AndroidStatusBarSetting() {
         disabled={!supported}
       />
       {typeof getMarinaraAndroidBridge()?.openLauncher === "function" && (
-        <button
-          type="button"
-          className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+        <SettingsPrimaryButton
+          className="w-full"
           onClick={() => getMarinaraAndroidBridge()?.openLauncher?.(getAndroidBridgeToken() ?? undefined)}
         >
           <ExternalLink size="0.8125rem" />
           {t("settings.application.androidLauncher")}
-        </button>
+        </SettingsPrimaryButton>
       )}
     </>
   );
@@ -618,10 +632,10 @@ const EXPUNGE_SCOPE_OPTIONS: Array<{ id: ExpungeScope; label: string; descriptio
 function formatStorageBytes(bytes: number): string {
   const safeBytes = Math.max(0, Number.isFinite(bytes) ? bytes : 0);
   if (safeBytes < 1_000) {
-    return new Intl.NumberFormat(undefined, { style: "unit", unit: "byte", unitDisplay: "short" }).format(safeBytes);
+    return new Intl.NumberFormat(uiLocale(), { style: "unit", unit: "byte", unitDisplay: "short" }).format(safeBytes);
   }
   if (safeBytes < 1_000_000) {
-    return new Intl.NumberFormat(undefined, {
+    return new Intl.NumberFormat(uiLocale(), {
       style: "unit",
       unit: "kilobyte",
       unitDisplay: "short",
@@ -629,14 +643,14 @@ function formatStorageBytes(bytes: number): string {
     }).format(safeBytes / 1_000);
   }
   if (safeBytes < 1_000_000_000) {
-    return new Intl.NumberFormat(undefined, {
+    return new Intl.NumberFormat(uiLocale(), {
       style: "unit",
       unit: "megabyte",
       unitDisplay: "short",
       maximumFractionDigits: 1,
     }).format(safeBytes / 1_000_000);
   }
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat(uiLocale(), {
     style: "unit",
     unit: "gigabyte",
     unitDisplay: "short",
@@ -917,37 +931,29 @@ function TrackerPanelCardOrderSetting() {
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-0.5">
-                  <button
-                    type="button"
+                  <IconButton
                     onClick={() => moveCard(section, -1)}
                     disabled={index === 0 || (section === "custom" && orderedSections[index - 1] === "inventory")}
-                    title={localizeUi("ui.panels.trackerpanelcardordersetting.moveValue1Up", {
+                    label={localizeUi("ui.panels.trackerpanelcardordersetting.moveValue1Up", {
                       value1: localizeUi(option.label),
                     })}
-                    aria-label={localizeUi("ui.panels.trackerpanelcardordersetting.moveValue1Up", {
-                      value1: localizeUi(option.label),
-                    })}
-                    className={SETTINGS_ICON_BUTTON_CLASS}
+                    size="icon"
                   >
                     <ArrowUp size="0.75rem" />
-                  </button>
-                  <button
-                    type="button"
+                  </IconButton>
+                  <IconButton
                     onClick={() => moveCard(section, 1)}
                     disabled={
                       index === orderedSections.length - 1 ||
                       (section === "inventory" && orderedSections[index + 1] === "custom")
                     }
-                    title={localizeUi("ui.panels.trackerpanelcardordersetting.moveValue1Down", {
+                    label={localizeUi("ui.panels.trackerpanelcardordersetting.moveValue1Down", {
                       value1: localizeUi(option.label),
                     })}
-                    aria-label={localizeUi("ui.panels.trackerpanelcardordersetting.moveValue1Down", {
-                      value1: localizeUi(option.label),
-                    })}
-                    className={SETTINGS_ICON_BUTTON_CLASS}
+                    size="icon"
                   >
                     <ArrowDown size="0.75rem" />
-                  </button>
+                  </IconButton>
                 </div>
               </div>
             );
@@ -1202,9 +1208,8 @@ function TrackerPanelAppearanceDrawer() {
             {TRACKER_PANEL_SIZE_PROFILE_OPTIONS.map((opt) => {
               const selected = trackerPanelSizeProfile === opt.id;
               return (
-                <button
+                <SettingsButton
                   key={opt.id}
-                  type="button"
                   onClick={() => setTrackerPanelSizeProfile(opt.id)}
                   aria-pressed={selected}
                   title={localizeUi("ui.panels.trackerpanelappearancedrawer.value1Value2PxValue3", {
@@ -1212,7 +1217,7 @@ function TrackerPanelAppearanceDrawer() {
                     value2: getTrackerPanelWidthForProfile(opt.id),
                     value3: opt.desc,
                   })}
-                  className={cn(SETTINGS_BUTTON_CLASS, "flex-auto")}
+                  className="flex-auto"
                 >
                   <span className="inline-flex items-center gap-1">
                     <span className="inline-flex">
@@ -1220,7 +1225,7 @@ function TrackerPanelAppearanceDrawer() {
                     </span>
                     {opt.label}
                   </span>
-                </button>
+                </SettingsButton>
               );
             })}
           </div>
@@ -1240,8 +1245,8 @@ function TrackerPanelAppearanceDrawer() {
               const Icon = opt.id === "inline" ? Dock : MessageCircle;
               return (
                 <button
-                  key={opt.id}
                   type="button"
+                  key={opt.id}
                   onClick={() => setTrackerPanelThoughtBubbleDisplay(opt.id)}
                   aria-pressed={selected}
                   title={opt.desc}
@@ -1278,19 +1283,17 @@ function TrackerPanelAppearanceDrawer() {
                   : "ui.panels.trackerpanelappearancedrawer.gaugesDescription",
               );
               return (
-                <button
+                <SettingsButton
                   key={option}
-                  type="button"
                   onClick={() => setTrackerStatDisplayMode(option)}
                   aria-pressed={selected}
                   title={description}
-                  className={SETTINGS_BUTTON_CLASS}
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <Icon size="0.75rem" />
                     {label}
                   </span>
-                </button>
+                </SettingsButton>
               );
             })}
           </div>
@@ -1333,16 +1336,14 @@ function TrackerPanelAppearanceDrawer() {
                 },
               ] as const
             ).map((option) => (
-              <button
+              <SettingsButton
                 key={option.unit}
-                type="button"
                 aria-pressed={trackerTemperatureUnit === option.unit}
                 title={option.title}
                 onClick={() => setTrackerTemperatureUnit(option.unit)}
-                className={SETTINGS_BUTTON_CLASS}
               >
                 {option.label}
-              </button>
+              </SettingsButton>
             ))}
           </div>
         </div>
@@ -1822,17 +1823,17 @@ function CustomQuickReplyIconButton({
 
   return (
     <>
-      <button
+      <Button
         ref={buttonRef}
-        type="button"
         onClick={() => setOpen((current) => !current)}
-        className={cn(SETTINGS_ICON_BUTTON_CLASS, "text-xs")}
+        size="icon"
+        className="text-xs"
         title={localize("Choose quick reply icon")}
         aria-label={localize("Choose quick reply icon")}
         aria-expanded={open}
       >
         {icon?.trim() || "✨"}
-      </button>
+      </Button>
       <EmojiPicker
         open={open}
         onClose={() => setOpen(false)}
@@ -1859,15 +1860,10 @@ function CustomQuickRepliesManager() {
         <span className="min-w-0 truncate text-[0.65rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
           {localize("Custom quick replies")}
         </span>
-        <button
-          type="button"
-          onClick={() => addCustomQuickReply("", "")}
-          className={SETTINGS_BUTTON_CLASS}
-          title={localize("Add a custom quick reply")}
-        >
+        <SettingsButton onClick={() => addCustomQuickReply("", "")} title={localize("Add a custom quick reply")}>
           <Plus size="0.75rem" aria-hidden="true" />
           {localize("Add")}
-        </button>
+        </SettingsButton>
       </div>
       {customQuickReplies.length === 0 ? (
         <p className="px-1 pb-1 text-[0.65rem] leading-tight text-[var(--muted-foreground)]">
@@ -1893,15 +1889,14 @@ function CustomQuickRepliesManager() {
                   placeholder={localize("Button label")}
                   className="min-w-0 flex-1 rounded bg-[var(--secondary)]/60 px-2 py-1 text-xs outline-none ring-1 ring-transparent focus:ring-[var(--primary)]/40"
                 />
-                <button
-                  type="button"
+                <IconButton
                   onClick={() => removeCustomQuickReply(entry.id)}
-                  className={cn(SETTINGS_ICON_BUTTON_CLASS, "mari-chrome-control--danger")}
-                  title={localize("Remove quick reply")}
-                  aria-label={localize("Remove quick reply")}
+                  variant="danger"
+                  size="icon"
+                  label={localize("Remove quick reply")}
                 >
                   <Trash2 size="0.75rem" aria-hidden="true" />
-                </button>
+                </IconButton>
               </div>
               <textarea
                 value={entry.content}
@@ -2104,11 +2099,10 @@ function DocsLanguageSetting() {
         </p>
       ) : null}
       {pendingSwitch ? (
-        <button
-          type="button"
+        <SettingsPrimaryButton
           onClick={() => void handleSwitch()}
           disabled={setDocsLanguage.isPending}
-          className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+          className="w-full"
         >
           {setDocsLanguage.isPending ? (
             <>
@@ -2130,7 +2124,7 @@ function DocsLanguageSetting() {
                   })}
             </>
           )}
-        </button>
+        </SettingsPrimaryButton>
       ) : null}
       {!integrityOk ? (
         <div className="flex flex-col gap-1.5 rounded-lg bg-[var(--background)]/60 p-2 ring-1 ring-[var(--border)]">
@@ -2140,11 +2134,10 @@ function DocsLanguageSetting() {
               {localizeUi("settings.application.docsLanguage.fixNeeded")}
             </span>
           </div>
-          <button
-            type="button"
+          <SettingsPrimaryButton
             onClick={() => void handleFix()}
             disabled={fixDocsLanguage.isPending}
-            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+            className="w-full"
           >
             {fixDocsLanguage.isPending ? (
               <>
@@ -2157,7 +2150,7 @@ function DocsLanguageSetting() {
                 {localizeUi("settings.application.docsLanguage.fix")}
               </>
             )}
-          </button>
+          </SettingsPrimaryButton>
         </div>
       ) : null}
     </div>
@@ -3357,7 +3350,6 @@ function GameAssetsSettings() {
   const openGameAssetsFolder = useOpenGameAssetsFolder();
   const openGameAssetsBrowser = useUIStore((s) => s.openGameAssetsBrowser);
   const meaningMatch = useAssetMeaningMatch();
-  const assetFileRef = useRef<HTMLInputElement>(null);
   const [assetCategory, setAssetCategory] = useState<GameAssetCategoryId>("backgrounds");
   const [assetSubcategory, setAssetSubcategory] = useState<string>(
     GAME_ASSET_CATEGORY_BY_ID.get("backgrounds")?.defaultFolder ?? "custom",
@@ -3370,7 +3362,6 @@ function GameAssetsSettings() {
     setAssetCategory(nextCategory);
     setAssetSubcategory(GAME_ASSET_CATEGORY_BY_ID.get(nextCategory)?.defaultFolder ?? "custom");
     setAssetFiles([]);
-    if (assetFileRef.current) assetFileRef.current.value = "";
   };
 
   const handleOpenGameAssetFolder = (subfolder: string) => {
@@ -3441,7 +3432,6 @@ function GameAssetsSettings() {
         );
       }
       setAssetFiles([]);
-      if (assetFileRef.current) assetFileRef.current.value = "";
     } finally {
       setAssetUploading(false);
     }
@@ -3476,28 +3466,26 @@ function GameAssetsSettings() {
     >
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-2">
-          <button
-            type="button"
+          <SettingsPrimaryButton
             onClick={openGameAssetsBrowser}
-            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+            className="w-full"
             title={localizeUi("settings.actions.openAssetBrowser")}
           >
             <Image size="0.8125rem" />
             {localizeUi("ui.panels.gameassetssettings.assetBrowser")}
-          </button>
-          <button
-            type="button"
+          </SettingsPrimaryButton>
+          <SettingsButton
             onClick={() => {
               rescanGameAssets
                 .mutateAsync()
                 .then(() => toast.success(localizeUi("ui.panels.gameassetssettings.gameAssetsRescanned")))
                 .catch(() => toast.error(localizeUi("ui.panels.gameassetssettings.failedToRescanGameAssets")));
             }}
-            className={cn(SETTINGS_BUTTON_CLASS, "w-full")}
+            className="w-full"
           >
             <RefreshCw size="0.75rem" />
             {localizeUi("ui.panels.gameassetssettings.rescan")}
-          </button>
+          </SettingsButton>
         </div>
 
         <SettingsSwitch
@@ -3518,15 +3506,10 @@ function GameAssetsSettings() {
 
         <div className="flex flex-wrap items-center gap-2">
           {GAME_ASSET_CATEGORIES.map((folder) => (
-            <button
-              key={folder.id}
-              type="button"
-              onClick={() => handleOpenGameAssetFolder(folder.id)}
-              className={cn(SETTINGS_BUTTON_CLASS, "capitalize")}
-            >
+            <SettingsButton key={folder.id} onClick={() => handleOpenGameAssetFolder(folder.id)} className="capitalize">
               <FolderOpen size="0.75rem" />
               {folder.id}
-            </button>
+            </SettingsButton>
           ))}
         </div>
 
@@ -3557,27 +3540,22 @@ function GameAssetsSettings() {
         </div>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <input
-            ref={assetFileRef}
-            type="file"
-            multiple
-            accept={assetCategoryMeta.accept}
-            className="hidden"
-            onChange={(e) => setAssetFiles(Array.from(e.target.files ?? []))}
-          />
-          <button type="button" onClick={() => assetFileRef.current?.click()} className={SETTINGS_BUTTON_CLASS}>
+          <SettingsButton
+            onClick={() =>
+              pickFiles({
+                accept: assetCategoryMeta.accept,
+                multiple: true,
+                onSelect: (files) => setAssetFiles(Array.from(files)),
+              })
+            }
+          >
             <Upload size="0.75rem" />
             {localizeUi("ui.panels.gameassetssettings.chooseFiles")}
-          </button>
-          <button
-            type="button"
-            onClick={handleGameAssetUpload}
-            disabled={assetUploading || assetFiles.length === 0}
-            className={SETTINGS_BUTTON_CLASS}
-          >
+          </SettingsButton>
+          <SettingsButton onClick={handleGameAssetUpload} disabled={assetUploading || assetFiles.length === 0}>
             {assetUploading ? <Spinner size="sm" /> : <Upload size="0.75rem" />}
             {localizeUi("ui.panels.gameassetssettings.uploadToServer")}
-          </button>
+          </SettingsButton>
           {assetFiles.length > 0 && (
             <span className="truncate text-[0.625rem] text-[var(--muted-foreground)]">
               {assetFiles.length === 1
@@ -4130,7 +4108,7 @@ function AppearanceSettings({
 
   // Custom fonts — query is pre-warmed in App.tsx, no fetch here
   const { data: customFonts } = useQuery<CustomFontFace[]>({
-    queryKey: ["custom-fonts"],
+    queryKey: customFontKeys.all,
     queryFn: () => api.get("/fonts"),
     staleTime: Infinity,
   });
@@ -4178,7 +4156,7 @@ function AppearanceSettings({
     onSuccess: (data) => {
       toast.success(localizeUi("ui.panels.appearancesettings.installedValue1", { value1: data.family }));
       setGoogleFontName("");
-      queryClient.invalidateQueries({ queryKey: ["custom-fonts"] });
+      queryClient.invalidateQueries({ queryKey: customFontKeys.all });
     },
     onError: (err: Error) => {
       toast.error(err.message || localizeUi("ui.panels.appearancesettings.failedToDownloadFont"));
@@ -7886,7 +7864,6 @@ function ProfileImportControl({
             error: "Not a valid profile export file.",
           });
           toast.error(localizeUi("ui.panels.importsettings.notAValidProfileExportFile"));
-          e.target.value = "";
           return;
         }
       }
@@ -8028,7 +8005,7 @@ function ProfileImportControl({
       });
       toast.error(message);
       // A failed import can still have replaced or cleared the safety copy.
-      void qc.invalidateQueries({ queryKey: ["backups", "import-profile-undo"] });
+      void qc.invalidateQueries({ queryKey: backupKeys.importProfileUndo() });
     }
   };
 
@@ -8120,7 +8097,7 @@ function ProfileImportControl({
   };
 
   const undoProfileImportQuery = useQuery<{ available: boolean; savedAt?: string }>({
-    queryKey: ["backups", "import-profile-undo"],
+    queryKey: backupKeys.importProfileUndo(),
     queryFn: () => api.get("/backup/import-profile/undo"),
     retry: false,
   });
@@ -8132,7 +8109,7 @@ function ProfileImportControl({
     const confirmed = await showConfirmDialog({
       title: localizeUi("ui.panels.importsettings.undoLastImport"),
       message: localizeUi("ui.panels.importsettings.undoLastImportConfirm", {
-        savedAt: new Date(undoSavedAt).toLocaleString(),
+        savedAt: new Date(undoSavedAt).toLocaleString(uiLocale()),
       }),
       confirmLabel: localizeUi("ui.panels.importsettings.undoLastImport"),
       cancelLabel: localizeUi("ui.panels.importsettings.cancel"),
@@ -8171,7 +8148,7 @@ function ProfileImportControl({
         error: message,
       });
       toast.error(localizeUi("ui.panels.importsettings.undoLastImportFailedValue", { value: message }));
-      void qc.invalidateQueries({ queryKey: ["backups", "import-profile-undo"] });
+      void qc.invalidateQueries({ queryKey: backupKeys.importProfileUndo() });
     } finally {
       setProfileUndoRunning(false);
     }
@@ -8181,7 +8158,7 @@ function ProfileImportControl({
     const confirmed = await showConfirmDialog({
       title: localizeUi("ui.panels.importsettings.deleteSafetyCopy"),
       message: localizeUi("ui.panels.importsettings.deleteSafetyCopyConfirm", {
-        savedAt: new Date(safetyCopySavedAt).toLocaleString(),
+        savedAt: new Date(safetyCopySavedAt).toLocaleString(uiLocale()),
       }),
       confirmLabel: localizeUi("ui.panels.importsettings.deleteSafetyCopy"),
       cancelLabel: localizeUi("ui.panels.importsettings.cancel"),
@@ -8195,7 +8172,7 @@ function ProfileImportControl({
       const message = err instanceof Error ? err.message : "network/server error";
       toast.error(localizeUi("ui.panels.importsettings.deleteSafetyCopyFailedValue", { value: message }));
     } finally {
-      void qc.invalidateQueries({ queryKey: ["backups", "import-profile-undo"] });
+      void qc.invalidateQueries({ queryKey: backupKeys.importProfileUndo() });
     }
   };
 
@@ -8452,14 +8429,10 @@ function ImportSettings() {
         {...getSettingsSectionAnchorProps("sillytavern-import")}
       >
         <div className="flex flex-col gap-2.5">
-          <button
-            type="button"
-            onClick={() => openModal("st-bulk-import")}
-            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-          >
+          <SettingsPrimaryButton onClick={() => openModal("st-bulk-import")} className="w-full">
             <Download size="0.8125rem" />
             {localizeUi("ui.panels.importsettings.importFromSillytavernFolder")}
-          </button>
+          </SettingsPrimaryButton>
 
           <ImportTagChecks value={importTags.choice} onChange={importTags.setChoice} sources={["ST"]} />
           {/* Character, preset and lorebook open the same windows as Library › Import, with the same
@@ -8581,15 +8554,10 @@ function ManualUpdateCommand({ command }: { command: string }) {
         <span className="text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
           {localizeUi("ui.panels.manualupdatecommand.manualUpdate")}
         </span>
-        <button
-          type="button"
-          onClick={() => void handleCopy()}
-          className={SETTINGS_BUTTON_CLASS}
-          aria-label={localizeUi("settings.actions.copyUpdateCommand")}
-        >
+        <SettingsButton onClick={() => void handleCopy()} aria-label={localizeUi("settings.actions.copyUpdateCommand")}>
           {copied ? <Check size="0.75rem" /> : <Copy size="0.75rem" />}
           {copied ? localizeUi("ui.panels.manualupdatecommand.copied") : localizeUi("lorebook.editor.batch.copy")}
-        </button>
+        </SettingsButton>
       </div>
       <code className="block max-w-full overflow-x-auto whitespace-pre rounded bg-[var(--background)] px-2 py-1.5 font-mono text-[0.625rem] leading-relaxed text-[var(--foreground)]">
         {command}
@@ -9034,7 +9002,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
     uncleanExitCount?: number;
     sidecars?: SidecarHealthSection;
   }>({
-    queryKey: ["health"],
+    queryKey: healthKeys.all,
     // Against a frozen host this fetch would otherwise pend forever, leaving
     // supportDiagnosticsPending true and the copy button disabled with no
     // explanation (#5657). A deadline turns that into a distinguishable error.
@@ -9050,7 +9018,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
   // deadline keeps a frozen host from disabling the copy button (#5657).
   const settingsOpen = useUIStore((s) => s.rightPanelOpen && s.rightPanel === "settings");
   const mariStatus = useQuery<{ latestUnderstoodRequest?: SupportDiagnostics["mariActingOn"] }>({
-    queryKey: ["professor-mari", "workspace-status"],
+    queryKey: professorMariKeys.settingsStatus,
     queryFn: ({ signal }) =>
       api.get("/professor-mari/workspace/status", { signal: requestTimeoutSignal(5_000, signal) }),
     enabled: settingsOpen,
@@ -9128,7 +9096,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
       } else {
         toast.info(localizeUi("ui.panels.advancedsettings.adminSecretCleared"));
       }
-      void qc.invalidateQueries({ queryKey: ["access-status"] });
+      void qc.invalidateQueries({ queryKey: accessKeys.status });
     },
   });
 
@@ -9145,7 +9113,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
   type UpdateChannelId = "stable" | "staging" | "overhaul";
   const [updateChannel, setUpdateChannel] = useState<UpdateChannelId | null>(null);
   const installedChannel = useQuery<{ channel: UpdateChannelId }>({
-    queryKey: ["update-channel"],
+    queryKey: appUpdateKeys.channel,
     queryFn: () => api.get("/updates/channel"),
     staleTime: 30_000,
   });
@@ -9187,7 +9155,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
     manualUpdateCommand?: string | null;
     manualUpdateHint?: string | null;
   }>({
-    queryKey: ["update-check", updateChannel ?? "current"],
+    queryKey: appUpdateKeys.check(updateChannel ?? "current"),
     queryFn: () =>
       api.get(updateChannel ? `/updates/check?channel=${encodeURIComponent(updateChannel)}` : "/updates/check"),
     enabled: false,
@@ -9367,11 +9335,10 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
                 className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs font-medium normal-case tracking-normal text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
               />
             </div>
-            <button
-              type="button"
+            <SettingsPrimaryButton
               onClick={() => updateCheck.refetch()}
               disabled={updateCheck.isFetching}
-              className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+              className="w-full"
             >
               {updateCheck.isFetching ? (
                 <>
@@ -9384,7 +9351,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
                   {localizeUi("ui.panels.advancedsettings.checkForUpdates")}
                 </>
               )}
-            </button>
+            </SettingsPrimaryButton>
             <div className="flex flex-col px-1 text-[0.6875rem] text-[var(--muted-foreground)]">
               <span>
                 {localizeUi("ui.panels.advancedsettings.release")} {currentReleaseLabel}
@@ -9466,11 +9433,10 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
                 </p>
               )}
               {updateCheck.data.applyAvailable ? (
-                <button
-                  type="button"
+                <SettingsPrimaryButton
                   onClick={() => applyUpdate.mutate()}
                   disabled={applyUpdate.isPending}
-                  className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+                  className="w-full"
                 >
                   {applyUpdate.isPending ? (
                     <>
@@ -9489,7 +9455,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
                         : localizeUi("ui.panels.advancedsettings.applyUpdate")}
                     </>
                   )}
-                </button>
+                </SettingsPrimaryButton>
               ) : (
                 <div className="flex flex-col gap-1.5 rounded-lg bg-[var(--background)]/60 p-2 ring-1 ring-[var(--border)]">
                   <div className="flex items-start gap-1.5">
@@ -9551,7 +9517,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
               type="button"
               onClick={() => void handleForceRefreshSpa()}
               disabled={refreshingSpa}
-              className={cn(SETTINGS_PRIMARY_BUTTON_CLASS, "flex-1")}
+              className="flex-1"
             >
               {refreshingSpa ? (
                 <>
@@ -9774,7 +9740,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
                 type="button"
                 data-window-opener={SERVER_CONSOLE_WINDOW_ID}
                 onClick={handleOpenConsole}
-                className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+                className="w-full"
               >
                 <Terminal size="0.8125rem" className="shrink-0" />
                 <span>{localizeUi("ui.panels.advancedsettings.openConsole")}</span>
@@ -10227,8 +10193,8 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
                     : expungeJob.total > 0
                       ? localizeUi("ui.panels.advancedsettings.expungeProgressCounted", {
                           step: expungeStepLabel(expungeJob.step),
-                          done: expungeJob.done.toLocaleString(),
-                          total: expungeJob.total.toLocaleString(),
+                          done: formatNumber(expungeJob.done),
+                          total: formatNumber(expungeJob.total),
                         })
                       : localizeUi("ui.panels.advancedsettings.expungeProgress", {
                           step: expungeStepLabel(expungeJob.step),

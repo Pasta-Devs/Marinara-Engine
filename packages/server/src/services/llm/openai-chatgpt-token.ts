@@ -1,7 +1,13 @@
 // What a Codex ChatGPT login says, read without Node: the token claims, when the token needs a refresh, the account
 // it belongs to, the request headers and the model catalog. openai-chatgpt-auth.ts reads, refreshes and saves the
 // login file.
-import { APP_VERSION, base64ToBytes } from "@marinara-engine/shared";
+import {
+  APP_VERSION,
+  base64ToBytes,
+  recordOrNull as asRecord,
+  trimmedStringOrNull as stringValue,
+  isTrueFlag,
+} from "@marinara-engine/shared";
 
 const TOKEN_REFRESH_INTERVAL_DAYS = 8;
 const EXPIRY_REFRESH_SKEW_SECONDS = 60;
@@ -31,17 +37,7 @@ export type OpenAIChatGPTAuth = {
   refreshed: boolean;
 };
 
-export function asRecord(value: unknown): JsonRecord | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : null;
-}
-
-export function stringValue(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
-function boolValue(value: unknown): boolean {
-  return value === true || value === "true";
-}
+export { asRecord, stringValue };
 
 function decodeJwtPayload(token: string): JsonRecord | null {
   const parts = token.split(".");
@@ -69,7 +65,7 @@ function normalizeIdTokenInfo(value: unknown): JsonRecord | null {
       chatgpt_plan_type: authClaims?.chatgpt_plan_type,
       chatgpt_user_id: stringValue(authClaims?.chatgpt_user_id) ?? stringValue(authClaims?.user_id),
       chatgpt_account_id: stringValue(authClaims?.chatgpt_account_id),
-      chatgpt_account_is_fedramp: boolValue(authClaims?.chatgpt_account_is_fedramp),
+      chatgpt_account_is_fedramp: isTrueFlag(authClaims?.chatgpt_account_is_fedramp),
       raw_jwt: value,
     };
   }
@@ -127,7 +123,7 @@ export function authFromJson(auth: CodexAuthJson, authFilePath: string, refreshe
     accessToken,
     accountId,
     planType,
-    isFedrampAccount: boolValue(idTokenInfo?.chatgpt_account_is_fedramp),
+    isFedrampAccount: isTrueFlag(idTokenInfo?.chatgpt_account_is_fedramp),
     authFilePath,
     refreshed,
   };

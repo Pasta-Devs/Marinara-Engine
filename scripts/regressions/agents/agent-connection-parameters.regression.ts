@@ -158,7 +158,8 @@ const { ConnectionFallbackProvider } =
   await import("../../../packages/server/src/services/llm/connection-fallback-provider.js");
 const { writeManualIllustratorPromptPlan } =
   await import("../../../packages/server/src/services/generation/illustrator-manual-prompt-generation.js");
-const retryRoute = await import("../../../packages/server/src/routes/generate/retry-agents-route.js");
+const retryRoute =
+  await import("../../../packages/server/src/services/generation/agent-retry/retry-agent-resolution.js");
 const { CUSTOM_GENERATION_PARAMETERS_SETTINGS_KEY } = await import("../../../packages/shared/dist/index.js");
 type AgentContext = import("../../../packages/shared/src/types/agent.js").AgentContext;
 type ResolvedAgent = import("../../../packages/server/src/services/agents/agent-pipeline.js").ResolvedAgent;

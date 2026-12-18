@@ -31,14 +31,13 @@ import { getTouchReorderDropIndex } from "../../lib/touch-reorder";
 import { handleTextareaTab } from "../../lib/textarea-editing";
 import { isBrowserExtensionUi } from "../../lib/chat-floating-ui-events";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
-import { COARSE_POINTER_QUERY } from "../../hooks/use-match-media";
+import { COARSE_POINTER_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 
 // Input caret helpers
 type TextSelection = { start: number; end: number };
 
 function shouldSelectTextOnFocus() {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
-  return !window.matchMedia(COARSE_POINTER_QUERY).matches;
+  return !matchesMediaQuery(COARSE_POINTER_QUERY);
 }
 
 function useRestoreTextSelection<T extends HTMLInputElement | HTMLTextAreaElement>(

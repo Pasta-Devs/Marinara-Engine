@@ -5,6 +5,7 @@
 // slices it into individual sprites, and lets the user label/save them.
 // A page of the Sprites tab (and of a 2D avatar's face maker): it replaces the sprite library while open, and its
 // prompt review and model picker open inside it, not in windows over it (owner rule: no modals for editors).
+import { pickFiles } from "../../lib/pick-files";
 import { scrollBehavior } from "../../lib/reduced-motion";
 import { useState, useRef, useMemo, useCallback, useEffect, useId } from "react";
 import { X, Check, ArrowLeft, Crop, RotateCcw, Film, Loader2, AlertTriangle, Pencil } from "lucide-react";
@@ -49,6 +50,7 @@ import { Checkbox } from "./Checkbox";
 import { VisionDecisionHint } from "./VisionDecisionHint";
 import { useDecisionReadsPictures } from "../../hooks/use-decision-model";
 import { GenerationStylePicker, useGenerationStyle } from "../image-settings/GenerationStylePicker";
+import { Slider } from "./Slider";
 
 // Types
 
@@ -699,7 +701,6 @@ export function SpriteGenerationModal({
   /** The failed picture's prompt is loading or open for an edit before its retry. */
   const [failedBatchReview, setFailedBatchReview] = useState<"loading" | "open" | null>(null);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const promptReviewResolveRef = useRef<((overrides: ImagePromptOverride[] | null) => void) | null>(null);
   /** The prompts reviewed for a run of faces, and a failed picture's edited ones, which a Retry sends again. */
   const facePromptOverridesRef = useRef<ImagePromptOverride[] | undefined>(undefined);
@@ -1291,9 +1292,8 @@ export function SpriteGenerationModal({
   // Handlers
 
   const handleReferenceUpload = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const files = Array.from(e.target.files ?? []);
-      e.target.value = "";
+    (picked: FileList) => {
+      const files = Array.from(picked);
       if (files.length === 0) return;
       void addReferenceFiles(files);
       closeChooser();
@@ -2549,14 +2549,6 @@ export function SpriteGenerationModal({
           {localizeUi("ui.ui.spritegenerationmodal.generateSprites")}
         </h3>
       </div>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        multiple
-        className="hidden"
-        onChange={handleReferenceUpload}
-      />
 
       {reviewingPrompts && (
         <ImagePromptReviewModal
@@ -2593,7 +2585,7 @@ export function SpriteGenerationModal({
               activeTab={chooserTab}
               onTabChange={setChooserTab}
               onBack={closeChooser}
-              onChooseFiles={() => fileInputRef.current?.click()}
+              onChooseFiles={() => pickFiles({ accept: "image/*", multiple: true, onSelect: handleReferenceUpload })}
               tabs={[
                 {
                   id: "own",
@@ -3273,14 +3265,13 @@ export function SpriteGenerationModal({
                       className="flex items-center gap-2 text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]"
                     >
                       <span className="w-28 shrink-0 text-[var(--foreground)]">{label}</span>
-                      <input
-                        type="range"
+                      <Slider
                         min={min}
                         max={max}
                         step={step}
                         value={sliceAdjustments[key]}
-                        onChange={(e) => handleSliceAdjustmentChange(key, Number(e.target.value))}
-                        className={cn("min-w-0 flex-1 accent-[var(--primary)]", centered && "mari-range-centered")}
+                        onChange={(value) => handleSliceAdjustmentChange(key, value)}
+                        className={cn("min-w-0 flex-1", centered && "mari-range-centered")}
                       />
                       <span className="w-12 text-right tabular-nums">{sliceAdjustments[key].toFixed(1)}%</span>
                     </label>
@@ -3293,14 +3284,13 @@ export function SpriteGenerationModal({
                       className="flex items-center gap-2 text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]"
                     >
                       <span className="w-28 shrink-0 text-[var(--foreground)]">{label}</span>
-                      <input
-                        type="range"
+                      <Slider
                         min={min}
                         max={max}
                         step={step}
                         value={sliceAdjustments[key]}
-                        onChange={(e) => handleSliceAdjustmentChange(key, Number(e.target.value))}
-                        className="min-w-0 flex-1 accent-[var(--primary)]"
+                        onChange={(value) => handleSliceAdjustmentChange(key, value)}
+                        className="min-w-0 flex-1"
                       />
                       <span className="w-12 text-right tabular-nums">{sliceAdjustments[key].toFixed(1)}%</span>
                     </label>
@@ -3316,14 +3306,13 @@ export function SpriteGenerationModal({
                         <span className="w-28 shrink-0 text-[var(--foreground)]">
                           {localizeUi("ui.ui.spritegenerationmodal.rowCut")} {index + 1}
                         </span>
-                        <input
-                          type="range"
+                        <Slider
                           min={-12}
                           max={12}
                           step={0.1}
                           value={value}
-                          onChange={(e) => handleSliceCutChange("rowCuts", index, Number(e.target.value))}
-                          className="mari-range-centered min-w-0 flex-1 accent-[var(--primary)]"
+                          onChange={(next) => handleSliceCutChange("rowCuts", index, next)}
+                          className="mari-range-centered min-w-0 flex-1"
                         />
                         <span className="w-12 text-right tabular-nums">{value.toFixed(1)}%</span>
                       </label>
@@ -3336,14 +3325,13 @@ export function SpriteGenerationModal({
                         <span className="w-28 shrink-0 text-[var(--foreground)]">
                           {localizeUi("ui.ui.spritegenerationmodal.columnCut")} {index + 1}
                         </span>
-                        <input
-                          type="range"
+                        <Slider
                           min={-12}
                           max={12}
                           step={0.1}
                           value={value}
-                          onChange={(e) => handleSliceCutChange("colCuts", index, Number(e.target.value))}
-                          className="mari-range-centered min-w-0 flex-1 accent-[var(--primary)]"
+                          onChange={(next) => handleSliceCutChange("colCuts", index, next)}
+                          className="mari-range-centered min-w-0 flex-1"
                         />
                         <span className="w-12 text-right tabular-nums">{value.toFixed(1)}%</span>
                       </label>
@@ -3387,14 +3375,13 @@ export function SpriteGenerationModal({
                           <span className="whitespace-nowrap text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                             {localizeUi("ui.characters.spritestab.soft")}
                           </span>
-                          <input
-                            type="range"
+                          <Slider
                             min={0}
                             max={100}
                             step={1}
                             value={cleanupStrength}
-                            onChange={(e) => setCleanupStrength(Number(e.target.value))}
-                            className="w-full accent-[var(--primary)]"
+                            onChange={setCleanupStrength}
+                            className="w-full"
                           />
                           <span className="whitespace-nowrap text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                             {localizeUi("ui.characters.spritestab.aggressive")}
@@ -3472,14 +3459,13 @@ export function SpriteGenerationModal({
                         {SPRITE_FRAME_CONTROLS.map(({ key, label }) => (
                           <label key={key} className="flex items-center gap-2 text-[0.6875rem] max-sm:text-[13px]">
                             <span className="w-12 shrink-0 text-[var(--foreground)]">{label}</span>
-                            <input
-                              type="range"
+                            <Slider
                               min={0}
                               max={80}
                               step={0.5}
                               value={frameAdjustments[key]}
-                              onChange={(e) => handleFrameAdjustmentChange(key, Number(e.target.value))}
-                              className="min-w-0 flex-1 accent-[var(--primary)]"
+                              onChange={(value) => handleFrameAdjustmentChange(key, value)}
+                              className="min-w-0 flex-1"
                             />
                             <span className="w-12 text-right tabular-nums text-[var(--muted-foreground)]">
                               {frameAdjustments[key].toFixed(1)}%

@@ -1,6 +1,7 @@
 // ──────────────────────────────────────────────
 // Modal: Create Character (avatar + name only)
 // ──────────────────────────────────────────────
+import { pickFiles } from "../../lib/pick-files";
 import { useId, useState, useRef } from "react";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
@@ -34,7 +35,6 @@ export function CreateCharacterModal({ open, onClose, defaultName = "" }: Props)
   // A tall picture starts framed near its top, so the head is not cut at the middle (QC panel 5, p3-14).
   const [avatarCrop, setAvatarCrop] = useState<SourceRectAvatarCrop | null>(null);
   const pickedRef = useRef<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const reset = () => {
     setName("");
@@ -61,8 +61,8 @@ export function CreateCharacterModal({ open, onClose, defaultName = "" }: Props)
     reset();
   };
 
-  const handleAvatarPick = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleAvatarPick = (files: FileList) => {
+    const file = files[0];
     if (!file) return;
     // A file that can't be read leaves the avatar as it was.
     void readBlobAsDataUrl(file).then(
@@ -159,9 +159,8 @@ export function CreateCharacterModal({ open, onClose, defaultName = "" }: Props)
         <CreateCardAvatarPicker
           avatarDataUrl={avatarDataUrl}
           imageStyle={getAvatarCropStyle(avatarCrop)}
-          onChoose={() => fileInputRef.current?.click()}
+          onChoose={() => pickFiles({ accept: "image/*", onSelect: handleAvatarPick })}
         />
-        <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarPick} />
         <p className="w-full text-xs text-[var(--muted-foreground)]">
           {localizeUi("ui.modals.createcharactermodal.explain")}
         </p>

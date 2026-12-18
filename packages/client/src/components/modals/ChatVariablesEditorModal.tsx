@@ -20,6 +20,7 @@ import {
 import type { StateEditorChange } from "../../lib/state-editor/state-editor.types";
 import { chatKeys } from "../../hooks/use-chats";
 import { Spinner } from "../ui/Spinner";
+import { formatNumber } from "../../lib/format";
 
 interface ChatVariablesEditorModalProps {
   open: boolean;
@@ -95,7 +96,7 @@ export function ChatVariablesEditorModal({ open, onClose, chatId, asPage = false
         case "tooLong":
           return localizeUi("ui.stateEditor.chatVariables.errors.tooLong", {
             name: issue.name,
-            max: MAX_CHAT_VARIABLE_VALUE_LENGTH.toLocaleString(),
+            max: formatNumber(MAX_CHAT_VARIABLE_VALUE_LENGTH),
           });
         case "tooMany":
           return localizeUi("ui.stateEditor.chatVariables.errors.tooMany", { max: MAX_CHAT_VARIABLES });

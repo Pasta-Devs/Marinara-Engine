@@ -6,7 +6,7 @@
 import { logger } from "../../lib/logger.js";
 import { localModelManager } from "./local-model-manager.js";
 import { currentLocalModelPriority, type LocalModelPriority } from "./local-model-priority.js";
-import { sidecarProcessService } from "./sidecar-process.service.js";
+import { sidecarProcessService } from "../../platform/local-models/sidecar-process.service.js";
 
 export function runOnMainModel<T>(
   level: LocalModelPriority | undefined,

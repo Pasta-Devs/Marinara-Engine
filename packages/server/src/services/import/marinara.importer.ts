@@ -59,11 +59,11 @@ import { createPromptsStorage } from "../storage/prompts.storage.js";
 import { createRegexScriptsStorage } from "../storage/regex-scripts.storage.js";
 import { normalizeTimestampOverrides, type TimestampOverrides } from "./import-timestamps.js";
 import { resolveLorebookEntryRole } from "./lorebook-role.js";
-import { access, mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
+import { writeFileAtomic } from "../../platform/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
+import { createFolder, pathExists, writeFileBytes } from "../../platform/import-files.js";
+import { openMediaStore } from "../../platform/media-store.js";
 import { extensionFromImageMime, isAllowedImageBuffer, resolveInside } from "../../utils/security.js";
 import { logger } from "../../lib/logger.js";
 import { removeUnattachedAvatarFile } from "../image/avatar-file-lifecycle.js";
@@ -151,17 +151,11 @@ async function saveAvatarFromDataUrl(dataUrl: unknown, prefix: string, id: strin
     logger.warn("Skipped invalid %s avatar data for %s", prefix, id);
     return null;
   }
-  const avatarsDir = dataPath(DATA_DIR, "avatars");
-  await mkdir(avatarsDir, { recursive: true });
+  const avatars = openMediaStore("avatars");
   const filename = `${prefix}-${id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${decoded.ext}`;
-  const filepath = resolveInside(avatarsDir, filename);
-  try {
-    await writeFile(filepath, decoded.buffer);
-  } catch (error) {
-    await removeUnattachedAvatarFile({ filePath: filepath });
-    throw error;
-  }
-  return { avatarPath: `/api/avatars/file/${filename}`, filePath: filepath };
+  // Atomic: a write that fails leaves nothing at the name to clean up.
+  await avatars.write(filename, decoded.buffer);
+  return { avatarPath: `/api/avatars/file/${filename}`, filePath: avatars.pathOf(filename) };
 }
 
 function readLinkIds(ids: unknown, legacyId: unknown): string[] {
@@ -250,7 +244,7 @@ export async function restoreSprites(sprites: unknown, id: string, catalog?: unk
   }
   if (prepared.length === 0) return;
   const dir = dataPath(DATA_DIR, "sprites", id);
-  await mkdir(dir, { recursive: true });
+  await createFolder(dir);
   // Track names we've already written this batch so two exported sprites
   // whose stems sanitize to the same string (e.g. "happy!" and "happy?" both
   // collapsing to "happy_") don't silently overwrite each other.
@@ -326,7 +320,7 @@ async function restoreOwnerGallery(
   if (!Array.isArray(gallery) || gallery.length === 0) return null;
   let characterSheetImageId: string | null = null;
   const dir = dataPath(DATA_DIR, "gallery", ownerFolder, ownerId);
-  await mkdir(dir, { recursive: true });
+  await createFolder(dir);
   for (const item of gallery) {
     if (!item || typeof item !== "object") continue;
     const entry = item as Record<string, unknown>;
@@ -362,10 +356,8 @@ async function restoreOwnerGallery(
     if (originalStem) {
       for (let attempt = 0; attempt <= 50; attempt++) {
         const candidate = attempt === 0 ? `${originalStem}.${ext}` : `${originalStem}-${attempt + 1}.${ext}`;
-        try {
-          await access(join(dir, candidate));
-          // exists — try the next suffix
-        } catch {
+        // An existing name tries the next suffix.
+        if (!pathExists(dataPath(DATA_DIR, "gallery", ownerFolder, ownerId, candidate))) {
           safeFilename = candidate;
           break;
         }
@@ -373,7 +365,7 @@ async function restoreOwnerGallery(
     }
     try {
       const filepath = resolveInside(dir, safeFilename);
-      await writeFile(filepath, decoded.buffer);
+      await writeFileBytes(filepath, decoded.buffer);
       const restored = await createImage({
         filePath: `${ownerFolder}/${ownerId}/${safeFilename}`,
         prompt: typeof entry.prompt === "string" ? entry.prompt : "",

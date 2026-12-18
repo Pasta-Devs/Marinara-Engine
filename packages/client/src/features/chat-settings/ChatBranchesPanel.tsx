@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
   ChartColumn,
@@ -39,6 +39,8 @@ import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { ChatBranchGraphButton } from "../../components/chat/ChatBranchGraphWindow";
 import { FloatPortal } from "../../components/ui/FloatPortal";
 import { useWindowFloat, WINDOW_FLOAT_Z } from "../../components/ui/useWindowFloat";
+import { pickFiles } from "../../lib/pick-files";
+import { uiLocale } from "../../lib/format";
 
 type BranchRow = {
   id: string;
@@ -96,7 +98,6 @@ export function ChatBranchesPanel({
       document.removeEventListener("keydown", onKey);
     };
   }, [exportMenuOpen]);
-  const importInputRef = useRef<HTMLInputElement>(null);
 
   const branches = useMemo(() => {
     const rows = [...(groupChats ?? [])];
@@ -120,10 +121,9 @@ export function ChatBranchesPanel({
     ];
   }, [activeChatId, activeChatName, branches, localizeUi]);
 
-  const handleImportChat = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const handleImportChat = async (files: FileList) => {
+    const file = files[0];
     if (!file) return;
-    event.target.value = "";
 
     setIsImporting(true);
     try {
@@ -210,14 +210,13 @@ export function ChatBranchesPanel({
     <div data-chat-branches className="space-y-2">
       {overhaul ? null : <ChatBranchGraphButton />}
       <div>
-        <input ref={importInputRef} type="file" accept=".jsonl" onChange={handleImportChat} className="hidden" />
         {overhaul ? (
           <div className="ov-cb-io">
             <ChatBranchGraphButton compact />
             <button
               type="button"
               className="ov-cb-io__btn"
-              onClick={() => importInputRef.current?.click()}
+              onClick={() => pickFiles({ accept: ".jsonl", onSelect: (files) => void handleImportChat(files) })}
               disabled={isImporting}
               title={localizeUi("ui.chat.chatbranchselector.import")}
             >
@@ -334,7 +333,7 @@ export function ChatBranchesPanel({
             </button>
             <button
               type="button"
-              onClick={() => importInputRef.current?.click()}
+              onClick={() => pickFiles({ accept: ".jsonl", onSelect: (files) => void handleImportChat(files) })}
               disabled={isImporting}
               className="flex items-center justify-center gap-1.5 rounded-lg bg-[var(--secondary)] px-2 py-2 text-[0.6875rem] font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] disabled:opacity-50"
             >
@@ -388,7 +387,7 @@ export function ChatBranchesPanel({
       <div>
         {displayBranches.map((branch) => {
           const isActive = branch.id === activeChatId;
-          const updatedAt = new Date(branch.updatedAt).toLocaleString(undefined, {
+          const updatedAt = new Date(branch.updatedAt).toLocaleString(uiLocale(), {
             month: "short",
             day: "numeric",
             hour: "2-digit",

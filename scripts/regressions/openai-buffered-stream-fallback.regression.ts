@@ -1,15 +1,11 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AgentTaskProgress } from "../../packages/shared/src/types/agent.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const directory = await mkdtemp(join(tmpdir(), "marinara-buffered-stream-"));
-process.env.DATA_DIR = directory;
-process.env.FILE_STORAGE_DIR = join(directory, "storage");
-process.env.MARINARA_ENV_FILE = join(directory, ".env");
+const store = makeTempStore("buffered-stream");
+process.env.MARINARA_ENV_FILE = join(store.dir, ".env");
 process.env.LOG_LEVEL = "silent";
 const { OpenAIProvider } = await import("../../packages/server/src/services/llm/providers/openai.provider.js");
 const { completeAgentCall } = await import("../../packages/server/src/services/agents/agent-progress.js");
@@ -21,9 +17,7 @@ const { createConnectionSchema } = await import("../../packages/shared/dist/inde
 const { LLMHttpError } = await import("../../packages/server/src/services/llm/base-provider.js");
 
 const calls: Array<{ path: string; body: Record<string, unknown> }> = [];
-const server = createServer(async (request, response) => {
-  let raw = "";
-  for await (const chunk of request) raw += chunk;
+const server = await startFakeProvider((request, response, raw) => {
   const body = JSON.parse(raw) as Record<string, unknown>;
   calls.push({ path: request.url!, body });
   const model = String(body.model);
@@ -104,14 +98,7 @@ const server = createServer(async (request, response) => {
     );
   }
 });
-await new Promise<void>((resolve, reject) => {
-  server.once("error", reject);
-  server.listen(0, "127.0.0.1", () => {
-    server.off("error", reject);
-    resolve();
-  });
-});
-const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`;
+const baseUrl = `${server.origin}/v1`;
 const db = await createFileNativeDB();
 const connections = createConnectionsStorage(db);
 const host = createCapabilityLanguageModelHost(db);
@@ -408,8 +395,7 @@ try {
     "Buffered streaming fallback: agent/capability compatibility, supported SSE, Pro, strict failures, partial output and cancellation passed.",
   );
 } finally {
-  server.closeAllConnections();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await server.close();
   await db._fileStore.close();
-  await rm(directory, { recursive: true, force: true });
+  await store.remove();
 }

@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { readFileSync } from "node:fs";
 import type { Lorebook, LorebookEntry } from "../packages/shared/src/types/lorebook.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
-import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const libraryUrl = /\/api\/lorebooks$/;
@@ -98,7 +98,7 @@ function gate() {
   return { promise, release };
 }
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`foreign keyword matches are opt-in and preserve matching rules · ${theme}`, async ({ page, request }, info) => {
     const f = await fixture(request, `${info.project.name}-${theme}-${Date.now()}`);
     try {

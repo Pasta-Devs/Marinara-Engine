@@ -4,6 +4,7 @@ import {
   isDryRunOutput,
   latestMariTodos,
   mergeMariActionResults,
+  recordOrNull as asRecord,
   type MariTodoItem,
   type MariWorkspaceActionResult,
   type MariWorkspaceTraceItem,
@@ -71,9 +72,7 @@ type ToolPresentation = {
   tone: ToolTone;
 };
 
-export function asRecord(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-}
+export { asRecord };
 
 export function previewValue(value: unknown, limit = 180): string | null {
   if (value == null) return null;

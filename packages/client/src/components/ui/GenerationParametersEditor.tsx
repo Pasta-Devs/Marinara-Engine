@@ -32,6 +32,7 @@ import { parseCustomParametersDraft } from "../../lib/generation-custom-paramete
 import { generationLevelLabel, generationLevelOptions } from "../../lib/generation-level-label";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useCustomGenerationParameters } from "../../hooks/use-custom-generation-parameters";
+import { formatNumber } from "../../lib/format";
 
 export type EditableGenerationParameters = Pick<
   GenerationParameters,
@@ -1347,8 +1348,8 @@ function ParamInput({
     }
     setError(
       max === undefined
-        ? `Enter a value of ${min.toLocaleString()} or higher.`
-        : `Enter a value from ${min.toLocaleString()} to ${max.toLocaleString()}.`,
+        ? `Enter a value of ${formatNumber(min)} or higher.`
+        : `Enter a value from ${formatNumber(min)} to ${formatNumber(max)}.`,
     );
     setDraft(String(value));
   };

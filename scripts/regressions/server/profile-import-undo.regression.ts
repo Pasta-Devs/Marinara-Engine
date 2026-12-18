@@ -1,6 +1,7 @@
 // Import Profile saves a full safety copy before it overwrites anything, refuses to import when the copy
 // can't be saved, and "Undo Last Import" puts back only what the last import wrote. The Undo record
-// lives in the database and commits with the import, so it always describes the last finished import.
+// lives in the database and commits with the import, so it always describes the last finished import. Files a package
+// has since copied into package-data restore where the package reads them, and "Keep my current versions" checks there.
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
@@ -337,11 +338,7 @@ try {
   assert.equal(await characters.getById(dee), null, "undo removed the character the import added");
   assert.equal(await chats.getById(deeChat.id), null, "undo removed the chat the import added");
   assert.equal(await chats.getMessage(deeMessage.id), null, "undo removed that chat's messages");
-  assert.equal(
-    await readSource("dee.txt").catch(() => "removed"),
-    "removed",
-    "undo removed the file the import added",
-  );
+  assert.equal(await readSource("dee.txt").catch(() => "removed"), "removed", "undo removed the file the import added");
   assert.equal(await descriptionOf(ada), "mine", "undo left items that were already here as they were");
   assert.equal(await readSource("notes.txt"), "mine");
 
@@ -356,6 +353,189 @@ try {
   assert.equal(legacyPreview.statusCode, 200, legacyPreview.body);
   assert.equal(legacyPreview.json().keepsExisting, false, "an older profile can't keep current versions");
   assert.equal(legacyPreview.json().undoable, false, "an older profile only adds");
+
+  // Packages moved their files into package-data/<id> (Capability API 1.866), copying their old folder there once:
+  // Long-Term Memory its vault, Calls its clips. A profile made before the copy still has them in the old folders.
+  const packageRecord = (id: string, legacyDataFolders: string[]) => ({
+    id,
+    version: "1.0.0",
+    manifest: {
+      schemaVersion: 2,
+      id,
+      name: id,
+      version: "1.0.0",
+      engine: { min: "2.3.0", maxExclusive: "3.0.0" },
+      kind: ["agent"],
+      entrypoints: { server: "server.mjs" },
+      files: [{ path: "server.mjs", sha256: "0".repeat(64), bytes: 1 }],
+      permissions: ["storage"],
+      capabilityApi: { major: 1, minor: 866 },
+      builtAgainst: { engineVersion: "2.3.0", engineCommit: "a".repeat(40) },
+      legacyDataFolders,
+    },
+    installedAt: new Date().toISOString(),
+    status: "active",
+    readiness: "ready",
+    error: null,
+    legacy: false,
+  });
+  await fs.mkdir(join(root, "capability-packages"), { recursive: true });
+  await fs.writeFile(
+    join(root, "capability-packages", "installed.json"),
+    JSON.stringify({
+      schemaVersion: 1,
+      packages: [
+        packageRecord("long-term-memory", ["long-term-memory"]),
+        packageRecord("conversation-calls", ["conversation-call-character-videos"]),
+      ],
+    }),
+  );
+  const { openPackageFileStore } = await import("../../../packages/server/src/platform/package-file-store.js");
+  const { registerCapabilityService } =
+    await import("../../../packages/server/src/services/capability-packages/capability-service-registry.service.js");
+  const oldVault = (name: string) => join(root, "long-term-memory", "vault", name);
+  const vault = (name: string) => join(root, "package-data", "long-term-memory", "long-term-memory", "vault", name);
+  const clip = (...parts: string[]) => join(root, "package-data", "conversation-calls", "character-videos", ...parts);
+  const readOrNull = (path: string) => fs.readFile(path, "utf8").catch(() => null);
+  const profileWith = (files: Record<string, string | Buffer>) =>
+    JSON.stringify({
+      type: "marinara_profile",
+      version: 1,
+      data: {
+        fileStorage: {
+          version: 1,
+          tables: {},
+          files: Object.entries(files).map(([path, contents]) => {
+            const bytes = Buffer.from(contents);
+            return { path, size: bytes.length, data: bytes.toString("base64") };
+          }),
+        },
+      },
+    });
+  const mp4 = (tag: string) => Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom"), Buffer.from(tag)]);
+  await fs.mkdir(join(root, "long-term-memory", "vault"), { recursive: true });
+  await fs.writeFile(oldVault("a.json"), "before the update");
+  assert.equal(
+    (await openPackageFileStore(root, "long-term-memory").adoptLegacyFolder("long-term-memory", "long-term-memory"))
+      .status,
+    "copied",
+  );
+  await openPackageFileStore(root, "conversation-calls").adoptLegacyFolder(
+    "conversation-call-character-videos",
+    "character-videos",
+  );
+  let vaultLocks = 0;
+  const releaseVault = registerCapabilityService("long-term-memory:runtime", {
+    withVaultMutation: async <T>(run: () => Promise<T>) => {
+      vaultLocks++;
+      return run();
+    },
+  });
+
+  // A profile whose memory is only in the package's folder still takes the vault's lock.
+  const newer = await importProfile(
+    profileWith({ "package-data/long-term-memory/long-term-memory/vault/b.json": "newer profile" }),
+  );
+  assert.equal(newer.statusCode, 200, newer.body);
+  assert.equal(await readOrNull(vault("b.json")), "newer profile");
+  assert.equal(vaultLocks, 1, "restoring package-data/long-term-memory takes Long-Term Memory's vault lock");
+
+  // A profile from before the copy restores where the packages read now, under the lock, and leaves the old
+  // folder as the copy left it. A clip that is not a video is still refused.
+  const older = await importProfile(
+    profileWith({
+      "long-term-memory/vault/a.json": "from the profile",
+      "conversation-call-character-videos/char-1/clip.mp4": mp4("profile clip"),
+      "conversation-call-character-videos/char-1/fake.mp4": "not a video",
+    }),
+  );
+  assert.equal(older.statusCode, 200, older.body);
+  assert.equal(await readOrNull(vault("a.json")), "from the profile", "the memory goes where the package reads it");
+  assert.equal(await readOrNull(oldVault("a.json")), "before the update", "the old folder is not written");
+  assert.equal(vaultLocks, 2, "the moved memory is restored under the vault's lock");
+  assert.equal(await readOrNull(clip("char-1", "clip.mp4")), mp4("profile clip").toString(), "the clip is moved too");
+  assert.ok(
+    older
+      .json()
+      .warnings.some(
+        (warning: any) =>
+          warning.type === "skipped_asset" && warning.path === "conversation-call-character-videos/char-1/fake.mp4",
+      ),
+    "a moved clip still has to be a video, and the warning names it as the profile does",
+  );
+  for (const path of [clip("char-1", "fake.mp4"), join(root, "conversation-call-character-videos")]) {
+    assert.equal(await readOrNull(path), null, `${path} is not written`);
+  }
+  assert.equal((await undo()).statusCode, 200);
+  assert.equal(await readOrNull(vault("a.json")), "before the update", "undo puts back the moved file it replaced");
+
+  // A profile made after the copy has the package's folder and the old one as it was left: both stay as they are,
+  // so the old copy never replaces the package's.
+  const after = await importProfile(
+    profileWith({
+      "long-term-memory/vault/a.json": "old folder as left",
+      "package-data/long-term-memory/long-term-memory/vault/a.json": "the package's copy",
+    }),
+  );
+  assert.equal(after.statusCode, 200, after.body);
+  assert.equal(await readOrNull(vault("a.json")), "the package's copy");
+  assert.equal(await readOrNull(oldVault("a.json")), "old folder as left");
+
+  // "Keep my current versions" finds the vault in the package's folder with the old folder gone, and checks a
+  // moved clip where the package keeps it.
+  await fs.rm(join(root, "long-term-memory"), { recursive: true, force: true });
+  await fs.mkdir(clip("char-1"), { recursive: true });
+  await fs.writeFile(clip("char-1", "clip.mp4"), mp4("mine"));
+  await fs.mkdir(clip("char-3"), { recursive: true });
+  await fs.writeFile(clip("char-3", "clip.mp4"), mp4("mine"));
+  const keptOlder = await importProfile(
+    profileWith({
+      "long-term-memory/vault/c.json": "not in my vault",
+      "conversation-call-character-videos/char-1/clip.mp4": mp4("profile clip"),
+      "conversation-call-character-videos/char-2/clip.mp4": mp4("missing clip"),
+    }),
+    true,
+  );
+  assert.equal(keptOlder.statusCode, 200, keptOlder.body);
+  assert.equal(await readOrNull(vault("c.json")), null, "the current vault is kept whole");
+  assert.equal(await readOrNull(oldVault("c.json")), null, "nothing is added to the old folder either");
+  assert.equal(await readOrNull(clip("char-1", "clip.mp4")), mp4("mine").toString(), "a clip already here is kept");
+  assert.equal(await readOrNull(clip("char-2", "clip.mp4")), mp4("missing clip").toString(), "a missing clip is added");
+  // The preview leaves out the package's clip that is already here, but the import still sees the profile was made
+  // after the copy, so the old folder's clip restores where it was instead of being taken for the package's.
+  const keptAfter = await importProfile(
+    profileWith({
+      "conversation-call-character-videos/char-3/clip.mp4": mp4("old folder as left"),
+      "package-data/conversation-calls/character-videos/char-3/clip.mp4": mp4("profile clip"),
+    }),
+    true,
+  );
+  assert.equal(keptAfter.statusCode, 200, keptAfter.body);
+  assert.equal(await readOrNull(clip("char-3", "clip.mp4")), mp4("mine").toString());
+  assert.equal(
+    await readOrNull(join(root, "conversation-call-character-videos", "char-3", "clip.mp4")),
+    mp4("old folder as left").toString(),
+    "the old folder's clip is added where it was",
+  );
+  // With Long-Term Memory uninstalled its folder stays, and still counts as the current vault.
+  await fs.writeFile(
+    join(root, "capability-packages", "installed.json"),
+    JSON.stringify({
+      schemaVersion: 1,
+      packages: [packageRecord("conversation-calls", ["conversation-call-character-videos"])],
+    }),
+  );
+  const keptUninstalled = await importProfile(
+    profileWith({ "package-data/long-term-memory/long-term-memory/vault/d.json": "not in my vault" }),
+    true,
+  );
+  assert.equal(keptUninstalled.statusCode, 200, keptUninstalled.body);
+  assert.equal(await readOrNull(vault("d.json")), null, "the package's folder is checked without the package");
+  // A package that copied an empty folder into its store's root holds only the store's records: that is no vault.
+  const { dataFolderHasFiles } = await import("../../../packages/server/src/platform/backup/safety-copy-files.js");
+  await fs.mkdir(join(root, "package-data", "records-only", ".marinara"), { recursive: true });
+  assert.equal(dataFolderHasFiles(root, "package-data/records-only"), false, "a store's records folder is not content");
+  releaseVault();
 } finally {
   Object.assign(fs, { statfs: originalStatfs, rm: originalRm });
   syncBuiltinESMExports();

@@ -38,7 +38,7 @@ try {
   app.decorate("db", await getDB());
   const { backupRoutes } = await import("../../../packages/server/src/routes/backup.routes.js");
   const { AUTOMATIC_BACKUP_FREE_SPACE_HEADROOM_BYTES } =
-    await import("../../../packages/server/src/services/backup/automatic-backup-retention.js");
+    await import("../../../packages/server/src/platform/backup/automatic-backup-retention.js");
   const backups = join(root, "backups");
   await fs.mkdir(backups, { recursive: true });
   const previousPath = join(backups, "marinara-automatic-backup.zip");

@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, type LucideIcon } from "lucide-react";
 import { APP_VERSION } from "@marinara-engine/shared";
+import { readStoredText, writeStoredText } from "../../lib/stored-settings";
 import { useUIStore } from "../../stores/ui.store";
 import { Modal } from "../ui/Modal";
 import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 
-export const WHATS_NEW_SEEN_VERSION_KEY = "marinara:whats-new:seen-version";
+const WHATS_NEW_SEEN_VERSION_KEY = "marinara:whats-new:seen-version";
 
 const RELEASES_URL = "https://github.com/Pasta-Devs/Marinara-Engine/releases";
 
@@ -132,12 +133,8 @@ const FALLBACK_ANNOUNCEMENT: ReleaseAnnouncement = {
   highlights: [],
 };
 
-function rememberAnnouncementWasShown() {
-  try {
-    window.localStorage.setItem(WHATS_NEW_SEEN_VERSION_KEY, APP_VERSION);
-  } catch {
-    // Storage may be unavailable in private or restricted browser contexts.
-  }
+export function rememberAnnouncementWasShown() {
+  writeStoredText(WHATS_NEW_SEEN_VERSION_KEY, APP_VERSION);
 }
 
 /** No release has ever been recorded in this browser, so this is its first visit (any earlier one would have stored it). */
@@ -150,11 +147,7 @@ function isFirstVisitOnThisDevice() {
 }
 
 function hasSeenCurrentAnnouncement() {
-  try {
-    return window.localStorage.getItem(WHATS_NEW_SEEN_VERSION_KEY) === APP_VERSION;
-  } catch {
-    return false;
-  }
+  return readStoredText(WHATS_NEW_SEEN_VERSION_KEY) === APP_VERSION;
 }
 
 export function WhatsNewModal({

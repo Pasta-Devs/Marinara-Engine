@@ -12,13 +12,9 @@ import {
 } from "../../../hooks/use-custom-generation-parameters";
 import { parseGenerationParameterDraft } from "../../../lib/generation-parameter-draft";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
-import { cn } from "../../../lib/utils";
-import {
-  SETTINGS_BUTTON_CLASS,
-  SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS,
-  SETTINGS_ICON_BUTTON_CLASS,
-  SETTINGS_PRIMARY_FULL_BUTTON_CLASS,
-} from "./SettingControls";
+import { SETTINGS_PRIMARY_FULL_BUTTON_CLASS } from "./SettingControls";
+import { IconButton } from "../../ui/Button";
+import { SettingsButton } from "./SettingControls";
 
 type DefinitionDraft = {
   id: string | null;
@@ -181,25 +177,22 @@ export function CustomGenerationParametersSettings() {
               </div>
               {/* 16px (1rem) icons here are a choice from #4125; core-flows pins them. */}
               <div className="flex shrink-0 gap-1">
-                <button
-                  type="button"
+                <IconButton
                   onClick={() => openForEdit(definition)}
-                  className={SETTINGS_ICON_BUTTON_CLASS}
-                  aria-label={t("settings.customGenerationParameters.editAction", { name: definition.name })}
-                  title={t("settings.customGenerationParameters.editAction", { name: definition.name })}
+                  size="icon"
+                  label={t("settings.customGenerationParameters.editAction", { name: definition.name })}
                 >
                   <Pencil size="1rem" className="shrink-0" />
-                </button>
-                <button
-                  type="button"
+                </IconButton>
+                <IconButton
                   onClick={() => void deleteDefinition(definition)}
                   disabled={saveDefinitions.isPending}
-                  className={cn(SETTINGS_ICON_BUTTON_CLASS, "mari-chrome-control--danger")}
-                  aria-label={t("settings.customGenerationParameters.deleteActionNamed", { name: definition.name })}
-                  title={t("settings.customGenerationParameters.deleteActionNamed", { name: definition.name })}
+                  variant="danger"
+                  size="icon"
+                  label={t("settings.customGenerationParameters.deleteActionNamed", { name: definition.name })}
                 >
                   <Trash2 size="1rem" className="shrink-0" />
-                </button>
+                </IconButton>
               </div>
             </div>
           ))}
@@ -271,19 +264,14 @@ export function CustomGenerationParametersSettings() {
           </label>
           {validationKey && <p className="text-[0.625rem] text-amber-500">{t(validationKey)}</p>}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="button" onClick={resetForm} className={SETTINGS_BUTTON_CLASS}>
+            <SettingsButton onClick={resetForm}>
               <X size="0.75rem" />
               {t("chat.delete.dialog.cancel")}
-            </button>
-            <button
-              type="button"
-              onClick={() => void saveDraft()}
-              disabled={saveDefinitions.isPending}
-              className={SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS}
-            >
+            </SettingsButton>
+            <SettingsButton onClick={() => void saveDraft()} disabled={saveDefinitions.isPending} variant="primary">
               <Check size="0.75rem" />
               {t("settings.customGenerationParameters.save")}
-            </button>
+            </SettingsButton>
           </div>
         </div>
       ) : (

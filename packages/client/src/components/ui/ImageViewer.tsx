@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import { useOverhaulLook, useOverhaulMobile } from "../../stores/overhaul.store";
 import { Modal } from "./Modal";
+import { clamp } from "@marinara-engine/shared";
 
 /** The round button every viewer toolbar and arrow uses (44px touch target). */
 export const VIEWER_BUTTON_CLASS =
@@ -23,7 +24,6 @@ const MAX_ZOOM = 5;
 const DOUBLE_TAP_MS = 300;
 const SWIPE_PX = 50;
 
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 

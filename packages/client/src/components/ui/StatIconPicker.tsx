@@ -136,7 +136,7 @@ export function StatIconPicker({
         sideHeight={352}
         align="end"
         // Below a modal (z 10000), as before.
-        zIndex={9999}
+        zIndex="var(--mari-layer-popup)"
         role="dialog"
         aria-label={localizeUi("ui.ui.staticonpicker.statIconPicker")}
         // Escape is below: with text in the search box it clears the text first (SearchInput), then closes. The back

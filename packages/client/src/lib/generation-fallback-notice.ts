@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import type { GenerationFallbackUnavailableReason } from "@marinara-engine/shared";
+import { trimmedStringOrNull, type GenerationFallbackUnavailableReason } from "@marinara-engine/shared";
 import { i18n, translate } from "../localization/i18n";
 import { useUIStore } from "../stores/ui.store";
 import { useChatStore } from "../stores/chat.store";
@@ -36,10 +36,6 @@ type FailedConnection = {
 
 const UNAVAILABLE_REASONS = new Set<GenerationFallbackUnavailableReason>(["off", "needs_key", "review", "deleted"]);
 
-function readNoticeText(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
 /**
  * "Fix" opens where the reason is fixed: the Connection (on/off, key, review), else the Model, else, when this chat's
  * own Model failed, this chat's model picker (QC7 p11-02), else the panel.
@@ -71,15 +67,15 @@ function readNotice<T>(raw: unknown): T | null {
 
 /** "Name (model)", the name alone, or the model alone when the connection has no name. */
 function connectionLabel(connection: string | null, model: unknown): string | null {
-  const modelText = readNoticeText(model);
+  const modelText = trimmedStringOrNull(model);
   if (!connection) return modelText;
   return modelText ? `${connection} (${modelText})` : connection;
 }
 
 function fallbackLabel(notice: GenerationFallbackNotice): string {
   const connection =
-    readNoticeText(notice.connectionName) ??
-    readNoticeText(notice.connectionId) ??
+    trimmedStringOrNull(notice.connectionName) ??
+    trimmedStringOrNull(notice.connectionId) ??
     translate("generation.fallback.unnamed");
   return connectionLabel(connection, notice.model) ?? connection;
 }
@@ -115,7 +111,7 @@ const REASON_KEYS: Record<string, string> = {
 /** The short reason with the HTTP status (#10017), and what the provider said when it said something (QC7 p11-02). */
 function reasonLabel(reason: unknown, status: unknown, detail?: unknown): string {
   const short = shortReasonLabel(reason, status);
-  const said = readNoticeText(detail);
+  const said = trimmedStringOrNull(detail);
   return said ? translate("generation.fallback.reason.withDetail", { reason: short, detail: said }) : short;
 }
 
@@ -139,7 +135,8 @@ function failedParts(notice: GenerationFallbackNotice | null): { failed: string;
   const failed = readNotice<FailedConnection>(notice?.failed);
   if (!failed) return null;
   const failedLabel =
-    connectionLabel(readNoticeText(failed.connectionName), failed.model) ?? readNoticeText(failed.connectionId);
+    connectionLabel(trimmedStringOrNull(failed.connectionName), failed.model) ??
+    trimmedStringOrNull(failed.connectionId);
   return failedLabel ? { failed: failedLabel, reason: reasonLabel(failed.reason, failed.status, failed.detail) } : null;
 }
 
@@ -159,8 +156,8 @@ function fallbackAgents(notice: GenerationFallbackNotice): Array<{ name: string;
   if (!Array.isArray(notice.agents)) return [];
   return notice.agents.flatMap((entry) => {
     const agent = readNotice<FallbackAgent>(entry);
-    const name = readNoticeText(agent?.name);
-    const settingsId = readNoticeText(agent?.custom === true ? agent?.id : agent?.type);
+    const name = trimmedStringOrNull(agent?.name);
+    const settingsId = trimmedStringOrNull(agent?.custom === true ? agent?.id : agent?.type);
     return name && settingsId ? [{ name, settingsId }] : [];
   });
 }
@@ -181,7 +178,7 @@ export function showGenerationFallbackToast(raw: unknown): void {
   const parts = failedParts(notice);
   const reasonDescription = unavailable
     ? translate(`generation.fallback.reason.${unavailable}`, {
-        model: readNoticeText(notice.unavailableName) ?? translate("generation.fallback.thisModel"),
+        model: trimmedStringOrNull(notice.unavailableName) ?? translate("generation.fallback.thisModel"),
       })
     : parts
       ? translate("generation.fallback.failed", parts)
@@ -209,9 +206,9 @@ export function showGenerationFallbackToast(raw: unknown): void {
         onClick: () =>
           openFix(
             unavailable,
-            readNoticeText(notice.unavailableAccountId),
-            readNoticeText(notice.unavailableConnectionId),
-            notice.scope === "chat" ? readNoticeText(notice.chatId) : null,
+            trimmedStringOrNull(notice.unavailableAccountId),
+            trimmedStringOrNull(notice.unavailableConnectionId),
+            notice.scope === "chat" ? trimmedStringOrNull(notice.chatId) : null,
           ),
       },
       ...(agents.length

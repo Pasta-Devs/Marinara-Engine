@@ -188,7 +188,8 @@ import { useOmnibarLocalResults } from "./omnibar/use-omnibar-local-results";
 import { formatShortcutKey } from "../../lib/keyboard-shortcuts";
 import { applyOmnibarBufferedKeys, takeOmnibarKeyBuffer } from "../../lib/omnibar-key-buffer";
 import { preloadedLazy } from "../../lib/preloaded-lazy";
-import { COARSE_POINTER_QUERY, SM_UP_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import { COARSE_POINTER_QUERY, SM_UP_QUERY, matchesMediaQuery, useMatchMedia } from "../../hooks/use-match-media";
+import { IS_LITE_BUILD } from "../../lib/build-flags";
 import { markThingTried } from "../../lib/things-to-try-progress";
 import { WindowTitle } from "../../lib/theme-slots";
 // Each pane only renders once the user opens it, so they stay out of the
@@ -1182,7 +1183,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     if (mariSurface) return;
     const dialog = dialogRef.current;
     const input = inputRef.current;
-    if (!dialog || !input || reduceMotion || !window.matchMedia(SM_UP_QUERY).matches) {
+    if (!dialog || !input || reduceMotion || !matchesMediaQuery(SM_UP_QUERY)) {
       setInputTravel(0);
       return;
     }
@@ -1803,7 +1804,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       !resultOpensDirectlyOnTap(result) &&
       expandedPreviewId !== result.id &&
       isRichResult(result) &&
-      window.matchMedia(COARSE_POINTER_QUERY).matches
+      matchesMediaQuery(COARSE_POINTER_QUERY)
     ) {
       showResultDetail(result);
       return;
@@ -2819,7 +2820,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
               writeCommandRankingState(clearedRanking);
             }}
             onSetUpLocalModel={
-              import.meta.env.VITE_MARINARA_LITE === "true"
+              IS_LITE_BUILD
                 ? undefined
                 : () => {
                     onClose();

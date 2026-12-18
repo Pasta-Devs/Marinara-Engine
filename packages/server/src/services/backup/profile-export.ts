@@ -1,6 +1,6 @@
-// Profile exports: the profile JSON envelope, the compatible ZIP a character-card importer reads, and the JSON size
-// limit the route answers 413 with. The native ZIP is written in profile-archive.ts.
-import { existsSync } from "node:fs";
+// Profile exports: the profile JSON envelope and body, the compatible ZIP a character-card importer reads, the native
+// ZIP's temporary file, and the JSON size limit the route answers 413 with. The native ZIP is written in
+// platform/backup/profile-archive.ts.
 import AdmZip from "adm-zip";
 import { embedLorebookImages, LOREBOOK_EXPORT_IMAGE_MAX_BYTES } from "../lorebook/lorebook-images.js";
 import { embedCardReferenceImages, embedExportedWardrobeImages } from "../lorebook/wardrobe-images.js";
@@ -24,10 +24,20 @@ import { resolveInside, toSafeExportName } from "../../utils/security.js";
 import type { DB } from "../../db/connection.js";
 import {
   buildProfileStorageSnapshot,
+  inlineFileExists,
   readInlineBase64File,
+  writeNativeProfileZip,
+} from "../../platform/backup/profile-archive.js";
+import {
+  archiveFileSize,
+  createTemporaryArchivePath,
+  removeTemporaryFolder,
+} from "../../platform/backup/backup-route-files.js";
+import {
   PROFILE_IMPORT_BODY_LIMIT_BYTES,
+  ProfileJsonTooLargeError,
   type ProfileInlineJsonBudget,
-} from "./profile-archive.js";
+} from "./profile-archive-rules.js";
 import { redactAgentSecrets } from "./profile-rows.js";
 
 export type ProfileExportEnvelopeOptions = {
@@ -215,7 +225,7 @@ export async function buildProfileExportEnvelope(
     allChars.map(async (c: any) => {
       let avatarBase64: string | null = null;
       const avatarPath = resolveProfileExportFilePath(dataDir, c.avatarPath);
-      if (includeLegacyAvatarBase64 && avatarPath && existsSync(avatarPath)) {
+      if (includeLegacyAvatarBase64 && avatarPath && inlineFileExists(avatarPath)) {
         avatarBase64 = await readInlineBase64File(avatarPath, inlineJsonBudget);
       }
       return { ...c, avatarBase64 };
@@ -228,7 +238,7 @@ export async function buildProfileExportEnvelope(
     (allPersonaRows as any[]).map(async (p: any) => {
       let avatarBase64: string | null = null;
       const avatarPath = resolveProfileExportFilePath(dataDir, p.avatarPath);
-      if (includeLegacyAvatarBase64 && avatarPath && existsSync(avatarPath)) {
+      if (includeLegacyAvatarBase64 && avatarPath && inlineFileExists(avatarPath)) {
         avatarBase64 = await readInlineBase64File(avatarPath, inlineJsonBudget);
       }
       return { ...p, avatarBase64 };
@@ -309,4 +319,68 @@ export function isJsonStringSizeError(err: unknown) {
     err instanceof RangeError &&
     /invalid string length|cannot create a string longer than|failed to allocate string/i.test(err.message)
   );
+}
+
+/**
+ * The profile as JSON, the way Profile Export sends it, or the size it would take and the limit when that is more than
+ * the JSON limit (the route answers 413 and offers the ZIP).
+ */
+export async function buildNativeProfileJsonExport(
+  db: DB,
+): Promise<{ body: string; bytes: number } | { tooLarge: { estimatedBytes: number; limitBytes: number } }> {
+  const limitBytes = getProfileJsonExportLimitBytes();
+  const tooLarge = (estimatedBytes: number) => ({ tooLarge: { estimatedBytes, limitBytes } });
+  const inlineJsonBudget: ProfileInlineJsonBudget = { limitBytes, estimatedBytes: 0 };
+  let envelope: ExportEnvelope;
+  try {
+    envelope = await buildProfileExportEnvelope(db, {
+      inlineFileData: true,
+      includeLegacyAvatarBase64: true,
+      inlineJsonBudget,
+    });
+  } catch (err) {
+    if (err instanceof ProfileJsonTooLargeError) {
+      return tooLarge(err.estimatedBytes);
+    }
+    if (isJsonStringSizeError(err)) {
+      return tooLarge(inlineJsonBudget.estimatedBytes);
+    }
+    throw err;
+  }
+  const estimatedBytes = Math.ceil(estimateJsonStringLength(envelope) * 1.05);
+
+  if (estimatedBytes > limitBytes) {
+    return tooLarge(estimatedBytes);
+  }
+
+  let body: string;
+  try {
+    body = JSON.stringify(envelope);
+  } catch (err) {
+    if (isJsonStringSizeError(err)) {
+      return tooLarge(estimatedBytes);
+    }
+    throw err;
+  }
+
+  const bodyBytes = Buffer.byteLength(body);
+  if (bodyBytes > limitBytes) {
+    return tooLarge(bodyBytes);
+  }
+  return { body, bytes: bodyBytes };
+}
+
+/** The profile ZIP in a temporary folder, which the caller removes once the download is sent. */
+export async function writeProfileZipExport(db: DB) {
+  const { dir: tempDir, path: archivePath } = await createTemporaryArchivePath(
+    "marinara-profile-export-",
+    "marinara-profile.zip",
+  );
+  try {
+    await writeNativeProfileZip(db, archivePath);
+    return { tempDir, archivePath, size: await archiveFileSize(archivePath) };
+  } catch (err) {
+    await removeTemporaryFolder(tempDir).catch(() => {});
+    throw err;
+  }
 }

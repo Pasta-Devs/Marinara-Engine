@@ -38,6 +38,7 @@ import {
 import { achievementKeys, trackAchievementEvent } from "./use-achievements";
 import { cleanTrackerCardColorConfig } from "../lib/tracker-card-colors";
 import { cardDetailKey, personaCacheKeys, syncCachedPersona } from "../lib/persona-cache";
+import { cardGalleryKeys } from "../lib/query-keys";
 import {
   GREETING_IMAGE_BAKE_MAX_PER_REQUEST,
   PROFESSOR_MARI_ID,
@@ -91,12 +92,12 @@ export const characterKeys = {
   summaries: (idsKey: string) => [...characterKeys.all, "summaries", idsKey] as const,
   detail: cardDetailKey,
   versions: (id: string) => [...characterKeys.detail(id), "versions"] as const,
-  gallery: (id: string) => [...characterKeys.all, "gallery", id] as const,
-  /** Every character's pictures labeled "background" (the background library's All characters). */
-  galleryBackgrounds: () => [...characterKeys.all, "gallery-backgrounds"] as const,
-  galleryClips: (id: string) => [...characterKeys.all, "gallery", id, "clips"] as const,
-  personaGallery: (id: string) => ["persona-gallery", id] as const,
-  personaGalleryClips: (id: string) => ["persona-gallery", id, "clips"] as const,
+  gallery: cardGalleryKeys.character,
+  galleryBackgrounds: () => cardGalleryKeys.characterBackgrounds,
+  galleryClips: (id: string) => [...cardGalleryKeys.character(id), "clips"] as const,
+  personaGallery: cardGalleryKeys.persona,
+  personaGalleryClips: (id: string) => [...cardGalleryKeys.persona(id), "clips"] as const,
+  cardFieldChats: (kind: string, entityId: string | null) => ["card-field-chats", kind, entityId] as const,
   characterCallVideos: (id: string) => ["conversation-calls", "character-videos", id] as const,
   personaCallVideos: (id: string) => ["conversation-calls", "persona-videos", id] as const,
   personas: personaCacheKeys.list,
@@ -105,7 +106,6 @@ export const characterKeys = {
   personaVersions: (id: string) => [...characterKeys.personaDetail(id), "versions"] as const,
   groups: ["character-groups"] as const,
   personaGroups: ["persona-groups"] as const,
-  personaGroupDetail: (id: string) => ["persona-groups", "detail", id] as const,
 };
 
 export type CharacterSummary = {

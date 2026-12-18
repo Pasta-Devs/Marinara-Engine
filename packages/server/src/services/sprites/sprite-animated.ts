@@ -13,19 +13,13 @@ import {
   VIDEO_DEFAULTS_STORAGE_KEY,
   VIDEO_GENERATION_SETTINGS_KEY,
 } from "@marinara-engine/shared";
-import { execFile } from "node:child_process";
-import { writeFile, rm, readFile, mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { promisify } from "node:util";
-import { getFfmpegCommandSetting, getSpriteAnimatedFfmpegTimeoutMs } from "../../config/runtime-config.js";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
 import { decryptCustomHeaders } from "../../utils/stored-secrets.js";
 import { resolveVideoConnectionFallback } from "../generation/media-connection-fallback.js";
-import { findExecutableOnPath } from "../image/background-remover.service.js";
+import { convertMp4ToGif } from "../../platform/ffmpeg-gif.js";
 import { getSharp } from "../image/sharp-runtime.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { createPromptOverridesStorage } from "../storage/prompt-overrides.storage.js";
@@ -50,11 +44,8 @@ import {
   type SpriteGenerateAnimatedBody,
 } from "./sprite-prompts.js";
 
-const execFileAsync = promisify(execFile);
-
 const ANIMATED_EXPRESSION_GIF_WIDTH = 512;
 const ANIMATED_EXPRESSION_GIF_FPS = 12;
-const ANIMATED_EXPRESSION_FFMPEG_TIMEOUT_MS = getSpriteAnimatedFfmpegTimeoutMs();
 
 type VideoGenerationConnection = {
   id: string;
@@ -160,58 +151,6 @@ function resolveVideoConnection(connection: VideoGenerationConnection) {
       : undefined,
     publicReferenceUpload: resolveVideoReferencePublicUploadOptions(isSeedanceVideo, videoDefaults.seedance),
   };
-}
-
-export function resolveFfmpegCommand(): string {
-  const configured = getFfmpegCommandSetting();
-  if (configured) return configured;
-  const found = findExecutableOnPath("ffmpeg");
-  if (found) return found;
-  throw new Error(
-    "Animated expression GIF conversion requires ffmpeg. Install ffmpeg and make it available on PATH, or set FFMPEG_PATH.",
-  );
-}
-
-async function convertMp4ToGif(input: Buffer): Promise<Buffer> {
-  const ffmpeg = resolveFfmpegCommand();
-  const tempDir = await mkdtemp(join(tmpdir(), "marinara-animated-expression-"));
-  const inputPath = join(tempDir, "input.mp4");
-  const palettePath = join(tempDir, "palette.png");
-  const outputPath = join(tempDir, "output.gif");
-  try {
-    await writeFile(inputPath, input);
-    await execFileAsync(
-      ffmpeg,
-      [
-        "-y",
-        "-i",
-        inputPath,
-        "-vf",
-        `fps=${ANIMATED_EXPRESSION_GIF_FPS},scale=${ANIMATED_EXPRESSION_GIF_WIDTH}:-1:flags=lanczos,palettegen=max_colors=96`,
-        palettePath,
-      ],
-      { timeout: ANIMATED_EXPRESSION_FFMPEG_TIMEOUT_MS, maxBuffer: 2 * 1024 * 1024 },
-    );
-    await execFileAsync(
-      ffmpeg,
-      [
-        "-y",
-        "-i",
-        inputPath,
-        "-i",
-        palettePath,
-        "-filter_complex",
-        `fps=${ANIMATED_EXPRESSION_GIF_FPS},scale=${ANIMATED_EXPRESSION_GIF_WIDTH}:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=3`,
-        "-loop",
-        "0",
-        outputPath,
-      ],
-      { timeout: ANIMATED_EXPRESSION_FFMPEG_TIMEOUT_MS, maxBuffer: 2 * 1024 * 1024 },
-    );
-    return await readFile(outputPath);
-  } finally {
-    await rm(tempDir, { recursive: true, force: true }).catch(() => undefined);
-  }
 }
 
 async function resolveVideoReferenceImage(input?: string): Promise<VideoReferenceImage | null> {
@@ -351,7 +290,10 @@ export async function prepareAnimatedExpressions(
                 fallback: videoFallback,
               },
             );
-            const gif = await convertMp4ToGif(Buffer.from(video.base64, "base64"));
+            const gif = await convertMp4ToGif(Buffer.from(video.base64, "base64"), {
+              width: ANIMATED_EXPRESSION_GIF_WIDTH,
+              fps: ANIMATED_EXPRESSION_GIF_FPS,
+            });
             cells.push({
               expression,
               base64: bytesToBase64(gif),

@@ -112,7 +112,7 @@ import { Spinner } from "../ui/Spinner";
 import { useComposerPlaceholderFit, useComposerStack } from "../../hooks/use-composer-stack";
 import { SlashCommandPopover } from "./composer/SlashCommandPopover";
 import { useComposerAttachments } from "./composer/use-composer-attachments";
-import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia, matchesMediaQuery } from "../../hooks/use-match-media";
 
 const EMPTY_RESPONSE_QUEUE: string[] = [];
 
@@ -765,6 +765,8 @@ export const ChatInput = memo(function ChatInput({
                   chatId: sent.chatId,
                   connectionId: null,
                   skipPresenceDelay: true,
+                  // A text from the story is answered on the story's time, not the real-time schedule (#10980).
+                  presenceBypass: "story",
                   ...(sent.replyFor ? { forCharacterId: sent.replyFor } : {}),
                 });
               };
@@ -1876,7 +1878,7 @@ export const ChatInput = memo(function ChatInput({
   );
 
   const ensureInputVisible = useCallback(() => {
-    if (typeof window === "undefined" || !window.matchMedia(PHONE_LAYOUT_QUERY).matches) return;
+    if (!matchesMediaQuery(PHONE_LAYOUT_QUERY)) return;
     if (isIosWebKitBrowser(navigator.userAgent, navigator.platform, navigator.maxTouchPoints)) return;
     const scroll = () => {
       const inputBar = inputBarRef.current;

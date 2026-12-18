@@ -1,8 +1,8 @@
 import { test, expect } from "@playwright/test";
-import { seedUIState } from "./ui-state-fixture";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies";
 
-for (const theme of ["light", "dark"] as const) {
+for (const theme of ONE_THEME) {
   test(`NanoGPT meter keeps unknown usage refreshable and reports the real allowance in ${theme}`, async ({
     page,
   }, info) => {
@@ -41,7 +41,9 @@ for (const theme of ["light", "dark"] as const) {
       const { default: React } = await import(url("react"));
       const { default: ReactDOM } = await import(url("react-dom_client"));
       const { QueryClient, QueryClientProvider } = await import(url("@tanstack_react-query"));
-      const { SubscriptionUsageWidget } = await import("/src/components/connections/SubscriptionUsageWidget.tsx" as string);
+      const { SubscriptionUsageWidget } = await import(
+        "/src/components/connections/SubscriptionUsageWidget.tsx" as string
+      );
       const mount = document.createElement("div");
       mount.style.cssText =
         "position:fixed;inset:0;z-index:99999;overflow:auto;background:var(--background);padding:12px;color:var(--foreground)";

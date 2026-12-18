@@ -53,8 +53,8 @@ async function mountWizard(page: Page, testInfo: TestInfo): Promise<Locator> {
     const { default: ReactDOM } = await import(dependencyUrl("react-dom_client"));
     const { QueryClient, QueryClientProvider } = await import(dependencyUrl("@tanstack_react-query"));
     const container = document.createElement("div");
-    // In the app the wizard's z-[10001] layers stay inside the shell, under the body-level pickers
-    // (z-[10000]). Mounted straight on <body> they would cover the "Model for …" picker, so the
+    // In the app the wizard's z-[10001] layers stay inside the shell, under the body-level modals
+    // (z-[10000]) and pickers (z-[10050]). Mounted straight on <body> they would cover a modal, so the
     // container holds them just under it and over the Home page.
     container.style.cssText = "position: fixed; inset: 0; z-index: 9999";
     document.body.append(container);
@@ -109,9 +109,7 @@ async function start(page: Page, wizard: Locator): Promise<Record<string, any>> 
   return (await page.evaluate(() => window.__styleSetup)) as Record<string, any>;
 }
 
-test("a new game starts on the Overworld, with a setting kit for its genre and a world", async ({
-  page,
-}, testInfo) => {
+test("a new game starts on the Overworld, with a setting kit for its genre and a world", async ({ page }, testInfo) => {
   const wizard = await mountWizard(page, testInfo);
   const styles = wizard.getByTestId("game-style-chooser");
   await expect(styles.getByRole("radio", { name: /^Overworld/ })).toHaveAttribute("aria-checked", "true");

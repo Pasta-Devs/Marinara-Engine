@@ -10,10 +10,11 @@ import {
   BUILTIN_TTS_MODELS,
   BUILTIN_TTS_SUPERTONIC_LANGUAGES,
   type BuiltinTtsModelId,
+  errorMessage,
 } from "@marinara-engine/shared";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { STATUS_POLL_RATE_LIMIT, UTILITY_SIDECAR_RATE_LIMIT } from "../middleware/rate-limit.js";
-import { builtinTtsService } from "../services/sidecar/builtin-tts.service.js";
+import { builtinTtsService } from "../platform/local-models/builtin-tts.service.js";
 
 const rateLimit = { config: { rateLimit: UTILITY_SIDECAR_RATE_LIMIT } };
 const modelBody = z.object({
@@ -22,10 +23,6 @@ const modelBody = z.object({
 /** `use`: the person picked this model, so it becomes the one in use once it is downloaded. */
 const downloadBody = modelBody.extend({ use: z.boolean().optional() });
 const PREVIEW_MAX_CHARS = 300;
-
-function message(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 export async function builtinTtsRoutes(app: FastifyInstance) {
   // The page polls this once a second during a download, so the status-poll budget.
@@ -37,7 +34,7 @@ export async function builtinTtsRoutes(app: FastifyInstance) {
     try {
       builtinTtsService.startDownload(modelId, { use });
     } catch (error) {
-      return reply.status(409).send({ error: message(error) });
+      return reply.status(409).send({ error: errorMessage(error) });
     }
     return builtinTtsService.getStatus();
   });
@@ -56,7 +53,7 @@ export async function builtinTtsRoutes(app: FastifyInstance) {
       await builtinTtsService.useModel(modelId);
       return builtinTtsService.getStatus();
     } catch (error) {
-      return reply.status(400).send({ error: message(error) });
+      return reply.status(400).send({ error: errorMessage(error) });
     }
   });
 
@@ -73,7 +70,7 @@ export async function builtinTtsRoutes(app: FastifyInstance) {
       builtinTtsService.setSettings(body);
       return builtinTtsService.getStatus();
     } catch (error) {
-      return reply.status(400).send({ error: message(error) });
+      return reply.status(400).send({ error: errorMessage(error) });
     }
   });
 
@@ -83,7 +80,7 @@ export async function builtinTtsRoutes(app: FastifyInstance) {
       await builtinTtsService.ensureLoaded();
       return builtinTtsService.getStatus();
     } catch (error) {
-      return reply.status(400).send({ error: message(error) });
+      return reply.status(400).send({ error: errorMessage(error) });
     }
   });
 
@@ -113,7 +110,7 @@ export async function builtinTtsRoutes(app: FastifyInstance) {
       const audio = await builtinTtsService.speak(body.text, body.voice, body.speed ?? 1);
       return reply.header("Content-Type", "audio/wav").header("Cache-Control", "no-store").send(audio);
     } catch (error) {
-      return reply.status(400).send({ error: message(error) });
+      return reply.status(400).send({ error: errorMessage(error) });
     }
   });
 
@@ -124,7 +121,7 @@ export async function builtinTtsRoutes(app: FastifyInstance) {
       builtinTtsService.saveBlend(body.name, body.voice);
       return builtinTtsService.getStatus();
     } catch (error) {
-      return reply.status(400).send({ error: message(error) });
+      return reply.status(400).send({ error: errorMessage(error) });
     }
   });
 

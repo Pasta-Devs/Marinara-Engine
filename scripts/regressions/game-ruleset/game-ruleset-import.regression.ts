@@ -12,12 +12,11 @@
  *   - `/rulesets` lists a community ruleset's stored versions, so the UI can say what goes.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { RULESET_MAX_BYTES, type GameSetupConfig } from "../../../packages/shared/src/index.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 const exampleUrl = new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url);
 const exampleText = readFileSync(fileURLToPath(exampleUrl), "utf8");
@@ -52,11 +51,7 @@ const reserved = ruleset((doc) => {
   doc.name = "Not a ruleset";
 });
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-import-"));
-const previousDataDir = process.env.DATA_DIR;
-const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-import");
 
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
@@ -256,9 +251,5 @@ try {
 } finally {
   await app.close();
   await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  if (previousFileStorageDir === undefined) delete process.env.FILE_STORAGE_DIR;
-  else process.env.FILE_STORAGE_DIR = previousFileStorageDir;
+  await store.remove();
 }

@@ -1,184 +1,72 @@
-import { personaWriteFromEncoded } from "../services/personas/persona-card-storage.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { Transform } from "node:stream";
-import { join } from "node:path";
-import { createReadStream, createWriteStream, existsSync, readdirSync, statSync } from "node:fs";
-import { cp, mkdir, writeFile, stat, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { pipeline } from "node:stream/promises";
-import { randomBytes } from "node:crypto";
-import { FILE_BACKED_TABLES, STORAGE_WRITER_LEASE_FILENAME } from "../db/file-backed-store.js";
-import { migrateLegacyNoodleAccountRow } from "../db/noodle-platform-migration.js";
-import { migrateLegacyPersonaRow } from "../db/persona-card-migration.js";
-import { LEGACY_PERSONA_TABLE_NAMES, type LegacyPersonaTableName } from "../db/legacy-persona-tables.js";
-import { eq } from "../db/file-query.js";
-import { isSameMovedRow, mapLegacyPersonaRow } from "../db/persona-library-migration.js";
-import { migrateLegacyNoodlePostAccessRow } from "../db/noodle-access-migration.js";
-import * as schema from "../db/schema/index.js";
-import { createCharactersStorage } from "../services/storage/characters.storage.js";
-import { createLorebooksStorage } from "../services/storage/lorebooks.storage.js";
-import { createPromptsStorage } from "../services/storage/prompts.storage.js";
-import { createAgentsStorage } from "../services/storage/agents.storage.js";
-import { createThemesStorage } from "../services/storage/themes.storage.js";
-import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
-import { linkConnectionAccounts } from "../services/storage/connection-accounts.storage.js";
-import { loadFeatureSettings } from "../services/features/feature-settings.js";
-import {
-  canReparentFolder,
-  isStockMarinaraUniversalPreset,
-  type ExportEnvelope,
-  normalizeNameAliases,
-  parseTagList,
-  readImportTagOptions,
-  withImportTags,
-  type ImportTagOptions,
-} from "@marinara-engine/shared";
-import { writeFileAtomic } from "../utils/atomic-write.js";
-import { getDataDir } from "../utils/data-dir.js";
-import { DATA_FOLDERS, dataPath } from "../platform/data-layout.js";
-import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
-import { flushDB, type DB } from "../db/connection.js";
+import { readImportTagOptions, type ExportEnvelope, type ImportTagOptions } from "@marinara-engine/shared";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { BACKUP_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { startSseKeepalive } from "./generate/sse.js";
-import { assertInsideDir, resolveInside, safeCompareString } from "../utils/security.js";
+import { safeCompareString } from "../utils/security.js";
 import { logger } from "../lib/logger.js";
-import { ProfileImportAssetValidationError } from "../services/import/profile-import-assets.js";
-import {
-  cleanupStagedProfileAssets,
-  promoteStagedProfileAssets,
-  rollbackPromotedProfileAssets,
-  stageProfileImportAssets,
-  type ProfileImportAssetInput,
-  type StagedProfileImportAssets,
-} from "../platform/profile-import-staging.js";
 import { ProfileImportRequestError } from "../services/import/profile-import-errors.js";
 import {
-  applyLegacyProfileImportSelection,
-  applyProfileImportSelection,
-  describeLegacyProfileContents,
-  describeProfileSnapshotContents,
   parseProfileImportSelection,
   ProfileImportSelectionError,
   type ProfileImportSelection,
 } from "../services/backup/profile-import-selection.js";
-import { planProfileNoodleImport } from "../services/import/profile-import-noodle.js";
-import { getCapabilityService } from "../services/capability-packages/capability-service-registry.service.js";
-import { personalServerExtensionRuntime } from "../services/extensions/personal-server-extension-runtime.js";
-import {
-  automaticBackupExists,
-  parseAutomaticBackupRetentionCount,
-  pruneAutomaticBackupFiles,
-} from "../services/backup/automatic-backup-retention.js";
+import { parseAutomaticBackupRetentionCount } from "../platform/backup/automatic-backup-retention.js";
 import {
   createAutomaticBackupService,
-  normalizeAutomaticBackupSettings,
   withAutomaticBackupLifecycleLock,
 } from "../services/backup/automatic-backups.js";
+import { getBackupErrorMessage, getBackupsRoot, hardenPrivateBackupTree } from "../platform/backup/backups-folder.js";
 import {
-  getBackupErrorMessage,
-  getBackupsRoot,
-  hardenPrivateBackupTree,
-  PRIVATE_DIRECTORY_MODE,
-} from "../services/backup/backups-folder.js";
+  createTemporaryArchivePath,
+  limitUploadBody,
+  listBackupFolders,
+  openArchiveFile,
+  removeBackupFolder,
+  removeTemporaryFolder,
+  saveUploadedArchive,
+} from "../platform/backup/backup-route-files.js";
 import {
   buildCompatibleProfileZip,
-  buildProfileExportEnvelope,
-  estimateJsonStringLength,
-  getProfileJsonExportLimitBytes,
-  isJsonStringSizeError,
+  buildNativeProfileJsonExport,
+  writeProfileZipExport,
 } from "../services/backup/profile-export.js";
-import {
-  listPreImportBackups,
-  onlyRowsAndFilesWritten,
-  parseUndoRecord,
-  readUndoRecord,
-  removeAllPreImportBackups,
-  removePreImportBackup,
-  withoutWhatAlreadyExists,
-  writePreImportBackup,
-  type ProfileImportWrites,
-  rowsAndFilesAdded,
-  removeRowsAdded,
-  removeFilesAdded,
-} from "../services/backup/safety-copies.js";
+import { readUndoRecord, removeAllPreImportBackups } from "../services/backup/safety-copies.js";
+import { listPreImportBackups, preImportBackupSavedAt } from "../platform/backup/safety-copy-files.js";
 import { notFound } from "../utils/not-found.js";
+import { ProfileArchiveTooLargeError } from "../platform/backup/stored-zip.js";
+import { PROFILE_IMPORT_BODY_LIMIT_BYTES, type ProfileImportInput } from "../services/backup/profile-archive-rules.js";
+import { readProfileImportArchive } from "../platform/backup/profile-archive.js";
+import { createBackup, createBackupDownloadJobs, writeBackupDownload } from "../services/backup/backup-downloads.js";
 import {
-  buildProfileUpdateSet,
-  isPortableProfileSetting,
-  normalizeProfilePromptPresetRow,
-  planProfileApiConnectionImports,
-  planProfileConnectionAccountImports,
-  PROFILE_IMPORT_UNDO_SETTING,
-  PROFILE_LOCAL_DESTINATION_ROWS,
-  profileTableObjects,
-  quarantineProfileCustomToolRow,
-  quarantineProfileMariInstructionRow,
-  quarantineProfilePersonalExtensionRow,
-  quarantineProfileThemeRow,
-  schemaPrimaryKeyColumn,
-  PROFILE_IMPORT_TAGS_HEADER,
-  tagProfileImportRow,
-  withProfileLocalDestinations,
-  type ProfileApiConnectionImportPlan,
-} from "../services/backup/profile-rows.js";
-import { PRIVATE_FILE_MODE, ProfileArchiveTooLargeError } from "../services/backup/stored-zip.js";
-import {
-  addProfileImportWarning,
-  BACKUP_DIRS,
-  buildBackupRestoreNotes,
-  copyPersistedEncryptionKey,
-  getProfileAssetManifestSize,
-  isProfileStorageSnapshot,
-  normalizeProfileAssetPath,
-  PROFILE_IMPORT_BODY_LIMIT_BYTES,
-  ProfileJsonTooLargeError,
-  readProfileImportArchive,
-  resolveBackupDir,
-  writeFullBackupArchive,
-  writeNativeProfileZip,
-  type ProfileAssetReader,
-  type ProfileImportInput,
-  type ProfileImportWarning,
-  type ProfileInlineJsonBudget,
-  type ProfileStorageSnapshot,
-} from "../services/backup/profile-archive.js";
+  createProfileImportPreviews,
+  importProfile,
+  planProfileImport,
+  readUndoImportInput,
+  type ProfileImportProgress,
+} from "../services/backup/profile-import.js";
+import { PROFILE_IMPORT_TAGS_HEADER } from "../services/backup/profile-rows.js";
+import { type ProfileImportWrites } from "../services/backup/safety-copies.js";
 
 // Moved to services/backup; kept here for the callers that import them from this file.
 export {
-  buildProfileUpdateSet,
-  normalizeProfilePromptPresetRow,
   quarantineProfileApiConnectionRow,
+  PROFILE_IMPORT_TAGS_HEADER,
+  tagProfileImportRow,
   quarantineProfileConnectionAccountRow,
-  quarantineProfileCustomToolRow,
-  quarantineProfileMariInstructionRow,
-  quarantineProfilePersonalExtensionRow,
-  quarantineProfileThemeRow,
   sanitizeProfileTableRows,
-  withProfileLocalDestinations,
 } from "../services/backup/profile-rows.js";
+export { buildBackupRestoreNotes } from "../services/backup/profile-archive-rules.js";
 export {
-  buildBackupRestoreNotes,
   collectBackupDirectorySourcesForRegression,
   inspectStoredBackupArchiveForRegression,
   isPermittedLargeStoredBackupEntry,
   readStoredBackupAssetForRegression,
   readStoredBackupImportForRegression,
   writeStoredBackupArchiveForRegression,
-} from "../services/backup/profile-archive.js";
+} from "../platform/backup/profile-archive.js";
 
 const PROFILE_EXPORT_JSON_TOO_LARGE_CODE = "PROFILE_EXPORT_JSON_TOO_LARGE";
-/**
- * Safety copies are named `marinara-before-import-<time>-<id>.zip`, so a new copy never replaces the
- * one the Undo record names. The time sorts by name, newest last.
- */
-
-let profileImportLifecycleTail = Promise.resolve();
-
-/** Optional private boundary of the active Long-Term Memory package's runtime service. */
-type LongTermMemoryVaultRuntime = {
-  withVaultMutation?: <T>(operation: () => Promise<T>) => Promise<T>;
-};
 
 export function buildPreparedBackupDownloadUrl(jobId: string, token: string): string {
   return `/api/backup/download/file/${encodeURIComponent(jobId)}?token=${encodeURIComponent(token)}`;
@@ -188,623 +76,11 @@ export function isPreparedBackupDownloadTokenValid(expected: string, provided: u
   return typeof provided === "string" && provided.length > 0 && safeCompareString(provided, expected);
 }
 
-/** Serialize database replacement, asset promotion, and failure recovery as one import lifecycle. */
-async function withProfileImportLifecycleLock<T>(task: () => Promise<T>): Promise<T> {
-  const predecessor = profileImportLifecycleTail;
-  let release: () => void = () => undefined;
-  profileImportLifecycleTail = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await predecessor;
-  try {
-    return await task();
-  } finally {
-    release();
-  }
-}
-
-function normalizeLorebookScope(value: unknown): { mode: "all" | "disabled" | "specific"; chatIds: string[] } {
-  if (!value || typeof value !== "object") return { mode: "all", chatIds: [] };
-  const raw = value as Record<string, unknown>;
-  const mode = raw.mode === "disabled" || raw.mode === "specific" ? raw.mode : "all";
-  const chatIds = Array.isArray(raw.chatIds)
-    ? raw.chatIds.filter((chatId): chatId is string => typeof chatId === "string" && chatId.trim().length > 0)
-    : [];
-  return { mode, chatIds: Array.from(new Set(chatIds)) };
-}
-
 type ExportFormat = "native" | "compatible" | "zip";
-
-/** What one import wrote: row keys by table, and file paths. Undo restores only these from the safety copy. */
-
-type ProfileImportStats = {
-  characters: number;
-  personas: number;
-  lorebooks: number;
-  presets: number;
-  agents: number;
-  themes: number;
-  chats?: number;
-  messages?: number;
-  connections?: number;
-  customTools?: number;
-  mariInstructions?: number;
-  personalExtensions?: number;
-  files?: number;
-  tables?: Record<string, number>;
-};
-type ProfileImportProgress = {
-  phase: string;
-  label: string;
-  completedItems: number;
-  totalItems: number;
-  imported: ProfileImportStats;
-};
-type ProfileImportProgressReporter = (progress: ProfileImportProgress) => void;
 
 function sendProfileImportRequestError(reply: FastifyReply, err: ProfileImportRequestError) {
   const message = err.message || "Profile import file could not be read.";
   return reply.status(400).send({ error: "Invalid profile export", message });
-}
-
-function resolveAvatarWritePath(dataDir: string, avatarPath: unknown) {
-  if (typeof avatarPath !== "string" || !avatarPath.trim()) return null;
-  const filename = avatarPath.split("?")[0]?.split("/").filter(Boolean).pop();
-  if (!filename) return null;
-  return assertInsideDir(dataPath(dataDir, "avatars"), dataPath(dataDir, "avatars", filename));
-}
-
-function buildProfileImportStats(tableCounts: Record<string, number>, files: number) {
-  return {
-    characters: tableCounts.characters ?? 0,
-    personas: tableCounts.personas ?? 0,
-    lorebooks: tableCounts.lorebooks ?? 0,
-    presets: tableCounts.prompt_presets ?? 0,
-    agents: tableCounts.agent_configs ?? 0,
-    themes: tableCounts.custom_themes ?? 0,
-    chats: tableCounts.chats ?? 0,
-    messages: tableCounts.messages ?? 0,
-    connections: tableCounts.api_connections ?? 0,
-    customTools: tableCounts.custom_tools ?? 0,
-    mariInstructions: tableCounts.mari_instructions ?? 0,
-    personalExtensions: tableCounts.installed_extensions ?? 0,
-    files,
-    tables: tableCounts,
-  };
-}
-
-function profileUnavailableAssetWarningPathSet(warnings: ProfileImportWarning[]) {
-  return new Set(
-    warnings.flatMap((warning) =>
-      (warning.type === "missing_asset" || warning.type === "skipped_asset") && warning.path ? [warning.path] : [],
-    ),
-  );
-}
-
-/**
- * Characters and personas share the card tables since storage format 12 (#10015). A profile row filed in
- * one library must never land on, or hang off, a card this install files in the other: a character row
- * over a persona card with the same id, or a persona's gallery image or version under a character.
- * Returns true when the row would cross libraries.
- */
-async function crossesCardLibrary(
-  tx: any,
-  tableName: string,
-  row: Record<string, unknown>,
-  library: "character" | "persona",
-): Promise<boolean> {
-  const libraryOf = (value: unknown) => (value === "persona" ? "persona" : "character");
-  if (tableName === "characters" || tableName === "character_groups") {
-    const table = tableName === "characters" ? schema.characters : schema.characterGroups;
-    const [existing] = await tx
-      .select()
-      .from(table)
-      .where(eq(table.id, String(row.id)));
-    return !!existing && libraryOf(existing.library) !== library;
-  }
-  if (tableName === "character_images" || tableName === "character_card_versions") {
-    const ownerLibrary = async (characterId: unknown) => {
-      const [owner] = await tx
-        .select()
-        .from(schema.characters)
-        .where(eq(schema.characters.id, String(characterId)));
-      return owner ? libraryOf(owner.library) : null;
-    };
-    const incomingOwner = await ownerLibrary(row.characterId);
-    if (incomingOwner && incomingOwner !== library) return true;
-    // An image or version with this id may already belong to a card in the other library; never update it.
-    const table = tableName === "character_images" ? schema.characterImages : schema.characterCardVersions;
-    const [existing] = await tx
-      .select()
-      .from(table)
-      .where(eq(table.id, String(row.id)));
-    if (!existing) return false;
-    const existingOwner = await ownerLibrary(existing.characterId);
-    return !!existingOwner && existingOwner !== library;
-  }
-  return false;
-}
-
-type ProfileImportSecuritySummary = {
-  connectionsQuarantined: number;
-  customToolsQuarantined: number;
-  mariInstructionsQuarantined: number;
-  personalExtensionsQuarantined: number;
-  customThemesQuarantined: number;
-};
-
-function isProfileImportActiveFlag(value: unknown) {
-  return value === true || value === "true" || value === 1 || value === "1";
-}
-
-function buildProfileImportSecuritySummary(
-  snapshot: Pick<ProfileStorageSnapshot, "tables">,
-  connectionPlans: ProfileApiConnectionImportPlan[],
-): ProfileImportSecuritySummary {
-  const rows = (tableName: string) => snapshot.tables[tableName] ?? [];
-  return {
-    connectionsQuarantined: connectionPlans.filter((plan) => !plan.trustedIdentity).length,
-    customToolsQuarantined: rows("custom_tools").filter((row) => row.executionType !== "static").length,
-    mariInstructionsQuarantined: rows("mari_instructions").filter(
-      (row) => isProfileImportActiveFlag(row.enabled) || isProfileImportActiveFlag(row.persistent),
-    ).length,
-    personalExtensionsQuarantined: rows("installed_extensions").length,
-    customThemesQuarantined: rows("custom_themes").filter((row) => isProfileImportActiveFlag(row.isActive)).length,
-  };
-}
-
-function profileImportCountLabel(count: number, singular: string, plural = `${singular}s`) {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
-
-function addProfileImportSecurityWarnings(warnings: ProfileImportWarning[], summary: ProfileImportSecuritySummary) {
-  if (summary.connectionsQuarantined > 0) {
-    addProfileImportWarning(warnings, {
-      type: "connection_credentials_quarantined",
-      message: `${profileImportCountLabel(summary.connectionsQuarantined, "imported connection")} had no matching local endpoint. It will stay unavailable until opened, reviewed, and saved; API keys and automatic-selection flags were cleared.`,
-    });
-  }
-  if (summary.customToolsQuarantined > 0) {
-    addProfileImportWarning(warnings, {
-      type: "custom_tools_quarantined",
-      message: `${profileImportCountLabel(summary.customToolsQuarantined, "imported executable custom tool")} will be disabled and denied hidden-context access until reviewed.`,
-    });
-  }
-  if (summary.mariInstructionsQuarantined > 0) {
-    addProfileImportWarning(warnings, {
-      type: "mari_instructions_quarantined",
-      message: `${profileImportCountLabel(summary.mariInstructionsQuarantined, "active Professor Mari memory", "active Professor Mari memories")} will be imported disabled and non-persistent until reviewed.`,
-    });
-  }
-  if (summary.personalExtensionsQuarantined > 0) {
-    addProfileImportWarning(warnings, {
-      type: "personal_extensions_quarantined",
-      message: `${profileImportCountLabel(summary.personalExtensionsQuarantined, "personal extension")} will be imported disabled and require local approval before they can run.`,
-    });
-  }
-  if (summary.customThemesQuarantined > 0) {
-    addProfileImportWarning(warnings, {
-      type: "custom_themes_quarantined",
-      message: `${profileImportCountLabel(summary.customThemesQuarantined, "active custom theme")} will be imported inactive so profile CSS cannot take effect before review.`,
-    });
-  }
-}
-
-async function addProfileStoragePreviewSecurityWarnings(
-  db: DB,
-  snapshot: ProfileStorageSnapshot,
-  warnings: ProfileImportWarning[],
-) {
-  const importedConnections = snapshot.tables.api_connections ?? [];
-  const connectionPlans = await planProfileApiConnectionImports(db, importedConnections);
-  addProfileImportSecurityWarnings(warnings, buildProfileImportSecuritySummary(snapshot, connectionPlans));
-}
-
-function previewProfileStorageSnapshotStats(
-  snapshot: ProfileStorageSnapshot,
-  readAsset: ProfileAssetReader | undefined,
-  warnings: ProfileImportWarning[],
-) {
-  const tableCounts: Record<string, number> = {};
-  for (const tableName of FILE_BACKED_TABLES) {
-    if (!profileTableObjects.has(tableName)) continue;
-    const rows = snapshot.tables[tableName];
-    tableCounts[tableName] = Array.isArray(rows) ? rows.length : 0;
-  }
-
-  const unavailableAssetPaths = profileUnavailableAssetWarningPathSet(warnings);
-  let files = 0;
-  if (Array.isArray(snapshot.files)) {
-    for (const file of snapshot.files) {
-      const safePath = normalizeProfileAssetPath(file?.path);
-      if (!safePath || unavailableAssetPaths.has(safePath)) continue;
-      if (typeof file.data === "string" || readAsset) {
-        files++;
-        continue;
-      }
-      addProfileImportWarning(warnings, {
-        type: "missing_asset",
-        path: safePath,
-        message: `Profile JSON is missing ${safePath}. Imported the rest of the profile without that asset.`,
-      });
-    }
-  }
-
-  return buildProfileImportStats(tableCounts, files);
-}
-
-function addLegacyProfileThemeSecurityWarning(data: Record<string, any>, warnings: ProfileImportWarning[]) {
-  const activeThemes = Array.isArray(data.themes)
-    ? data.themes.filter((theme: Record<string, unknown>) => isProfileImportActiveFlag(theme?.isActive)).length
-    : 0;
-  if (activeThemes === 0) return;
-  addProfileImportSecurityWarnings(warnings, {
-    connectionsQuarantined: 0,
-    customToolsQuarantined: 0,
-    mariInstructionsQuarantined: 0,
-    personalExtensionsQuarantined: 0,
-    customThemesQuarantined: activeThemes,
-  });
-}
-
-function previewLegacyProfileImportStats(
-  data: Record<string, any>,
-  warnings: ProfileImportWarning[],
-): ProfileImportStats {
-  addLegacyProfileThemeSecurityWarning(data, warnings);
-  return {
-    characters: Array.isArray(data.characters) ? data.characters.length : 0,
-    personas: Array.isArray(data.personas) ? data.personas.length : 0,
-    lorebooks: Array.isArray(data.lorebooks) ? data.lorebooks.length : 0,
-    presets: Array.isArray(data.presets) ? data.presets.length : 0,
-    agents: Array.isArray(data.agents) ? data.agents.length : 0,
-    themes: Array.isArray(data.themes) ? data.themes.length : 0,
-    files: 0,
-  };
-}
-
-function countProfileStorageSnapshotItems(snapshot: ProfileStorageSnapshot) {
-  const tableRows = FILE_BACKED_TABLES.reduce((count, tableName) => {
-    if (!profileTableObjects.has(tableName)) return count;
-    const rows = snapshot.tables[tableName];
-    return count + (Array.isArray(rows) ? rows.length : 0);
-  }, 0);
-  return tableRows + (Array.isArray(snapshot.files) ? snapshot.files.length : 0);
-}
-
-function countLegacyProfileImportItems(data: Record<string, any>) {
-  return ["characters", "personas", "lorebooks", "presets", "agents", "themes"].reduce((count, key) => {
-    const value = data[key];
-    return count + (Array.isArray(value) ? value.length : 0);
-  }, 0);
-}
-
-function validateProfileStorageTableInputs(snapshot: ProfileStorageSnapshot) {
-  for (const tableName of FILE_BACKED_TABLES) {
-    const rows = snapshot.tables[tableName];
-    if (rows === undefined) continue;
-    if (!Array.isArray(rows)) {
-      throw new ProfileImportRequestError(`Profile table ${tableName} is not an array.`);
-    }
-
-    const table = profileTableObjects.get(tableName);
-    // Package-registered tables are not profile data; the write step skips them too.
-    if (!table) continue;
-    const primaryKey = schemaPrimaryKeyColumn(table);
-    for (const row of rows) {
-      if (!row || typeof row !== "object" || Array.isArray(row)) {
-        throw new ProfileImportRequestError(`Profile table ${tableName} contains an invalid row.`);
-      }
-      if (primaryKey) {
-        const primaryValue = row[primaryKey.key];
-        if (primaryValue === undefined || primaryValue === null || primaryValue === "") {
-          throw new ProfileImportRequestError(`Profile table ${tableName} contains a row without ${primaryKey.key}.`);
-        }
-      }
-    }
-  }
-}
-
-function buildProfileImportAssetInputs(
-  snapshot: ProfileStorageSnapshot,
-  readAsset: ProfileAssetReader | undefined,
-  warnings: ProfileImportWarning[],
-): Array<ProfileImportAssetInput> {
-  if (!Array.isArray(snapshot.files)) return [];
-  const unavailableAssetPaths = profileUnavailableAssetWarningPathSet(warnings);
-  return snapshot.files.flatMap((file) => {
-    const safePath = normalizeProfileAssetPath(file?.path);
-    if (!safePath || unavailableAssetPaths.has(safePath)) return [];
-    if (typeof file.data !== "string" && !readAsset) {
-      addProfileImportWarning(warnings, {
-        type: "missing_asset",
-        path: safePath,
-        message: `Profile JSON is missing ${safePath}. Imported the rest of the profile without that asset.`,
-      });
-      return [];
-    }
-    let expectedSize: number;
-    try {
-      expectedSize = getProfileAssetManifestSize(file, safePath);
-    } catch (error) {
-      addProfileImportWarning(warnings, {
-        type: "skipped_asset",
-        path: safePath,
-        message: error instanceof Error ? error.message : `Profile asset ${safePath} has an invalid manifest.`,
-      });
-      return [];
-    }
-    return [
-      {
-        path: safePath,
-        expectedSize,
-        read: () =>
-          typeof file.data === "string" ? Buffer.from(file.data, "base64") : readAsset ? readAsset(safePath) : null,
-      },
-    ];
-  });
-}
-
-/** True when the profile's declared asset inputs touch the active Long-Term Memory vault. */
-function profileImportTouchesLongTermMemory(assets: ReadonlyArray<{ path: string }>): boolean {
-  return assets.some((asset) => asset.path.startsWith("long-term-memory/"));
-}
-
-async function importProfileStorageSnapshot(
-  app: FastifyInstance,
-  snapshot: ProfileStorageSnapshot,
-  warnings: ProfileImportWarning[],
-  onProgress?: ProfileImportProgressReporter,
-  readAsset?: ProfileAssetReader,
-  /** Filled with the key of every row written over by key and every file restored, for Undo Last Import. */
-  writes?: ProfileImportWrites,
-  /** Runs inside the import's transaction once everything is written, so what it saves commits with the import. */
-  beforeCommit?: (tx: DB) => Promise<void>,
-  /** "Keep my current versions": a row that already exists is skipped instead of written over. */
-  keepExisting = false,
-  /** The "Tag imported" / "Tag source" checkboxes; left out, nothing is tagged. */
-  importTags?: ImportTagOptions,
-) {
-  validateProfileStorageTableInputs(snapshot);
-  const assetInputs = buildProfileImportAssetInputs(snapshot, readAsset, warnings);
-
-  // An active package must coordinate vault publication through its own lock and cache reset.
-  // An inactive package has nothing to invalidate, so a disk-only restore is safe. Decide this
-  // from the declared inputs before staging, so a refused restore never stages vault bytes and
-  // cannot strand them if staging cleanup later fails.
-  const longTermMemoryRuntime = profileImportTouchesLongTermMemory(assetInputs)
-    ? getCapabilityService<LongTermMemoryVaultRuntime>("long-term-memory:runtime")
-    : null;
-  const longTermMemoryVaultMutation = longTermMemoryRuntime?.withVaultMutation;
-  if (longTermMemoryRuntime && !longTermMemoryVaultMutation) {
-    throw new ProfileImportRequestError(
-      "This profile includes long-term memory, but the active Long-Term Memory package is too old to coordinate a safe restore. Update the package or disable it before importing.",
-    );
-  }
-
-  let stagedAssets: StagedProfileImportAssets;
-  try {
-    stagedAssets = await stageProfileImportAssets(getDataDir(), assetInputs);
-  } catch (error) {
-    if (error instanceof ProfileImportAssetValidationError) {
-      throw new ProfileImportRequestError(error.message);
-    }
-    throw error;
-  }
-  for (const skipped of stagedAssets.skipped) {
-    addProfileImportWarning(warnings, { type: "skipped_asset", ...skipped });
-  }
-
-  const totalItems = Math.max(1, countProfileStorageSnapshotItems(snapshot));
-  let completedItems = profileUnavailableAssetWarningPathSet(warnings).size;
-  const tableCounts: Record<string, number> = {};
-
-  const emit = (phase: string, label: string, files = 0) => {
-    onProgress?.({
-      phase,
-      label,
-      completedItems,
-      totalItems,
-      imported: buildProfileImportStats(tableCounts, files),
-    });
-  };
-
-  const runProfileImport = async () => {
-    let files = 0;
-    let committed = false;
-    let rollbackFailed = false;
-    try {
-      await app.db.transaction(async (tx) => {
-        const localStockPresetId =
-          ((await tx.select().from(schema.promptPresets)).find(isStockMarinaraUniversalPreset)?.id as string) ?? null;
-        const plannedSnapshot = await planProfileNoodleImport(
-          tx,
-          snapshot,
-          warnings as Parameters<typeof planProfileNoodleImport>[2],
-        );
-        const connectionPlans = await planProfileApiConnectionImports(tx, plannedSnapshot.tables.api_connections ?? []);
-        addProfileImportSecurityWarnings(warnings, buildProfileImportSecuritySummary(plannedSnapshot, connectionPlans));
-        const accountPlans = await planProfileConnectionAccountImports(
-          tx,
-          plannedSnapshot.tables.connection_accounts ?? [],
-        );
-        for (const tableName of FILE_BACKED_TABLES) {
-          const table = profileTableObjects.get(tableName);
-          const rows = plannedSnapshot.tables[tableName];
-          if (!table || !Array.isArray(rows) || rows.length === 0) {
-            tableCounts[tableName] = 0;
-            continue;
-          }
-
-          emit("tables", `Importing ${tableName.replace(/_/g, " ")}`);
-          const localDestinationField = PROFILE_LOCAL_DESTINATION_ROWS[tableName];
-          const localDestinationRows = localDestinationField
-            ? new Map(
-                ((await tx.select().from(table as any)) as Array<Record<string, unknown>>).map((local) => [
-                  local[localDestinationField.key],
-                  local,
-                ]),
-              )
-            : null;
-          for (const [rowIndex, row] of rows.entries()) {
-            let cleanRow = { ...row };
-            if (localDestinationField && localDestinationRows) {
-              cleanRow = withProfileLocalDestinations(
-                tableName,
-                cleanRow,
-                localDestinationRows.get(cleanRow[localDestinationField.key]),
-              );
-            }
-            // A pre-rename snapshot carries `visibility`/`publicAccountId`. Inserting it raw
-            // lets the column default fill `platform: "noodle"`, putting a restored NoodleR
-            // account and its posts on the Noodle timeline.
-            if (tableName === "noodle_accounts") cleanRow = migrateLegacyNoodleAccountRow(cleanRow);
-            if (tableName === "personas") cleanRow = migrateLegacyPersonaRow(cleanRow);
-            if (LEGACY_PERSONA_TABLE_NAMES.includes(tableName as LegacyPersonaTableName)) {
-              // Format 12 (#10015): a profile's persona rows land in the character tables, ids unchanged.
-              // A row whose id a character-library row already holds is skipped, never turned into it.
-              const mapped = mapLegacyPersonaRow(tableName as LegacyPersonaTableName, cleanRow);
-              const destination = profileTableObjects.get(mapped.table)!;
-              const destinationKey = schemaPrimaryKeyColumn(destination)!;
-              const [existing] = (await tx
-                .select()
-                .from(destination as any)
-                .where(eq((destination as any)[destinationKey.key], mapped.row[destinationKey.key]))) as Array<
-                Record<string, unknown>
-              >;
-              if (
-                (existing && !isSameMovedRow(mapped.table, existing, mapped.row)) ||
-                (await crossesCardLibrary(tx, mapped.table, mapped.row, "persona"))
-              ) {
-                addProfileImportWarning(warnings, {
-                  type: "persona_rows_skipped",
-                  message: `Skipped a persona row whose id, or owner, is a character on this install (${String(
-                    mapped.row[destinationKey.key],
-                  )}).`,
-                });
-                completedItems++;
-                emit("tables", `Importing ${tableName.replace(/_/g, " ")}`);
-                continue;
-              }
-              const insert = tx.insert(destination as any).values(mapped.row as any) as any;
-              let added = true;
-              if (keepExisting) {
-                added = (await insert.onConflictDoNothing({ target: destinationKey })) > 0;
-              } else {
-                await insert.onConflictDoUpdate({ target: destinationKey, set: mapped.row });
-                // Recorded under the profile table: Undo restores from a profile-shaped snapshot.
-                if (writes) (writes.rows[tableName] ??= []).push(String(mapped.row[destinationKey.key]));
-              }
-              completedItems++;
-              if (added) tableCounts[tableName] = (tableCounts[tableName] ?? 0) + 1;
-              emit("tables", `Importing ${tableName.replace(/_/g, " ")}`);
-              continue;
-            }
-            if (tableName === "noodle_posts") cleanRow = migrateLegacyNoodlePostAccessRow(cleanRow);
-            if (tableName === "api_connections") {
-              const connectionPlan = connectionPlans[rowIndex];
-              if (!connectionPlan) {
-                throw new ProfileImportRequestError("Profile import could not plan an imported API connection.");
-              }
-              cleanRow = connectionPlan.row;
-            }
-            if (tableName === "connection_accounts") {
-              const accountPlan = accountPlans[rowIndex];
-              if (!accountPlan) {
-                throw new ProfileImportRequestError("Profile import could not plan an imported connection account.");
-              }
-              cleanRow = accountPlan;
-            }
-            if (tableName === "installed_extensions") cleanRow = quarantineProfilePersonalExtensionRow(cleanRow);
-            if (tableName === "custom_tools") cleanRow = quarantineProfileCustomToolRow(cleanRow);
-            if (tableName === "mari_instructions") cleanRow = quarantineProfileMariInstructionRow(cleanRow);
-            if (tableName === "custom_themes") cleanRow = quarantineProfileThemeRow(cleanRow);
-            if (tableName === "prompt_presets") {
-              cleanRow = normalizeProfilePromptPresetRow(cleanRow, localStockPresetId);
-            }
-            if (await crossesCardLibrary(tx, tableName, cleanRow, "character")) {
-              addProfileImportWarning(warnings, {
-                type: "persona_rows_skipped",
-                message: `Skipped a character row that belongs to a persona on this install (${String(cleanRow.id)}).`,
-              });
-              completedItems++;
-              emit("tables", `Importing ${tableName.replace(/_/g, " ")}`);
-              continue;
-            }
-            cleanRow = tagProfileImportRow(tableName, cleanRow, importTags);
-            const insert = tx.insert(table as any).values(cleanRow as any) as any;
-            const conflictTarget = schemaPrimaryKeyColumn(table);
-            let added = true;
-            if (conflictTarget && keepExisting) {
-              added = (await insert.onConflictDoNothing({ target: conflictTarget })) > 0;
-            } else if (conflictTarget) {
-              // Exported secrets are redacted. The table-specific update set preserves
-              // agent/tool secrets, while the connection plan above retains a credential
-              // only when its provider and destination still match.
-              await insert.onConflictDoUpdate({
-                target: conflictTarget,
-                set: buildProfileUpdateSet(tableName, cleanRow),
-              });
-              if (writes) (writes.rows[tableName] ??= []).push(String(cleanRow[conflictTarget.key]));
-            } else {
-              await insert;
-            }
-            completedItems++;
-            if (added) tableCounts[tableName] = (tableCounts[tableName] ?? 0) + 1;
-            emit("tables", `Importing ${tableName.replace(/_/g, " ")}`);
-          }
-        }
-
-        // Imported rows arrive without a trusted account; group them by credential identity.
-        await linkConnectionAccounts(tx);
-
-        await promoteStagedProfileAssets(stagedAssets);
-        for (const asset of stagedAssets.assets) {
-          files++;
-          completedItems++;
-          writes?.files.push(asset.path);
-          emit("files", `Restoring ${asset.path}`, files);
-        }
-        await beforeCommit?.(tx);
-        await flushDB();
-      });
-      committed = true;
-      if ((tableCounts.installed_extensions ?? 0) > 0) {
-        await personalServerExtensionRuntime.reloadAll();
-      }
-      if ((tableCounts.app_settings ?? 0) > 0) {
-        // Rows were written raw, so the cached feature switches still hold the pre-import values.
-        await loadFeatureSettings(createAppSettingsStorage(app.db)).catch((error: unknown) =>
-          logger.warn(error, "[backup] Could not reload feature switches after profile import"),
-        );
-      }
-      return buildProfileImportStats(tableCounts, files);
-    } catch (error) {
-      try {
-        await rollbackPromotedProfileAssets(stagedAssets);
-      } catch (rollbackError) {
-        rollbackFailed = true;
-        logger.error(
-          rollbackError,
-          "[backup] Asset rollback failed; preserving recovery files at %s",
-          stagedAssets.rootDir,
-        );
-        throw new AggregateError([error, rollbackError], "Profile import and asset rollback both failed");
-      }
-      throw error;
-    } finally {
-      if (!rollbackFailed) {
-        try {
-          await cleanupStagedProfileAssets(stagedAssets);
-        } catch (cleanupError) {
-          if (committed) logger.warn(cleanupError, "[backup] Failed to remove profile import staging files");
-        }
-      }
-    }
-  };
-  return withProfileImportLifecycleLock(() =>
-    longTermMemoryVaultMutation ? longTermMemoryVaultMutation(runProfileImport) : runProfileImport(),
-  );
 }
 
 function cleanupTempDirAfterReply(reply: FastifyReply, dirPath: string) {
@@ -812,7 +88,7 @@ function cleanupTempDirAfterReply(reply: FastifyReply, dirPath: string) {
   const cleanup = () => {
     if (cleaned) return;
     cleaned = true;
-    void rm(dirPath, { recursive: true, force: true }).catch((err) => {
+    void removeTemporaryFolder(dirPath).catch((err) => {
       logger.warn(err, "[backup] Failed to remove temporary profile ZIP");
     });
   };
@@ -821,19 +97,16 @@ function cleanupTempDirAfterReply(reply: FastifyReply, dirPath: string) {
 }
 
 async function sendNativeProfileZipExport(app: FastifyInstance, reply: FastifyReply) {
-  const tempDir = await mkdtemp(join(tmpdir(), "marinara-profile-export-"));
-  const archivePath = join(tempDir, "marinara-profile.zip");
+  const { tempDir, archivePath, size } = await writeProfileZipExport(app.db);
   try {
-    await writeNativeProfileZip(app.db, archivePath);
-    const archiveStat = await stat(archivePath);
     cleanupTempDirAfterReply(reply, tempDir);
     return reply
       .header("Content-Disposition", `attachment; filename="marinara-profile.zip"`)
       .header("Content-Type", "application/zip")
-      .header("Content-Length", archiveStat.size.toString())
-      .send(createReadStream(archivePath));
+      .header("Content-Length", size.toString())
+      .send(openArchiveFile(archivePath));
   } catch (err) {
-    await rm(tempDir, { recursive: true, force: true }).catch(() => {});
+    await removeTemporaryFolder(tempDir).catch(() => {});
     throw err;
   }
 }
@@ -850,50 +123,15 @@ function sendProfileJsonTooLarge(reply: FastifyReply, estimatedBytes: number, li
 }
 
 async function sendNativeProfileJsonExport(app: FastifyInstance, reply: FastifyReply) {
-  const limitBytes = getProfileJsonExportLimitBytes();
-  const inlineJsonBudget: ProfileInlineJsonBudget = { limitBytes, estimatedBytes: 0 };
-  let envelope: ExportEnvelope;
-  try {
-    envelope = await buildProfileExportEnvelope(app.db, {
-      inlineFileData: true,
-      includeLegacyAvatarBase64: true,
-      inlineJsonBudget,
-    });
-  } catch (err) {
-    if (err instanceof ProfileJsonTooLargeError) {
-      return sendProfileJsonTooLarge(reply, err.estimatedBytes, limitBytes);
-    }
-    if (isJsonStringSizeError(err)) {
-      return sendProfileJsonTooLarge(reply, inlineJsonBudget.estimatedBytes, limitBytes);
-    }
-    throw err;
+  const profileJson = await buildNativeProfileJsonExport(app.db);
+  if ("tooLarge" in profileJson) {
+    return sendProfileJsonTooLarge(reply, profileJson.tooLarge.estimatedBytes, profileJson.tooLarge.limitBytes);
   }
-  const estimatedBytes = Math.ceil(estimateJsonStringLength(envelope) * 1.05);
-
-  if (estimatedBytes > limitBytes) {
-    return sendProfileJsonTooLarge(reply, estimatedBytes, limitBytes);
-  }
-
-  let body: string;
-  try {
-    body = JSON.stringify(envelope);
-  } catch (err) {
-    if (isJsonStringSizeError(err)) {
-      return sendProfileJsonTooLarge(reply, estimatedBytes, limitBytes);
-    }
-    throw err;
-  }
-
-  const bodyBytes = Buffer.byteLength(body);
-  if (bodyBytes > limitBytes) {
-    return sendProfileJsonTooLarge(reply, bodyBytes, limitBytes);
-  }
-
   return reply
     .header("Content-Type", "application/json; charset=utf-8")
     .header("Content-Disposition", `attachment; filename="marinara-profile.json"`)
-    .header("Content-Length", bodyBytes.toString())
-    .send(body);
+    .header("Content-Length", profileJson.bytes.toString())
+    .send(profileJson.body);
 }
 
 async function readProfileImportRequest(req: FastifyRequest): Promise<ProfileImportInput> {
@@ -907,8 +145,10 @@ async function readProfileImportRequest(req: FastifyRequest): Promise<ProfileImp
     return { envelope };
   }
 
-  const uploadDir = await mkdtemp(join(tmpdir(), "marinara-profile-import-"));
-  const archivePath = join(uploadDir, "profile.zip");
+  const { dir: uploadDir, path: archivePath } = await createTemporaryArchivePath(
+    "marinara-profile-import-",
+    "profile.zip",
+  );
   try {
     // Full backups can exceed the profile export limit; stream them to disk before validating their contents.
     let receivedFile = false;
@@ -919,16 +159,16 @@ async function readProfileImportRequest(req: FastifyRequest): Promise<ProfileImp
       if (receivedFile) throw new ProfileImportRequestError("Only one profile archive is allowed.");
       receivedFile = true;
       const fileStream = part.file as typeof part.file & { truncated?: boolean };
-      await pipeline(fileStream, createWriteStream(archivePath));
+      await saveUploadedArchive(fileStream, archivePath);
       if (fileStream.truncated) throw new ProfileImportRequestError("Profile archive upload was truncated.");
     }
     if (!receivedFile) throw new ProfileImportRequestError("No profile archive uploaded.");
     return {
       ...(await readProfileImportArchive(archivePath)),
-      cleanup: () => rm(uploadDir, { recursive: true, force: true }),
+      cleanup: () => removeTemporaryFolder(uploadDir),
     };
   } catch (err) {
-    await rm(uploadDir, { recursive: true, force: true }).catch(() => {});
+    await removeTemporaryFolder(uploadDir).catch(() => {});
     if ((err as { code?: string }).code === "FST_REQ_FILE_TOO_LARGE") {
       throw new ProfileImportRequestError("Profile archive upload was truncated.");
     }
@@ -937,25 +177,6 @@ async function readProfileImportRequest(req: FastifyRequest): Promise<ProfileImp
   }
 }
 
-/** Throw the Settings-panel message when the backups disk cannot hold an archive of this size. */
-/** The finished safety copies in `backups/`, oldest first. */
-/** The record is data anyone with database access could change, so only a well-formed one counts. */
-/**
- * The record Undo Last Import can run from: its copy must be the newest. A newer copy means an import
- * stopped before it finished saving, so this record no longer describes the last import.
- */
-/** Delete Safety Copy: the record, then every copy and half-written copy, so nothing is left taking space. */
-/** Keep only the rows and files the last import wrote, so Undo leaves everything else as it is now. */
-/**
- * For "Keep my current versions": drop the rows and files this install already has, so the preview,
- * its warnings and the import only see what is missing. Lazily loaded tables (messages and the
- * like) are left for the import's `onConflictDoNothing`, which checks them without loading every
- * chat; the preview leaves their message count out for that reason.
- */
-/**
- * Full backup written just before Import Profile overwrites rows, so the import can be undone from
- * Settings. Returns its file name. The previous copy stays until this import's record replaces its own.
- */
 function sendBackupRouteError(reply: FastifyReply, err: unknown, operation: string) {
   const message = getBackupErrorMessage(err, `${operation} failed. Check the server logs for details.`);
   const logError = err instanceof Error ? err : new Error(message);
@@ -970,74 +191,11 @@ function sendBackupRouteError(reply: FastifyReply, err: unknown, operation: stri
 
 export async function backupRoutes(app: FastifyInstance) {
   await hardenPrivateBackupTree(getBackupsRoot());
-  type BackupDownloadJob = {
-    status: "preparing" | "ready" | "failed";
-    backupName: string;
-    tempDir: string;
-    archivePath: string;
-    createdAt: number;
-    completedAt?: number;
-    stallWarningIssued?: boolean;
-    workPromise?: Promise<void>;
-    size?: number;
-    omittedCount?: number;
-    error?: string;
-    downloadToken: string;
-  };
-  const backupDownloadJobs = new Map<string, BackupDownloadJob>();
-  let activeBackupDownloadJobId: string | null = null;
-  const removeBackupDownloadJob = async (jobId: string) => {
-    const job = backupDownloadJobs.get(jobId);
-    if (job?.status === "preparing") return;
-    backupDownloadJobs.delete(jobId);
-    if (job) await rm(job.tempDir, { recursive: true, force: true }).catch(() => {});
-  };
-  const backupDownloadCleanupTimer = setInterval(
-    () => {
-      const cutoff = Date.now() - 60 * 60 * 1_000;
-      for (const [jobId, job] of backupDownloadJobs) {
-        if (job.status === "preparing") {
-          if (job.createdAt < cutoff && !job.stallWarningIssued) {
-            job.stallWarningIssued = true;
-            logger.warn("[backup] Asynchronous backup download job %s is still preparing after one hour", jobId);
-          }
-          continue;
-        }
-        if ((job.completedAt ?? job.createdAt) < cutoff) void removeBackupDownloadJob(jobId);
-      }
-    },
-    5 * 60 * 1_000,
-  );
-  backupDownloadCleanupTimer.unref();
-  app.addHook("onClose", async () => {
-    clearInterval(backupDownloadCleanupTimer);
-    await Promise.allSettled(
-      [...backupDownloadJobs.values()].flatMap((job) => (job.workPromise ? [job.workPromise] : [])),
-    );
-    await Promise.all([...backupDownloadJobs.keys()].map(removeBackupDownloadJob));
-  });
+  const backupDownloads = createBackupDownloadJobs(app.db);
+  app.addHook("onClose", async () => backupDownloads.close());
 
-  const profileImportPreviews = new Map<string, ProfileImportInput>();
-  const discardProfileImportPreview = async (token: string) => {
-    const input = profileImportPreviews.get(token);
-    if (!input) return false;
-    profileImportPreviews.delete(token);
-    try {
-      await input.cleanup?.();
-    } catch (error) {
-      logger.warn(error, "[backup] Failed to remove a staged profile preview");
-    }
-    return true;
-  };
-  const takeProfileImportPreview = async (token: string) => {
-    const input = profileImportPreviews.get(token);
-    if (!input) return null;
-    profileImportPreviews.delete(token);
-    return input;
-  };
-  app.addHook("onClose", async () => {
-    await Promise.all([...profileImportPreviews.keys()].map(discardProfileImportPreview));
-  });
+  const profileImportPreviews = createProfileImportPreviews();
+  app.addHook("onClose", async () => profileImportPreviews.close());
 
   const automaticBackups = createAutomaticBackupService(app.db);
   app.addHook("onClose", async () => automaticBackups.stop());
@@ -1060,31 +218,11 @@ export async function backupRoutes(app: FastifyInstance) {
     ) {
       return reply.status(400).send({ error: "Invalid automatic backup settings" });
     }
-    const current = await automaticBackups.loadSettings();
-    const next = normalizeAutomaticBackupSettings({
-      ...current,
+    return automaticBackups.updateSettings({
       enabled: req.body.enabled,
       frequency: req.body.frequency,
-      retentionCount: parsedRetentionCount ?? current.retentionCount,
-      lastError: null,
-      lastOmittedEntries: [],
+      retentionCount: parsedRetentionCount,
     });
-    await automaticBackups.saveSettings(next);
-    const backupsRoot = getBackupsRoot();
-    const removedBackups = await withAutomaticBackupLifecycleLock(() =>
-      pruneAutomaticBackupFiles(backupsRoot, next.retentionCount),
-    );
-    if (removedBackups.length > 0) {
-      logger.info(
-        "[backup] Automatic backup retention changed; pruned %d expired automatic archive(s)",
-        removedBackups.length,
-      );
-    }
-    if (next.enabled) {
-      const hasAutomaticBackup = await automaticBackupExists(backupsRoot);
-      queueMicrotask(() => void automaticBackups.runIfDue(!current.enabled || !hasAutomaticBackup));
-    }
-    return automaticBackups.status(next);
   });
 
   automaticBackups.start();
@@ -1093,34 +231,7 @@ export async function backupRoutes(app: FastifyInstance) {
   app.post("/", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Backup creation" })) return;
     try {
-      await flushDB();
-      const dataDir = getDataDir();
-      const timestamp = new Date().toISOString().replace(/[:.]/g, "-").replace("T", "_").slice(0, 19);
-      const backupName = `marinara-backup-${timestamp}`;
-      const backupsRoot = dataPath(dataDir, "backups");
-      const backupDir = join(backupsRoot, backupName);
-
-      await mkdir(backupDir, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
-      await writeNativeProfileZip(app.db, join(backupDir, "marinara-profile.zip"), true);
-      await writeFile(join(backupDir, "RESTORE.txt"), buildBackupRestoreNotes(), {
-        encoding: "utf8",
-        mode: PRIVATE_FILE_MODE,
-      });
-
-      await copyPersistedEncryptionKey(dataDir, backupDir);
-
-      // Copy data directories.
-      for (const dirName of BACKUP_DIRS) {
-        const src = resolveBackupDir(dataDir, dirName);
-        if (existsSync(src)) {
-          // The writer lease is per-process runtime state (owner.json, plus a live socket on Docker and
-          // Termux that cp cannot copy); a restored copy blocks startup on another host (#6083).
-          const leasePath = dirName === DATA_FOLDERS.storage ? join(src, STORAGE_WRITER_LEASE_FILENAME) : null;
-          await cp(src, join(backupDir, dirName), { recursive: true, filter: (source) => source !== leasePath });
-        }
-      }
-
-      await hardenPrivateBackupTree(backupDir);
+      const backupName = await createBackup(app.db);
 
       return reply.send({
         success: true,
@@ -1138,21 +249,17 @@ export async function backupRoutes(app: FastifyInstance) {
     if (!requirePrivilegedAccess(req, reply, { feature: "Backup download" })) return;
     let tempDir: string | null = null;
     try {
-      const timestamp = new Date().toISOString().replace(/[:.]/g, "-").replace("T", "_").slice(0, 19);
-      const backupName = `marinara-backup-${timestamp}`;
-      tempDir = await mkdtemp(join(tmpdir(), "marinara-backup-download-"));
-      const archivePath = join(tempDir, `${backupName}.zip`);
-      const { omittedEntries } = await writeFullBackupArchive(app.db, archivePath, backupName, tempDir);
-      const archiveStat = await stat(archivePath);
+      const download = await writeBackupDownload(app.db);
+      tempDir = download.tempDir;
       cleanupTempDirAfterReply(reply, tempDir);
       return reply
         .header("Content-Type", "application/zip")
-        .header("Content-Disposition", `attachment; filename="${backupName}.zip"`)
-        .header("Content-Length", archiveStat.size.toString())
-        .header("X-Marinara-Backup-Omitted-Count", omittedEntries.length.toString())
-        .send(createReadStream(archivePath));
+        .header("Content-Disposition", `attachment; filename="${download.backupName}.zip"`)
+        .header("Content-Length", download.size.toString())
+        .header("X-Marinara-Backup-Omitted-Count", download.omittedCount.toString())
+        .send(openArchiveFile(download.archivePath));
     } catch (err) {
-      if (tempDir) await rm(tempDir, { recursive: true, force: true }).catch(() => {});
+      if (tempDir) await removeTemporaryFolder(tempDir).catch(() => {});
       return sendBackupRouteError(reply, err, "Backup download");
     }
   });
@@ -1162,55 +269,9 @@ export async function backupRoutes(app: FastifyInstance) {
   // the client poll short status requests before opening the finished stream.
   app.post("/download/start", { config: { rateLimit: BACKUP_RATE_LIMIT } }, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Backup download" })) return;
-    if (activeBackupDownloadJobId) {
-      const activeJob = backupDownloadJobs.get(activeBackupDownloadJobId);
-      if (activeJob) {
-        return reply.status(202).send({ jobId: activeBackupDownloadJobId, status: activeJob.status });
-      }
-      return reply.status(409).send({ error: "A backup download is already being prepared" });
-    }
-    const jobId = crypto.randomUUID();
-    activeBackupDownloadJobId = jobId;
-    const timestamp = new Date().toISOString().replace(/[:.]/g, "-").replace("T", "_").slice(0, 19);
-    const backupName = `marinara-backup-${timestamp}`;
-    let tempDir: string;
-    try {
-      tempDir = await mkdtemp(join(tmpdir(), "marinara-backup-download-"));
-    } catch (error) {
-      activeBackupDownloadJobId = null;
-      throw error;
-    }
-    const archivePath = join(tempDir, `${backupName}.zip`);
-    const job: BackupDownloadJob = {
-      status: "preparing",
-      backupName,
-      tempDir,
-      archivePath,
-      createdAt: Date.now(),
-      downloadToken: randomBytes(32).toString("base64url"),
-    };
-    backupDownloadJobs.set(jobId, job);
-
-    job.workPromise = (async () => {
-      try {
-        const { omittedEntries } = await writeFullBackupArchive(app.db, archivePath, backupName, tempDir);
-        const archiveStat = await stat(archivePath);
-        job.status = "ready";
-        job.completedAt = Date.now();
-        job.size = archiveStat.size;
-        job.omittedCount = omittedEntries.length;
-      } catch (error) {
-        job.status = "failed";
-        job.completedAt = Date.now();
-        job.error = getBackupErrorMessage(error, "Backup download failed");
-        logger.error(error, "[backup] Asynchronous backup download failed");
-      } finally {
-        if (activeBackupDownloadJobId === jobId) activeBackupDownloadJobId = null;
-      }
-    })();
-    void job.workPromise;
-
-    return reply.status(202).send({ jobId, status: job.status });
+    const started = await backupDownloads.start();
+    if (!started) return reply.status(409).send({ error: "A backup download is already being prepared" });
+    return reply.status(202).send(started);
   });
 
   app.get<{ Params: { jobId: string } }>(
@@ -1218,7 +279,7 @@ export async function backupRoutes(app: FastifyInstance) {
     { config: { rateLimit: BACKUP_RATE_LIMIT } },
     async (req, reply) => {
       if (!requirePrivilegedAccess(req, reply, { feature: "Backup download" })) return;
-      const job = backupDownloadJobs.get(req.params.jobId);
+      const job = backupDownloads.get(req.params.jobId);
       if (!job) return notFound(reply, "Backup download job not found or expired");
       return reply.send({
         status: job.status,
@@ -1240,7 +301,7 @@ export async function backupRoutes(app: FastifyInstance) {
     { exposeHeadRoute: false, config: { rateLimit: BACKUP_RATE_LIMIT } },
     async (req, reply) => {
       const jobId = req.params.jobId;
-      const job = backupDownloadJobs.get(jobId);
+      const job = backupDownloads.get(jobId);
       const oneTimeCapabilityAuthorized = job
         ? isPreparedBackupDownloadTokenValid(job.downloadToken, req.query.token)
         : false;
@@ -1250,34 +311,19 @@ export async function backupRoutes(app: FastifyInstance) {
       if (job.status !== "ready" || job.size === undefined) {
         return reply.status(409).send({ error: "Backup is still being prepared" });
       }
-      backupDownloadJobs.delete(jobId);
+      backupDownloads.release(jobId);
       cleanupTempDirAfterReply(reply, job.tempDir);
       return reply
         .header("Content-Type", "application/zip")
         .header("Content-Disposition", `attachment; filename="${job.backupName}.zip"`)
         .header("Content-Length", job.size.toString())
         .header("X-Marinara-Backup-Omitted-Count", String(job.omittedCount ?? 0))
-        .send(createReadStream(job.archivePath));
+        .send(openArchiveFile(job.archivePath));
     },
   );
 
   // List existing backups
-  app.get("/", async () => {
-    const backupsRoot = getBackupsRoot();
-    if (!existsSync(backupsRoot)) return [];
-
-    return readdirSync(backupsRoot)
-      .filter((name) => {
-        const p = join(backupsRoot, name);
-        return statSync(p).isDirectory() && name.startsWith("marinara-backup-");
-      })
-      .map((name) => {
-        const p = join(backupsRoot, name);
-        const st = statSync(p);
-        return { name, createdAt: st.birthtime.toISOString() };
-      })
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  });
+  app.get("/", async () => listBackupFolders());
 
   // Delete a backup
   app.delete<{ Params: { name: string } }>("/:name", async (req, reply) => {
@@ -1287,16 +333,9 @@ export async function backupRoutes(app: FastifyInstance) {
     if (!/^marinara-backup-[\w-]+$/.test(name)) {
       return reply.status(400).send({ error: "Invalid backup name" });
     }
-    const backupsRoot = getBackupsRoot();
-    const backupDir = join(backupsRoot, name);
-
-    if (!existsSync(backupDir)) {
+    if (!(await removeBackupFolder(name))) {
       return notFound(reply, "Backup not found");
     }
-
-    // Remove recursively
-    const { rm } = await import("node:fs/promises");
-    await rm(backupDir, { recursive: true, force: true });
 
     return { success: true };
   });
@@ -1340,7 +379,7 @@ export async function backupRoutes(app: FastifyInstance) {
     { config: { rateLimit: BACKUP_RATE_LIMIT } },
     async (req, reply) => {
       if (!requirePrivilegedAccess(req, reply, { feature: "Profile import" })) return;
-      await discardProfileImportPreview(req.params.token);
+      await profileImportPreviews.discard(req.params.token);
       return { success: true };
     },
   );
@@ -1350,16 +389,16 @@ export async function backupRoutes(app: FastifyInstance) {
     if (!requirePrivilegedAccess(req, reply, { feature: undo ? "Undo profile import" : "Profile import" })) return;
 
     const wantsProgressStream = String(req.headers.accept ?? "").includes("text/event-stream");
-    // Undo puts back what was there before the import: it never tags those rows as imported.
-    const importTags: ImportTagOptions = undo
-      ? { imported: false, source: false }
-      : readImportTagOptions(req.headers[PROFILE_IMPORT_TAGS_HEADER]);
     const query = req.query as { preview?: unknown; keepExisting?: unknown } | undefined;
     const previewOnly = !undo && query?.preview === "true";
     // "Keep my current versions, only add what's missing": nothing already here is written over.
     const keepExisting = !undo && query?.keepExisting === "true";
     const providedPreviewToken =
       typeof req.headers["x-profile-preview-token"] === "string" ? req.headers["x-profile-preview-token"].trim() : "";
+    // Undo puts back what was there before the import: it never tags those rows as imported.
+    const importTags: ImportTagOptions = undo
+      ? { imported: false, source: false }
+      : readImportTagOptions(req.headers[PROFILE_IMPORT_TAGS_HEADER]);
     // "Choose what to import": the kinds and items ticked on the review page. It comes with the
     // preview token, because the file itself was already sent with the preview.
     let selection: ProfileImportSelection | null = null;
@@ -1386,23 +425,7 @@ export async function backupRoutes(app: FastifyInstance) {
         });
       }
       try {
-        // Only the tables the import wrote: a whole-library copy would otherwise be loaded into memory.
-        importInput = await readProfileImportArchive(
-          join(getBackupsRoot(), undoRecord.copy),
-          new Set(Object.keys(undoRecord.rows)),
-        );
-        const safetyData = importInput.envelope?.data as Record<string, unknown> | undefined;
-        if (!safetyData || !isProfileStorageSnapshot(safetyData.fileStorage)) {
-          throw new ProfileImportRequestError("The safety copy from before the last import could not be read.");
-        }
-        undoRemovals = rowsAndFilesAdded(safetyData.fileStorage, undoRecord);
-        safetyData.fileStorage = onlyRowsAndFilesWritten(safetyData.fileStorage, undoRecord);
-        // The copy's asset check covered every file; only the ones being put back matter here.
-        const filesWritten = new Set(undoRecord.files);
-        importInput.warnings = importInput.warnings?.filter(
-          (warning) =>
-            (warning.type !== "missing_asset" && warning.type !== "skipped_asset") || filesWritten.has(warning.path),
-        );
+        ({ importInput, undoRemovals } = await readUndoImportInput(undoRecord));
       } catch (err) {
         if (err instanceof ProfileImportRequestError) {
           return sendProfileImportRequestError(reply, err);
@@ -1410,7 +433,7 @@ export async function backupRoutes(app: FastifyInstance) {
         return sendBackupRouteError(reply, err, "Undo profile import");
       }
     } else if (!previewOnly && providedPreviewToken) {
-      const previewInput = await takeProfileImportPreview(providedPreviewToken);
+      const previewInput = await profileImportPreviews.take(providedPreviewToken);
       if (!previewInput) {
         return reply.status(410).send({
           error: "Profile preview unavailable",
@@ -1437,81 +460,23 @@ export async function backupRoutes(app: FastifyInstance) {
         return reply.status(400).send({ error: "Invalid profile export" });
       }
 
-      let data = envelope.data as Record<string, any>;
-      const warnings = importInput.warnings ?? [];
-      // Settings that belong to this install, the Undo record among them, and rows not keyed by text: a profile can't
-      // bring or replace them.
-      const importedSettings = isProfileStorageSnapshot(data.fileStorage) ? data.fileStorage.tables.app_settings : null;
-      if (Array.isArray(importedSettings)) {
-        data.fileStorage.tables.app_settings = importedSettings.filter(isPortableProfileSetting);
-      }
-      // With "Keep my current versions" on, the review page also says what the whole file holds, so
-      // "nothing to add" can tell a file that is all here already from a file that holds little.
-      const fileContents =
-        previewOnly && keepExisting && isProfileStorageSnapshot(data.fileStorage)
-          ? describeProfileSnapshotContents(data.fileStorage).kinds.map(({ items: _items, ...kind }) => kind)
-          : undefined;
-      if (keepExisting && isProfileStorageSnapshot(data.fileStorage)) {
-        data.fileStorage = await withoutWhatAlreadyExists(app.db, data.fileStorage);
-      }
-      // What the file holds, listed before the choice so the review page can offer all of it.
-      const contents = previewOnly
-        ? isProfileStorageSnapshot(data.fileStorage)
-          ? describeProfileSnapshotContents(data.fileStorage)
-          : describeLegacyProfileContents(data)
-        : undefined;
-      if (selection) {
-        if (isProfileStorageSnapshot(data.fileStorage)) {
-          data.fileStorage = applyProfileImportSelection(data.fileStorage, selection);
-          // Warnings about files that were left out no longer apply.
-          const keptFiles = new Set(
-            data.fileStorage.files.map((file: { path?: unknown }) => normalizeProfileAssetPath(file?.path) ?? ""),
-          );
-          const keptWarnings = warnings.filter(
-            (warning) =>
-              (warning.type !== "missing_asset" && warning.type !== "skipped_asset") || keptFiles.has(warning.path),
-          );
-          warnings.splice(0, warnings.length, ...keptWarnings);
-        } else {
-          data = applyLegacyProfileImportSelection(data, selection);
-        }
-      }
-      const profileStoragePreviewStats = isProfileStorageSnapshot(data.fileStorage)
-        ? previewProfileStorageSnapshotStats(data.fileStorage, importInput.readAsset, warnings)
-        : null;
-      // Which messages are missing is only known once the import writes them (withoutWhatAlreadyExists).
-      if (keepExisting && profileStoragePreviewStats) profileStoragePreviewStats.messages = 0;
-      if (previewOnly && isProfileStorageSnapshot(data.fileStorage)) {
-        await planProfileNoodleImport(
-          app.db,
-          data.fileStorage,
-          warnings as Parameters<typeof planProfileNoodleImport>[2],
-        );
-        await addProfileStoragePreviewSecurityWarnings(app.db, data.fileStorage, warnings);
-      }
-      const totalItems = isProfileStorageSnapshot(data.fileStorage)
-        ? Math.max(1, countProfileStorageSnapshotItems(data.fileStorage))
-        : Math.max(1, countLegacyProfileImportItems(data));
+      let plan = await planProfileImport(app.db, envelope, importInput, { keepExisting, previewOnly, selection });
+      const { warnings, totalItems } = plan;
 
-      if (previewOnly) {
-        const imported = profileStoragePreviewStats ?? previewLegacyProfileImportStats(data, warnings);
-        const previewToken = crypto.randomUUID();
-        profileImportPreviews.set(previewToken, importInput);
+      if (plan.preview) {
+        const previewToken = profileImportPreviews.keep(importInput);
         retainInputForPreview = true;
         return {
           success: true,
           preview: true,
-          imported,
+          imported: plan.preview.imported,
           warnings,
           previewToken,
           totalItems,
-          contents,
-          ...(fileContents ? { fileContents } : {}),
-          // Older profiles, and "Keep my current versions", only add items, so they need no safety copy
-          // and leave nothing to undo.
-          undoable: !keepExisting && isProfileStorageSnapshot(data.fileStorage),
-          // Older profiles can't keep current versions: their import always adds next to them.
-          keepsExisting: keepExisting && isProfileStorageSnapshot(data.fileStorage),
+          contents: plan.preview.contents,
+          ...(plan.preview.fileContents ? { fileContents: plan.preview.fileContents } : {}),
+          undoable: plan.preview.undoable,
+          keepsExisting: plan.preview.keepsExisting,
         };
       }
 
@@ -1544,506 +509,15 @@ export async function backupRoutes(app: FastifyInstance) {
       }
 
       try {
-        if (isProfileStorageSnapshot(data.fileStorage)) {
-          let safetyCopy: string | null = null;
-          if (!undo && !keepExisting) {
-            // Import overwrites rows that already exist, so keep a way back before the first write.
-            sendProgress({
-              phase: "safety-copy",
-              label: "Saving a safety copy",
-              completedItems: 0,
-              totalItems,
-              imported: { characters: 0, personas: 0, lorebooks: 0, presets: 0, agents: 0, themes: 0 },
-            });
-            try {
-              safetyCopy = await withAutomaticBackupLifecycleLock(() => writePreImportBackup(app.db));
-            } catch (err) {
-              const reason = getBackupErrorMessage(err, "The safety copy could not be written.");
-              throw new Error(`Nothing was imported, because a safety copy could not be saved first. ${reason}`);
-            }
-          }
-          const writes: ProfileImportWrites = { rows: {}, files: [] };
-          let replacedCopy: string | undefined;
-          let imported: Awaited<ReturnType<typeof importProfileStorageSnapshot>>;
-          try {
-            imported = await importProfileStorageSnapshot(
-              app,
-              data.fileStorage,
-              warnings,
-              wantsProgressStream ? sendProgress : undefined,
-              importInput.readAsset,
-              writes,
-              // The Undo record commits with the rows it lists: an undo clears it, an import replaces it.
-              // An import that keeps current versions replaces nothing, so the previous Undo stays.
-              keepExisting
-                ? undefined
-                : async (tx) => {
-                    const undoSettings = createAppSettingsStorage(tx);
-                    const currentCopy = parseUndoRecord(await undoSettings.get(PROFILE_IMPORT_UNDO_SETTING))?.copy;
-                    if (undo) {
-                      // A second undo, or an import that finished since this undo read the record, rolls this one back.
-                      if (currentCopy !== undoRecord?.copy) {
-                        throw new Error("Nothing was undone, because another import or undo finished first.");
-                      }
-                      if (undoRemovals) await removeRowsAdded(tx, undoRemovals.rows);
-                      return undoSettings.remove(PROFILE_IMPORT_UNDO_SETTING);
-                    }
-                    replacedCopy = currentCopy;
-                    await undoSettings.set(
-                      PROFILE_IMPORT_UNDO_SETTING,
-                      JSON.stringify({ copy: safetyCopy, ...writes }),
-                    );
-                  },
-              keepExisting,
-              importTags,
-            );
-          } catch (error) {
-            // The rollback kept the previous record, so its Undo still works. This import's copy goes,
-            // unless the rollback failed too and the copy is the only way back.
-            if (safetyCopy && !(error instanceof AggregateError)) await removePreImportBackup(safetyCopy);
-            throw error;
-          }
-          // The copy an undo used, or the one this import's record replaced, is no longer needed.
-          if (undoRemovals?.files.length) await removeFilesAdded(undoRemovals.files);
-          const unusedCopy = undo ? undoRecord?.copy : replacedCopy;
-          if (unusedCopy) await removePreImportBackup(unusedCopy);
-          const payload = { success: true, imported, warnings };
-          if (wantsProgressStream) {
-            sendEvent({ type: "done", data: payload });
-            reply.raw.end();
-            return;
-          }
-          return payload;
-        }
-
-        const chars = createCharactersStorage(app.db);
-        const lbs = createLorebooksStorage(app.db);
-        const presets = createPromptsStorage(app.db);
-        const agents = createAgentsStorage(app.db);
-        const themes = createThemesStorage(app.db);
-
-        const stats = { characters: 0, personas: 0, lorebooks: 0, presets: 0, agents: 0, themes: 0 };
-        addLegacyProfileThemeSecurityWarning(data, warnings);
-        let completedItems = 0;
-        const emitLegacyProgress = (phase: string, label: string) => {
-          if (!wantsProgressStream) return;
-          sendProgress({
-            phase,
-            label,
-            completedItems,
-            totalItems,
-            imported: { ...stats },
-          });
-        };
-
-        // Import characters
-        if (Array.isArray(data.characters)) {
-          for (const c of data.characters) {
-            try {
-              emitLegacyProgress("characters", "Importing characters");
-              const parsedCharData = typeof c.data === "string" ? JSON.parse(c.data) : c.data;
-              const charData =
-                parsedCharData && typeof parsedCharData === "object"
-                  ? { ...parsedCharData, tags: withImportTags(parseTagList(parsedCharData.tags), "backup", importTags) }
-                  : parsedCharData;
-              const result = await chars.create(
-                charData,
-                c.avatarPath ?? undefined,
-                normalizeTimestampOverrides({ createdAt: c.createdAt, updatedAt: c.updatedAt }),
-                typeof c.comment === "string" ? c.comment : undefined,
-              );
-              // Restore avatar from base64 if provided
-              if (c.avatarBase64 && result?.avatarPath) {
-                const dataDir = getDataDir();
-                const avatarDir = dataPath(dataDir, "avatars");
-                await mkdir(avatarDir, { recursive: true });
-                // The name comes from the backup, so it may replace an avatar already on this install.
-                const avatarFile = resolveAvatarWritePath(dataDir, result.avatarPath);
-                if (avatarFile) {
-                  await writeFileAtomic(avatarFile, Buffer.from(c.avatarBase64, "base64"));
-                }
-              }
-              stats.characters++;
-            } catch {
-              /* skip failed entries */
-            }
-            completedItems++;
-            emitLegacyProgress("characters", "Importing characters");
-          }
-        }
-
-        // Import personas
-        if (Array.isArray(data.personas)) {
-          for (const p of data.personas) {
-            try {
-              emitLegacyProgress("personas", "Importing personas");
-              const created = await chars.createPersona(
-                personaWriteFromEncoded({
-                  name: p.name,
-                  description: p.description ?? "",
-                  comment: p.comment,
-                  creator: p.creator,
-                  personaVersion: p.personaVersion,
-                  versioningEnabled:
-                    p.versioningEnabled === false || p.versioningEnabled === "false" ? "false" : "true",
-                  creatorNotes: p.creatorNotes,
-                  phoneticName: typeof p.phoneticName === "string" ? p.phoneticName : "",
-                  cardFieldAlternatives:
-                    typeof p.cardFieldAlternatives === "string"
-                      ? p.cardFieldAlternatives
-                      : JSON.stringify(p.cardFieldAlternatives ?? []),
-                  summary: typeof p.summary === "string" ? p.summary : "",
-                  mes_example: typeof p.mes_example === "string" ? p.mes_example : "",
-                  personality: p.personality,
-                  backstory: p.backstory,
-                  appearance: p.appearance,
-                  publicFace: typeof p.publicFace === "string" ? p.publicFace : "",
-                  scenario: p.scenario,
-                  nameColor: p.nameColor,
-                  dialogueColor: p.dialogueColor,
-                  boxColor: p.boxColor,
-                  trackerCardColors:
-                    typeof p.trackerCardColors === "string"
-                      ? p.trackerCardColors
-                      : JSON.stringify(p.trackerCardColors ?? { mode: "chat" }),
-                  personaStats: p.personaStats,
-                  tags: JSON.stringify(withImportTags(parseTagList(p.tags), "backup", importTags)),
-                  savedStatusOptions:
-                    typeof p.savedStatusOptions === "string"
-                      ? p.savedStatusOptions
-                      : JSON.stringify(p.savedStatusOptions ?? []),
-                  nameAliases: JSON.stringify(normalizeNameAliases(p.nameAliases)),
-                  convoDisplayName: typeof p.convoDisplayName === "string" ? p.convoDisplayName : "",
-                  aboutMe: typeof p.aboutMe === "string" ? p.aboutMe : "",
-                  convoBehavior: typeof p.convoBehavior === "string" ? p.convoBehavior : "",
-                  avatarCrop: typeof p.avatarCrop === "string" ? p.avatarCrop : JSON.stringify(p.avatarCrop ?? null),
-                }),
-                { timestampOverrides: normalizeTimestampOverrides({ createdAt: p.createdAt, updatedAt: p.updatedAt }) },
-              );
-              stats.personas++;
-
-              if (created && p.avatarBase64) {
-                let avatarFile: string | null = null;
-                try {
-                  const dataDir = getDataDir();
-                  const avatarDir = dataPath(dataDir, "avatars");
-                  await mkdir(avatarDir, { recursive: true });
-                  const avatarName = `persona-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.png`;
-                  const avatarPath = `avatars/${avatarName}`;
-                  avatarFile = resolveInside(avatarDir, avatarName);
-                  await writeFile(avatarFile, Buffer.from(p.avatarBase64, "base64"));
-                  const updated = await chars.updatePersona(created.id, { avatarPath }, { skipVersionSnapshot: true });
-                  if (!updated) throw new Error("Imported Persona disappeared before its avatar could be attached");
-                } catch (err) {
-                  if (avatarFile) {
-                    try {
-                      await rm(avatarFile, { force: true });
-                    } catch (cleanupErr) {
-                      logger.warn(cleanupErr, "[backup] Failed to remove unattached legacy Persona avatar");
-                    }
-                  }
-                  logger.warn(err, "[backup] Skipped optional avatar restoration for imported Persona %s", created.id);
-                }
-              }
-            } catch {
-              /* skip */
-            }
-            completedItems++;
-            emitLegacyProgress("personas", "Importing personas");
-          }
-        }
-
-        // Import lorebooks + entries
-        if (Array.isArray(data.lorebooks)) {
-          for (const lb of data.lorebooks) {
-            try {
-              emitLegacyProgress("lorebooks", "Importing lorebooks");
-              const created = await lbs.create(
-                {
-                  name: lb.name,
-                  description: lb.description ?? "",
-                  tags: withImportTags(parseTagList(lb.tags), "backup", importTags),
-                  category: lb.category ?? "uncategorized",
-                  scanDepth: lb.scanDepth,
-                  tokenBudget: lb.tokenBudget,
-                  entryLimit: lb.entryLimit,
-                  recursiveScanning: lb.recursiveScanning,
-                  maxRecursionDepth: lb.maxRecursionDepth,
-                  excludeFromVectorization: lb.excludeFromVectorization ?? false,
-                  vectorQueryDepth: lb.vectorQueryDepth ?? 10,
-                  vectorIncludeAssistant: lb.vectorIncludeAssistant === true,
-                  vectorScoreThreshold: lb.vectorScoreThreshold ?? 0.3,
-                  vectorMaxResults: lb.vectorMaxResults ?? 10,
-                  enabled: lb.enabled ?? true,
-                  characterId: lb.characterId ?? null,
-                  characterIds: Array.isArray(lb.characterIds)
-                    ? lb.characterIds.filter((value: unknown): value is string => typeof value === "string")
-                    : typeof lb.characterId === "string"
-                      ? [lb.characterId]
-                      : [],
-                  personaId: lb.personaId ?? null,
-                  personaIds: Array.isArray(lb.personaIds)
-                    ? lb.personaIds.filter((value: unknown): value is string => typeof value === "string")
-                    : typeof lb.personaId === "string"
-                      ? [lb.personaId]
-                      : [],
-                  chatId: lb.chatId ?? null,
-                  isGlobal: lb.isGlobal ?? false,
-                  scope: normalizeLorebookScope(lb.scope),
-                  generatedBy: lb.generatedBy ?? null,
-                  sourceAgentId: lb.sourceAgentId ?? null,
-                },
-                normalizeTimestampOverrides({ createdAt: lb.createdAt, updatedAt: lb.updatedAt }),
-              );
-              const folderIdMap = new Map<string, string>();
-              if (created && Array.isArray(lb.folders)) {
-                // Pass 1: create all folders without parent references
-                for (const folder of lb.folders) {
-                  const oldId = typeof folder.id === "string" ? folder.id : null;
-                  const createdFolder = (await lbs.createFolder((created as any).id, {
-                    name: folder.name ?? "Folder",
-                    enabled: folder.enabled === "true" || folder.enabled === true,
-                    parentFolderId: null,
-                    order: folder.order ?? 0,
-                  })) as { id?: string } | null;
-                  if (oldId && createdFolder?.id) folderIdMap.set(oldId, createdFolder.id);
-                }
-                // Pass 2: restore nesting using the fully-populated map (same
-                // parent→child pattern as the preset group import below). lbs
-                // writes through storage without the PATCH route's validation,
-                // so each move is gated with canReparentFolder against a mirror
-                // of the applied state — a malformed export cannot persist a
-                // self-parent or cycle; an invalid link leaves that folder at root.
-                const folderRows = Array.from(folderIdMap.values()).map((id) => ({
-                  id,
-                  lorebookId: (created as any).id as string,
-                  parentFolderId: null as string | null,
-                }));
-                const rowById = new Map(folderRows.map((row) => [row.id, row]));
-                for (const folder of lb.folders) {
-                  const oldId = typeof folder.id === "string" ? folder.id : null;
-                  const oldParentId = typeof folder.parentFolderId === "string" ? folder.parentFolderId : null;
-                  if (!oldId || !oldParentId) continue;
-                  const newId = folderIdMap.get(oldId);
-                  const newParentId = folderIdMap.get(oldParentId);
-                  if (!newId || !newParentId) continue;
-                  const check = canReparentFolder(folderRows, newId, newParentId);
-                  if (!check.ok) {
-                    logger.warn(
-                      "[backup] Skipping invalid folder parent link in legacy import (folder %s): %s",
-                      oldId,
-                      check.reason,
-                    );
-                    continue;
-                  }
-                  try {
-                    await lbs.updateFolder(newId, { parentFolderId: newParentId }, (created as any).id);
-                    const row = rowById.get(newId);
-                    if (row) row.parentFolderId = newParentId;
-                  } catch (err) {
-                    logger.warn(err, "[backup] Failed to restore folder nesting during legacy import");
-                  }
-                }
-              }
-              if (created && Array.isArray(lb.entries)) {
-                for (const entry of lb.entries) {
-                  const folderId =
-                    typeof entry.folderId === "string" && folderIdMap.has(entry.folderId)
-                      ? folderIdMap.get(entry.folderId)
-                      : null;
-                  await lbs.createEntry({
-                    ...entry,
-                    lorebookId: (created as any).id,
-                    folderId,
-                    sourceAgentId: null,
-                    sourceMessageRefs: [],
-                  });
-                }
-              }
-              stats.lorebooks++;
-            } catch {
-              /* skip */
-            }
-            completedItems++;
-            emitLegacyProgress("lorebooks", "Importing lorebooks");
-          }
-        }
-
-        // Import presets with full hierarchy (groups, sections, choice blocks)
-        if (Array.isArray(data.presets)) {
-          for (const p of data.presets) {
-            try {
-              emitLegacyProgress("presets", "Importing presets");
-              const existing = await presets.getById(p.id);
-              if (!existing) {
-                const created = await presets.create(
-                  {
-                    // Its own name: where it came from is a tag ("Imported", "Backup"), not "(imported)".
-                    name: p.name,
-                    description: p.description ?? "",
-                    tags: withImportTags(parseTagList(p.tags), "backup", importTags),
-                    parameters:
-                      typeof p.parameters === "string"
-                        ? JSON.parse(p.parameters)
-                        : (p.parameters ?? p.generationParams),
-                    variableGroups:
-                      typeof p.variableGroups === "string" ? JSON.parse(p.variableGroups) : (p.variableGroups ?? []),
-                    variableValues:
-                      typeof p.variableValues === "string" ? JSON.parse(p.variableValues) : (p.variableValues ?? {}),
-                  },
-                  normalizeTimestampOverrides({ createdAt: p.createdAt, updatedAt: p.updatedAt }),
-                );
-                if (created) {
-                  const newPresetId = (created as any).id;
-                  // Map old group IDs → new group IDs for section groupId references
-                  const groupIdMap = new Map<string, string>();
-
-                  // Import groups — two passes to handle parent→child ordering
-                  if (Array.isArray(p.groups)) {
-                    // Pass 1: create all groups without parent references
-                    for (const g of p.groups) {
-                      try {
-                        const newGroup = await presets.createGroup({
-                          presetId: newPresetId,
-                          name: g.name,
-                          parentGroupId: null,
-                          order: g.order ?? 100,
-                          enabled: g.enabled === "true" || g.enabled === true,
-                        });
-                        if (newGroup) groupIdMap.set(g.id, (newGroup as any).id);
-                      } catch {
-                        /* skip individual group */
-                      }
-                    }
-                    // Pass 2: fix parent references using the fully-populated map
-                    for (const g of p.groups) {
-                      if (g.parentGroupId && groupIdMap.has(g.id) && groupIdMap.has(g.parentGroupId)) {
-                        try {
-                          await presets.updateGroup(groupIdMap.get(g.id)!, {
-                            parentGroupId: groupIdMap.get(g.parentGroupId)!,
-                          });
-                        } catch {
-                          /* skip */
-                        }
-                      }
-                    }
-                  }
-
-                  // Import sections
-                  if (Array.isArray(p.sections)) {
-                    for (const s of p.sections) {
-                      try {
-                        await presets.createSection({
-                          presetId: newPresetId,
-                          identifier: s.identifier,
-                          name: s.name,
-                          content: s.content ?? "",
-                          role: s.role ?? "system",
-                          enabled: s.enabled === "true" || s.enabled === true,
-                          isMarker: s.isMarker === "true" || s.isMarker === true,
-                          groupId: s.groupId ? (groupIdMap.get(s.groupId) ?? null) : null,
-                          markerConfig:
-                            typeof s.markerConfig === "string" ? JSON.parse(s.markerConfig) : (s.markerConfig ?? null),
-                          injectionPosition: s.injectionPosition ?? "ordered",
-                          injectionDepth: s.injectionDepth ?? 0,
-                          injectionOrder: s.injectionOrder ?? 100,
-                          forbidOverrides: s.forbidOverrides === "true" || s.forbidOverrides === true,
-                          skipWrap: s.skipWrap === "true" || s.skipWrap === true,
-                        });
-                      } catch {
-                        /* skip individual section */
-                      }
-                    }
-                  }
-
-                  // Import choice blocks
-                  if (Array.isArray(p.choices)) {
-                    for (const cb of p.choices) {
-                      try {
-                        await presets.createChoiceBlock({
-                          presetId: newPresetId,
-                          variableName: cb.variableName,
-                          question: cb.question,
-                          options: typeof cb.options === "string" ? JSON.parse(cb.options) : (cb.options ?? []),
-                          multiSelect: cb.multiSelect === "true" || cb.multiSelect === true,
-                          separator: cb.separator ?? ", ",
-                          randomPick: cb.randomPick === "true" || cb.randomPick === true,
-                          displayMode:
-                            cb.displayMode === "buttons" || cb.displayMode === "listbox" ? cb.displayMode : "auto",
-                          optionSort: cb.optionSort === "alphabetical" ? "alphabetical" : "manual",
-                        });
-                      } catch {
-                        /* skip individual choice block */
-                      }
-                    }
-                  }
-
-                  stats.presets++;
-                }
-              }
-            } catch {
-              /* skip */
-            }
-            completedItems++;
-            emitLegacyProgress("presets", "Importing presets");
-          }
-        }
-
-        // Import agent configs
-        if (Array.isArray(data.agents)) {
-          for (const a of data.agents) {
-            try {
-              emitLegacyProgress("agents", "Importing agents");
-              // Only import if this agent type doesn't already exist
-              const existing = await agents.getByType(a.type);
-              if (!existing) {
-                await agents.create({
-                  type: a.type,
-                  name: a.name,
-                  description: a.description ?? "",
-                  phase: a.phase,
-                  enabled: true,
-                  connectionId: a.connectionId ?? null,
-                  imagePath: a.imagePath ?? null,
-                  promptTemplate: a.promptTemplate ?? "",
-                  settings: typeof a.settings === "string" ? JSON.parse(a.settings) : (a.settings ?? {}),
-                });
-                stats.agents++;
-              }
-            } catch {
-              /* skip */
-            }
-            completedItems++;
-            emitLegacyProgress("agents", "Importing agents");
-          }
-        }
-
-        // Import synced custom themes
-        if (Array.isArray(data.themes)) {
-          for (const theme of data.themes) {
-            try {
-              emitLegacyProgress("themes", "Importing themes");
-              const duplicate = await themes.findDuplicate(theme.name ?? "", theme.css ?? "");
-              const syncedTheme =
-                duplicate ??
-                (await themes.create({
-                  name: theme.name ?? "Imported Theme",
-                  css: theme.css ?? "",
-                  installedAt: theme.installedAt,
-                }));
-
-              if (!duplicate && syncedTheme) {
-                stats.themes++;
-              }
-            } catch {
-              /* skip */
-            }
-            completedItems++;
-            emitLegacyProgress("themes", "Importing themes");
-          }
-        }
-
-        const payload = { success: true, imported: stats, warnings };
+        const payload = await importProfile(app.db, plan, {
+          undo,
+          undoRecord,
+          keepExisting,
+          readAsset: importInput.readAsset,
+          onProgress: wantsProgressStream ? sendProgress : undefined,
+          importTags,
+          undoRemovals,
+        });
         if (wantsProgressStream) {
           sendEvent({ type: "done", data: payload });
           reply.raw.end();
@@ -2085,36 +559,7 @@ export async function backupRoutes(app: FastifyInstance) {
   ) => {
     const contentType = String(req.headers["content-type"] ?? "").toLowerCase();
     if (contentType.includes("multipart/form-data")) return payload;
-    let received = 0;
-    const limiter = new Transform({
-      transform(chunk, _encoding, callback) {
-        received += Buffer.isBuffer(chunk) ? chunk.length : Buffer.byteLength(String(chunk));
-        if (received > PROFILE_IMPORT_BODY_LIMIT_BYTES) {
-          const error = new Error("Profile import JSON exceeds the upload limit.") as Error & { statusCode: number };
-          error.statusCode = 413;
-          callback(error);
-          return;
-        }
-        callback(null, chunk);
-      },
-    });
-    const receivedEncodedLength = Number(
-      (payload as NodeJS.ReadableStream & { receivedEncodedLength?: number }).receivedEncodedLength,
-    );
-    Object.defineProperty(limiter, "receivedEncodedLength", {
-      configurable: true,
-      get: () => {
-        const currentLength = Number(
-          (payload as NodeJS.ReadableStream & { receivedEncodedLength?: number }).receivedEncodedLength,
-        );
-        return Number.isFinite(currentLength) ? currentLength : receivedEncodedLength;
-      },
-    });
-    void pipeline(payload, limiter).catch(() => {
-      (payload as NodeJS.ReadableStream & { destroy: () => void }).destroy();
-      limiter.destroy();
-    });
-    return limiter;
+    return limitUploadBody(payload, PROFILE_IMPORT_BODY_LIMIT_BYTES, "Profile import JSON exceeds the upload limit.");
   };
   app.post(
     "/import-profile",
@@ -2131,9 +576,9 @@ export async function backupRoutes(app: FastifyInstance) {
   app.get("/import-profile/undo", { config: { rateLimit: BACKUP_RATE_LIMIT } }, async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Undo profile import" })) return;
     const newest = (await listPreImportBackups()).at(-1);
-    const safetyCopy = newest ? await stat(join(getBackupsRoot(), newest)).catch(() => null) : null;
-    if (!safetyCopy) return { available: false };
-    return { available: Boolean(await readUndoRecord(app.db)), savedAt: safetyCopy.mtime.toISOString() };
+    const savedAt = newest ? await preImportBackupSavedAt(newest) : null;
+    if (!savedAt) return { available: false };
+    return { available: Boolean(await readUndoRecord(app.db)), savedAt: savedAt.toISOString() };
   });
   app.post("/import-profile/undo", { config: { rateLimit: BACKUP_RATE_LIMIT } }, (req, reply) =>
     handleProfileImport(req, reply, true),

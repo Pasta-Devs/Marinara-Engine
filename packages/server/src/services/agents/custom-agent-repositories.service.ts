@@ -1,7 +1,4 @@
 import { sha256Hex } from "../../utils/sha256.js";
-import { existsSync } from "node:fs";
-import { mkdir, readFile } from "node:fs/promises";
-import { dirname } from "node:path";
 import { z } from "zod";
 import {
   APP_VERSION,
@@ -20,6 +17,7 @@ import { logger } from "../../lib/logger.js";
 import { openZipArchive, type ZipEntry } from "../../lib/zip-reader.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
+import { makeFolder, pathExists, readTextFile } from "../../platform/files.js";
 import { safeFetch } from "../../utils/security.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import {
@@ -33,7 +31,7 @@ import {
   PACKAGE_ARCHIVE_BUDGET,
   validatePackageArchiveEntries,
 } from "../capability-packages/package-manager.service.js";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
+import { writeFileAtomic } from "../../platform/atomic-write.js";
 import {
   buildRepositoryAgentInput,
   changedFields,
@@ -49,13 +47,7 @@ import {
 } from "./custom-agent-repository-changes.js";
 
 // The logic that needs no Node moved to custom-agent-repository-changes.ts; importers keep this path.
-export {
-  buildRepositoryAgentInput,
-  classifyRepositoryRulesets,
-  type CustomAgentRepositoryContents,
-  type RepositoryRulesetCandidate,
-  type RepositoryRulesetFile,
-} from "./custom-agent-repository-changes.js";
+export { buildRepositoryAgentInput, classifyRepositoryRulesets } from "./custom-agent-repository-changes.js";
 
 const REGISTRY_FILE = dataPath(DATA_DIR, "agents", "custom-repositories.json");
 const MAX_ARCHIVE_BYTES = 10 * 1024 * 1024;
@@ -277,12 +269,12 @@ async function fetchRepositorySnapshot(value: string): Promise<RepositorySnapsho
 }
 
 async function readRegistry() {
-  if (!existsSync(REGISTRY_FILE)) return { schemaVersion: 1 as const, repositories: [] };
-  return registrySchema.parse(JSON.parse(await readFile(REGISTRY_FILE, "utf8")));
+  if (!pathExists(REGISTRY_FILE)) return { schemaVersion: 1 as const, repositories: [] };
+  return registrySchema.parse(JSON.parse(await readTextFile(REGISTRY_FILE)));
 }
 
 async function writeRegistry(repositories: CustomAgentRepository[]) {
-  await mkdir(dirname(REGISTRY_FILE), { recursive: true });
+  await makeFolder(dataPath(DATA_DIR, "agents"));
   await writeFileAtomic(REGISTRY_FILE, JSON.stringify({ schemaVersion: 1, repositories }, null, 2), { mode: 0o600 });
 }
 

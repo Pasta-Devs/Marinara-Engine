@@ -1,4 +1,4 @@
-import { inflateSync } from "node:zlib";
+import { inflateZlibSync } from "../platform/zlib.js";
 import { crc32Buffer } from "./crc32.js";
 
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -52,9 +52,7 @@ export function extractCharaFromPng(buf: Buffer): Record<string, unknown> | null
         const keyword = payload.subarray(0, nullIdx).toString("ascii");
         if (CHARACTER_CARD_PNG_KEYWORDS.has(keyword) && !found.has(keyword) && payload[nullIdx + 1] === 0) {
           try {
-            const text = inflateSync(payload.subarray(nullIdx + 2), { maxOutputLength: 4 * 1024 * 1024 }).toString(
-              "utf-8",
-            );
+            const text = inflateZlibSync(payload.subarray(nullIdx + 2), 4 * 1024 * 1024).toString("utf-8");
             const parsed = parseCharaChunkText(text);
             if (parsed) found.set(keyword, parsed);
           } catch {

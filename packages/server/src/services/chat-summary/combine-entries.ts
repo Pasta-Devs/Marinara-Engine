@@ -4,6 +4,7 @@
 // and by "Combine older summaries automatically".
 // ──────────────────────────────────────────────
 import {
+  CHAT_SUMMARY_PRIVATE_NOTES_MAX,
   combineChatSummaryEntryHistory,
   compileChatSummaryEntries,
   createChatSummaryEntry,
@@ -15,7 +16,15 @@ import {
 import type { DB } from "../../db/connection.js";
 import type { BaseLLMProvider } from "../llm/base-provider.js";
 import { newId } from "../../utils/id-generator.js";
+import { carryPrivateNotes } from "../generation/summary-private-notes.js";
 import {
+  isSummaryEntryStale,
+  STALE_SUMMARY_SOURCE_FINGERPRINT,
+  summarySourceFingerprint,
+  summarySourceTexts,
+} from "../generation/summary-source-fingerprint.js";
+import {
+  formatSummaryEntryHeader,
   formatSummaryEntryForPrompt,
   parseChatSummaryResult,
   resolveChatSummaryCombinePrompt,
@@ -115,6 +124,17 @@ export async function combineSummaryEntries(args: {
   const selectedEntries = currentEntries.filter((entry) => requestedIds.has(entry.id));
   if (selectedEntries.length !== requestedIds.size) {
     return { ok: false, status: 400, error: "One or more selected summary entries no longer exist" };
+  }
+  // The combined entry carries every note over; refuse before anything changes rather than drop notes at the cap.
+  if (
+    selectedEntries.reduce((count, entry) => count + (entry.privateNotes?.length ?? 0), 0) >
+    CHAT_SUMMARY_PRIVATE_NOTES_MAX
+  ) {
+    return {
+      ok: false,
+      status: 400,
+      error: `These summaries hold more than ${CHAT_SUMMARY_PRIVATE_NOTES_MAX} private notes together. Delete some before combining.`,
+    };
   }
   const effectiveSummaryMaxTokens = Math.min(
     args.summaryMaxTokens,
@@ -230,8 +250,23 @@ export async function combineSummaryEntries(args: {
         legacySummary: typeof freshMeta.summary === "string" ? freshMeta.summary : null,
       });
       const selected = entries.filter((entry) => requestedIds.has(entry.id));
-      if (selected.length !== requestedIds.size) {
+      // The model shortened the shared text it was sent. Text edited since, say a fact moved into a private note,
+      // would come back as shared, so a changed entry stops the combine. So does one switched off meanwhile: its
+      // notes would otherwise move into an enabled successor.
+      const sent = new Map(selectedEntries.map((entry) => [entry.id, entry]));
+      if (
+        selected.length !== requestedIds.size ||
+        selected.some(
+          (entry) => entry.content !== sent.get(entry.id)?.content || entry.enabled !== sent.get(entry.id)?.enabled,
+        )
+      ) {
         throw new Error("One or more selected summary entries changed while they were being combined");
+      }
+      // Checked again on the entries this replaces: notes added while the model ran could pass the cap.
+      if (
+        selected.reduce((count, entry) => count + (entry.privateNotes?.length ?? 0), 0) > CHAT_SUMMARY_PRIVATE_NOTES_MAX
+      ) {
+        throw new Error(`These summaries hold more than ${CHAT_SUMMARY_PRIVATE_NOTES_MAX} private notes together`);
       }
       const messageIds = Array.from(new Set(selected.flatMap((entry) => entry.messageIds ?? [])));
       const hiddenMessageIds = Array.from(new Set(selected.flatMap((entry) => entry.hiddenMessageIds ?? [])));
@@ -239,6 +274,18 @@ export async function combineSummaryEntries(args: {
       const ends = selected.flatMap((entry) => entry.rangeEndIndex ?? []);
       const now = new Date().toISOString();
       const timeframe = combinedTimeframe(parsedSummary.timeframe, selected);
+      // Each note keeps a label of the summary it was written for, so it still reads on its own.
+      const privateNotes = carryPrivateNotes(selected, (entry) =>
+        formatSummaryEntryHeader(entry, summaryContext.messageNumbers),
+      );
+      // The combined entry is as current as what it was made from: a summary that was already out of date
+      // keeps the combined one marked (#10996). Messages as they were when the combine started.
+      const textById = summarySourceTexts(args.allMessages);
+      const sourceFingerprint = selected.some((entry) => isSummaryEntryStale(entry, textById))
+        ? STALE_SUMMARY_SOURCE_FINGERPRINT
+        : messageIds.length > 0
+          ? summarySourceFingerprint(messageIds, textById)
+          : undefined;
       combinedEntry = createChatSummaryEntry(
         {
           kind: "rolling",
@@ -246,6 +293,7 @@ export async function combineSummaryEntries(args: {
           title: parsedSummary.title || "Combined summary",
           ...(timeframe ? { timeframe } : {}),
           content: summaryText,
+          ...(privateNotes.length > 0 ? { privateNotes } : {}),
           enabled: selected.some((entry) => entry.enabled),
           sourceMode: starts.length > 0 || ends.length > 0 ? "range" : "last",
           messageCount:
@@ -256,6 +304,8 @@ export async function combineSummaryEntries(args: {
           rangeEndIndex: ends.length > 0 ? Math.max(...ends) : undefined,
           messageIds,
           hiddenMessageIds,
+          sourceFingerprint,
+          ...(selected.some((entry) => entry.editedByHand) ? { editedByHand: true } : {}),
           promptTemplateId: args.promptTemplateId,
           ...(args.chapter ? { chapter: true } : {}),
           createdAt: selected[0]?.createdAt ?? now,

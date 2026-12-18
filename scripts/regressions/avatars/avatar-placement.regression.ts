@@ -59,17 +59,15 @@ let rejectWrites = false;
 const writes: string[] = [];
 /** Every chat metadata patch the callbacks sent, in order. */
 const metaPatches: Array<Record<string, unknown>> = [];
-const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
-Object.defineProperty(globalThis, "window", {
+const previousStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+Object.defineProperty(globalThis, "localStorage", {
   configurable: true,
   value: {
-    localStorage: {
-      getItem: (key: string) => data.get(key) ?? null,
-      setItem(key: string, value: string) {
-        writes.push(phase);
-        if (rejectWrites) throw new Error("quota exceeded");
-        data.set(key, value);
-      },
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem(key: string, value: string) {
+      writes.push(phase);
+      if (rejectWrites) throw new Error("quota exceeded");
+      data.set(key, value);
     },
   },
 });
@@ -313,7 +311,7 @@ try {
   assert.deepEqual(loadLocalSpriteVisualSettings("synced-chat"), deviceOnly);
   assert.equal(readLegacyChatSpriteVisualSettings("never-opened"), null);
 } finally {
-  if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
-  else Reflect.deleteProperty(globalThis, "window");
+  if (previousStorage) Object.defineProperty(globalThis, "localStorage", previousStorage);
+  else Reflect.deleteProperty(globalThis, "localStorage");
 }
 console.log("avatar placement regression passed");

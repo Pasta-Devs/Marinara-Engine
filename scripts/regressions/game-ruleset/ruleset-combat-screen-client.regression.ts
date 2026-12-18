@@ -45,6 +45,7 @@ import {
   type RulesetStatBlock,
   type TacticalGrid,
   type TacticalTerrain,
+  RULESET_FLY_UP_OPTION,
   RULESET_MOVE_OPTION,
   RULESET_STAND_OPTION,
 } from "../../../packages/shared/src/index.js";
@@ -63,10 +64,13 @@ import {
   rulesetAimLaidOverPicks,
   rulesetAimTake,
   rulesetAimTurning,
+} from "../../../packages/client/src/lib/ruleset-aim.js";
+import {
   rulesetBoardCells,
   rulesetCellKey,
   rulesetCellSentences,
   rulesetDistanceText,
+  rulesetReachText,
   rulesetHealthPercent,
   rulesetNothingInReach,
   rulesetOptionHasAim,
@@ -2478,6 +2482,10 @@ function drawn(...rows: string[]): TacticalGrid {
   // A fight with no board has no unit to say it in, so the count is printed as it stands rather
   // than in a unit this screen picked.
   assert.equal(rulesetDistanceText(3, undefined, t), "3");
+  // A walk that buys actions says so after its distance.
+  assert.equal(rulesetReachText({ cost: 5 }, feet, t), "25 ft");
+  assert.equal(rulesetReachText({ cost: 5, actions: 1 }, feet, t), "25 ft \u00b7 1 action");
+  assert.equal(rulesetReachText({ cost: 8, actions: 2 }, feet, t), "40 ft \u00b7 2 actions");
 
   assert.equal(rulesetHealthPercent({ value: 5, max: 10 }), 50);
   assert.equal(rulesetHealthPercent({ value: 0, max: 0 }), 0, "nothing to be a share of is an empty bar");
@@ -2552,6 +2560,16 @@ function drawn(...rows: string[]): TacticalGrid {
   assert.equal(
     rulesetOptionCostText(stand, () => "", t, view.grid!.distance),
     "Costs 15 ft",
+  );
+  assert.equal(
+    rulesetOptionCostText(
+      { ...stand, id: RULESET_FLY_UP_OPTION, movementCost: 2, actions: 1 },
+      () => "",
+      t,
+      view.grid!.distance,
+    ),
+    "Costs 10 ft · 1 action",
+    "a level flown where walking costs actions says the action it buys",
   );
   assert.ok(!rulesetOptionNeedsCell(stand), "it goes nowhere, so nothing is picked on the board");
   // A legendary move (1.283) is walked the same way, bought between turns.
@@ -2790,6 +2808,23 @@ function drawn(...rows: string[]): TacticalGrid {
     /Can be walked to for \d+ paces\.$/u,
     "Ember Roads walks in paces, and the very same code says so",
   );
+  // A square the server prices in actions carries them to the board and its spoken sentence; one
+  // without looks as it always did.
+  const firstFree = cells.find((cell) => cell.reach)!;
+  const priced = rulesetBoardCells(view, {
+    stage: "move",
+    option: {
+      ...walk,
+      cells: walk.cells!.map((cell) =>
+        cell.x === firstFree.x && cell.y === firstFree.y ? { ...cell, actions: 2 } : cell,
+      ),
+    },
+    targets: [],
+  });
+  const boughtCell = priced.find((cell) => cell.x === firstFree.x && cell.y === firstFree.y)!;
+  assert.equal(boughtCell.reach?.actions, 2);
+  assert.match(rulesetCellSentences(boughtCell, view, t).join(" "), /for \d+ paces \u00b7 2 actions\.$/u);
+  assert.equal(firstFree.reach?.actions, undefined, "no actions key on a square that costs none");
   // Ember Roads declares no `opportunity`, so no square on it is ever walked through a swing.
   assert.ok(
     cells.every((cell) => (cell.reach?.provokes.length ?? 0) === 0),
@@ -3135,6 +3170,23 @@ function drawn(...rows: string[]): TacticalGrid {
     rulesetCombatEventLine({ ...walked, actorId: "juno" }, paces, t),
     "Juno moves to 3, 0 for 6 paces and has 6 paces left.",
     "the very same event, in the unit the other ruleset chose",
+  );
+  assert.equal(
+    rulesetCombatEventLine({ ...walked, bought: 2 }, feet, t),
+    "Brenna moves to 3, 0 for 15 ft and has 15 ft left. (spends 2 actions)",
+  );
+  assert.equal(
+    rulesetCombatEventLine({ ...walked, bought: 1 }, feet, t),
+    "Brenna moves to 3, 0 for 15 ft and has 15 ft left. (spends 1 action)",
+  );
+  // Knocked down as the walk sets off: stopped before the first step, not getting back up.
+  assert.equal(
+    rulesetCombatEventLine(
+      { ...walked, to: { x: 0, y: 0 }, path: [], cost: 0, left: 5, stopped: true, bought: 1 },
+      feet,
+      t,
+    ),
+    "Brenna is stopped at 0, 0. (spends 1 action)",
   );
   // A fight with no board has no unit to say it in, and the line still prints.
   const flat = rulesetCombatNames(fiveE, viewOf(state), t);

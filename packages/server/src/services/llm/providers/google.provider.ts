@@ -29,7 +29,7 @@ import {
 import { getEmbeddingRequestTimeoutMs, isDebugAgentsEnabled } from "../../../config/runtime-config.js";
 import { debugJson, logDebugOverride } from "../../../lib/logger.js";
 import { decodePossiblyCompressedBody } from "../../../utils/security.js";
-import { isRecord } from "../../../utils/large-json.js";
+import { isRecord, parseJsonRecord } from "../../../utils/large-json.js";
 
 /** A single Gemini response part (text, thought summary, or signature-only). */
 interface GeminiFunctionCall {
@@ -445,15 +445,6 @@ function assertGeminiUsableResponse(
   if (!hasOutput) throw new Error("Gemini returned no content.");
 }
 
-function parseToolArguments(value: string): Record<string, unknown> {
-  try {
-    const parsed = JSON.parse(value) as unknown;
-    return isRecord(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
 function sanitizeGeminiSchema(value: unknown, depth = 0): unknown {
   if (depth > 12) return value;
   if (Array.isArray(value)) return value.map((entry) => sanitizeGeminiSchema(entry, depth + 1));
@@ -570,7 +561,7 @@ function formatGoogleContents(
       for (const call of message.tool_calls) {
         emittedToolIds.add(call.id);
         parts.push({
-          functionCall: { id: call.id, name: call.function.name, args: parseToolArguments(call.function.arguments) },
+          functionCall: { id: call.id, name: call.function.name, args: parseJsonRecord(call.function.arguments) },
         });
       }
       contents.push({ role: "model", parts });

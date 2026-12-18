@@ -3,6 +3,7 @@
 // ──────────────────────────────────────────────
 import { useEffect, useState, useRef } from "react";
 import { toast } from "sonner";
+import { pickFiles } from "../../lib/pick-files";
 import { createDecisionImportTracker } from "../../lib/decision-import-notice";
 import { Modal } from "../ui/Modal";
 import { ImportRounds } from "../../lib/import-rounds";
@@ -209,7 +210,6 @@ const REGEX_SCOPE_OPTIONS: Array<{ value: RegexScriptScope; label: string; short
 export function ImportCharacterModal({ open, onClose, library = "character", importTags: initialImportTags }: Props) {
   const { t: localizeUi } = useUiTranslation();
   const isPersona = library === "persona";
-  const fileRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "done">("idle");
   const [results, setResults] = useState<ImportResultRow[]>([]);
   const [dragOver, setDragOver] = useState(false);
@@ -741,6 +741,13 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
   }, [drainQueue]);
 
   /** Files from the drop zone or Browse: imported now, or queued behind an open question or a running import. */
+  const openFilePicker = () =>
+    pickFiles({
+      accept: ".json,.png,.marinara,.charx,.zip",
+      multiple: true,
+      onSelect: (files) => addFiles(Array.from(files)),
+    });
+
   const addFiles = (files: File[]) => {
     if (files.length === 0) return;
     if (roundsRef.current.offer(files) === "queued") {
@@ -1054,7 +1061,7 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
                   {localizeUi("ui.modals.importcharactermodal.jsonPngCharxMarinaraZip")}
                 </span>
               </span>
-              <button type="button" className="ov-btn" data-import-browse="" onClick={() => fileRef.current?.click()}>
+              <button type="button" className="ov-btn" data-import-browse="" onClick={() => openFilePicker()}>
                 {localizeUi("ui.modals.importcharactermodal.ovBrowse")}
               </button>
             </div>
@@ -1290,7 +1297,7 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
                 setDragOver(true);
               }}
               onDragLeave={() => setDragOver(false)}
-              onClick={() => fileRef.current?.click()}
+              onClick={() => openFilePicker()}
               className={`flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-8 transition-all ${
                 dragOver
                   ? "border-[var(--primary)] bg-[var(--primary)]/10"
@@ -1329,18 +1336,6 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
             </div>
           </>
         )}
-
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".json,.png,.marinara,.charx,.zip"
-          multiple
-          className="hidden"
-          onChange={(e) => {
-            addFiles(Array.from(e.target.files ?? []));
-            e.target.value = "";
-          }}
-        />
 
         {/* Status */}
         {status === "loading" && (

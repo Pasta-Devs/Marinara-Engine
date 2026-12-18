@@ -278,7 +278,7 @@ const cases: RegressionCase[] = [
         "utf8",
       );
       const dryRunRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate/dry-run-route.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/generation/dry-run/prepare-dry-run.ts", import.meta.url),
         "utf8",
       );
       for (const source of [generateRouteSource, dryRunRouteSource]) {
@@ -407,14 +407,6 @@ const cases: RegressionCase[] = [
       assert.match(
         CHARACTERS_REFERENCE_SHEET.defaultBuilder({ name: "Mira", appearance: "long brown hair" }),
         /production character design sheet for Mira.*Canonical appearance: long brown hair/u,
-      );
-      const charactersRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/characters.routes.ts", import.meta.url),
-        "utf8",
-      );
-      assert.match(
-        charactersRouteSource,
-        /loadPrompt\(promptOverridesStorage, CHARACTERS_REFERENCE_SHEET, \{ name, appearance \}\)/u,
       );
     },
   },

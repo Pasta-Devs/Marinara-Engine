@@ -1,9 +1,7 @@
 /** Capability API 1.163: the party's shared sheet set up once through its own guided builder and
  *  lists, saved on the revision it was opened at, with fields read off the party's characters. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import {
   applyRulesetBuilder,
   parseRulesetDefinition,
@@ -15,11 +13,10 @@ import {
   type RulesetDefinition,
   type RulesetSheetEnvelope,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-party-creation-"));
-const previousEnv = { DATA_DIR: process.env.DATA_DIR, FILE_STORAGE_DIR: process.env.FILE_STORAGE_DIR };
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-party-creation");
 
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
@@ -27,8 +24,6 @@ const { createChatsStorage } = await import("../../../packages/server/src/servic
 const { createGameRulesetsStorage } =
   await import("../../../packages/server/src/services/storage/game-rulesets.storage.js");
 const { gameRulesetsRoutes } = await import("../../../packages/server/src/routes/game-rulesets.routes.js");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 const { loadGameRulesetSheetContext, renderGameRulesetSheetBlocks } =
   await import("../../../packages/server/src/services/game/ruleset-sheet-turn.service.js");
 
@@ -37,7 +32,10 @@ const app = Fastify();
 app.decorate("db", db);
 await app.register(gameRulesetsRoutes, { prefix: "/api/game-rulesets" });
 
-const gravewatchText = readFileSync(new URL("../../../docs/examples/rulesets/gravewatch.json", import.meta.url), "utf8");
+const gravewatchText = readFileSync(
+  new URL("../../../docs/examples/rulesets/gravewatch.json", import.meta.url),
+  "utf8",
+);
 const fixture = (edit: (doc: Record<string, any>) => void = () => {}) => {
   const doc = JSON.parse(gravewatchText) as Record<string, any>;
   doc.party = {
@@ -196,6 +194,17 @@ try {
   assert.equal((await post({ v: 1, build: "nope" }, 3)).statusCode, 400);
   assert.equal((await post(envelope, 99)).statusCode, 409);
 
+  // A request admitted before Stop must still refuse the write if the room now needs recovery.
+  const { saveGamePartySheet } = await import("../../../packages/server/src/services/game/game-party-sheet.service.js");
+  const marker = { roomId: "room", epoch: "epoch" };
+  await chats.patchMetadata(chat.id, {
+    multiplayer: { ...marker, role: "host", status: "ended" },
+    multiplayerGamePending: { ...marker, messageId: "reply", content: "Last move", players: [] },
+  });
+  await assert.rejects(saveGamePartySheet(db, { chatId: chat.id, sheet: theirs, revision: 3 }), { statusCode: 409 });
+  assert.equal((await stored()).gamePartySheetRevision, 3);
+  await chats.patchMetadata(chat.id, { multiplayer: null, multiplayerGamePending: null });
+
   // ── Read off the party as it stands ──
   // A character leaving, or gaining oil, changes the shared sheet without anybody saving it.
   await chats.patchMetadata(chat.id, {
@@ -271,9 +280,5 @@ try {
 } finally {
   await app.close();
   await closeDB();
-  for (const [key, value] of Object.entries(previousEnv)) {
-    if (value === undefined) delete process.env[key];
-    else process.env[key] = value;
-  }
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

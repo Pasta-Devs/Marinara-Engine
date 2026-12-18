@@ -26,6 +26,7 @@ import {
 import { wrapContent } from "../prompt/format-engine.js";
 import { normalizeCharacterLookupName } from "../game/name-normalization.js";
 import { parseExtra } from "./prompt-attachments.js";
+import { galleryPictureListLines, type GalleryPictureOffer } from "./gallery-picture-command.js";
 import {
   dropPromptHistoryMessages,
   WHISPER_ONLY_PLACEHOLDER,
@@ -161,6 +162,10 @@ function readCommand(type: string, body: string): RoleplayCommand | null {
       const character = field("character", 200);
       const text = field("text", 16_000);
       return character && text ? { type, character, text } : null;
+    }
+    case "gallery": {
+      const id = field("id", 80);
+      return id ? { type, id } : null;
     }
     default:
       return null;
@@ -890,6 +895,8 @@ export function buildRoleplayCommandsReminder(args: {
   interruptAvailable?: boolean;
   /** Set when a clip may be made now: a video connection exists and the Video Run Interval has passed. */
   video?: { instructions: string } | null;
+  /** The Gallery pictures the reply's characters can send (see loadGalleryPictureOffers). */
+  gallery?: readonly GalleryPictureOffer[];
 }): string {
   const lines: string[] = [];
   const enabled = (key: RoleplayCommandKey) => isRoleplayCommandAllowed(args.metadata, key, args.characterId);
@@ -909,6 +916,11 @@ export function buildRoleplayCommandsReminder(args: {
         `  Write motion following these video-model instructions; they are guidance, not text to copy: ${args.video.instructions}`,
       );
   }
+  if (enabled("gallery") && args.gallery?.length)
+    lines.push(
+      '- [gallery: id="picture id"] shows the user a picture that is already in a character\'s Gallery, chosen from the list below by its description. Use it when a listed picture fits the moment, at most once per reply.',
+      ...galleryPictureListLines(args.gallery, "  "),
+    );
   if (enabled("document"))
     lines.push(
       '- [document: kind="note|letter|journal|report|poster|terminal" title="title" content="full text"] creates an in-world document. Supply plain text only; the Engine applies the built-in style for that kind. Do not generate HTML or CSS or repeat the document contents in narration.',

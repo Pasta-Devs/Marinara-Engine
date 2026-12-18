@@ -4,10 +4,7 @@ import {
   type AgentPromptTemplateOption,
 } from "@marinara-engine/shared";
 import { GAME_SCENE_ILLUSTRATION, renderTemplate, type GameSceneIllustrationCtx } from "../prompt-overrides/index.js";
-
-function readTrimmedString(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
+import { trimmedStringOrNull } from "../../utils/large-json.js";
 
 function renderSelectedStoryboardImagePrompt(
   template: AgentPromptTemplateOption,
@@ -23,7 +20,7 @@ export async function loadGameStoryboardImagePrompt(args: {
   ctx: GameSceneIllustrationCtx;
 }): Promise<string> {
   const options = normalizeAgentPromptTemplateOptions(args.customTemplates).slice(0, 20);
-  const selectedId = readTrimmedString(args.templateId);
+  const selectedId = trimmedStringOrNull(args.templateId);
   const selectedTemplate =
     (selectedId ? options.find((template) => template.id === selectedId) : undefined) ??
     options.find((template) => template.id === GAME_STORYBOARD_IMAGE_PROMPT_TEMPLATE_ID) ??

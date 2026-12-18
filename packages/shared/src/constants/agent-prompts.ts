@@ -16,6 +16,15 @@ export const DEFAULT_CHAT_SUMMARY_COMBINE_PROMPT = `Condense the ordered summari
 
 export const CHAT_SUMMARY_PROMPT_MAX_LENGTH = 20_000;
 
+/**
+ * What a Chat Summary asks of private notes while they are on (#10960): what counts as private and how a note is
+ * written. Users can replace it; the reply format the server appends after it can't be changed.
+ */
+export const DEFAULT_CHAT_SUMMARY_PRIVATE_NOTES_PROMPT = `Private notes: some events in the log are known only to some characters, such as messages marked "[Message visibility: only [...] can know this message.]", whispers, or scenes other characters were not present for. For every event, ask: would a character who was not there know it happened? If not, it is private, even when two characters share it, and it goes into a private note and nowhere else. This comes before any instruction above to cover the whole scene.
+- The shared summary holds only what every character in the scene could know. A gap where a private event happened is correct: skip it, and do not mention or hint at it ("hid something", "spoke to him privately", "exchanged a few words out of earshot"). Leave the shared summary empty when nothing was shared.
+- Each note is one self-contained fact in the third person that names who did what, so it makes sense on its own long after. Do not write a character's inner reaction or a first-person memory.
+- When a character said something private that shows how they speak, keep one short line of it word for word in quotes, so their voice can be matched later.`;
+
 /** The instructions End Scene sends after the scene's messages. `{{maxWords}}` becomes the saved maximum word count. */
 export const DEFAULT_SCENE_SUMMARY_PROMPT = `Write a vivid but concise narrative summary of what happened during this scene (max {{maxWords}} words).
 Write in past tense, third person. Include the emotional beats and key moments.

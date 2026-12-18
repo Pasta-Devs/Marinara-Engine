@@ -198,10 +198,6 @@ export type JsonRepairRequest = {
   applyBody?: Record<string, unknown>;
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function findNestedApiErrorMessage(value: unknown): string {
   if (typeof value === "string" && value.trim()) return value.trim();
   if (Array.isArray(value)) {
@@ -209,7 +205,7 @@ function findNestedApiErrorMessage(value: unknown): string {
       const message = findNestedApiErrorMessage(item);
       if (message) return message;
     }
-  } else if (isRecord(value)) {
+  } else if (isJsonRecord(value)) {
     for (const nested of Object.values(value)) {
       const message = findNestedApiErrorMessage(nested);
       if (message) return message;
@@ -227,7 +223,7 @@ export function getApiErrorMessage(value: unknown, fallback: string): string {
     }
     return fallback;
   }
-  if (isRecord(value)) {
+  if (isJsonRecord(value)) {
     for (const key of ["message", "formErrors", "fieldErrors", "issues"] as const) {
       if (!(key in value)) continue;
       const message = findNestedApiErrorMessage(value[key]);
@@ -243,10 +239,12 @@ export function getApiErrorMessage(value: unknown, fallback: string): string {
  */
 export function formatFirstApiValidationIssue(error: unknown, fallback: string): string {
   const issues =
-    error instanceof ApiError && isRecord(error.payload) ? (error.payload.issues ?? error.payload.details) : undefined;
+    error instanceof ApiError && isJsonRecord(error.payload)
+      ? (error.payload.issues ?? error.payload.details)
+      : undefined;
   if (Array.isArray(issues)) {
     for (const issue of issues) {
-      if (!isRecord(issue) || typeof issue.message !== "string" || !issue.message.trim()) continue;
+      if (!isJsonRecord(issue) || typeof issue.message !== "string" || !issue.message.trim()) continue;
       const path = Array.isArray(issue.path)
         ? issue.path.filter((segment) => typeof segment === "string" || typeof segment === "number").join(".")
         : typeof issue.path === "string"
@@ -276,7 +274,7 @@ function readSseDataPayloads(buffer: string, final = false): { payloads: string[
 function parseSseJsonPayload(data: string): Record<string, unknown> | null {
   try {
     const parsed = JSON.parse(data);
-    return isRecord(parsed) ? parsed : null;
+    return isJsonRecord(parsed) ? parsed : null;
   } catch (error) {
     console.warn("[api] Skipping malformed SSE frame", { error, data: data.slice(0, 200) });
     return null;
@@ -299,9 +297,9 @@ async function releaseSseReader(reader: ReadableStreamDefaultReader<Uint8Array>,
 }
 
 export function getJsonRepairRequest(error: unknown): JsonRepairRequest | null {
-  if (!(error instanceof ApiError) || !isRecord(error.payload)) return null;
+  if (!(error instanceof ApiError) || !isJsonRecord(error.payload)) return null;
   const repair = error.payload.jsonRepair;
-  if (!isRecord(repair)) return null;
+  if (!isJsonRecord(repair)) return null;
 
   const kind = repair.kind;
   const title = repair.title;
@@ -324,7 +322,7 @@ export function getJsonRepairRequest(error: unknown): JsonRepairRequest | null {
     title,
     rawJson,
     applyEndpoint,
-    applyBody: isRecord(repair.applyBody) ? repair.applyBody : undefined,
+    applyBody: isJsonRecord(repair.applyBody) ? repair.applyBody : undefined,
   };
 }
 

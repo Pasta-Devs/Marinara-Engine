@@ -1,6 +1,6 @@
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
 import { useLibraryOrder } from "../../hooks/use-library-order";
-import { useCallback, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Sparkles,
   Copy,
@@ -139,6 +139,9 @@ import { PanelSection } from "../ui/PanelSection";
 import { PanelVirtualList } from "./PanelVirtualList";
 import { COARSE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { isJsonRecord } from "@marinara-engine/shared";
+import { Button, IconButton } from "../ui/Button";
+import { matchesMediaQuery } from "../../hooks/use-match-media";
+import { pickFiles } from "../../lib/pick-files";
 
 const AGENT_GRADIENT_SURFACE =
   "mari-panel-gradient-surface mari-panel-gradient--agents text-[var(--mari-panel-gradient-text)]";
@@ -228,7 +231,6 @@ export function AgentsPanel() {
   const setSort = useUIStore((s) => s.setAgentPanelSort);
   const [agentSearch, setAgentSearch] = useState("");
   const [agentModeFilter, setAgentModeFilter] = useState<AgentModeFilterValue>("all");
-  const agentImageInputRef = useRef<HTMLInputElement>(null);
   const imageTargetAgentIdRef = useRef<string | null>(null);
   const agentImport = useAgentImportFlow();
   const [selectionMode, setSelectionMode] = useState(false);
@@ -903,13 +905,45 @@ export function AgentsPanel() {
     [localizeUi, removeRuleset],
   );
 
-  const handlePickAgentImage = useCallback((agentIdOrType: string) => {
-    imageTargetAgentIdRef.current = agentIdOrType;
-    if (agentImageInputRef.current) {
-      agentImageInputRef.current.value = "";
-      agentImageInputRef.current.click();
-    }
-  }, []);
+  const handleAgentImageSelected = useCallback(
+    (files: FileList) => {
+      const file = files[0];
+      const agentId = imageTargetAgentIdRef.current;
+      if (!file || !agentId) return;
+
+      if (!file.type.startsWith("image/")) {
+        imageTargetAgentIdRef.current = null;
+        toast.error(localizeUi("ui.panels.agentspanel.chooseAnImageFileForTheAgentPicture"));
+        return;
+      }
+
+      void readBlobAsDataUrl(file).then(
+        async (image) => {
+          try {
+            await uploadAgentImage.mutateAsync({ id: agentId, image });
+            toast.success(localizeUi("ui.panels.agentspanel.agentPictureUpdated"));
+          } catch (error) {
+            toastError(error, localizeUi("ui.panels.agentspanel.failedToUploadAgentPicture"));
+          } finally {
+            imageTargetAgentIdRef.current = null;
+          }
+        },
+        () => {
+          imageTargetAgentIdRef.current = null;
+          toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
+        },
+      );
+    },
+    [uploadAgentImage, localizeUi],
+  );
+
+  const handlePickAgentImage = useCallback(
+    (agentIdOrType: string) => {
+      imageTargetAgentIdRef.current = agentIdOrType;
+      pickFiles({ accept: "image/*", onSelect: handleAgentImageSelected });
+    },
+    [handleAgentImageSelected],
+  );
 
   const renderFolderAgentCard = useCallback(
     (agent: AgentConfigRow) => {
@@ -1004,38 +1038,6 @@ export function AgentsPanel() {
     ],
   );
 
-  const handleAgentImageSelected = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      const agentId = imageTargetAgentIdRef.current;
-      if (!file || !agentId) return;
-
-      if (!file.type.startsWith("image/")) {
-        imageTargetAgentIdRef.current = null;
-        toast.error(localizeUi("ui.panels.agentspanel.chooseAnImageFileForTheAgentPicture"));
-        return;
-      }
-
-      void readBlobAsDataUrl(file).then(
-        async (image) => {
-          try {
-            await uploadAgentImage.mutateAsync({ id: agentId, image });
-            toast.success(localizeUi("ui.panels.agentspanel.agentPictureUpdated"));
-          } catch (error) {
-            toastError(error, localizeUi("ui.panels.agentspanel.failedToUploadAgentPicture"));
-          } finally {
-            imageTargetAgentIdRef.current = null;
-          }
-        },
-        () => {
-          imageTargetAgentIdRef.current = null;
-          toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
-        },
-      );
-    },
-    [uploadAgentImage, localizeUi],
-  );
-
   // A folder, its subfolders inside its content above its agents, and theirs in turn (#10402).
   const renderAgentFolder = (folder: LibraryFolder): ReactNode => {
     const isVisibleAgent = (id: string) => {
@@ -1115,13 +1117,6 @@ export function AgentsPanel() {
 
   return (
     <div className="flex min-h-full flex-col gap-2 p-3">
-      <input
-        ref={agentImageInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handleAgentImageSelected}
-      />
       {agentImport.inputs}
 
       <LibraryToolbar
@@ -1469,24 +1464,26 @@ export function AgentsPanel() {
                   </div>
                 </div>
                 {source ? (
-                  <button
-                    className="mari-chrome-control mari-chrome-control--small shrink-0 p-1.5"
+                  <Button
+                    size="small"
+                    className="shrink-0 p-1.5"
                     title={localizeUi("game.ruleset.remove.confirm")}
                     aria-label={localizeUi("game.ruleset.remove.label", { name: definition.name })}
                     onClick={() => void confirmAndRemoveRuleset(definition.id, definition.name)}
                   >
                     <Trash2 size="0.75rem" />
-                  </button>
+                  </Button>
                 ) : (
                   packageId && (
-                    <button
-                      className="mari-chrome-control mari-chrome-control--small shrink-0 p-1.5"
+                    <Button
+                      size="small"
+                      className="shrink-0 p-1.5"
                       title={localizeUi("ui.agents.agentcatalogview.uninstall")}
                       aria-label={localizeUi("ui.panels.agentspanel.uninstallRuleset", { name: definition.name })}
                       onClick={() => void confirmAndUninstallRuleset(packageId, definition.name)}
                     >
                       <Trash2 size="0.75rem" />
-                    </button>
+                    </Button>
                   )
                 )}
               </div>
@@ -1510,16 +1507,15 @@ export function AgentsPanel() {
             }
           }}
           extraAction={
-            <button
-              type="button"
+            <Button
               onClick={() => void handleMoveSelected()}
               disabled={selectedAgents.length === 0 || agentFolders.length === 0 || movingSelected}
-              className="mari-chrome-control flex-1 px-3 py-2 text-xs"
+              className="flex-1 px-3 py-2 text-xs"
               title={localizeUi("lorebook.editor.batch.move")}
             >
               <FolderInput size="0.75rem" />
               {localizeUi("lorebook.editor.batch.move")}
-            </button>
+            </Button>
           }
           onExport={() => void handleExportSelectedAgents()}
           onDelete={handleDeleteSelectedAgents}
@@ -1730,8 +1726,7 @@ function renderAgentCard({
         {needs && !selectionMode && <NeedsModelChip kind={needs.kind} own={needs.own} className="mt-1" />}
       </button>
       {!selectionMode && inChat && chatSettingsChatId && (
-        <button
-          type="button"
+        <IconButton
           onClick={async (event) => {
             event.stopPropagation();
             const ui = useUIStore.getState();
@@ -1739,35 +1734,34 @@ function renderAgentCard({
             if (!(await confirmEditorLeave(ui, localizeUi("commandCenter.dirtyEditor")))) return;
             ui.closeAllDetails();
             // On phones the panel covers the chat, so close it to show the drawer.
-            if (window.matchMedia(PHONE_LAYOUT_QUERY).matches) ui.closeRightPanel();
+            if (matchesMediaQuery(PHONE_LAYOUT_QUERY)) ui.closeRightPanel();
             // Next frame: the chat view has mounted its listener, and the panel's close is done.
             // Custom agents share one menu in Chat Settings.
             requestAnimationFrame(() =>
               requestChatSettingsSectionOpen(chatSettingsChatId, `agent:${custom ? "custom-agents" : type}`),
             );
           }}
-          title={localizeUi("ui.panels.agentspanel.chatSettings", { name })}
-          aria-label={localizeUi("ui.panels.agentspanel.chatSettings", { name })}
-          className="mari-chrome-control mari-chrome-control--small h-7 w-7 shrink-0 p-0"
+          label={localizeUi("ui.panels.agentspanel.chatSettings", { name })}
+          size="small"
+          className="h-7 w-7 shrink-0 p-0"
         >
           <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-        </button>
+        </IconButton>
       )}
       {!selectionMode && inChat !== undefined && (
         <span className="flex h-7 w-7 shrink-0 items-center justify-center">
           {inChat ? (
-            <button
-              type="button"
+            <IconButton
               onClick={(event) => {
                 event.stopPropagation();
                 onRemoveFromChat?.();
               }}
-              title={localizeUi("ui.panels.agentspanel.removeFromChat", { name })}
-              aria-label={localizeUi("ui.panels.agentspanel.removeFromChat", { name })}
-              className="mari-chrome-control mari-chrome-control--small h-7 w-7 p-0 text-[var(--marinara-chat-chrome-accent,var(--primary))]"
+              label={localizeUi("ui.panels.agentspanel.removeFromChat", { name })}
+              size="small"
+              className="h-7 w-7 p-0 text-[var(--marinara-chat-chrome-accent,var(--primary))]"
             >
               <Check className="h-3.5 w-3.5 shrink-0" />
-            </button>
+            </IconButton>
           ) : (
             <ChatResourceActionButton
               payload={{ version: 1, kind: "agent", ids: [type], label: name }}
@@ -1786,30 +1780,30 @@ function renderAgentCard({
           )}
         >
           {custom && onDuplicate && (
-            <button
-              className="mari-chrome-control mari-chrome-control--small p-1.5"
-              title={localizeUi("ui.panels.agentcard.copyAgent")}
-              aria-label={localizeUi("ui.panels.agentcard.copyAgent")}
+            <IconButton
+              size="small"
+              className="p-1.5"
+              label={localizeUi("ui.panels.agentcard.copyAgent")}
               onClick={(event) => {
                 event.stopPropagation();
                 onDuplicate();
               }}
             >
               <Copy size="0.75rem" />
-            </button>
+            </IconButton>
           )}
           {onDelete && (
-            <button
-              className="mari-chrome-control mari-chrome-control--small p-1.5"
-              title={localizeUi("ui.panels.agentcard.deleteAgent")}
-              aria-label={localizeUi("ui.panels.agentcard.deleteAgent")}
+            <IconButton
+              size="small"
+              className="p-1.5"
+              label={localizeUi("ui.panels.agentcard.deleteAgent")}
               onClick={(event) => {
                 event.stopPropagation();
                 void onDelete();
               }}
             >
               <Trash2 size="0.75rem" />
-            </button>
+            </IconButton>
           )}
         </div>
       )}
@@ -1827,14 +1821,12 @@ function TilePacksSection() {
   const choose = useChooseTilePack();
   const importPack = useImportTilePack();
   const removePack = useRemoveTilePack();
-  const fileRef = useRef<HTMLInputElement>(null);
   if (!library) return null;
   const families = [...new Set([...library.builtIn, ...library.packs.map((pack) => pack.family)])];
   const familyLabel = (family: string) =>
     TILE_PACK_FAMILIES.has(family) ? t(`game.tilePacks.family.${family}`) : family;
-  const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
+  const onFile = async (files: FileList) => {
+    const file = files[0];
     if (!file) return;
     try {
       const result = await importPack.mutateAsync(await file.text());
@@ -1876,18 +1868,17 @@ function TilePacksSection() {
       title={t("game.tilePacks.title")}
       icon={<Grid3x3 size="0.8125rem" />}
       action={
-        <button
-          className="mari-chrome-control mari-chrome-control--small shrink-0 p-1.5"
-          title={t("game.tilePacks.import")}
-          aria-label={t("game.tilePacks.import")}
+        <IconButton
+          size="small"
+          className="shrink-0 p-1.5"
+          label={t("game.tilePacks.import")}
           disabled={importPack.isPending}
-          onClick={() => fileRef.current?.click()}
+          onClick={() => pickFiles({ accept: ".json,application/json", onSelect: (files) => void onFile(files) })}
         >
           <Upload size="0.75rem" />
-        </button>
+        </IconButton>
       }
     >
-      <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={onFile} />
       {families.map((family) => (
         <div key={family} className="flex items-center gap-2.5 rounded-xl p-2">
           <span className="min-w-0 flex-1 truncate text-sm">{familyLabel(family)}</span>
@@ -1928,22 +1919,24 @@ function TilePacksSection() {
               })}
             </div>
           </div>
-          <button
-            className="mari-chrome-control mari-chrome-control--small shrink-0 p-1.5"
+          <Button
+            size="small"
+            className="shrink-0 p-1.5"
             title={t("game.tilePacks.export")}
             aria-label={t("game.tilePacks.exportNamed", { name: pack.name })}
             onClick={() => void onExport(pack.id, pack.name)}
           >
             <Download size="0.75rem" />
-          </button>
-          <button
-            className="mari-chrome-control mari-chrome-control--small shrink-0 p-1.5"
+          </Button>
+          <Button
+            size="small"
+            className="shrink-0 p-1.5"
             title={t("game.tilePacks.remove")}
             aria-label={t("game.tilePacks.removeNamed", { name: pack.name })}
             onClick={() => void onRemove(pack.id, pack.name)}
           >
             <Trash2 size="0.75rem" />
-          </button>
+          </Button>
         </div>
       ))}
     </PanelSection>

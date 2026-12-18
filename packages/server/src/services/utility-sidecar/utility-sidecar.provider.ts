@@ -14,7 +14,7 @@ import type {
   LLMUsage,
 } from "../llm/base-provider.js";
 import { localModelManager } from "../sidecar/local-model-manager.js";
-import { utilitySidecarService } from "./utility-sidecar.service.js";
+import { utilitySidecarService } from "../../platform/local-models/utility-sidecar.service.js";
 import { logger } from "../../lib/logger.js";
 
 /** Every request counts as use, so the slot is not unloaded for being idle mid-request. */

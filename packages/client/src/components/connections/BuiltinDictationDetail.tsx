@@ -25,6 +25,7 @@ import {
 } from "./DeviceDetail";
 import { ProviderIcon } from "./ProviderIcon";
 import { confirmReplaceModel, ModelPreviewNote, RemovePreviewedButton, ReplaceModelButton } from "./LocalModelShared";
+import { Button } from "../ui/Button";
 
 export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
   const { t } = useTranslation();
@@ -206,14 +207,10 @@ export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
       ) : preview && installed && speechAvailable ? (
         <ReplaceModelButton model={preview.label} downloadBytes={previewBytes} onClick={() => void replace()} />
       ) : !speechModelDownloaded && speechAvailable && shown ? (
-        <button
-          type="button"
-          onClick={() => void download()}
-          className="mari-chrome-control mari-chrome-control--primary w-full"
-        >
+        <Button onClick={() => void download()} variant="primary" className="w-full">
           <HardDriveDownload size="0.8125rem" />
           {t("connections.builtinEmbedding.downloadModel", { model: shown.label, size: formatBytes(shown.sizeBytes) })}
-        </button>
+        </Button>
       ) : null}
 
       {installed && preview && speechDownloadedModelIds.includes(preview.id) && !downloading && (

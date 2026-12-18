@@ -421,6 +421,22 @@ const capabilityPackageManifestBaseSchema = z
       .min(1),
     permissions: z.array(capabilityPermissionSchema),
     restartRequired: z.boolean().default(false),
+    /**
+     * Capability API 1.866. Folders inside the data folder, written "a/b", that this package kept its files in before
+     * api.files. Only these may be passed to api.files.adoptLegacyFolder, which adds the Engine's own checks.
+     */
+    legacyDataFolders: z
+      .array(
+        z
+          .string()
+          .max(240)
+          .regex(
+            /^[A-Za-z0-9_][A-Za-z0-9._-]*(?:\/[A-Za-z0-9_][A-Za-z0-9._-]*)*$/u,
+            'A legacy data folder is a path inside the data folder: names joined by "/", none starting with "." or "-"',
+          ),
+      )
+      .max(8)
+      .optional(),
   })
   .strict();
 
@@ -1744,7 +1760,34 @@ const capabilityPackageManifestBaseSchema = z
 //        random), and `combat.threat.wildLevels` (the party levels the land spans, from where a game starts
 //        to its harshest reaches). Not a soft seam: an Engine that cannot read them refuses the whole
 //        ruleset file, so a ruleset that uses them declares 1.863. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 863 } as const);
+// 1.864: walking may cost an action (#10599): `combat.economy.movementCosts` names a per-turn budget that each
+//        purchase of up to a speed's worth of cells is paid from. Not a soft seam: an Engine that cannot read
+//        the key refuses the whole ruleset file, so a ruleset that uses it declares 1.864. No permission.
+// 1.865: the host's pickers draw above a full-screen package surface (z-index 10020, World Maps' editor):
+//        `Select` and the other picker fields (a popover, or a sheet on a phone), `Popover` and `ContextMenu` open
+//        over it. The host's underline `Tabs` bring a selected or arrow-key-focused tab into view by scrolling only
+//        their own row, never the page or a panel around it. Not a soft seam: an older Engine opens a picker's phone
+//        sheet, a Popover and a ContextMenu behind the surface and can pull the page down to the tab bar, so a
+//        package that relies on either declares 1.865. No permission.
+// 1.866: a package's own files and web routes (#10605). `api.files` keeps files in data-folder/package-data/<id>
+//        (read, readText, write, append, move, remove, list, stat, serve; needs `storage`), and
+//        `api.files.adoptLegacyFolder` copies a folder the manifest names in `legacyDataFolders` into it once,
+//        checking every copy. `api.registerRoutes` takes routes on standard Request and Response (needs `routes`).
+//        The new members are a soft seam: feature-detect them. `legacyDataFolders` is not: a manifest that lists
+//        any declares 1.866.
+// 1.867: the Engine's pictures and private files without node:fs (#10605). `api.media.read(url)` and `stat(url)`
+//        read, read-only, a picture the Engine serves at that URL: a character or persona avatar, a chat's avatar, a
+//        chat, character, persona or Global Gallery picture, or a bundled sprite such as Professor Mari's (a chat's
+//        pictures need `chat-read`). `api.media.saveChatAvatar` and `removeChatAvatar` save and remove a picture in a
+//        chat's avatar folder (needs `storage`). `api.files.write` and `append` take `{ private: true }` for an
+//        owner-only file. A soft seam: feature-detect `api.media`. No new permission.
+// 1.868: what `registerPrivilegedRoutes` packages still needed Fastify for, on `api.registerRoutes` (#10605). A handler's
+//        second argument adds `query` and `body` (a JSON body parsed, a text/plain body's text), a handler may return
+//        any value instead of a Response and the Engine sends it as JSON, and a body of a type the Engine has no parser
+//        for (such as application/zip) reaches the handler unread, held to the route's `bodyLimit`, instead of a 415.
+//        Not a soft seam: an older Engine passes no `query` or `body`, fails a handler that returns anything but a
+//        Response, and answers 415 for other types, so a package that relies on them declares 1.868. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 868 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
@@ -1988,6 +2031,17 @@ export const capabilityPackageManifestSchema = z
           code: z.ZodIssueCode.custom,
           path: ["permissions"],
           message: 'The "mari-actions" permission requires schemaVersion 2 and capabilityApi 1.50 or newer',
+        });
+      }
+    }
+    // Same reason as `tools`: `api.files.adoptLegacyFolder` only exists on an Engine this new.
+    if (manifest.legacyDataFolders?.length) {
+      const api = manifest.schemaVersion === 2 ? manifest.capabilityApi : null;
+      if (!api || api.major < 1 || (api.major === 1 && api.minor < 866)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["legacyDataFolders"],
+          message: "legacyDataFolders requires schemaVersion 2 and capabilityApi 1.866 or newer",
         });
       }
     }

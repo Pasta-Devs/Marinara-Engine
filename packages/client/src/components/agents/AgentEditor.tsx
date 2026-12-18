@@ -196,6 +196,7 @@ import {
   musicProviderForPlayerSource,
   normalizeMusicPlayerSource,
   type MusicPlayerSource,
+  trimmedStringOrEmpty,
 } from "@marinara-engine/shared";
 import {
   createAgentFolderPackageFilename,
@@ -209,6 +210,8 @@ import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 import { LorebookListField, LorebookPickerField } from "../ui/LibraryPickers";
 import { Spinner } from "../ui/Spinner";
 import { toastDeleted } from "../../lib/deleted-toast";
+import { pickFiles } from "../../lib/pick-files";
+import { IS_DEV_BUILD, IS_LITE_BUILD } from "../../lib/build-flags";
 
 // The 2D and 3D Avatars setup loads only on those agents' pages.
 const AvatarAgentSetup = lazy(() =>
@@ -284,10 +287,6 @@ function normalizeLorebookBackfillChunkSize(value: unknown): number {
   const numeric = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
   if (!Number.isFinite(numeric)) return DEFAULT_LOREBOOK_BACKFILL_CHUNK_SIZE;
   return Math.max(1, Math.min(MAX_LOREBOOK_BACKFILL_CHUNK_SIZE, Math.trunc(numeric)));
-}
-
-function normalizeExternalMusicFolderInput(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
 }
 
 // Mirrors the server's buildSpotifyRedirectUri rule: Spotify only accepts
@@ -473,7 +472,7 @@ const CUSTOM_AGENT_CONTEXT_SOURCE_META: Array<{
   },
 ];
 
-if (import.meta.env.DEV) {
+if (IS_DEV_BUILD) {
   const sourceIds = CUSTOM_AGENT_CONTEXT_SOURCE_META.map((source) => source.id);
   const uniqueSourceIds = new Set(sourceIds);
   // The Public Face and After chat keys belong to the Characters, Persona and lorebook rows' three-way choices.
@@ -823,7 +822,7 @@ export function AgentEditor() {
   const normalizeTextConnectionOverride = useCallback((connectionId: unknown): string => {
     if (typeof connectionId !== "string" || !connectionId.trim()) return "";
     if (connectionId === LOCAL_SIDECAR_CONNECTION_ID || connectionId === UTILITY_SIDECAR_CONNECTION_ID) {
-      return import.meta.env.VITE_MARINARA_LITE === "true" ? "" : connectionId;
+      return IS_LITE_BUILD ? "" : connectionId;
     }
     const index = connectionIndexRef.current;
     if (!index.loaded) return connectionId;
@@ -1199,7 +1198,7 @@ export function AgentEditor() {
         ),
       );
       setLocalCustomMusicExternalFolder(
-        normalizeExternalMusicFolderInput(settings.customMusicExternalFolder ?? settings.localMusicExternalFolder),
+        trimmedStringOrEmpty(settings.customMusicExternalFolder ?? settings.localMusicExternalFolder),
       );
       setLocalSpotifyClientId(typeof settings.spotifyClientId === "string" ? settings.spotifyClientId : "");
       setLocalSourceLorebookIds(normalizeStringArray(settings.sourceLorebookIds));
@@ -1363,9 +1362,7 @@ export function AgentEditor() {
         ),
       );
       setLocalCustomMusicExternalFolder(
-        normalizeExternalMusicFolderInput(
-          defaultSettings.customMusicExternalFolder ?? defaultSettings.localMusicExternalFolder,
-        ),
+        trimmedStringOrEmpty(defaultSettings.customMusicExternalFolder ?? defaultSettings.localMusicExternalFolder),
       );
       setLocalPrompt("");
     } else {
@@ -1578,7 +1575,6 @@ export function AgentEditor() {
   const { data: allKnowledgeSources } = useKnowledgeSources();
   const uploadSource = useUploadKnowledgeSource();
   const deleteSource = useDeleteKnowledgeSource();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!isMusicAgent || !dbConfig?.id) {
       setSpotifyStatus(null);
@@ -1644,7 +1640,7 @@ export function AgentEditor() {
   const [utilitySlotServesThisAgent, setUtilitySlotServesThisAgent] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    if (!utilityAgentType || import.meta.env.VITE_MARINARA_LITE === "true") {
+    if (!utilityAgentType || IS_LITE_BUILD) {
       setUtilitySlotServesThisAgent(false);
       return;
     }
@@ -5481,9 +5477,7 @@ export function AgentEditor() {
                           setLocalCustomMusicExternalFolder(event.target.value);
                           setDirty(true);
                         }}
-                        onBlur={() =>
-                          setLocalCustomMusicExternalFolder((current) => normalizeExternalMusicFolderInput(current))
-                        }
+                        onBlur={() => setLocalCustomMusicExternalFolder((current) => trimmedStringOrEmpty(current))}
                         placeholder={localizeUi("ui.agents.agenteditor.noFolderSelected")}
                         className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 font-mono text-xs text-white outline-none placeholder-white/30"
                       />
@@ -5693,29 +5687,25 @@ export function AgentEditor() {
                     )}
 
                     {/* Upload button */}
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept=".txt,.md,.csv,.json,.xml,.html,.htm,.log,.yaml,.yml,.tsv,.pdf"
-                      className="hidden"
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        try {
-                          const uploaded = await uploadSource.mutateAsync(file);
-                          setLocalSourceFileIds((prev) => [...prev, uploaded.id]);
-                          setDirty(true);
-                        } catch {
-                          /* error handled by mutation */
-                        }
-                        // Reset so same file can be re-uploaded if needed
-                        e.target.value = "";
-                      }}
-                    />
                     <button
                       type="button"
                       disabled={uploadSource.isPending}
-                      onClick={() => fileInputRef.current?.click()}
+                      onClick={() =>
+                        pickFiles({
+                          accept: ".txt,.md,.csv,.json,.xml,.html,.htm,.log,.yaml,.yml,.tsv,.pdf",
+                          onSelect: async (files) => {
+                            const file = files[0];
+                            if (!file) return;
+                            try {
+                              const uploaded = await uploadSource.mutateAsync(file);
+                              setLocalSourceFileIds((prev) => [...prev, uploaded.id]);
+                              setDirty(true);
+                            } catch {
+                              /* error handled by mutation */
+                            }
+                          },
+                        })
+                      }
                       className={cn(
                         "flex items-center gap-2 rounded-lg border border-dashed px-3 py-2.5 text-xs font-medium transition-all w-full justify-center",
                         uploadSource.isPending

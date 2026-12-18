@@ -6,30 +6,16 @@ import type {
   ActivationCondition,
   LorebookActivationSource,
   LorebookEntry,
+  LorebookEntryTimingState,
   LorebookFilterMode,
   LorebookMatchingSource,
   LorebookSchedule,
 } from "@marinara-engine/shared";
 import { LIMITS, testPrimaryKeys, testSecondaryKeys } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
-import { calibrateLorebookSimilarity } from "./embeddings.js";
+import { calibrateLorebookSimilarity, cosineSimilarity } from "./embeddings.js";
 import { vmRegexExecutor } from "./regex-timeout.js";
 import { createSeededRandom } from "./seeded-random.js";
-
-/** Compute cosine similarity between two vectors. Returns 0 for empty/mismatched vectors. */
-function cosineSimilarity(a: number[], b: number[]): number {
-  if (a.length !== b.length || a.length === 0) return 0;
-  let dot = 0,
-    magA = 0,
-    magB = 0;
-  for (let i = 0; i < a.length; i++) {
-    dot += a[i]! * b[i]!;
-    magA += a[i]! * a[i]!;
-    magB += b[i]! * b[i]!;
-  }
-  const denom = Math.sqrt(magA) * Math.sqrt(magB);
-  return denom === 0 ? 0 : dot / denom;
-}
 
 /** Minimal message shape needed for scanning. */
 export interface ScanMessage {
@@ -58,18 +44,6 @@ export interface ActivatedEntry {
   injectionOrder: number;
   /** True when sticky state kept this entry active without a fresh keyword match */
   sticky?: boolean;
-}
-
-/** Runtime state for timing (sticky/cooldown/delay). */
-export interface EntryTimingState {
-  /** Message index when this entry was last activated */
-  lastActivatedAt: number | null;
-  /** How many consecutive messages it's been active (for sticky) */
-  stickyCount: number;
-  /** Messages since last activation (for cooldown) */
-  cooldownRemaining: number;
-  /** Delay messages remaining before first activation */
-  delayRemaining: number;
 }
 
 type LorebookFilterValueContext = {
@@ -166,7 +140,7 @@ function evaluateSchedule(schedule: LorebookSchedule | null, gameState: GameStat
 /**
  * Check timing state (sticky/cooldown/delay).
  */
-function checkTiming(entry: LorebookEntry, timingState: EntryTimingState | undefined): boolean {
+function checkTiming(entry: LorebookEntry, timingState: LorebookEntryTimingState | undefined): boolean {
   if (!timingState) return !(entry.delay !== null && entry.delay > 0);
 
   // Delay: must wait N messages before first activation
@@ -196,7 +170,7 @@ function passesContextualActivationGate(
 
 function passesActivationGate(
   entry: LorebookEntry,
-  timingState: EntryTimingState | undefined,
+  timingState: LorebookEntryTimingState | undefined,
   filterContext: LorebookFilterValueContext,
   gameState: GameStateForScanning | null,
   ignoreTiming: boolean = false,
@@ -258,7 +232,7 @@ function hasTimingConfig(entry: LorebookEntry): boolean {
   );
 }
 
-function cloneTimingState(state: EntryTimingState): EntryTimingState {
+function cloneTimingState(state: LorebookEntryTimingState): LorebookEntryTimingState {
   return {
     lastActivatedAt: state.lastActivatedAt,
     stickyCount: state.stickyCount,
@@ -267,7 +241,7 @@ function cloneTimingState(state: EntryTimingState): EntryTimingState {
   };
 }
 
-function shouldPersistTimingState(entry: LorebookEntry, state: EntryTimingState): boolean {
+function shouldPersistTimingState(entry: LorebookEntry, state: LorebookEntryTimingState): boolean {
   if (state.stickyCount > 0 || state.cooldownRemaining > 0 || state.delayRemaining > 0) return true;
   if (entry.delay !== null && entry.delay > 0) return true;
   return false;
@@ -276,16 +250,16 @@ function shouldPersistTimingState(entry: LorebookEntry, state: EntryTimingState)
 export function updateTimingStatesForScan(
   entries: LorebookEntry[],
   activatedEntries: ActivatedEntry[],
-  previousStates: Map<string, EntryTimingState> = new Map(),
+  previousStates: Map<string, LorebookEntryTimingState> = new Map(),
   currentMessageIndex: number,
-): Map<string, EntryTimingState> {
-  const nextStates = new Map<string, EntryTimingState>();
+): Map<string, LorebookEntryTimingState> {
+  const nextStates = new Map<string, LorebookEntryTimingState>();
   const activatedById = new Map(activatedEntries.map((entry) => [entry.entry.id, entry]));
 
   for (const entry of entries) {
     if (!hasTimingConfig(entry)) continue;
     const previous = previousStates.get(entry.id);
-    const state: EntryTimingState = previous
+    const state: LorebookEntryTimingState = previous
       ? cloneTimingState(previous)
       : {
           lastActivatedAt: null,
@@ -441,7 +415,7 @@ export interface ScanOptions {
   /** Current game state for condition evaluation. */
   gameState?: GameStateForScanning | null;
   /** Timing state map (entryId → state). */
-  timingStates?: Map<string, EntryTimingState>;
+  timingStates?: Map<string, LorebookEntryTimingState>;
   /** Current message index for timing calculations. */
   currentMessageIndex?: number;
   /** Pre-computed embedding of the chat context for semantic matching fallback. */

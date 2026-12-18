@@ -1,4 +1,3 @@
-import { AsyncLocalStorage } from "node:async_hooks";
 import {
   type CapabilityAdvancedMemorySummary,
   type CapabilityCharacterStatusResult,
@@ -25,6 +24,7 @@ import {
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
+import { createAsyncContext } from "../../platform/async-context.js";
 import { and, desc, eq, inArray, isNull, ne, or } from "../../db/file-query.js";
 import { IMPORTED_GAME_ENGINE_ANCHOR_PREFIX } from "../../db/file-backed-store.js";
 import { FileUniqueConstraintError } from "../../db/file-schema.js";
@@ -899,7 +899,7 @@ function createPersistenceSession(db: DB, assertPermission: PersistencePermissio
  * reentrant, so a patch made while holding the same chat's lock runs inside it instead of waiting for it forever.
  * `held` turns false when the lock's operation ends, so work the operation left running queues normally.
  */
-const heldChatLocks = new AsyncLocalStorage<ReadonlyArray<HeldChatLock>>();
+const heldChatLocks = createAsyncContext<ReadonlyArray<HeldChatLock>>();
 /**
  * A queue of patches made under one lock. Patches in the same queue run one after another, each reading what the one
  * before it wrote. Every running patch opens its own child queue, so a patch it starts runs without waiting for its
@@ -915,7 +915,7 @@ type HeldChatLock = { chatId: string; held: boolean; root: LockedPatchQueue; acc
  * stack, not just the innermost: a patch for chat A that awaits one for chat B, which awaits another for A, must still
  * find A's running patch, or it would queue behind it and deadlock both chats.
  */
-const runningLockedPatches = new AsyncLocalStorage<ReadonlyArray<{ lock: HeldChatLock; children: LockedPatchQueue }>>();
+const runningLockedPatches = createAsyncContext<ReadonlyArray<{ lock: HeldChatLock; children: LockedPatchQueue }>>();
 
 /** Omitted permissions are reserved for trusted Engine callers; package activation always passes its manifest. */
 export function createCapabilityPersistenceHost(db: DB, permissions?: readonly string[]): CapabilityPersistenceHost {

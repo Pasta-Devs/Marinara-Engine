@@ -17,6 +17,7 @@ import {
   type ThemeMeta,
   type NovelAiEditMode,
   type SceneIllustrationCharacterPrompt,
+  escapeRegExp,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { flushDB } from "../../db/connection.js";
@@ -42,6 +43,7 @@ import {
   NovelAiEditInputError,
   generateImage,
   detectNovelAiSubjectCount,
+  isStabilityV1Base,
   readNovelAiPngSeed,
   resolveNovelAiRequestSize,
   type ImageGenResult,
@@ -84,7 +86,7 @@ import {
   resolveOwnedGalleryPath,
   unlinkGalleryFileIfUnreferenced,
 } from "../image/gallery-file-lifecycle.js";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
+import { writeFileAtomic } from "../../platform/atomic-write.js";
 
 type Json = Record<string, unknown>;
 
@@ -646,10 +648,6 @@ const NEGATION_PREFIX = /^(?:avoid|no|without|exclude|do not include|don't inclu
 // a negation ("garden. avoid hat"); a finer split only makes each tag easier to find in the final prompt.
 const PROMPT_TAG_SEPARATOR = /[,;\n]+|(?<=[.!?])\s+/;
 
-function escapeRegExp(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 /**
  * The tags Mari wrote that the style left out of the final prompt (#9338). A tag counts as kept when it appears in the
  * final prompt as a whole phrase; a tag the compiler moved to the negative ("no X", or "glasses" from "avoid hat,
@@ -673,16 +671,6 @@ function droppedPromptTags(requested: string, final: string, movedToNegative: st
     dropped.push(tag);
   }
   return dropped;
-}
-
-function isStabilityV1Base(baseUrl: string) {
-  try {
-    const url = new URL(baseUrl);
-    const parts = url.pathname.split("/").filter(Boolean);
-    return parts.includes("v1") && !parts.includes("v2beta");
-  } catch {
-    return /\/v1(?:\/|$)/i.test(baseUrl) && !/\/v2beta(?:\/|$)/i.test(baseUrl);
-  }
 }
 
 function comfyWorkflowHasReferenceInput(workflow: string | null | undefined) {

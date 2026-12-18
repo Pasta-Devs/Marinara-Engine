@@ -267,11 +267,11 @@ const cases: RegressionCase[] = [
         new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
         "utf8",
       );
-      const retryRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate/retry-agents-route.ts", import.meta.url),
+      const retryEffectsSource = readFileSync(
+        new URL("../../../packages/server/src/services/generation/agent-retry/retry-agent-effects.ts", import.meta.url),
         "utf8",
       );
-      for (const source of [generateRouteSource, retryRouteSource]) {
+      for (const source of [generateRouteSource, retryEffectsSource]) {
         assert.match(
           source,
           /mergeIllustratorNegativePrompt\(\s*compiledPrompt\.profile\.promptMode,\s*compiledPrompt\.prompt,\s*compiledPrompt\.negativePrompt/,
@@ -320,7 +320,7 @@ const cases: RegressionCase[] = [
         "low quality, text",
         "NovelAI should receive only the compiled explicit negative prompt without Illustrator's built-in anti-text list",
       );
-      for (const source of [generateRouteSource, retryRouteSource]) {
+      for (const source of [generateRouteSource, retryEffectsSource]) {
         assert.match(
           source,
           /mergeIllustratorNegativePrompt\(\s*compiledPrompt\.profile\.promptMode,[\s\S]*?requestedNegativePrompt,\s*imgConnFull,\s*\)/u,
@@ -1274,10 +1274,15 @@ const cases: RegressionCase[] = [
         new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
         "utf8",
       );
-      const retryAgentsRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate/retry-agents-route.ts", import.meta.url),
-        "utf8",
-      );
+      // Retry Agents' work: the run, the agents it runs and the effects of their results.
+      const retryAgentsSource = ["run-agent-retry", "retry-agent-execution", "retry-agent-effects"]
+        .map((name) =>
+          readFileSync(
+            new URL(`../../../packages/server/src/services/generation/agent-retry/${name}.ts`, import.meta.url),
+            "utf8",
+          ),
+        )
+        .join("\n");
       const chatAreaSource = readFileSync(
         new URL("../../../packages/client/src/components/chat/ChatArea.tsx", import.meta.url),
         "utf8",
@@ -1297,33 +1302,30 @@ const cases: RegressionCase[] = [
       assert.match(executorSource, /"generateBackground"/u);
       assert.doesNotMatch(executorSource, /<background_generation enabled=/u);
       assert.match(chatAreaSource, /illustratorRetryTargets: \["background"\]/u);
-      assert.match(
-        retryAgentsRouteSource,
-        /isManualIllustratorBackgroundRequest\s+\|\|\s+illustratorRequestedBackground/u,
-      );
-      assert.match(retryAgentsRouteSource, /isManualIllustratorBackgroundRequest\s*\?\s*\[/u);
-      assert.match(retryAgentsRouteSource, /writeManualIllustratorPromptPlan/u);
-      assert.match(retryAgentsRouteSource, /_styleProfileInstructionApplied:\s*true/u);
-      assert.match(retryAgentsRouteSource, /force:\s*isManualIllustratorBackgroundRequest/u);
-      assert.match(retryAgentsRouteSource, /await previewIllustratorSceneBackground\(backgroundArgs\)/u);
-      assert.match(retryAgentsRouteSource, /kind:\s*"background"/u);
-      assert.match(retryAgentsRouteSource, /backgroundPlan:\s*preview\.plan/u);
-      assert.match(retryAgentsRouteSource, /promptOverride:\s*illustratorPromptReviewOverride\?\.prompt/u);
+      assert.match(retryAgentsSource, /isManualIllustratorBackgroundRequest\s+\|\|\s+illustratorRequestedBackground/u);
+      assert.match(retryAgentsSource, /isManualIllustratorBackgroundRequest\s*\?\s*\[/u);
+      assert.match(retryAgentsSource, /writeManualIllustratorPromptPlan/u);
+      assert.match(retryAgentsSource, /_styleProfileInstructionApplied:\s*true/u);
+      assert.match(retryAgentsSource, /force:\s*isManualIllustratorBackgroundRequest/u);
+      assert.match(retryAgentsSource, /await previewIllustratorSceneBackground\(backgroundArgs\)/u);
+      assert.match(retryAgentsSource, /kind:\s*"background"/u);
+      assert.match(retryAgentsSource, /backgroundPlan:\s*preview\.plan/u);
+      assert.match(retryAgentsSource, /promptOverride:\s*illustratorPromptReviewOverride\?\.prompt/u);
       assert.match(
         chatAreaSource,
         /illustratorPromptReview\.item\.kind === "background" \? "background" : "illustration"/u,
       );
-      assert.match(retryAgentsRouteSource, /await executeRetryBatches\(\s*agentContext/u);
+      assert.match(retryAgentsSource, /await executeRetryBatches\(\s*agentContext/u);
       assert.ok(
         generationRoutesSource.indexOf("const illustratorPromptAgent") >
           generationRoutesSource.indexOf("const illustratorAgentForInterval"),
         "automatic Illustrator style resolution must happen after interval gating",
       );
       assert.match(
-        retryAgentsRouteSource,
+        retryAgentsSource,
         /const cachedStyleInstruction = args\.agentContext\.memory\._illustratorImageStyleInstruction/u,
       );
-      assert.match(retryAgentsRouteSource, /typeof cachedStyleInstruction === "string"\s*\?\s*cachedStyleInstruction/u);
+      assert.match(retryAgentsSource, /typeof cachedStyleInstruction === "string"\s*\?\s*cachedStyleInstruction/u);
       assert.doesNotMatch(backgroundsRoutesSource, /getByType\("background"\)/u);
       assert.match(
         backgroundsRoutesSource,

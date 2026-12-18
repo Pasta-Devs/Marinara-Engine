@@ -23,10 +23,6 @@ export function trackerEditableText(value: unknown) {
   }
 }
 
-export function clampNumber(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value));
-}
-
 export function getNumberValueWidth(value: number | string) {
   const text = typeof value === "number" ? (Number.isFinite(value) ? String(value) : "0") : value.trim() || "0";
   return `${Math.min(10, Math.max(1.35, text.length + 0.35))}ch`;

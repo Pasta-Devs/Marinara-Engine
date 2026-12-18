@@ -17,7 +17,7 @@ import {
   normalizeLocationBackgroundPins,
   splitLocationBackgroundNames,
 } from "@marinara-engine/shared";
-import { extname } from "node:path";
+import { extname } from "../../utils/posix-path.js";
 import { logger } from "../../lib/logger.js";
 import { isChatBackgroundWeatherVersion } from "../game/game-asset-generation.js";
 

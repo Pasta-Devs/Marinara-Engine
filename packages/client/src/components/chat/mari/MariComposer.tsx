@@ -26,7 +26,6 @@ import {
   RefObject,
   Dispatch,
   SetStateAction,
-  ChangeEvent,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -68,7 +67,6 @@ import {
   ProfessorMariAttachment,
   ProfessorMariConnectionOption,
   ProfessorMariRecovery,
-  PROFESSOR_MARI_ATTACHMENT_ACCEPT,
   MARI_PERMISSIONS_MODE_ICONS,
   MARI_PERMISSIONS_MODE_FACT_KEYS,
 } from "./mari-chat-helpers";
@@ -86,7 +84,7 @@ type MariComposerProps = {
   refreshWorkspaceStatus: () => Promise<MariWorkspaceStatus>;
   attachComposerDock: (dock: HTMLFormElement | null) => (() => void) | undefined;
   attachedContext: MariWorkspaceContextItem[] | undefined;
-  attachmentInputRef: RefObject<HTMLInputElement | null>;
+  openAttachmentPicker: () => void;
   attachments: ProfessorMariAttachment[];
   canSubmitMessage: boolean;
   chipRowChips: MariSuggestionChip[];
@@ -189,7 +187,7 @@ export function MariComposer({
   refreshWorkspaceStatus,
   attachComposerDock,
   attachedContext,
-  attachmentInputRef,
+  openAttachmentPicker,
   attachments,
   canSubmitMessage,
   chipRowChips,
@@ -600,17 +598,6 @@ export function MariComposer({
           {omnibarMode ? <div className="mari-workspace-answer-strip">{chipStrip}</div> : null}
         </div>
       ) : null}
-      <input
-        ref={attachmentInputRef}
-        type="file"
-        accept={PROFESSOR_MARI_ATTACHMENT_ACCEPT}
-        multiple
-        className="hidden"
-        onChange={(event: ChangeEvent<HTMLInputElement>) => {
-          void handleAttachmentUpload(event.target.files);
-          event.target.value = "";
-        }}
-      />
       <MariPendingQueue
         messages={pendingMessages}
         running={workspaceTimelineActive}
@@ -683,7 +670,7 @@ export function MariComposer({
         <div className="mari-composer-toolbar">
           <div className="mari-workspace-composer__attach mari-composer-menu">
             <MariAttachButton
-              onAttachFiles={() => attachmentInputRef.current?.click()}
+              onAttachFiles={openAttachmentPicker}
               onAddChatHistory={() => void handleOpenHistoryPicker()}
               onViewContext={() => void handleOpenContextViewer()}
               onLinkWithAt={linkWithAt}

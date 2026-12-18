@@ -21,8 +21,12 @@ import { cn } from "../../lib/utils";
 import { useDismiss, type DismissOptions } from "../../hooks/use-dismiss";
 import { placePopover, POPOVER_WINDOW_PADDING, type PopoverPlacementInput } from "../../lib/popover-placement";
 
-/** Above a modal (z 10000), so a popover opened inside a dialog shows. */
-export const POPOVER_Z_INDEX = 10001;
+/**
+ * The pickers' layer (`--mari-layer-picker` in globals.css), shared with PickerWindow: above a modal and a full-screen
+ * package surface (World Maps' editor), so a popover opened inside either shows. One opened from another popover or a
+ * picker comes later in the page, so it lands on top.
+ */
+export const POPOVER_Z_INDEX = "var(--mari-layer-picker)";
 
 export interface PopoverProps {
   open: boolean;
@@ -63,7 +67,7 @@ export interface PopoverProps {
   /** Overrides for `useDismiss`, such as `{ outsideClick: false }`. */
   dismiss?: DismissOptions;
   /** Stacking level; default `POPOVER_Z_INDEX`. Lower it for a menu whose own items open popups that must cover it. */
-  zIndex?: number;
+  zIndex?: number | string;
 }
 
 interface Placement {

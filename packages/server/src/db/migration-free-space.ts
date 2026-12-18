@@ -5,8 +5,8 @@
 // fails halfway, which leaves a half-converted directory and an unreadable
 // error. Checking free space first lets the server say so before anything
 // changes.
-import { statfsSync } from "node:fs";
 import { logger } from "../lib/logger.js";
+import { freeDiskBytesSync } from "../platform/files.js";
 
 /** Kept free on top of the migration's own writes (logs, the manifest, the next autosave). */
 export const MIGRATION_FREE_SPACE_HEADROOM_BYTES = 64 * 1024 * 1024;
@@ -36,16 +36,11 @@ function formatBytes(bytes: number): string {
 
 type FreeSpaceProbe = (dir: string) => number | null;
 
-const statfsProbe: FreeSpaceProbe = (dir) => {
-  const stats = statfsSync(dir);
-  return Number(stats.bavail) * Number(stats.bsize);
-};
-
-let probe: FreeSpaceProbe = statfsProbe;
+let probe: FreeSpaceProbe = freeDiskBytesSync;
 
 /** Regressions replace the disk reading; `null` restores the real one. */
 export function setMigrationFreeSpaceProbeForTests(next: FreeSpaceProbe | null) {
-  probe = next ?? statfsProbe;
+  probe = next ?? freeDiskBytesSync;
 }
 
 /**

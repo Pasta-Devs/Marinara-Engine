@@ -5,9 +5,7 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 
 import {
   RULESET_CATALOG_EARLIER_MAX_BYTES,
@@ -15,10 +13,10 @@ import {
   RULESET_EARLIER_MAX_BYTES,
   RULESET_MAX_BYTES,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-caps-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-caps");
 process.env.LOG_LEVEL = "silent";
 
 const example = JSON.parse(
@@ -69,8 +67,6 @@ const { getDB, closeDB } = await import("../../../packages/server/src/db/connect
 const { setCustomAgentImportsEnabled } =
   await import("../../../packages/server/src/services/agents/custom-agent-import-policy.service.js");
 const { gameRulesetsRoutes } = await import("../../../packages/server/src/routes/game-rulesets.routes.js");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 const { loadRulesetCatalogEntries } =
   await import("../../../packages/server/src/services/game/ruleset-catalog.service.js");
 const { readRulesetRegistry } = await import("../../../packages/server/src/services/game/ruleset-registry.service.js");
@@ -147,5 +143,5 @@ try {
 
   console.log("Ruleset caps: 512 KB rulesets and 2 MB catalog files, gated at 1.340.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

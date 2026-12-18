@@ -9,6 +9,7 @@ import { Cpu, Dices, X } from "lucide-react";
 import { useUpdateChat, useChat } from "../../hooks/use-chats";
 import { useChatStore } from "../../stores/chat.store";
 import { useDismiss } from "../../hooks/use-dismiss";
+import { FINE_POINTER_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 import { cn } from "../../lib/utils";
 import { isQuickPickerShortcut } from "../../lib/keyboard-shortcuts";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
@@ -150,7 +151,7 @@ export function QuickConnectionSwitcher({
       const menu = menuRef.current;
       // With a mouse, the search takes focus so typing finds any model right away; a touch keyboard
       // would cover the menu, so touch screens keep the first button focused.
-      const modelSearch = window.matchMedia?.("(pointer: fine)").matches
+      const modelSearch = matchesMediaQuery(FINE_POINTER_QUERY)
         ? menu?.querySelector<HTMLElement>("[data-switcher-search]")
         : null;
       const focusTarget =
@@ -185,7 +186,7 @@ export function QuickConnectionSwitcher({
             className={cn(
               // Two panes; a fixed size keeps the menu still while a catalog loads or is filtered.
               // The solid surface backs the translucent card with the page background (#8833).
-              "mari-chat-style-surface mari-chat-solid-surface fixed z-[9999] flex h-[min(34rem,calc(100dvh-6rem))] w-[min(40rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border border-foreground/10 shadow-2xl",
+              "mari-chat-style-surface mari-chat-solid-surface fixed z-(--mari-layer-popup) flex h-[min(34rem,calc(100dvh-6rem))] w-[min(40rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border border-foreground/10 shadow-2xl",
               chatMode === "roleplay"
                 ? "[--mari-chat-solid-paint:var(--card)]"
                 : "[--mari-chat-solid-paint:var(--background)]",

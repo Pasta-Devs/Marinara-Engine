@@ -18,6 +18,7 @@ import { isRecord } from "../../utils/large-json.js";
 import { requestHeadersWithDefaultUserAgent, safeFetch } from "../../utils/security.js";
 import type { DecisionConnectionRow } from "../decision/decision-connection.js";
 import { buildSpicyApiUrl, normalizeSpicyApiImageModels } from "../image/spicyapi-image.js";
+import { buildHordeUrl, buildStabilityUrl, hordeHeaders, isStabilityV1Base } from "../image/image-generation.js";
 import { buildVeniceApiUrl, normalizeVeniceImageModels } from "../image/venice-image.js";
 import { fetchOpenAIChatGPTModels } from "../llm/openai-chatgpt-auth.js";
 import {
@@ -37,10 +38,7 @@ import {
   DEFAULT_ATLAS_CLOUD_VIDEO_BASE_URL,
   DEFAULT_NANOGPT_VIDEO_BASE_URL,
   buildConnectionTestCatalogUrl,
-  buildHordeUrl,
-  buildStabilityUrl,
   createSwarmUiSession,
-  hordeHeaders,
   localBackendDiscoveryHeaders,
   localUrlPolicyForProvider,
   normalizeConnectionTestBaseUrl,
@@ -144,15 +142,6 @@ async function listAtlasCloudModels(
 
 export function buildGoogleModelsPageUrl(baseUrl: string, modelsEndpoint: string, pageToken = ""): string {
   return `${baseUrl}${modelsEndpoint}?pageSize=1000` + (pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "");
-}
-
-function isStabilityV1Base(baseUrl: string): boolean {
-  try {
-    const parts = new URL(baseUrl).pathname.split("/").filter(Boolean);
-    return parts.includes("v1") && !parts.includes("v2beta");
-  } catch {
-    return /\/v1(?:\/|$)/i.test(baseUrl) && !/\/v2beta(?:\/|$)/i.test(baseUrl);
-  }
 }
 
 function knownStabilityImageModels() {

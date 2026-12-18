@@ -3,6 +3,7 @@
 // Shared by Home and Settings › General › Home.
 // ──────────────────────────────────────────────
 import { useMemo } from "react";
+import { homeBrowserKeys } from "../../lib/query-keys";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
@@ -24,7 +25,7 @@ export function useHomeWidgetCatalog() {
   const installed = useInstalledCapabilityPackages();
   const agents = useAgentConfigs();
   const customWidgetsQuery = useQuery({
-    queryKey: ["home-custom-widgets"],
+    queryKey: homeBrowserKeys.customWidgets,
     queryFn: () => api.get<HomeCustomWidgetCatalog>(`/app-settings/${HOME_CUSTOM_WIDGETS_SETTINGS_KEY}`),
   });
   const customWidgets = useMemo(() => customWidgetsQuery.data?.widgets ?? [], [customWidgetsQuery.data?.widgets]);
@@ -49,8 +50,8 @@ export function useHomeWidgetCatalog() {
       }
       throw new Error("Home widget catalog changed repeatedly; try again.");
     },
-    onSuccess: (catalog) => queryClient.setQueryData(["home-custom-widgets"], catalog),
-    onError: () => queryClient.invalidateQueries({ queryKey: ["home-custom-widgets"] }),
+    onSuccess: (catalog) => queryClient.setQueryData(homeBrowserKeys.customWidgets, catalog),
+    onError: () => queryClient.invalidateQueries({ queryKey: homeBrowserKeys.customWidgets }),
   });
   const updateCustomWidgetMutation = useMutation({
     mutationFn: async (updated: HomeCustomWidget) => {
@@ -70,8 +71,8 @@ export function useHomeWidgetCatalog() {
       }
       throw new Error("Home widget catalog changed repeatedly; try again.");
     },
-    onSuccess: (catalog) => queryClient.setQueryData(["home-custom-widgets"], catalog),
-    onError: () => queryClient.invalidateQueries({ queryKey: ["home-custom-widgets"] }),
+    onSuccess: (catalog) => queryClient.setQueryData(homeBrowserKeys.customWidgets, catalog),
+    onError: () => queryClient.invalidateQueries({ queryKey: homeBrowserKeys.customWidgets }),
   });
   const agentWidgetGroups = useMemo(() => {
     const packageGroups = selectHomeWidgetPackages(installed.data).map((pkg) => {

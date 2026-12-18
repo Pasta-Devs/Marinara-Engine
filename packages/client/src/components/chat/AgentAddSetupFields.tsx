@@ -21,6 +21,7 @@ import {
   type MusicDjFolderResolution,
   type MusicDjFolderSource,
   type SpotifySourceType,
+  trimmedStringOrEmpty as normalizeCustomMusicExternalFolder,
 } from "@marinara-engine/shared";
 import {
   useKnowledgePageStatus,
@@ -62,6 +63,10 @@ import {
 } from "@marinara-engine/shared";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
+import { DraftNumberInput } from "../ui/DraftNumberInput";
+import { pickFiles } from "../../lib/pick-files";
+import { spotifyKeys } from "../../lib/query-keys";
+import { spriteKeys } from "../../hooks/use-characters";
 
 export type MusicProvider = MusicPlayerSource;
 export type CustomMusicSource = "game-assets" | "folder";
@@ -125,10 +130,6 @@ export const DEFAULT_PROSE_GUARDIAN_BANNED_WORDS = "ozone";
 export const DEFAULT_PROSE_GUARDIAN_AVOID =
   "no repetition of any phrases or sentence structure from the last messages, if the last output started with dialogue line, this one needs to start with narration, no purple prose";
 
-function hasOwn(source: Record<string, unknown>, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(source, key);
-}
-
 function normalizeStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   const seen = new Set<string>();
@@ -173,9 +174,7 @@ export function normalizeCustomMusicSource(settings: Record<string, unknown>): C
   return source === "folder" ? "folder" : "game-assets";
 }
 
-export function normalizeCustomMusicExternalFolder(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
+export { normalizeCustomMusicExternalFolder };
 
 function normalizeHapticSensitivity(value: unknown): HapticFeedbackSensitivity {
   return value === "subtle" || value === "intense" ? value : "standard";
@@ -493,7 +492,7 @@ export function buildAgentAddMetadataPatch(
       defaultValue: boolean | number | undefined,
     ) => {
       if (defaultValue === undefined || value !== defaultValue) patch[key] = value;
-      else if (hasOwn(metadata, key)) patch[key] = null;
+      else if (Object.hasOwn(metadata, key)) patch[key] = null;
     };
     applyIllustratorDefault(
       "illustratorIncludeCharacterAppearance",
@@ -718,7 +717,6 @@ function KnowledgeSourceFields({
   onChange: (patch: Partial<KnowledgeAgentSourceSettings>) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const knowledgeSourcesQuery = useKnowledgeSources();
   const uploadSource = useUploadKnowledgeSource();
   const sourceLorebookIds = settings.sourceLorebookIds ?? [];
@@ -824,31 +822,30 @@ function KnowledgeSourceFields({
               {localizeUi("ui.chat.knowledgesourcefields.noUploadedKnowledgeFilesYet")}
             </p>
           )}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".txt,.md,.csv,.json,.xml,.html,.htm,.log,.yaml,.yml,.tsv,.pdf"
-            className="hidden"
-            onChange={async (event) => {
-              const file = event.target.files?.[0];
-              if (!file) return;
-              try {
-                const uploaded = await uploadSource.mutateAsync(file);
-                onChange({ sourceFileIds: Array.from(new Set([...sourceFileIds, uploaded.id])) });
-              } catch (error) {
-                await showAlertDialog({
-                  title: "Couldn't Upload File",
-                  message: error instanceof Error ? error.message : "The file could not be uploaded.",
-                });
-              } finally {
-                event.target.value = "";
-              }
-            }}
-          />
           <button
             type="button"
             disabled={disabled || uploadSource.isPending}
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() =>
+              pickFiles({
+                accept: ".txt,.md,.csv,.json,.xml,.html,.htm,.log,.yaml,.yml,.tsv,.pdf",
+                onSelect: async (files) => {
+                  const file = files[0];
+                  if (!file) return;
+                  try {
+                    const uploaded = await uploadSource.mutateAsync(file);
+                    onChange({ sourceFileIds: Array.from(new Set([...sourceFileIds, uploaded.id])) });
+                  } catch (error) {
+                    await showAlertDialog({
+                      title: localizeUi("ui.chat.knowledgesourcefields.uploadFailedTitle"),
+                      message:
+                        error instanceof Error
+                          ? error.message
+                          : localizeUi("ui.chat.knowledgesourcefields.uploadFailedMessage"),
+                    });
+                  }
+                },
+              })
+            }
             className={cn(
               "flex w-full items-center justify-center gap-2 rounded-lg border border-dashed px-3 py-2 text-xs font-medium transition-all",
               uploadSource.isPending
@@ -902,7 +899,7 @@ function ExpressionSetupFields({
   const { t: localizeUi } = useUiTranslation();
   const spriteQueries = useQueries({
     queries: spriteSubjects.map((subject) => ({
-      queryKey: ["sprites", subject.id],
+      queryKey: spriteKeys.list(subject.id),
       queryFn: () => api.get<Array<{ expression: string; filename: string; url: string }>>(`/sprites/${subject.id}`),
       enabled: !!subject.id,
       staleTime: 5 * 60_000,
@@ -1103,7 +1100,7 @@ function MusicDjSetupFields({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const spotifyPlaylistsQuery = useQuery({
-    queryKey: ["spotify", "playlists", 50],
+    queryKey: spotifyKeys.playlists(50),
     queryFn: () =>
       api.get<{
         playlists: Array<{
@@ -1509,21 +1506,14 @@ export function AgentAddSetupFields({
             <label className="flex flex-col gap-1 rounded-lg bg-[var(--background)]/65 px-3 py-2 ring-1 ring-[var(--border)]">
               <SetupLabel>{localizeUi("ui.agents.agenteditor.runInterval")}</SetupLabel>
               <div className="flex items-center gap-2">
-                <input
-                  type="number"
+                <DraftNumberInput
                   min={1}
                   max={100}
                   value={value.secretPlotRunInterval}
                   disabled={disabled}
-                  onChange={(event) =>
-                    onChange({
-                      secretPlotRunInterval: normalizePositiveInteger(
-                        event.target.value,
-                        value.secretPlotRunInterval,
-                        100,
-                      ),
-                    })
-                  }
+                  allowEmpty
+                  commitOnValidChange
+                  onCommit={(next) => onChange({ secretPlotRunInterval: next ?? 1 })}
                   className="w-24 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs tabular-nums text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
                 />
                 <span className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -1598,18 +1588,14 @@ export function AgentAddSetupFields({
           </div>
           <label className="flex min-w-0 flex-col gap-1 text-[0.625rem] text-[var(--muted-foreground)]">
             <SetupLabel>{localizeUi("ui.chat.agentaddsetupfields.readBehind")}</SetupLabel>
-            <input
-              type="number"
+            <DraftNumberInput
               min={0}
               max={100}
-              step={1}
               value={value.lorebookKeeperReadBehindMessages}
               disabled={disabled}
-              onChange={(event) =>
-                onChange({
-                  lorebookKeeperReadBehindMessages: normalizeNonNegativeInteger(event.target.value, 0, 100),
-                })
-              }
+              allowEmpty
+              commitOnValidChange
+              onCommit={(next) => onChange({ lorebookKeeperReadBehindMessages: next ?? 0 })}
               className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
             />
           </label>

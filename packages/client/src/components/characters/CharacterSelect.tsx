@@ -18,7 +18,7 @@ import { CharacterPickerList, type CharacterPickerListProps, type PickerDefaultC
 import { useUIStore } from "../../stores/ui.store";
 import { awaitNewCharacter, takeNewCharacter } from "../../lib/pending-character-pick";
 import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
-import { FINE_POINTER_QUERY } from "../../hooks/use-match-media";
+import { FINE_POINTER_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 
 /** A persona pick: a persona, a character played as the persona, or `null` for None. */
 export type PersonaChoice = { persona: string } | { character: string } | null;
@@ -320,7 +320,7 @@ export function CharacterSelect(props: CharacterSelectProps) {
             : undefined
       }
       emptyActions={emptyActions}
-      autoFocusSearch={typeof window !== "undefined" && !!window.matchMedia?.(FINE_POINTER_QUERY).matches}
+      autoFocusSearch={matchesMediaQuery(FINE_POINTER_QUERY)}
     />
   );
   const trigger = {

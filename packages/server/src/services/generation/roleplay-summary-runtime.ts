@@ -14,13 +14,12 @@ import {
 import { tryParseJsonRecord } from "../../lib/json-repair.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { parseRoleplayUserCommands } from "./roleplay-commands.js";
+import { privateNotesForSummaryModel, readRawPrivateNotes, type RawPrivateNote } from "./summary-private-notes.js";
 
 const RETIRED_CHAT_SUMMARY_AGENT_ID = "chat-summary";
 const DEFAULT_AUTOMATIC_SUMMARY_INTERVAL = 5;
 const MIN_AUTOMATIC_SUMMARY_INTERVAL = 1;
 const MAX_AUTOMATIC_SUMMARY_INTERVAL = 200;
-const MIN_SUMMARY_CONTEXT_SIZE = 5;
-const MAX_SUMMARY_CONTEXT_SIZE = 500;
 
 const ESCAPED_OPEN_MACRO_SENTINEL = "\x1fMARINARA_SUMMARY_ESC_OPEN\x1f";
 const ESCAPED_CLOSE_MACRO_SENTINEL = "\x1fMARINARA_SUMMARY_ESC_CLOSE\x1f";
@@ -216,14 +215,20 @@ function isRangeLabelTitle(title: string, start: number, end: number): boolean {
   return variants.has(normalized);
 }
 
-/** Format a summary entry with its current message range and non-generic title for summary/combine prompts. */
+/**
+ * Format a summary entry with its current message range and non-generic title for summary/combine prompts.
+ * With `characterNames` (id → name), its private notes follow, saying who knows each (#10960); Combine passes
+ * none, as it shortens only the shared text.
+ */
 export function formatSummaryEntryForPrompt(
   entry: ChatSummaryEntry,
   messageOrder?: ReadonlyMap<string, number>,
+  characterNames?: ReadonlyMap<string, string>,
 ): string {
   // The summary model has always seen an unranged entry under its own title, generic or not.
   const header = formatSummaryEntryHeader(entry, messageOrder, { keepUnrangedTitle: true }) || "Summary";
-  return `${header}:\n${entry.content.trim()}`;
+  const notes = characterNames ? privateNotesForSummaryModel(entry.privateNotes, characterNames) : "";
+  return `${header}:\n${[entry.content.trim(), notes].filter(Boolean).join("\n\n")}`;
 }
 
 /**
@@ -271,7 +276,7 @@ export function selectPreviousSummaryEntries(args: {
   if (limit === 0 || args.entries.length === 0) return [];
 
   const positioned = positionSummaryEntries(args.entries, args.messageOrder).filter((item) => {
-    if (!item.entry.enabled || !item.entry.content.trim()) return false;
+    if (!item.entry.enabled || (!item.entry.content.trim() && !item.entry.privateNotes?.length)) return false;
     if (args.targetRangeStartIndex !== undefined && item.hasRange && item.end >= args.targetRangeStartIndex) {
       return false;
     }
@@ -363,12 +368,6 @@ export function clampRoleplaySummaryInterval(value: unknown): number {
   return Math.max(MIN_AUTOMATIC_SUMMARY_INTERVAL, Math.min(MAX_AUTOMATIC_SUMMARY_INTERVAL, Math.trunc(parsed)));
 }
 
-export function clampRoleplaySummaryContextSize(value: unknown): number {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed <= 0) return 50;
-  return Math.max(MIN_SUMMARY_CONTEXT_SIZE, Math.min(MAX_SUMMARY_CONTEXT_SIZE, Math.trunc(parsed)));
-}
-
 export function clampRoleplaySummaryMaxTokens(value: unknown): number {
   const parsed = Number(value);
   if (!Number.isFinite(parsed) || parsed <= 0) return CHAT_SUMMARY_OUTPUT_TOKENS.DEFAULT;
@@ -388,14 +387,6 @@ export function withoutRetiredChatSummaryAgentIds(chatMetadata: Record<string, u
   if (!Array.isArray(chatMetadata.activeAgentIds)) return undefined;
   return chatMetadata.activeAgentIds.filter((agentId): agentId is string => {
     return typeof agentId === "string" && agentId !== RETIRED_CHAT_SUMMARY_AGENT_ID;
-  });
-}
-
-export function resolveChatSummaryPromptFromMetadata(chatMetadata: Record<string, unknown>): string {
-  return resolveChatSummaryPrompt({
-    requestedTemplateId: null,
-    chatMetadata,
-    globalSettingsValue: null,
   });
 }
 
@@ -447,6 +438,8 @@ export interface ParsedChatSummaryResult {
   title: string;
   /** The story timeframe the model gave (`timeframe` or `storyTimeframe`), or empty. */
   timeframe: string;
+  /** The private notes the model gave (`private` or `privateNotes`), names unchecked (#10960). */
+  privateNotes: RawPrivateNote[];
 }
 
 export function normalizeChatSummaryTitle(value: unknown): string {
@@ -469,10 +462,11 @@ export function parseChatSummaryResult(rawContent: string): ParsedChatSummaryRes
         summary: parsed.summary.trim(),
         title: normalizeChatSummaryTitle(parsed.name ?? parsed.title),
         timeframe: normalizeChatSummaryTimeframe(parsed.timeframe ?? parsed.storyTimeframe),
+        privateNotes: readRawPrivateNotes(parsed.private ?? parsed.privateNotes),
       };
     }
   }
-  return { summary: cleaned.trim(), title: "", timeframe: "" };
+  return { summary: cleaned.trim(), title: "", timeframe: "", privateNotes: [] };
 }
 
 function resolvePromptFromTemplates(templates: unknown[], selectedId: string): string | null {
@@ -486,8 +480,4 @@ function resolvePromptFromTemplates(templates: unknown[], selectedId: string): s
     if (prompt) return prompt;
   }
   return null;
-}
-
-export function parseChatSummaryText(rawContent: string): string {
-  return parseChatSummaryResult(rawContent).summary;
 }

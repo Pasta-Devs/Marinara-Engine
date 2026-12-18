@@ -2,6 +2,7 @@
 // SillyTavern regex script export
 // ──────────────────────────────────────────────
 import { isRegexApplyMode, type RegexApplyMode } from "../types/regex.js";
+import { isTrueFlag } from "./value-readers.js";
 
 /** A regex script as SillyTavern's Regex extension saves and imports it. */
 export interface SillyTavernRegexScript {
@@ -49,10 +50,6 @@ function readList(value: string[] | string): string[] {
   }
 }
 
-function readFlag(value: unknown): boolean {
-  return value === true || value === "true";
-}
-
 function stableId(seed: string): string {
   // SillyTavern keys scripts by a UUID; a stable one keeps a re-export from adding a second copy there.
   let a = 0x811c9dc5;
@@ -75,7 +72,7 @@ function stableId(seed: string): string {
 export function toSillyTavernRegexScript(script: RegexScriptForSillyTavern): SillyTavernRegexScript {
   const applyMode: RegexApplyMode = isRegexApplyMode(script.applyMode)
     ? script.applyMode
-    : readFlag(script.promptOnly)
+    : isTrueFlag(script.promptOnly)
       ? "prompt"
       : "both";
   const placement: number[] = [];
@@ -92,7 +89,7 @@ export function toSillyTavernRegexScript(script: RegexScriptForSillyTavern): Sil
     replaceString: script.replaceString ?? "",
     trimStrings: readList(script.trimStrings),
     placement: placement.length ? placement : [2],
-    disabled: !readFlag(script.enabled),
+    disabled: !isTrueFlag(script.enabled),
     markdownOnly: applyMode === "display" || applyMode === "both",
     promptOnly: applyMode === "prompt" || applyMode === "both",
     runOnEdit: true,

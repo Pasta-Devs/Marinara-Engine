@@ -1,4 +1,5 @@
 import { rollParsedDice } from "./dice-notation.js";
+import { escapeRegExp } from "./escape-regexp.js";
 import { MAX_DECISION_CLIPS, MAX_DECISION_MEDIA_WITHIN, MAX_DECISION_PICTURES } from "../constants/agent-activation.js";
 
 export interface MacroContext {
@@ -857,10 +858,6 @@ function resolveGroupCharacters(ctx: Pick<MacroContext, "characters" | "groupCha
     .join(", ");
 }
 
-function escapeRegExpSource(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 /**
  * Put a list macro's value in, and when it is empty take one list comma with it, so "the other players, {{group}},
  * and {{user}}" in a one-on-one chat reads "the other players, and User" rather than "the other players, , and User".
@@ -977,7 +974,7 @@ export function resolveDeferredCharacterMacros(
   let result = resolveDeferredCharacterConditionals(template, scopedContext);
   result = result.split(DEFERRED_CHARACTER_MACRO_TOKENS.char).join(profile.name);
   result = result.split(DEFERRED_CHARACTER_MACRO_TOKENS.charPhonetic).join(profile.phoneticName ?? profile.name);
-  result = replaceListMacro(result, new RegExp(escapeRegExpSource(DEFERRED_CHARACTER_MACRO_TOKENS.group), "g"), () =>
+  result = replaceListMacro(result, new RegExp(escapeRegExp(DEFERRED_CHARACTER_MACRO_TOKENS.group), "g"), () =>
     resolveGroupCharacters(scopedContext),
   );
   for (const field of [
@@ -2948,6 +2945,40 @@ export function flattenCharacterConditions(input: string, nameReaders = true, de
     if (!characterOnly) {
       result += input.slice(tag, block.endEnd);
       joined = false;
+    }
+    cursor = block.endEnd;
+  }
+  return result;
+}
+
+/**
+ * `input` without the parts of character-only conditions, at any depth, for text every reader may see, such as
+ * a summary's embedding. A condition on anything else keeps its tags, its branches stripped the same way.
+ */
+export function stripCharacterConditions(input: string, depth = 0): string {
+  // Past the limit, nothing: this text is for everyone, so what can't be checked stays out.
+  if (depth >= MAX_MACRO_RESOLUTION_DEPTH) return "";
+  let result = "";
+  let cursor = 0;
+  while (cursor < input.length) {
+    const start = findConditionalStart(input, cursor);
+    const block = start && findConditionalBranches(input, start.end, start.condition);
+    if (!start || !block) return result + input.slice(cursor);
+    result += input.slice(cursor, start.start);
+    if (!block.branches.every(({ condition }) => characterOnlyCondition(condition))) {
+      // In a chain that also asks about the character, its character branches (an `else` after one included)
+      // lose their text; the other branches keep theirs.
+      const asksCharacter = block.branches.some(
+        ({ condition }) => condition !== null && characterOnlyCondition(condition),
+      );
+      let tag = start.start;
+      for (const branch of block.branches) {
+        result += input.slice(tag, branch.contentStart);
+        if (!asksCharacter || !characterOnlyCondition(branch.condition))
+          result += stripCharacterConditions(input.slice(branch.contentStart, branch.contentEnd), depth + 1);
+        tag = branch.contentEnd;
+      }
+      result += input.slice(tag, block.endEnd);
     }
     cursor = block.endEnd;
   }

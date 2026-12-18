@@ -38,6 +38,7 @@ import {
 } from "@marinara-engine/shared";
 import { getMonorepoRoot } from "../config/runtime-config.js";
 import { saveGamePartySheet } from "../services/game/game-party-sheet.service.js";
+import { guardSoloGameWrite } from "../services/multiplayer/pending-game-reply.js";
 import { moveGameRulesetVersion } from "../services/game/game-ruleset-version.service.js";
 import { pinRoleplayRuleset } from "../services/game/roleplay-ruleset.service.js";
 import { logger } from "../lib/logger.js";
@@ -260,6 +261,7 @@ const roleplayPinRequestSchema = z
   .strict();
 
 export async function gameRulesetsRoutes(app: FastifyInstance) {
+  app.addHook("preHandler", guardSoloGameWrite);
   // A game moved onto a newer stored version of its imported ruleset, from the Journal. The game's
   // own choice, as its other settings are: not an administrative gate.
   app.post("/game-version", { config: { rateLimit: GAME_RULESETS_RATE_LIMIT } }, async (req, reply) => {

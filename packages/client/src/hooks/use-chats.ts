@@ -8,6 +8,7 @@ import { noteBulkDeleteForTips } from "../lib/feature-tips";
 import { create } from "zustand";
 import {
   infiniteQueryOptions,
+  keepPreviousData,
   useQuery,
   useInfiniteQuery,
   useMutation,
@@ -21,7 +22,7 @@ import { api, ApiError, isRequestTimeoutError, requestTimeoutSignal } from "../l
 import { EXPORT_FAILED_TOAST_ID } from "../lib/file-download";
 import { translate } from "../localization/i18n";
 import { useChatStore } from "../stores/chat.store";
-import { chatKeys } from "../lib/chat-keys";
+import { chatKeys, advancedMemoryKeys, chatMessageSearchKeys } from "../lib/chat-keys";
 import { readChatMetadata, remapChatWizardDefaultsChoices } from "../lib/chat-wizard-defaults";
 import { useAgentStore } from "../stores/agent.store";
 import { useGameStateStore } from "../stores/game-state.store";
@@ -61,6 +62,9 @@ import type {
   ChatMemoryChunk,
   ChatMemoryRecallExportPayload,
   ChatMemoryRecallImportResult,
+  ConversationPresenceStatus,
+  ConversationStatusOverride,
+  WeekSchedule,
   ChatSummaryEntry,
   GameToolPlanningInfo,
   ConversationNote,
@@ -85,6 +89,7 @@ import { defaultNewChatPersonaId } from "../lib/new-chat-persona";
 import { markThingTried } from "../lib/things-to-try-progress";
 import { bumpChatRowForMessage, chatUpdateRefetches } from "../lib/chat-update-cache";
 import { chatAwaitsMessageCount, withChatMessageCount } from "../lib/chat-message-total";
+import { generationStatusKeys } from "../lib/query-keys";
 
 export { chatKeys } from "../lib/chat-keys";
 
@@ -92,6 +97,28 @@ export const conversationStatusKeys = {
   all: ["conversation-status"] as const,
   detail: (chatId: string) => [...conversationStatusKeys.all, chatId] as const,
 };
+
+export type ConversationStatusEntry = {
+  status: ConversationPresenceStatus;
+  activity: string;
+  schedule?: WeekSchedule;
+  override?: ConversationStatusOverride;
+  lastContact?: string;
+};
+
+/** Each character's live presence in a Conversation, as the presence card and Get reply now's row show it. */
+export function useConversationStatuses(chatId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: conversationStatusKeys.detail(chatId),
+    queryFn: async ({ signal }) =>
+      api.get<{ statuses: Record<string, ConversationStatusEntry>; needsRefresh?: boolean }>(
+        `/conversation/status/${chatId}`,
+        { signal },
+      ),
+    enabled: !!chatId && enabled,
+    refetchInterval: () => (document.hidden ? false : 60_000),
+  });
+}
 
 const RECENT_MESSAGE_CONTENT_EDIT_TTL_MS = 5 * 60 * 1000;
 const MESSAGE_CONTENT_UPDATE_RETRY_DELAY_MS = 300;
@@ -126,13 +153,13 @@ function shouldRetryMessageContentUpdate(error: unknown) {
 
 async function patchMessageContent(chatId: string | null, messageId: string, content: string) {
   try {
-    return await api.patch<Message>(`/chats/${chatId}/messages/${messageId}`, { content });
+    return await api.patch<SwipeChangeResult>(`/chats/${chatId}/messages/${messageId}`, { content });
   } catch (error) {
     if (!shouldRetryMessageContentUpdate(error)) throw error;
     // Keep the retry inside the queued operation so a newer edit cannot be
     // persisted first and then overwritten by this older content.
     await new Promise((resolve) => setTimeout(resolve, MESSAGE_CONTENT_UPDATE_RETRY_DELAY_MS));
-    return api.patch<Message>(`/chats/${chatId}/messages/${messageId}`, { content });
+    return api.patch<SwipeChangeResult>(`/chats/${chatId}/messages/${messageId}`, { content });
   }
 }
 
@@ -509,7 +536,7 @@ export function useChat(id: string | null) {
 
 export function useGenerationStatus(chatId: string | null, enabled = true) {
   return useQuery({
-    queryKey: ["generation-status", chatId ?? ""],
+    queryKey: generationStatusKeys.chat(chatId ?? ""),
     queryFn: ({ signal }) =>
       api.get<{ active: boolean; translating?: boolean }>(`/generate/status/${encodeURIComponent(chatId ?? "")}`, {
         signal,
@@ -828,6 +855,18 @@ export function useChatUsage(chatId: string, enabled = true) {
     queryFn: ({ signal }) => api.get<ChatUsageSummary>(`/chats/${chatId}/usage`, { signal }),
     enabled: enabled && !!chatId,
     staleTime: 0,
+  });
+}
+
+/** The summary entries whose messages changed since they were written (#10996). */
+export function useSummaryStale(chatId: string, enabled: boolean, entriesKey: string) {
+  return useQuery({
+    queryKey: chatKeys.summaryStale(chatId, entriesKey),
+    queryFn: ({ signal }) => api.get<{ staleEntryIds: string[] }>(`/chats/${chatId}/summary-entries/stale`, { signal }),
+    enabled: enabled && !!chatId,
+    staleTime: 0,
+    // The key changes with every entry change; the badges stay put until the new answer lands instead of blinking.
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -1792,7 +1831,7 @@ export function useUpdateChatMetadata(options?: { serialize?: boolean }) {
       await qc.cancelQueries({ queryKey: chatKeys.list() });
       const enablesBasicRecall =
         metadata.enableMemoryRecall === true && !normalizeAdvancedMemorySettings(metadata.advancedMemory).enabled;
-      if (enablesBasicRecall) await qc.cancelQueries({ queryKey: ["advanced-memory", id] });
+      if (enablesBasicRecall) await qc.cancelQueries({ queryKey: advancedMemoryKeys.status(id) });
       const previous = qc.getQueryData<Chat>(chatKeys.detail(id));
       const fallback = useChatStore.getState().activeChat?.id === id ? useChatStore.getState().activeChat : null;
       const base = previous ?? fallback;
@@ -1804,7 +1843,7 @@ export function useUpdateChatMetadata(options?: { serialize?: boolean }) {
         );
       }
       const previousAdvancedStatus = enablesBasicRecall
-        ? qc.getQueryData<AdvancedMemoryStatus>(["advanced-memory", id])
+        ? qc.getQueryData<AdvancedMemoryStatus>(advancedMemoryKeys.status(id))
         : undefined;
       let optimisticAdvancedStatus: AdvancedMemoryStatus | undefined;
       if (enablesBasicRecall) {
@@ -1814,7 +1853,7 @@ export function useUpdateChatMetadata(options?: { serialize?: boolean }) {
           ),
           enabled: false,
         };
-        optimisticAdvancedStatus = qc.setQueryData<AdvancedMemoryStatus>(["advanced-memory", id], (status) =>
+        optimisticAdvancedStatus = qc.setQueryData<AdvancedMemoryStatus>(advancedMemoryKeys.status(id), (status) =>
           status ? { ...status, settings: { ...status.settings, enabled: false } } : status,
         );
       }
@@ -1869,12 +1908,12 @@ export function useUpdateChatMetadata(options?: { serialize?: boolean }) {
       if (context?.enablesBasicRecall) {
         if (
           context.optimisticAdvancedStatus &&
-          qc.getQueryData(["advanced-memory", variables.id]) === context.optimisticAdvancedStatus &&
+          qc.getQueryData(advancedMemoryKeys.status(variables.id)) === context.optimisticAdvancedStatus &&
           shouldAcceptMetadataField(variables.id, "enableMemoryRecall", context.version)
         ) {
-          qc.setQueryData(["advanced-memory", variables.id], context.previousAdvancedStatus);
+          qc.setQueryData(advancedMemoryKeys.status(variables.id), context.previousAdvancedStatus);
         }
-        qc.invalidateQueries({ queryKey: ["advanced-memory", variables.id] });
+        qc.invalidateQueries({ queryKey: advancedMemoryKeys.status(variables.id) });
         qc.invalidateQueries({ queryKey: chatKeys.detail(variables.id) });
       }
       if (options?.serialize || Object.hasOwn(variables, "background")) {
@@ -1904,10 +1943,10 @@ export function useUpdateChatMetadata(options?: { serialize?: boolean }) {
         qc.invalidateQueries({ queryKey: chatKeys.detail(vars.id) });
       }
       qc.invalidateQueries({ queryKey: chatKeys.list() });
-      qc.invalidateQueries({ queryKey: [...chatKeys.all, "group"] });
+      qc.invalidateQueries({ queryKey: chatKeys.groups() });
       qc.invalidateQueries({ queryKey: lorebookKeys.active(vars.id) });
       if (Object.hasOwn(vars, "enableMemoryRecall") || Object.hasOwn(vars, "advancedMemory")) {
-        qc.invalidateQueries({ queryKey: ["advanced-memory", vars.id] });
+        qc.invalidateQueries({ queryKey: advancedMemoryKeys.status(vars.id) });
       }
       // The optimistic value asks for the backlog before this save hides anything, so count again now (#8831).
       if (["hideSummarisedMessages", "summaryTailMessages", "summaryEntries"].some((key) => Object.hasOwn(vars, key))) {
@@ -1984,7 +2023,8 @@ export type SummaryEntryOperation =
   | { operation: "replace"; entry: Partial<ChatSummaryEntry> & { id: string; content: string } }
   | { operation: "delete"; entryId?: string; entryIds?: string[] }
   | { operation: "toggle"; entryId?: string; entryIds?: string[]; enabled: boolean }
-  | { operation: "reorder"; entryIds: string[] };
+  | { operation: "reorder"; entryIds: string[] }
+  | { operation: "keep"; entryId: string };
 
 function useSummaryEntryMutation() {
   const qc = useQueryClient();
@@ -2052,6 +2092,54 @@ export function useReorderSummaryEntries() {
     mutateAsync: (input: { chatId: string; entryIds: string[] }) =>
       mutation.mutateAsync({ ...input, operation: "reorder" }),
   };
+}
+
+/** Keep as is: the entry takes its messages as they read now and stops showing "Messages changed" (#10996). */
+export function useKeepSummaryEntry() {
+  const mutation = useSummaryEntryMutation();
+  return {
+    ...mutation,
+    mutateAsync: (input: { chatId: string; entryId: string }) => mutation.mutateAsync({ ...input, operation: "keep" }),
+  };
+}
+
+/** Write one summary entry again from its own messages, in its place (#10996). */
+export function useResummarizeSummaryEntry() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      chatId,
+      entryId,
+      promptTemplateId,
+      handEditConfirmed,
+    }: {
+      chatId: string;
+      entryId: string;
+      promptTemplateId?: string | null;
+      /** The user said yes to replacing hand edits. Without it the server refuses an entry that may hold some. */
+      handEditConfirmed?: boolean;
+    }) =>
+      api.post<Chat>(`/chats/${chatId}/summary-entries/${entryId}/resummarize`, {
+        promptTemplateId,
+        handEditConfirmed: handEditConfirmed === true,
+        debugMode: useUIStore.getState().debugMode,
+      }),
+    onMutate: ({ chatId }) => ({ metadataVersion: captureChatMetadataVersion(chatId) }),
+    onSuccess: (data, vars, context) => {
+      if (data) {
+        syncCachedChat(qc, guardServerChatSnapshot(qc, data, context?.metadataVersion ?? 0));
+      } else {
+        qc.invalidateQueries({ queryKey: chatKeys.detail(vars.chatId) });
+      }
+      qc.invalidateQueries({ queryKey: lorebookKeys.active(vars.chatId) });
+      // The reply can land after a quicker summary edit made while the model wrote; a refetch settles on the newest.
+      qc.invalidateQueries({ queryKey: chatKeys.detail(vars.chatId) });
+    },
+    // A refusal (edited meanwhile, or hand edits this copy didn't know of) means the cached entry is behind.
+    onError: (_error, vars) => {
+      qc.invalidateQueries({ queryKey: chatKeys.detail(vars.chatId) });
+    },
+  });
 }
 
 /** Backfill missing conversation day/week summaries via the LLM. */
@@ -2344,15 +2432,15 @@ export function useDeleteMessage(chatId: string | null) {
           qc.invalidateQueries({ queryKey: chatKeys.trash(chatId) });
           showMovedToTrashToast(qc, chatId, 1, deletedMessageIds(target), context?.wasAtBottom);
         }
-        qc.invalidateQueries({ queryKey: ["chat-message-search", chatId] });
+        qc.invalidateQueries({ queryKey: chatMessageSearchKeys.chat(chatId) });
         qc.invalidateQueries({ queryKey: chatKeys.messagePeek(chatId) });
         qc.invalidateQueries({ queryKey: chatKeys.messageCount(chatId) });
         qc.invalidateQueries({ queryKey: chatKeys.list() });
         qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
         qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
         // The server prunes the chat's Advanced Memory with the messages (#10270).
-        qc.invalidateQueries({ queryKey: ["advanced-memory", chatId] });
-        qc.invalidateQueries({ queryKey: ["advanced-memory-sources", chatId] });
+        qc.invalidateQueries({ queryKey: advancedMemoryKeys.status(chatId) });
+        qc.invalidateQueries({ queryKey: advancedMemoryKeys.sourcesRoot(chatId) });
         qc.invalidateQueries({ queryKey: chatKeys.influences(chatId) });
         for (const affectedId of result.affectedChatIds ?? []) {
           qc.invalidateQueries({ queryKey: chatKeys.influences(affectedId) });
@@ -2394,15 +2482,15 @@ export function useDeleteMessages(chatId: string | null) {
           qc.invalidateQueries({ queryKey: chatKeys.trash(chatId) });
           showMovedToTrashToast(qc, chatId, result.trashedCount, messageIds, context?.wasAtBottom);
         }
-        qc.invalidateQueries({ queryKey: ["chat-message-search", chatId] });
+        qc.invalidateQueries({ queryKey: chatMessageSearchKeys.chat(chatId) });
         qc.invalidateQueries({ queryKey: chatKeys.messagePeek(chatId) });
         qc.invalidateQueries({ queryKey: chatKeys.messageCount(chatId) });
         qc.invalidateQueries({ queryKey: chatKeys.list() });
         qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
         qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
         // The server prunes the chat's Advanced Memory with the messages (#10270).
-        qc.invalidateQueries({ queryKey: ["advanced-memory", chatId] });
-        qc.invalidateQueries({ queryKey: ["advanced-memory-sources", chatId] });
+        qc.invalidateQueries({ queryKey: advancedMemoryKeys.status(chatId) });
+        qc.invalidateQueries({ queryKey: advancedMemoryKeys.sourcesRoot(chatId) });
         qc.invalidateQueries({ queryKey: chatKeys.influences(chatId) });
         for (const affectedId of result.affectedChatIds ?? []) {
           qc.invalidateQueries({ queryKey: chatKeys.influences(affectedId) });
@@ -2433,7 +2521,7 @@ function invalidateAfterTrashChange(qc: QueryClient, chatId: string) {
     qc.invalidateQueries({ queryKey: chatKeys.messagePeek(chatId) }),
     qc.invalidateQueries({ queryKey: chatKeys.messageCount(chatId) }),
     qc.invalidateQueries({ queryKey: chatKeys.list() }),
-    qc.invalidateQueries({ queryKey: ["chat-message-search", chatId] }),
+    qc.invalidateQueries({ queryKey: chatMessageSearchKeys.chat(chatId) }),
   ]);
 }
 
@@ -2508,6 +2596,8 @@ export function useUpdateMessage(chatId: string | null) {
     },
     onSuccess: (updated, { messageId, content }, context) => {
       markThingTried("C6");
+      // An edited /dm reply edits its card in the story, so that chat is read again.
+      refreshSyncedStory(qc, updated);
       if (chatId && context) {
         confirmRecentMessageContentEdit(
           chatId,
@@ -2563,7 +2653,7 @@ export function useUpdateMessageExtra(chatId: string | null) {
       extra: Record<string, unknown>;
       swipeIndex?: number;
     }) =>
-      api.patch<Message>(
+      api.patch<SwipeChangeResult>(
         `/chats/${chatId}/messages/${messageId}/extra${swipeIndex === undefined ? "" : `?swipeIndex=${swipeIndex}`}`,
         extra,
       ),
@@ -2599,10 +2689,12 @@ export function useUpdateMessageExtra(chatId: string | null) {
         qc.setQueryData(chatKeys.messages(chatId), context.previous);
       }
     },
-    onSuccess: (_data, { messageId, extra, swipeIndex }) => {
+    onSuccess: (data, { messageId, extra, swipeIndex }) => {
+      // Hiding a /dm reply from the AI takes its card out of the story, so that chat is read again.
+      refreshSyncedStory(qc, data);
       if (swipeIndex === undefined) return;
       // A swipe switch reads this cache before it refetches, so an old copy would show the edit undone.
-      qc.setQueryData<MessageSwipe[]>([...chatKeys.all, "swipes", messageId], (old) =>
+      qc.setQueryData<MessageSwipe[]>(chatKeys.swipes(messageId), (old) =>
         old?.map((swipe) =>
           swipe.index === swipeIndex
             ? { ...swipe, extra: { ...parseMessageExtraForCache(swipe.extra), ...extra } as MessageSwipe["extra"] }
@@ -3010,10 +3102,21 @@ export function useClearAllData() {
 /** All swipes of one message, for the greeting switcher. Shares the cache key the swipe mutations update. */
 export function useMessageSwipes(chatId: string, messageId: string, enabled: boolean) {
   return useQuery({
-    queryKey: [...chatKeys.all, "swipes", messageId],
+    queryKey: chatKeys.swipes(messageId),
     queryFn: () => api.get<MessageSwipe[]>(`/chats/${chatId}/messages/${messageId}/swipes`),
     enabled,
   });
+}
+
+/** A swipe change that rewrote the reply's "Text from" card in its Roleplay names that chat, so it is read again. */
+type SwipeChangeResult = Message & { syncedStoryChatId?: string };
+
+function refreshSyncedStory(qc: ReturnType<typeof useQueryClient>, result: SwipeChangeResult | null | undefined) {
+  const storyId = result?.syncedStoryChatId;
+  if (!storyId) return;
+  qc.invalidateQueries({ queryKey: chatKeys.messages(storyId) });
+  qc.invalidateQueries({ queryKey: chatKeys.messageCount(storyId) });
+  qc.invalidateQueries({ queryKey: chatKeys.messagePeek(storyId) });
 }
 
 /** Set the active swipe for a message */
@@ -3021,12 +3124,12 @@ export function useSetActiveSwipe(chatId: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ messageId, index }: { messageId: string; index: number }) =>
-      api.put<Message | null>(`/chats/${chatId}/messages/${messageId}/active-swipe`, { index }),
+      api.put<SwipeChangeResult | null>(`/chats/${chatId}/messages/${messageId}/active-swipe`, { index }),
     onMutate: async ({ messageId, index }) => {
       if (!chatId) return;
       await qc.cancelQueries({ queryKey: chatKeys.messages(chatId), exact: true });
       const previous = qc.getQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId));
-      const cachedSwipes = qc.getQueryData<MessageSwipe[]>([...chatKeys.all, "swipes", messageId]);
+      const cachedSwipes = qc.getQueryData<MessageSwipe[]>(chatKeys.swipes(messageId));
       const targetSwipe = cachedSwipes?.find((swipe) => swipe.index === index);
       qc.setQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId), (old) =>
         replaceCachedMessage(old, messageId, (msg) =>
@@ -3043,7 +3146,9 @@ export function useSetActiveSwipe(chatId: string | null) {
         qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
         return;
       }
-      const normalizedUpdated = normalizeHydratedMessage(updated);
+      refreshSyncedStory(qc, updated);
+      const { syncedStoryChatId: _synced, ...message } = updated;
+      const normalizedUpdated = normalizeHydratedMessage(message);
       qc.setQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId), (old) =>
         replaceCachedMessage(old, messageId, (msg) => ({ ...msg, ...normalizedUpdated })),
       );
@@ -3084,7 +3189,7 @@ export function reloadAfterSwipesDeleted(
   forgetMessageContentEditAfterSwipeChange(chatId, messageId);
   qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
   qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
-  qc.invalidateQueries({ queryKey: [...chatKeys.all, "swipes", messageId] });
+  qc.invalidateQueries({ queryKey: chatKeys.swipes(messageId) });
   if (options.chatDetail) qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
 }
 
@@ -3092,9 +3197,10 @@ export function useDeleteSwipe(chatId: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ messageId, index }: { messageId: string; index: number }) =>
-      api.delete<Message>(`/chats/${chatId}/messages/${messageId}/swipes/${index}`),
-    onSuccess: (_data, { messageId }) => {
+      api.delete<SwipeChangeResult>(`/chats/${chatId}/messages/${messageId}/swipes/${index}`),
+    onSuccess: (data, { messageId }) => {
       if (!chatId) return;
+      refreshSyncedStory(qc, data);
       // Deleting the telling that is shown shows another, and a game's inventory follows it.
       reloadAfterSwipesDeleted(qc, chatId, messageId, { chatDetail: true });
     },
@@ -3106,9 +3212,10 @@ export function useDeleteOtherSwipes(chatId: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ messageId, index }: { messageId: string; index: number }) =>
-      api.delete<Message>(`/chats/${chatId}/messages/${messageId}/swipes/others/${index}`),
-    onSuccess: (_data, { messageId }) => {
+      api.delete<SwipeChangeResult>(`/chats/${chatId}/messages/${messageId}/swipes/others/${index}`),
+    onSuccess: (data, { messageId }) => {
       if (!chatId) return;
+      refreshSyncedStory(qc, data);
       reloadAfterSwipesDeleted(qc, chatId, messageId);
     },
   });

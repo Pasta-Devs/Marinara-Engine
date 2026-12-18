@@ -108,7 +108,7 @@ import type {
   PeekPromptData,
   PersonaInfo,
 } from "./chat-area.types";
-import type { ChatImage } from "../../hooks/use-gallery";
+import { galleryKeys, type ChatImage } from "../../hooks/use-gallery";
 import {
   gameStoryboardKeys,
   useGameChatStoryboards,
@@ -1894,6 +1894,7 @@ export function ChatRoleplaySurface({
     typeof chatMeta.hideSummarisedMessages === "boolean" ? chatMeta.hideSummarisedMessages : undefined;
   const summaryIncludeHeaders =
     typeof chatMeta.summaryIncludeHeaders === "boolean" ? chatMeta.summaryIncludeHeaders : null;
+  const summaryPrivateNotes = typeof chatMeta.summaryPrivateNotes === "boolean" ? chatMeta.summaryPrivateNotes : null;
   const summaryContextSources =
     chatMeta.summaryContextSources && typeof chatMeta.summaryContextSources === "object"
       ? (chatMeta.summaryContextSources as ChatSummaryContextSources)
@@ -1938,8 +1939,8 @@ export function ChatRoleplaySurface({
         gameStoryboardKeys.turn(activeChatId, storyboard.messageId, storyboard.swipeIndex),
         (current) => [storyboard, ...(current ?? []).filter((row) => row.id !== storyboard.id)],
       );
-      void queryClient.invalidateQueries({ queryKey: ["gallery", activeChatId] });
-      void queryClient.invalidateQueries({ queryKey: ["gallery", "assets", activeChatId] });
+      void queryClient.invalidateQueries({ queryKey: galleryKeys.chat(activeChatId) });
+      void queryClient.invalidateQueries({ queryKey: galleryKeys.assets(activeChatId) });
     },
     [activeChatId, queryClient],
   );
@@ -2051,6 +2052,8 @@ export function ChatRoleplaySurface({
             summaryPreviousCount={summaryPreviousCount}
             summaryIncludeHeaders={summaryIncludeHeaders}
             summaryContextSources={summaryContextSources}
+            summaryPrivateNotes={summaryPrivateNotes}
+            summaryCharacters={chatCharIds.map((id) => ({ id, name: characterMap.get(id)?.name ?? id }))}
             automaticSummaryEnabled={automaticSummaryEnabled}
             advancedMemoryEnabled={advancedMemoryEnabled}
             semanticSummaryRetrievalEnabled={semanticSummaryRetrievalEnabled}

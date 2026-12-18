@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { mock } from "node:test";
-import { createServer } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-scene-participants-"));
 process.env.DATA_DIR = dataDir;
@@ -43,10 +43,8 @@ const plan = {
 let providerContent = JSON.stringify(plan);
 // What happens while the provider writes its next answer; runs once, before that answer is sent.
 let whileProviderAnswers: (() => Promise<void>) | null = null;
-const provider = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  requests.push(JSON.parse(Buffer.concat(chunks).toString()));
+const provider = await startFakeProvider(async (_req, res, raw) => {
+  requests.push(JSON.parse(raw));
   const midAnswer = whileProviderAnswers;
   whileProviderAnswers = null;
   await midAnswer?.();
@@ -55,9 +53,6 @@ const provider = createServer(async (req, res) => {
 });
 try {
   await app.ready();
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address !== "string");
   const api = async (method: "GET" | "POST" | "PATCH" | "PUT", url: string, payload?: object) => {
     const response = await app.inject({ method, url, payload });
     assert.equal(response.statusCode, 200, response.body);
@@ -79,7 +74,7 @@ try {
     name: "Scene fixture",
     provider: "custom",
     model: "fixture",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
   });
   const selected = { participantCharacterIds: ids.slice(0, 2), personaId: persona.id };
   const planned = await api("POST", "/api/scene/plan", {
@@ -1078,7 +1073,7 @@ try {
     name: "Scene reasoning fixture",
     provider: "custom",
     model: "gpt-5.5",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
   });
   await api("PUT", `/api/connections/${thinking.id}/default-parameters`, {
     maxTokens: 1500,
@@ -1148,7 +1143,7 @@ try {
   assert.equal(requests.at(-1)!.max_tokens, 3000, "a 1500-word summary gets 3,000 tokens");
 } finally {
   mock.timers.reset();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  await provider.close();
   await app.close();
   rmSync(dataDir, { recursive: true, force: true });
 }

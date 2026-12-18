@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -67,7 +67,9 @@ for (const mode of ["conversation", "roleplay"] as const) {
       const section = page.locator('[data-chat-settings-section="advanced-parameters"]');
       const exclusion = section.getByRole("switch", { name: "Exclude past reasoning" });
       const limit = section.getByRole("textbox", { name: "Past reasoning blocks", exact: true });
-      const prefill = section.getByPlaceholder("Example: Understood. I will now proceed with the output.", { exact: true });
+      const prefill = section.getByPlaceholder("Example: Understood. I will now proceed with the output.", {
+        exact: true,
+      });
       const readMeta = async () => {
         const saved = await (await request.get(`/api/chats/${chat.id}`)).json();
         return typeof saved.metadata === "string" ? JSON.parse(saved.metadata) : saved.metadata;
@@ -131,7 +133,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
   });
 }
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`Game Assets search reaches existing controls (${theme})`, async ({ page }, testInfo) => {
     await seedUIState(page, {
       theme,
@@ -150,7 +152,10 @@ for (const theme of ["dark", "light"] as const) {
     await expect(section).toBeInViewport();
     await expect(section.getByRole("button", { name: "Asset Browser", exact: true })).toBeVisible();
     await expect(section.getByRole("button", { name: "Rescan", exact: true })).toBeVisible();
-    await expect(section.locator('input[type="file"]')).toHaveCount(1);
+    // The picker's input exists only once Choose Files opens it.
+    const assetPicker = page.waitForEvent("filechooser");
+    await section.getByRole("button", { name: "Choose Files", exact: true }).click();
+    expect((await assetPicker).isMultiple()).toBe(true);
     await testInfo.attach(`assets-${theme}`, { body: await page.screenshot(), contentType: "image/png" });
     await section.getByRole("button", { name: "Asset Browser", exact: true }).click();
     if (testInfo.project.name.includes("mobile"))

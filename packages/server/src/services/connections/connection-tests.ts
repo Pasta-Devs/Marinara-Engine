@@ -36,6 +36,7 @@ import { askNoulQuestions } from "../decision/system-one.client.js";
 import { describeEmptyModelResponse, sentOutputBudget } from "../generation/empty-response-reason.js";
 import { resolveStoredChatOptions, resolveStoredMaxTokens } from "../generation/generation-parameters.js";
 import { buildFalImageUrl } from "../image/fal-image.js";
+import { buildHordeUrl, buildStabilityUrl, hordeHeaders } from "../image/image-generation.js";
 import { resolveConnectionImageDefaults, resolveConnectionImageQuality } from "../image/image-generation-defaults.js";
 import { buildSpicyApiUrl } from "../image/spicyapi-image.js";
 import type { LLMUsage } from "../llm/base-provider.js";
@@ -68,11 +69,8 @@ import {
   DEFAULT_XAI_VIDEO_BASE_URL,
   DEFAULT_XAI_VIDEO_MODEL,
   buildConnectionTestCatalogUrl,
-  buildHordeUrl,
-  buildStabilityUrl,
   createSwarmUiSession,
   formatProviderErrorBody,
-  hordeHeaders,
   localBackendDiscoveryHeaders,
   localUrlPolicyForProvider,
   normalizeConnectionTestBaseUrl,

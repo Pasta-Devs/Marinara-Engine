@@ -1,7 +1,4 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { extname } from "node:path";
 import {
   addsMusicDjFolderPath,
   agentSuiteRewriteSchema,
@@ -35,14 +32,14 @@ import { applyIllustratorChatRunInterval } from "../services/generation/agent-ca
 import { summarizeAgentModels } from "../services/generation/agent-model-summary.js";
 import { createLLMProvider } from "../services/llm/provider-registry.js";
 import { normalizeBeholderState } from "../services/agents/beholder-state.js";
-import { DATA_DIR } from "../utils/data-dir.js";
-import { dataPath } from "../platform/data-layout.js";
-import { extensionFromImageMime, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
+import { openMediaStore } from "../platform/media-store.js";
+import { extensionFromImageMime, isAllowedImageBuffer } from "../utils/security.js";
+import { sendStoredPicture } from "../utils/media-file-security.js";
 import { parseImageUpload } from "../utils/image-sniffing.js";
 import { notFound } from "../utils/not-found.js";
 import { z } from "zod";
 
-const AGENT_IMAGES_DIR = dataPath(DATA_DIR, "agentImages");
+const agentImages = openMediaStore("agentImages");
 const IMPORT_UNSAFE_AGENT_SETTING_KEYS = new Set([
   "spotifyAccessToken",
   "spotifyRefreshToken",
@@ -198,15 +195,6 @@ async function allowsMusicDjFolderPaths(
   return requirePrivilegedAccess(req, reply, { feature: "Custom music folder" });
 }
 
-function getSafeAgentImagePath(filename: string): string | null {
-  if (!filename || filename.includes("..") || filename.includes("/") || filename.includes("\\")) return null;
-  try {
-    return resolveInside(AGENT_IMAGES_DIR, filename);
-  } catch {
-    return null;
-  }
-}
-
 export async function agentsRoutes(app: FastifyInstance) {
   const storage = createAgentsStorage(app.db);
   const chats = createChatsStorage(app.db);
@@ -272,19 +260,9 @@ export async function agentsRoutes(app: FastifyInstance) {
     }
   });
 
-  app.get<{ Params: { filename: string } }>("/images/file/:filename", async (req, reply) => {
-    const filepath = getSafeAgentImagePath(req.params.filename);
-    if (!filepath || !existsSync(filepath)) return notFound(reply, "Image not found");
-
-    const buffer = await readFile(filepath);
-    const imageInfo = isAllowedImageBuffer(buffer, extname(filepath));
-    if (!imageInfo) return notFound(reply, "Image not found");
-
-    return reply
-      .header("Content-Type", imageInfo.mimeType)
-      .header("Cache-Control", "public, max-age=31536000, immutable")
-      .send(buffer);
-  });
+  app.get<{ Params: { filename: string } }>("/images/file/:filename", (req, reply) =>
+    sendStoredPicture(reply, agentImages, req.params.filename),
+  );
 
   /** Get editable custom-agent outputs for a roleplay chat. */
   app.get<{ Params: { chatId: string }; Querystring: { limit?: string } }>("/runs/:chatId/custom", async (req) => {
@@ -556,12 +534,10 @@ export async function agentsRoutes(app: FastifyInstance) {
     if (!imageInfo) return reply.status(400).send({ error: "Unsupported or invalid agent image" });
 
     const ext = extensionFromImageMime(imageInfo.mimeType);
-    await mkdir(AGENT_IMAGES_DIR, { recursive: true });
     const filename = `agent-${config.id.replace(/[^a-zA-Z0-9_-]/g, "-")}-${Date.now()}-${Math.random()
       .toString(36)
       .slice(2, 8)}.${ext}`;
-    const filepath = resolveInside(AGENT_IMAGES_DIR, filename);
-    await writeFile(filepath, buffer);
+    await agentImages.write(filename, buffer);
 
     const updated = await storage.update(config.id, { imagePath: `/api/agents/images/file/${filename}` });
     if (!updated) return notFound(reply, "Agent not found");

@@ -1,5 +1,5 @@
 // A controlled choice inside the Engine wizard; legacy packages retain their separate setup dialog.
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { FileUp, Gamepad2, Sparkles, Shuffle } from "lucide-react";
 import { EXPERIENCE_FILE_EXTENSION, type InstalledCapabilityPackage } from "@marinara-engine/shared";
 import { MAX_EXPERIENCE_SEED } from "../../lib/game-experience-setup";
@@ -10,6 +10,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import { Switch } from "../ui/Switch";
+import { pickFiles } from "../../lib/pick-files";
 const SECONDARY_BUTTON =
   "flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/40 disabled:opacity-50";
 export function NewGameExperienceChooser({
@@ -37,7 +38,6 @@ export function NewGameExperienceChooser({
   const activeExperience = experiences.find((experience) => experience.id === activeId);
   const openAgentCatalog = useUIStore((state) => state.openAgentCatalog);
   // An Experience file (1.373): reviewed here first, from the start of the file alone; sent only on Import.
-  const fileInput = useRef<HTMLInputElement>(null);
   const importExperienceFile = useImportExperienceFile();
   const [pendingFile, setPendingFile] = useState<{
     file: File;
@@ -79,7 +79,12 @@ export function NewGameExperienceChooser({
   const importButton = (
     <button
       type="button"
-      onClick={() => fileInput.current?.click()}
+      onClick={() =>
+        pickFiles({
+          accept: `${EXPERIENCE_FILE_EXTENSION},.json,application/json`,
+          onSelect: (files) => void reviewFile(files[0]),
+        })
+      }
       disabled={launching || importExperienceFile.isPending}
       className={SECONDARY_BUTTON}
     >
@@ -203,18 +208,6 @@ export function NewGameExperienceChooser({
           )}
         </div>
       )}
-      <input
-        ref={fileInput}
-        type="file"
-        accept={`${EXPERIENCE_FILE_EXTENSION},.json,application/json`}
-        className="hidden"
-        data-testid="experience-file-input"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          void reviewFile(file);
-        }}
-      />
       <ExperienceFileImportModal
         review={pendingFile?.review ?? null}
         installedVersion={

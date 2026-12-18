@@ -10,6 +10,7 @@ import {
   type GameSetupShareLabels,
 } from "../../lib/game-setup-share";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { uiLocale } from "../../lib/format";
 
 export interface GameSetupSummaryProps {
   gameName: string;
@@ -29,9 +30,9 @@ function formatCreatedAt(value: string | undefined): string | null {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
   try {
-    return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+    return new Intl.DateTimeFormat(uiLocale(), { dateStyle: "medium", timeStyle: "short" }).format(date);
   } catch {
-    return date.toLocaleString();
+    return date.toLocaleString(uiLocale());
   }
 }
 

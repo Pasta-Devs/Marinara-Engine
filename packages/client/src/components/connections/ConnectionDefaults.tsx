@@ -81,6 +81,8 @@ import { ROW_BUTTON, type ConnectionRowData } from "./ConnectionRow";
 import { JobRow, isUnset } from "./JobRow";
 import { mediaSources } from "../../lib/media-source";
 import { Spinner } from "../ui/Spinner";
+import { IS_LITE_BUILD } from "../../lib/build-flags";
+import { Button } from "../ui/Button";
 
 function JobIcon({ job }: { job: JobKey }) {
   const Icon = JOB[job].icon;
@@ -571,7 +573,6 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
   const updateSidecarConfig = useSidecarStore((s) => s.updateConfig);
   const featureModels = useFeatureModels();
   const setFeatureModels = useSetFeatureModels();
-  const lite = import.meta.env.VITE_MARINARA_LITE === "true";
 
   // Resolves true once saved; a failed save says so and resolves false, so the picker doesn't say "now uses" (#10474).
   const setRole = (field: RoleField, current: { id: string } | null, nextId: string | null) => {
@@ -653,7 +654,7 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
           label: t(extra.key),
           icon: <extra.icon size="0.875rem" className="mx-[0.3125rem] shrink-0 text-foreground/55" aria-hidden />,
         })),
-        includeLocalSidecar: !lite && job.key !== "vision",
+        includeLocalSidecar: !IS_LITE_BUILD && job.key !== "vision",
         // Image reading unset reads no pictures: its "Not set" is a choice of its own, so Main is not ticked as if
         // the job followed it.
         unsetIsOwn: job.follows === "off",
@@ -728,7 +729,7 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
                 : t("connections.defaults.onThisDevice", { name: t(`connections.device.ttsSource.${source}`) }),
           }))
         : [],
-      includeLocalSidecar: (isAgents || isMain) && !lite,
+      includeLocalSidecar: (isAgents || isMain) && !IS_LITE_BUILD,
       required: isMain,
     };
   };
@@ -874,7 +875,7 @@ export function DictationSettings() {
       {/* ponytail: the speech-to-text server keeps its own address and key here; an account for it comes in S4. */}
       {callsInstalled && <SpeechToTextCard inDictation />}
       {/* The same Local Whisper card as the This device page, so Dictation can download its model here. */}
-      {callsInstalled && import.meta.env.VITE_MARINARA_LITE !== "true" && <LocalWhisper />}
+      {callsInstalled && !IS_LITE_BUILD && <LocalWhisper />}
     </>
   );
 }
@@ -1129,14 +1130,14 @@ export function VoiceJobSettings({ onChooseModel }: { onChooseModel: () => void 
   return (
     <>
       {tts && !tts.enabled && (
-        <button
-          type="button"
-          className="mari-chrome-control mari-chrome-control--primary self-start !text-xs"
+        <Button
+          variant="primary"
+          className="self-start !text-xs"
           disabled={connectionSaving}
           onClick={() => void closeIfClean(onChooseModel)}
         >
           {t("connections.defaults.chooseModel")}
-        </button>
+        </Button>
       )}
       <TTSConfigCard />
       {row?.provider === "audio" && (

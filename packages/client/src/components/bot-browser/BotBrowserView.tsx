@@ -52,6 +52,7 @@ import { parsePngCharacterCard } from "../../lib/png-parser";
 import { useUIStore } from "../../stores/ui.store";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
+import { readStoredJson, writeStoredJson } from "../../lib/stored-settings";
 import { cn } from "../../lib/utils";
 import { scopeChatMessageCss } from "../../lib/chat-message-css";
 import { handleRemoteImageClick, useRemoteImagePolicy } from "../../lib/remote-image-policy";
@@ -100,6 +101,8 @@ import {
   type CardUpdateRow,
   type CreatorNotesUpdate,
 } from "../characters/CardUpdateChoices";
+import { Button } from "../ui/Button";
+import { Input } from "../ui/Input";
 
 // Types
 
@@ -476,21 +479,7 @@ interface BrowserPersist {
 }
 
 function loadPersist(): BrowserPersist {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch {
-    /* ignore */
-  }
-  return { nsfw: {}, logins: {} };
-}
-
-function savePersist(data: BrowserPersist) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  } catch {
-    /* ignore */
-  }
+  return (readStoredJson(STORAGE_KEY) as BrowserPersist | undefined) ?? { nsfw: {}, logins: {} };
 }
 
 function getPersistNsfw(sourceId: string): boolean {
@@ -500,7 +489,7 @@ function getPersistNsfw(sourceId: string): boolean {
 function setPersistNsfw(sourceId: string, value: boolean) {
   const data = loadPersist();
   data.nsfw[sourceId] = value;
-  savePersist(data);
+  writeStoredJson(STORAGE_KEY, data);
 }
 
 function getPersistLogin(sourceId: string): boolean {
@@ -510,7 +499,7 @@ function getPersistLogin(sourceId: string): boolean {
 function setPersistLogin(sourceId: string, value: boolean) {
   const data = loadPersist();
   data.logins[sourceId] = value;
-  savePersist(data);
+  writeStoredJson(STORAGE_KEY, data);
 }
 
 // JannyAI tag map
@@ -2968,23 +2957,17 @@ export function BotBrowserView() {
             </span>
             <div className="flex items-center gap-1">
               {(includeTags.length > 0 || excludeTags.length > 0) && (
-                <button
-                  onClick={clearAllTags}
-                  className="mari-chrome-control mari-chrome-control--danger min-h-0 px-1.5 py-0.5 text-[0.6rem]"
-                >
+                <Button onClick={clearAllTags} variant="danger" className="min-h-0 px-1.5 py-0.5 text-[0.6rem]">
                   {localizeUi("lorebook.editor.batch.clear")}
-                </button>
+                </Button>
               )}
-              <button
-                onClick={() => setShowTagPanel(false)}
-                className="mari-chrome-control mari-chrome-control--small min-h-0 p-0.5"
-              >
+              <Button onClick={() => setShowTagPanel(false)} size="small" className="min-h-0 p-0.5">
                 <X size="0.75rem" />
-              </button>
+              </Button>
             </div>
           </div>
           <div className="px-3 py-2">
-            <input
+            <Input
               type="text"
               value={tagSearch}
               onChange={(e) => setTagSearch(e.target.value)}
@@ -2995,7 +2978,8 @@ export function BotBrowserView() {
                 }
               }}
               placeholder={localizeUi("ui.botBrowser.botbrowserview.searchTags")}
-              className="mari-chrome-field mari-chrome-field--compact w-full px-2.5 py-1.5 text-xs"
+              compact
+              className="w-full px-2.5 py-1.5 text-xs"
             />
           </div>
           {(includeTags.length > 0 || excludeTags.length > 0) && (
@@ -3121,7 +3105,7 @@ export function BotBrowserView() {
                     size="0.875rem"
                     className="mari-chrome-field-icon pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
                   />
-                  <input
+                  <Input
                     type="text"
                     value={query}
                     onChange={(e) => {
@@ -3142,12 +3126,13 @@ export function BotBrowserView() {
                     }
                   />
                   {query && (
-                    <button
+                    <Button
                       onClick={() => setQuery("")}
-                      className="mari-chrome-control mari-chrome-control--small absolute right-1.5 top-1/2 h-7 min-h-0 w-7 -translate-y-1/2 p-0"
+                      size="small"
+                      className="absolute right-1.5 top-1/2 h-7 min-h-0 w-7 -translate-y-1/2 p-0"
                     >
                       <X size="0.75rem" />
-                    </button>
+                    </Button>
                   )}
                 </div>
 
@@ -3170,6 +3155,7 @@ export function BotBrowserView() {
                 />
 
                 <button
+                  type="button"
                   onClick={() => setShowTagPanel((v) => !v)}
                   className={cn(
                     overhaulLook ? "ov-btn" : "mari-chrome-control h-10 px-3 py-0 text-xs md:h-9",
@@ -3191,6 +3177,7 @@ export function BotBrowserView() {
                   provider.hasTokenFilters ||
                   provider.extraToggles.length > 0) && (
                   <button
+                    type="button"
                     onClick={() => setShowFiltersPanel((v) => !v)}
                     className={cn(
                       overhaulLook ? "ov-btn" : "mari-chrome-control h-10 px-3 py-0 text-xs md:h-9",
@@ -3316,6 +3303,7 @@ export function BotBrowserView() {
                         {localizeUi("ui.botBrowser.botbrowserview.nsfwDependsOnYourAccountSettings")}
                       </span>
                       <button
+                        type="button"
                         onClick={() => {
                           if (sourceId === "pygmalion") handlePygmalionLogout();
                         }}
@@ -3421,7 +3409,7 @@ export function BotBrowserView() {
                             <label className="mari-chrome-text-muted w-24 text-xs">
                               {localizeUi("ui.botBrowser.botbrowserview.minTokens")}
                             </label>
-                            <input
+                            <Input
                               type="number"
                               value={minTokens}
                               onChange={(e) => {
@@ -3429,14 +3417,15 @@ export function BotBrowserView() {
                                 setPage(1);
                               }}
                               placeholder="50"
-                              className="mari-chrome-field mari-chrome-field--compact w-20 px-2 py-1 text-xs"
+                              compact
+                              className="w-20 px-2 py-1 text-xs"
                             />
                           </div>
                           <div className="flex items-center gap-2">
                             <label className="mari-chrome-text-muted w-24 text-xs">
                               {localizeUi("ui.agents.agenteditor.maxOutputTokens")}
                             </label>
-                            <input
+                            <Input
                               type="number"
                               value={maxTokens}
                               onChange={(e) => {
@@ -3444,7 +3433,8 @@ export function BotBrowserView() {
                                 setPage(1);
                               }}
                               placeholder="100000"
-                              className="mari-chrome-field mari-chrome-field--compact w-20 px-2 py-1 text-xs"
+                              compact
+                              className="w-20 px-2 py-1 text-xs"
                             />
                           </div>
                         </>
@@ -3520,13 +3510,14 @@ export function BotBrowserView() {
                   {/* An empty page can still have pages around it (PlotLight drops items after paging). */}
                   {(totalPages > 1 || page > 1) && (
                     <div className="flex items-center justify-center gap-2 pt-2 pb-4">
-                      <button
+                      <Button
                         disabled={page <= 1}
                         onClick={() => setPage((p) => Math.max(1, p - 1))}
-                        className="mari-chrome-control mari-chrome-control--small px-3 py-1.5 text-xs"
+                        size="small"
+                        className="px-3 py-1.5 text-xs"
                       >
                         {localizeUi("ui.botBrowser.botbrowserview.previous")}
-                      </button>
+                      </Button>
                       {hasMore === undefined && totalPages > 1 && totalPages < 9000 ? (
                         <div className="flex items-center gap-1 text-xs text-[var(--muted-foreground)]">
                           {localizeUi("ui.botBrowser.botbrowserview.page")}
@@ -3547,13 +3538,14 @@ export function BotBrowserView() {
                           {localizeUi("ui.botBrowser.botbrowserview.page")} {page}
                         </span>
                       )}
-                      <button
+                      <Button
                         disabled={page >= totalPages && totalPages > 1}
                         onClick={() => setPage((p) => p + 1)}
-                        className="mari-chrome-control mari-chrome-control--small px-3 py-1.5 text-xs"
+                        size="small"
+                        className="px-3 py-1.5 text-xs"
                       >
                         {localizeUi("onboarding.actions.next")}
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </>
@@ -3661,11 +3653,10 @@ export function BotBrowserView() {
                   </p>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <button
-                    type="button"
+                  <Button
                     data-import-target="character"
                     onClick={() => void chooseImportTarget("character")}
-                    className="mari-chrome-control group min-h-24 items-start justify-start gap-3 p-4 text-left"
+                    className="group min-h-24 items-start justify-start gap-3 p-4 text-left"
                   >
                     <span className="mari-panel-gradient-surface mari-panel-gradient--characters flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
                       <Users size="1rem" />
@@ -3678,12 +3669,11 @@ export function BotBrowserView() {
                         {localizeUi("ui.botBrowser.importDialog.characterDestinationDescription")}
                       </span>
                     </span>
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
                     data-import-target="persona"
                     onClick={() => void chooseImportTarget("persona")}
-                    className="mari-chrome-control group min-h-24 items-start justify-start gap-3 p-4 text-left"
+                    className="group min-h-24 items-start justify-start gap-3 p-4 text-left"
                   >
                     <span className="mari-panel-gradient-surface mari-panel-gradient--personas flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
                       <VenetianMask size="1rem" />
@@ -3696,7 +3686,7 @@ export function BotBrowserView() {
                         {localizeUi("ui.botBrowser.importDialog.personaDestinationDescription")}
                       </span>
                     </span>
-                  </button>
+                  </Button>
                 </div>
                 <button
                   type="button"
@@ -3822,7 +3812,7 @@ export function BotBrowserView() {
       {/* DataCat NSFW Warning */}
       {pendingDatacatSwitch && (
         <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center"
+          className="fixed inset-0 z-(--mari-layer-popup) flex items-center justify-center"
           onClick={(e) => {
             if (e.target === e.currentTarget) setPendingDatacatSwitch(false);
           }}
@@ -3837,12 +3827,9 @@ export function BotBrowserView() {
                 <span className="text-amber-400">⚠️</span>{" "}
                 {localizeUi("ui.botBrowser.botbrowserview.datacatIsNsfwOnly")}
               </h3>
-              <button
-                onClick={() => setPendingDatacatSwitch(false)}
-                className="mari-chrome-control mari-chrome-control--small p-1"
-              >
+              <Button onClick={() => setPendingDatacatSwitch(false)} size="small" className="p-1">
                 <X size="1rem" />
-              </button>
+              </Button>
             </div>
             <div className="mari-chrome-text flex flex-col gap-3 p-5 text-sm">
               <p>{localizeUi("ui.botBrowser.botbrowserview.everyCharacterOnDatacatIsTaggedNsfwUpstreamSo")}</p>
@@ -3857,12 +3844,9 @@ export function BotBrowserView() {
                 >
                   {localizeUi("ui.botBrowser.botbrowserview.continueToDatacat")}
                 </button>
-                <button
-                  onClick={() => setPendingDatacatSwitch(false)}
-                  className="mari-chrome-control flex-1 px-4 py-2 text-xs"
-                >
+                <Button onClick={() => setPendingDatacatSwitch(false)} className="flex-1 px-4 py-2 text-xs">
                   {localizeUi("ui.botBrowser.botbrowserview.donTContinueToDatacat")}
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -3900,7 +3884,7 @@ function LoginModal({
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center"
+      className="fixed inset-0 z-(--mari-layer-popup) flex items-center justify-center"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -3920,9 +3904,9 @@ function LoginModal({
               </>
             )}
           </h3>
-          <button onClick={onClose} className="mari-chrome-control mari-chrome-control--small p-1">
+          <Button onClick={onClose} size="small" className="p-1">
             <X size="1rem" />
-          </button>
+          </Button>
         </div>
 
         <div className="flex flex-col gap-4 p-5">
@@ -3949,7 +3933,7 @@ function LoginModal({
                 >
                   {localizeUi("ui.botBrowser.loginmodal.authToken")}
                 </label>
-                <input
+                <Input
                   id="bot-browser-pygmalion-token"
                   aria-describedby="bot-browser-pygmalion-token-help"
                   type="password"
@@ -3959,7 +3943,7 @@ function LoginModal({
                   onChange={(e) => setPygTokenInput(e.target.value)}
                   disabled={isLoggedIn || loginLoading}
                   placeholder={localizeUi("ui.botBrowser.loginmodal.pasteYourPygmalionAuthTokenHere")}
-                  className="mari-chrome-field w-full px-3 py-2 font-mono text-xs disabled:opacity-50"
+                  className="w-full px-3 py-2 font-mono text-xs disabled:opacity-50"
                 />
                 <p
                   id="bot-browser-pygmalion-token-help"
@@ -4018,9 +4002,9 @@ function LoginModal({
                     {localizeUi("ui.botBrowser.loginmodal.saveConnect")}
                   </button>
                 ) : (
-                  <button onClick={onPygLogout} className="mari-chrome-control px-4 py-2 text-xs">
+                  <Button onClick={onPygLogout} className="px-4 py-2 text-xs">
                     <LogOut size="0.75rem" /> {localizeUi("ui.botBrowser.loginmodal.logOut")}
-                  </button>
+                  </Button>
                 )}
                 <a
                   href="https://pygmalion.chat"
@@ -4071,13 +4055,9 @@ function ProviderUnavailableNotice({ provider }: { provider: ProviderConfig }) {
           <ExternalLink size="0.75rem" aria-hidden="true" />{" "}
           {localizeUi("ui.botBrowser.providerUnavailable.openSite", { value1: provider.siteName })}
         </a>
-        <button
-          type="button"
-          onClick={() => openModal("import-character")}
-          className="mari-chrome-control px-3 py-2 text-xs"
-        >
+        <Button onClick={() => openModal("import-character")} className="px-3 py-2 text-xs">
           <Download size="0.75rem" aria-hidden="true" /> {localizeUi("ui.modals.importcharactermodal.importCharacter")}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -4346,18 +4326,14 @@ function DetailView({
                 </span>
               </button>
               {!isLorebook && (
-                <button
-                  onClick={handleDownloadPng}
-                  disabled={downloading}
-                  className="mari-chrome-control px-4 py-2 text-xs"
-                >
+                <Button onClick={handleDownloadPng} disabled={downloading} className="px-4 py-2 text-xs">
                   {downloading ? <Spinner size="sm" /> : <Download size="0.75rem" />}
                   <span>
                     {downloading
                       ? localizeUi("ui.botBrowser.detailview.buildingPng")
                       : localizeUi("ui.botBrowser.detailview.downloadAsPng")}
                   </span>
-                </button>
+                </Button>
               )}
               <div className="mari-chrome-text-muted flex flex-col gap-1 rounded-lg bg-[var(--secondary)] p-2.5 text-xs">
                 {card.stat1 > 0 && card.stat1Label && (

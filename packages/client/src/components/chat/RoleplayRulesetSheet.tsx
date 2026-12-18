@@ -88,7 +88,7 @@ export function RoleplayRulesetSheet({ chatId, metadata }: { chatId: string; met
   // In a portal on the modal layer, as the app's dialogs are: Chat Settings and its popped-out
   // sections are floating windows, and the sheet is opened from them, so it has to stand above them.
   return createPortal(
-    <div className="relative z-[10000]">
+    <div className="relative z-(--mari-layer-dialog)">
       <GameCharacterSheet
         key={`${chatId}:${key}`}
         card={{ title: name }}

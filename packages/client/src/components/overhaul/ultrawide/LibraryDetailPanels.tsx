@@ -18,6 +18,7 @@ import {
   type Chat,
   type Lorebook,
   type LorebookEntry,
+  trimmedStringOrEmpty,
 } from "@marinara-engine/shared";
 import { useCharacter, usePersona } from "../../../hooks/use-characters";
 import { useChats } from "../../../hooks/use-chats";
@@ -54,7 +55,7 @@ function parseCardData(raw: unknown): Partial<Character["data"]> | null {
   }
 }
 
-const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+const text = trimmedStringOrEmpty;
 
 function newestFirst(chats: Chat[]) {
   const at = (chat: Chat) => chat.lastMessageAt ?? chat.updatedAt ?? "";

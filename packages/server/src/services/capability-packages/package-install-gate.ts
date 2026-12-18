@@ -9020,6 +9020,13 @@ function capabilityPackageInstallIssueFor(
   ) {
     return 'A ruleset with bestiary creatures for wild encounters ("habitats", "wild") or a threat scale\'s "wildLevels" requires schemaVersion 2 and capabilityApi 1.863 or newer';
   }
+  // Walking that costs an action, 1.864: a strict key on `combat.economy`, which only the ruleset itself writes.
+  if (
+    !declaresApi(864) &&
+    plainRecord(plainRecord(plainRecord(ruleset)?.combat)?.economy)?.movementCosts !== undefined
+  ) {
+    return 'A ruleset whose walking costs an action ("economy.movementCosts") requires schemaVersion 2 and capabilityApi 1.864 or newer';
+  }
   if (!declaresApi(220) && carriesBorrowedCatalog215(ruleset)) {
     return "A ruleset with a catalog borrowed from another ruleset requires schemaVersion 2 and capabilityApi 1.220 or newer";
   }

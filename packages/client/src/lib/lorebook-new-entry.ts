@@ -1,10 +1,11 @@
 // A lorebook entry exactly as New entry made it: the default name and no text, keys or description. The editor takes
 // such an entry away again when you move on without typing in it (panel 7 p5-15).
+import { trimmedStringOrNull } from "@marinara-engine/shared";
 import type { LorebookEntry } from "@marinara-engine/shared";
 
 export const NEW_LOREBOOK_ENTRY_NAME = "New Entry";
 
-const blank = (value: unknown) => typeof value !== "string" || value.trim() === "";
+const blank = (value: unknown) => trimmedStringOrNull(value) === null;
 const noItems = (value: unknown) => !Array.isArray(value) || value.every(blank);
 
 export function isUntouchedNewLorebookEntry(entry: Partial<LorebookEntry>): boolean {

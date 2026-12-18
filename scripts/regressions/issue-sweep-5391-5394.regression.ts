@@ -204,13 +204,13 @@ assert.match(summaryPopoverSource, /new Set\(visiblePersistedEntries\.map\(\(ent
 const chatRoutesSource = readFileSync(join(REPOSITORY_ROOT, "packages/server/src/routes/chats.routes.ts"), "utf8");
 assert.match(chatRoutesSource, /withChatMetadataPatchQueue\(req\.params\.id,[\s\S]*metadataQueueHeld: true/u);
 
-const retryRouteSource = readFileSync(
-  join(REPOSITORY_ROOT, "packages/server/src/routes/generate/retry-agents-route.ts"),
+const retryRunSource = readFileSync(
+  join(REPOSITORY_ROOT, "packages/server/src/services/generation/agent-retry/run-agent-retry.ts"),
   "utf8",
 );
-assert.match(retryRouteSource, /toolName === "save_lorebook_entry"/u);
+assert.match(retryRunSource, /toolName === "save_lorebook_entry"/u);
 assert.match(
-  retryRouteSource,
+  retryRunSource,
   /await applyRetryResultEffects\([\s\S]*CUSTOM_LOREBOOK_BACKFILL_CURSOR_KEY/u,
   "Backfill effects must finish before cursor advancement",
 );

@@ -283,7 +283,7 @@ function humanizeName(name: string): string {
   return name.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
 }
 
-function normalizeInlineVnDialogueLines(source: string): string {
+export function normalizeInlineVnDialogueLines(source: string): string {
   // The server runs this on every auto-translated Game turn. A non-space lead, `[`-free bracket bodies and
   // one whitespace run around the optional sprite keep long whitespace or `[` runs from rescanning the rest.
   return source

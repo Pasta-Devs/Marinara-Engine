@@ -8,7 +8,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { BUILT_IN_AGENTS, PROFESSOR_MARI_ID, type DiscoveryProgressResponse } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
-import { builtinEmbeddingService } from "../sidecar/builtin-embedding.service.js";
+import { builtinEmbeddingService } from "../../platform/local-models/builtin-embedding.service.js";
 import {
   achievementUnlocks,
   agentConfigs,

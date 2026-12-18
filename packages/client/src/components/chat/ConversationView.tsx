@@ -32,6 +32,8 @@ import { SceneBanner, EndSceneBar } from "./SceneBanner";
 import { CHAT_TOOLBAR_OVERFLOW_BUTTON_SIZE_CLASS, getChatToolbarButtonClass } from "./ChatToolbarControls";
 import { CHAT_CONTROL_WINDOW_IDS, ChatControlWindow } from "./ChatControlWindow";
 import { ConversationPresenceCard } from "./ConversationPresenceCard";
+import { ConversationOfflineReplyRow, ConversationReplyNowRow } from "./ConversationReplyNow";
+import { useConversationReplyNow } from "../../hooks/use-conversation-reply-now";
 import { PendingTypingDots } from "./PendingTypingDots";
 import { HISTORY_PAGER_BUTTON_CLASS, TranscriptWindowControls } from "./TranscriptWindowControls";
 import { PinnedImageOverlay } from "./PinnedImageOverlay";
@@ -80,7 +82,8 @@ import {
   useKeepLatestChatMessageVisible,
 } from "../../hooks/use-visual-viewport-chat-bottom";
 import { Spinner } from "../ui/Spinner";
-import { PHONE_LAYOUT_QUERY } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
+import { uiLocale } from "../../lib/format";
 
 const ConversationAutonomousEffects = lazy(async () => {
   const module = await import("./ConversationAutonomousEffects");
@@ -137,7 +140,7 @@ interface ConversationViewProps {
 }
 
 /** Return a display label for a day separator */
-function formatDaySeparator(dateStr: string): string {
+function formatDaySeparator(dateStr: string, locale: string | undefined): string {
   const date = new Date(dateStr);
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -146,7 +149,7 @@ function formatDaySeparator(dateStr: string): string {
 
   if (diffDays === 0) return "Today";
   if (diffDays === 1) return "Yesterday";
-  return date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  return date.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
 }
 
 /** Group messages by day for day separators */
@@ -417,6 +420,8 @@ export function ConversationView({
 }: ConversationViewProps) {
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
+  // Day separators are stored in renderedItems, so the memo below re-runs when the UI language changes.
+  const locale = uiLocale();
   useRenderTimer("convo-messages"); // [#3104 diagnostic]
   const streamingChatId = useChatStore((s) => s.streamingChatId);
   const isStreaming = useChatStore((s) => s.isStreaming) && streamingChatId === chatId;
@@ -448,6 +453,8 @@ export function ConversationView({
   const streamingCharacterId = useChatStore((s) => s.streamingCharacterId);
   const typingCharacterName = useChatStore((s) => s.typingCharacterName);
   const delayedCharacterInfo = useChatStore((s) => s.delayedCharacterInfo);
+  const delayedReplyNow = useConversationReplyNow(chatId);
+  const lastTranscriptMessage = messages?.[messages.length - 1];
   const conversationMessageStyle = useUIStore((s) => s.conversationMessageStyle);
   const hasDraftInput = useChatStore((s) => s.hasCurrentInput);
   const isGroupConversation = chatCharIds.length > 1;
@@ -659,7 +666,7 @@ export function ConversationView({
       const nearBottom = distFromBottom < 150;
       const currentTop = el.scrollTop;
       const previousComposerTop = composerScrollTopRef.current;
-      const isMobile = typeof window !== "undefined" && window.matchMedia(PHONE_LAYOUT_QUERY).matches;
+      const isMobile = matchesMediaQuery(PHONE_LAYOUT_QUERY);
       const composerHasFocus = document.activeElement?.matches("[data-chat-composer]") === true;
       if (!isMobile || shouldKeepMobileComposerOpen || composerHasFocus || nearBottom) {
         setMobileHistoryComposerCollapsed(false);
@@ -892,7 +899,7 @@ export function ConversationView({
       if (isHiddenFromUser(msg)) continue;
       const day = getDayKey(msg.createdAt);
       if (day !== lastDay) {
-        items.push({ type: "separator", key: `sep-${day}`, label: formatDaySeparator(msg.createdAt) });
+        items.push({ type: "separator", key: `sep-${day}`, label: formatDaySeparator(msg.createdAt, locale) });
         lastDay = day;
       }
       const prev = i > 0 ? visibleMessages[i - 1]! : null;
@@ -980,6 +987,7 @@ export function ConversationView({
     totalMessageCount,
     conversationMessageStyle,
     stripTimestamps,
+    locale,
   ]);
 
   const liveStreamCharacterId = streamingCharacterId ?? (chatCharIds.length === 1 ? chatCharIds[0]! : null);
@@ -1616,11 +1624,11 @@ export function ConversationView({
           onJumpToLatest={transcriptWindow.hiddenAfterCount > 0 ? jumpToLatestTranscriptMessages : undefined}
         />
 
-        {/* Delayed indicator (DND/idle — waiting for character to become available) */}
+        {/* Delayed indicator (DND/idle — waiting for character to become available), with Get reply now (#10980) */}
         {delayedCharacterInfo && hasLiveStream && !streamBuffer && !thinkingBuffer && (
-          <div className="flex items-center gap-2 px-4 py-1.5 text-[0.8125rem] text-[var(--text-secondary)]">
-            <span className="italic">
-              {delayedCharacterInfo.status === "dnd"
+          <ConversationReplyNowRow
+            text={
+              delayedCharacterInfo.status === "dnd"
                 ? localizeUi("ui.chat.conversationview.value1Value2BusyTheyLlRespondWhenTheyRe", {
                     value1: delayedDisplayName,
                     value2: delayedDisplayVerb,
@@ -1628,9 +1636,24 @@ export function ConversationView({
                 : localizeUi("ui.chat.conversationview.value1Value2AwayTheyLlRespondInAMoment", {
                     value1: delayedDisplayName,
                     value2: delayedDisplayVerb,
-                  })}
-            </span>
-          </div>
+                  })
+            }
+            pending={!!delayedReplyNow.activeReply}
+            onReplyNow={() => {
+              const ids = delayedReplyNow.delayedInfo?.characterIds ?? [];
+              void delayedReplyNow.replyNow(ids.length === 1 ? ids[0]! : null);
+            }}
+          />
+        )}
+
+        {/* Your last message, left unanswered by offline characters: Get reply now (#10980) */}
+        {!hasLiveStream && lastTranscriptMessage?.role === "user" && (
+          <ConversationOfflineReplyRow
+            chatId={chatId}
+            chatMeta={chatMeta}
+            characterMap={characterMap}
+            message={lastTranscriptMessage}
+          />
         )}
 
         {/* Typing indicator — classic mode only; bubble regen uses the draft row instead */}

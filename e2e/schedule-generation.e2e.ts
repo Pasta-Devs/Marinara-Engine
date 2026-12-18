@@ -3,10 +3,10 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { CONVERSATION_SCHEDULE_DAYS, type WeekSchedule } from "@marinara-engine/shared";
 import { chooseOption } from "./select-field.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`Schedule errors preserve drafts and daily requests assemble one week (${theme})`, async ({
     page,
     request,

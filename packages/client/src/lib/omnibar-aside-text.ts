@@ -3,6 +3,7 @@
  * the same query does not pay for another call, and a light markdown strip
  * for the screen-reader announcement of an answer.
  */
+import { readStoredText } from "./stored-settings";
 
 /**
  * Default idle delay before the aside calls a model.
@@ -89,11 +90,7 @@ export function stripStrayMarkdown(text: string): string {
 const LEGACY_MARI_CONNECTION_STORAGE_KEY = "marinara:home-professor-mari-connection-id";
 
 export function readLegacyMariConnectionId(): string | null {
-  try {
-    return localStorage.getItem(LEGACY_MARI_CONNECTION_STORAGE_KEY);
-  } catch {
-    return null;
-  }
+  return readStoredText(LEGACY_MARI_CONNECTION_STORAGE_KEY);
 }
 
 /**

@@ -1,7 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { existsSync, mkdirSync, readFileSync, unlinkSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
-import { basename, extname, join } from "node:path";
+import { basename, dirname, extname } from "node:path";
 import { z } from "zod";
 import {
   buildChatImageGenerationRecord,
@@ -16,6 +14,7 @@ import {
   resolveGameSetupArtStylePrompt,
   VIDEO_GENERATION_SETTINGS_KEY,
   normalizeVideoGenerationUserSettings,
+  bytesToBase64,
   resolveSelfieImageConnectionId,
   selfieFollowsImagesDefault,
 } from "@marinara-engine/shared";
@@ -43,7 +42,7 @@ import {
   removeSavedImageFromDisk,
 } from "../services/image/image-generation.js";
 import { runImageGenerationRequest } from "../services/image/image-generation-queue.js";
-import { resolveGalleryImagePath } from "../services/image/gallery-image-path.js";
+import { findGalleryImageFile, readGalleryImage } from "../services/image/gallery-image-path.js";
 import { parseThumbnailWidth, resolveThumbPath } from "../services/image/image-thumbnail.js";
 import {
   resolveConnectionImageDefaults,
@@ -172,12 +171,10 @@ import { isDebugAgentsEnabled } from "../config/runtime-config.js";
 import { newId } from "../utils/id-generator.js";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { dataPath } from "../platform/data-layout.js";
-import { assertInsideDir, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
-import {
-  sendValidatedMediaFile,
-  validateImageAssetFile,
-  validateVideoAssetFile,
-} from "../utils/media-file-security.js";
+import { openMediaStore } from "../platform/media-store.js";
+import { isAllowedImageBuffer, resolveInside } from "../utils/security.js";
+import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
+import { openGameSceneVideoFile } from "../platform/game-scene-video-files.js";
 import { debugJson, logger, logDebugOverride } from "../lib/logger.js";
 import { tryParseJsonRecord } from "../lib/json-repair.js";
 import { notFound } from "../utils/not-found.js";
@@ -191,7 +188,8 @@ const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(
 
 const GALLERY_DIR = dataPath(DATA_DIR, "gallery");
 const SPRITES_DIR = dataPath(DATA_DIR, "sprites");
-const GAME_SCENE_VIDEOS_ROOT = dataPath(DATA_DIR, "gameSceneVideos");
+const gallery = openMediaStore("gallery", GALLERY_DIR);
+const sprites = openMediaStore("sprites", SPRITES_DIR);
 const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 const GALLERY_UPLOAD_MAX_BYTES = 20 * 1024 * 1024;
 const SCENE_VIDEO_FILENAME_RE = /^[A-Za-z0-9_-]+\.mp4$/;
@@ -448,14 +446,6 @@ export function isValidChatId(chatId: string): boolean {
     !chatId.includes("\\") &&
     !chatId.includes("\0")
   );
-}
-
-function ensureDir(chatId: string) {
-  const dir = join(GALLERY_DIR, chatId);
-  if (!existsSync(dir)) {
-    mkdirSync(dir, { recursive: true });
-  }
-  return dir;
 }
 
 function parseChatMetadata(raw: unknown): Record<string, unknown> {
@@ -737,10 +727,8 @@ function buildSpriteAssets(
   ownerName: string,
   ownerType: "character" | "persona",
 ): ChatAssetBrowserItem[] {
-  const dir = join(SPRITES_DIR, ownerId);
-  if (!existsSync(dir)) return [];
-
   try {
+    if (!sprites.existsSync(ownerId)) return [];
     return listSpriteCatalog(ownerId).sprites.map(({ filename, expression, label, url }) => {
       const cleanExpression = (label ?? expression).replace(/^full[_-]/i, "");
       return {
@@ -1711,8 +1699,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     let labelMatch: { ownerId: string; filename: string } | null = null;
     for (const ownerId of ownerIds) {
       if (!isSafeAssetSegment(ownerId)) continue;
-      const dir = join(SPRITES_DIR, ownerId);
-      if (!existsSync(dir)) continue;
+      if (!sprites.existsSync(ownerId)) continue;
       try {
         const sprites = listSpriteCatalog(ownerId).sprites;
         const match = sprites.find((sprite) => spriteMatchesTarget(sprite.filename, category, target));
@@ -1746,9 +1733,8 @@ export async function galleryRoutes(app: FastifyInstance) {
       }
       const image = findGalleryRowByFilename(await storage.listByChatId(chatId), filename);
       const storedFile = image ? resolveStoredGalleryFile(image.filePath, GALLERY_DIR) : null;
-      if (!storedFile || !existsSync(storedFile.absolutePath)) {
-        return notFound(reply, "Not found");
-      }
+      // A missing file fails validation with the same 404.
+      if (!storedFile) return notFound(reply, "Not found");
       const validatedImage = await validateImageAssetFile(storedFile.absolutePath, storedFile.filename);
       if (!validatedImage) return notFound(reply, "Not found");
       return sendValidatedMediaFile(reply, validatedImage, { method: req.method, rangeHeader: req.headers.range });
@@ -1895,9 +1881,8 @@ export async function galleryRoutes(app: FastifyInstance) {
       const matchingRow = videos.find((video) => video.filePath.replace(/\\/g, "/") === normalizedFilePath);
       if (!matchingRow) return notFound(reply, "Scene video not found");
 
-      const filePath = resolveInside(GAME_SCENE_VIDEOS_ROOT, chatId, filename);
-      if (!existsSync(filePath)) return reply.status(404).send({ error: "Scene video file not found" });
-      const video = await validateVideoAssetFile(filePath, filename);
+      // A missing file fails validation with the same 404.
+      const video = await openGameSceneVideoFile(chatId, filename);
       if (!video) return notFound(reply, "Scene video file not found");
 
       return sendValidatedMediaFile(reply, video, {
@@ -1956,15 +1941,15 @@ export async function galleryRoutes(app: FastifyInstance) {
     const { chatMode, videoConnectionId, galleryImage, videoRuntime, durationSeconds, aspectRatio, prompt } = prepared;
     const { source, model } = videoRuntime;
 
-    const galleryImagePath = resolveGalleryImagePath(galleryImage);
-    if (!galleryImagePath) {
+    const galleryImageFile = findGalleryImageFile(galleryImage);
+    if (!galleryImageFile) {
       return reply.status(400).send({ error: "The selected gallery image file could not be found." });
     }
 
     let referenceImage: VideoReferenceImage;
     try {
       referenceImage = await toVideoReferenceImage(
-        readFileSync(galleryImagePath).toString("base64"),
+        bytesToBase64(gallery.readSync(galleryImageFile)),
         sourceGalleryImagePathForMetadata(galleryImage),
       );
     } catch (err) {
@@ -2962,13 +2947,11 @@ export async function galleryRoutes(app: FastifyInstance) {
 
       let sourceBuffer: Buffer | null = null;
       if (input.editMode || (input.reuseSeed && record?.seed === undefined)) {
-        const sourcePath = resolveGalleryImagePath(original);
-        if (sourcePath) {
-          try {
-            sourceBuffer = await readFile(sourcePath);
-          } catch {
-            sourceBuffer = null;
-          }
+        try {
+          const bytes = await readGalleryImage(original);
+          sourceBuffer = bytes ? Buffer.from(bytes) : null;
+        } catch {
+          sourceBuffer = null;
         }
         if (input.editMode && !sourceBuffer) {
           return reply.status(400).send({ error: "The original image file is no longer available on disk." });
@@ -3243,11 +3226,10 @@ export async function galleryRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: `Unsupported file type: ${ext}` });
     }
 
-    const dir = ensureDir(chatId);
     const filename = `${newId()}${ext}`;
-    let filePath: string;
+    const filePath = `${chatId}/${filename}`;
     try {
-      filePath = assertInsideDir(GALLERY_DIR, join(dir, filename));
+      gallery.pathOf(filePath);
     } catch {
       return reply.status(400).send({ error: "Invalid path" });
     }
@@ -3268,9 +3250,9 @@ export async function galleryRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Unsupported or invalid image file" });
     }
     try {
-      await writeFile(filePath, buffer);
+      await gallery.write(filePath, buffer);
     } catch (err) {
-      if (existsSync(filePath)) unlinkSync(filePath);
+      await gallery.remove(filePath);
       throw err;
     }
 
@@ -3286,7 +3268,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     try {
       image = await storage.create({
         chatId,
-        filePath: `${chatId}/${filename}`,
+        filePath,
         prompt,
         provider,
         model,
@@ -3294,7 +3276,7 @@ export async function galleryRoutes(app: FastifyInstance) {
         height: Number.isFinite(height) ? height : undefined,
       });
     } catch (err) {
-      if (existsSync(filePath)) unlinkSync(filePath);
+      await gallery.remove(filePath);
       logger.error(err, "Failed to persist chat gallery image %s", filename);
       return reply.status(500).send({ error: "Failed to save image metadata" });
     }
@@ -3324,20 +3306,30 @@ export async function galleryRoutes(app: FastifyInstance) {
       image = (await storage.listByChatAndFilePath(chatId, `${chatId}/${filename}`))[0] ?? null;
     }
     // Professor Mari's preview assets have no gallery row; their manifest says which files are hers to serve.
+    const galleryFile = image ? resolveStoredGalleryFile(image.filePath, GALLERY_DIR) : null;
     const storedFile = image
-      ? resolveStoredGalleryFile(image.filePath, GALLERY_DIR)
+      ? galleryFile
       : chatId === MARI_PREVIEW_CHAT_ID
         ? await findMariPreviewFile(filename)
         : null;
-    if (!storedFile || !existsSync(storedFile.absolutePath)) {
-      return notFound(reply, "Not found");
-    }
+    // A missing file fails validation with the same 404.
+    if (!storedFile) return notFound(reply, "Not found");
 
     const validatedImage = await validateImageAssetFile(storedFile.absolutePath, storedFile.filename);
     if (!validatedImage) return notFound(reply, "Not found");
 
     const width = parseThumbnailWidth((req.query as { w?: string }).w);
-    const thumbPath = width ? await resolveThumbPath(storedFile.absolutePath, width) : null;
+    // A preview is keyed by its original's absolute path, and Mari's preview file is named by its real path.
+    const thumbPath = width
+      ? galleryFile
+        ? await resolveThumbPath(gallery, galleryFile.path, width, validatedImage)
+        : await resolveThumbPath(
+            openMediaStore("gallery", dirname(storedFile.absolutePath)),
+            basename(storedFile.absolutePath),
+            width,
+            validatedImage,
+          )
+      : null;
     const preview = thumbPath ? await validateImageAssetFile(thumbPath, basename(thumbPath)) : null;
     if (preview) {
       await validatedImage.handle.close().catch(() => undefined);

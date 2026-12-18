@@ -47,6 +47,7 @@ import {
   type UseChatAgentsOptions,
 } from "./use-chat-agents";
 import { normalizePositiveInteger, type AvailableAgent } from "./agent-add-preview";
+import { formatNumber } from "../../../lib/format";
 
 export const StoryboardChatSettingsPanel = lazy(() => import("./StoryboardChatSettingsPanel"));
 const BeholderChatSettingsPanel = lazy(() => import("./BeholderChatSettingsPanel"));
@@ -615,10 +616,10 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
                         <span
                           className="shrink-0 tabular-nums text-[0.625rem] text-[var(--muted-foreground)]"
                           title={localizeUi("ui.chat.chatsettingsdrawer.value1TokensOfAgentInstructionsEstimated", {
-                            value1: tokenEst.toLocaleString(),
+                            value1: formatNumber(tokenEst),
                           })}
                         >
-                          ~{tokenEst.toLocaleString()}
+                          ~{formatNumber(tokenEst)}
                         </span>
                       ) : null}
                     </div>

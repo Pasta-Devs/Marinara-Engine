@@ -10,9 +10,6 @@ import { migrateGenerativeAudioConnections } from "../services/connections/gener
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { CONNECTION_TEST_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { validationDetails } from "../middleware/error-handler.js";
-import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { extname } from "node:path";
 import {
   IMAGE_DEFAULTS_STORAGE_KEY,
   VIDEO_DEFAULTS_STORAGE_KEY,
@@ -64,10 +61,10 @@ import { withLongTermMemoryEmbeddingChange } from "../services/generation/long-t
 import { parameterRefusalService, refusedGenerationParameters } from "../services/llm/parameter-refusals.js";
 import { resolveBaseUrl } from "../services/generation/connection-base-url.js";
 import { logger } from "../lib/logger.js";
-import { extensionFromImageMime, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
+import { extensionFromImageMime, isAllowedImageBuffer } from "../utils/security.js";
 import { parseImageUpload } from "../utils/image-sniffing.js";
-import { DATA_DIR } from "../utils/data-dir.js";
-import { dataPath } from "../platform/data-layout.js";
+import { openMediaStore } from "../platform/media-store.js";
+import { sendStoredPicture } from "../utils/media-file-security.js";
 import { decryptApiKey } from "../utils/crypto.js";
 import { fetchNanoGptSubscriptionUsage } from "../services/nanogpt/subscription-usage.js";
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
@@ -89,7 +86,6 @@ export {
   buildGoogleModelsPageUrl,
   fetchComfyUiLoaderModelNames,
   parseComfyLoaderModelNames,
-  type ComfyUiLoaderModelsResult,
 } from "../services/connections/model-discovery.js";
 export { normalizeModelsResponse, readOpenRouterModelCapabilities } from "../services/connections/model-catalog.js";
 export {
@@ -98,7 +94,7 @@ export {
   postSwarmUiJson,
 } from "../services/connections/provider-requests.js";
 
-const CONNECTION_IMAGES_DIR = dataPath(DATA_DIR, "connectionImages");
+const connectionImages = openMediaStore("connectionImages");
 
 /** Store an uploaded picture (`{ image: dataUrl }`) of a Model or Connection; returns its served path. */
 
@@ -114,10 +110,8 @@ export async function saveConnectionImage(
   if (!imageInfo) return { error: "Unsupported or invalid connection image" };
 
   const ext = extensionFromImageMime(imageInfo.mimeType);
-  await mkdir(CONNECTION_IMAGES_DIR, { recursive: true });
   const filename = `connection-${crypto.randomUUID()}.${ext}`;
-  const filepath = resolveInside(CONNECTION_IMAGES_DIR, filename);
-  await writeFile(filepath, buffer);
+  await connectionImages.write(filename, buffer);
   return { imagePath: `/api/connections/images/file/${filename}` };
 }
 
@@ -144,15 +138,6 @@ const accessCheckSchema = z.object({
   accountId: z.string().min(1).max(200).optional(),
 });
 
-function getSafeConnectionImagePath(filename: string): string | null {
-  if (!filename || filename.includes("..") || filename.includes("/") || filename.includes("\\")) return null;
-  try {
-    return resolveInside(CONNECTION_IMAGES_DIR, filename);
-  } catch {
-    return null;
-  }
-}
-
 export async function connectionsRoutes(app: FastifyInstance) {
   const storage = createConnectionsStorage(app.db);
   const appSettings = createAppSettingsStorage(app.db);
@@ -177,19 +162,9 @@ export async function connectionsRoutes(app: FastifyInstance) {
 
   app.post("/refresh-local-context", async () => refreshLocalContextSizes(storage));
 
-  app.get<{ Params: { filename: string } }>("/images/file/:filename", async (req, reply) => {
-    const filepath = getSafeConnectionImagePath(req.params.filename);
-    if (!filepath || !existsSync(filepath)) return notFound(reply, "Image not found");
-
-    const buffer = await readFile(filepath);
-    const imageInfo = isAllowedImageBuffer(buffer, extname(filepath));
-    if (!imageInfo) return notFound(reply, "Image not found");
-
-    return reply
-      .header("Content-Type", imageInfo.mimeType)
-      .header("Cache-Control", "public, max-age=31536000, immutable")
-      .send(buffer);
-  });
+  app.get<{ Params: { filename: string } }>("/images/file/:filename", (req, reply) =>
+    sendStoredPicture(reply, connectionImages, req.params.filename),
+  );
 
   app.get<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const conn = await storage.getById(req.params.id);

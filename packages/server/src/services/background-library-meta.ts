@@ -1,19 +1,19 @@
 // backgrounds/meta.json holds the tags of each picture in the background library, keyed by file name. Every read and
 // write of the file goes through here.
-import { mkdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { openMediaStore } from "../platform/media-store.js";
 import { isRecord } from "../utils/large-json.js";
-import { writeFileAtomicSync } from "../utils/atomic-write.js";
 
 /** The file as written: entries are not checked, so a caller that needs clean tags shapes them itself. */
 export type BackgroundMeta = Record<string, { tags: string[] }>;
 
-const metaPath = (backgroundsDir: string) => join(backgroundsDir, "meta.json");
+const META_FILE = "meta.json";
+const library = (backgroundsDir: string) => openMediaStore("backgrounds", backgroundsDir);
 
 function loadBackgroundMeta(backgroundsDir: string, forUpdate: boolean): BackgroundMeta {
   let text: string;
   try {
-    text = readFileSync(metaPath(backgroundsDir), "utf-8");
+    // ignoreBOM keeps a leading byte-order mark in the text, as Node's UTF-8 reading did.
+    text = new TextDecoder("utf-8", { ignoreBOM: true }).decode(library(backgroundsDir).readSync(META_FILE));
   } catch (error) {
     // A missing file is an empty library. Any other read error may hide tags that are still on disk, so an update
     // refuses to write over them.
@@ -43,8 +43,7 @@ export const readBackgroundMetaForUpdate = (backgroundsDir: string): BackgroundM
 
 /** Replaces the file whole, atomically: a reader sees the old file or the new one, never half of one. */
 export function writeBackgroundMeta(backgroundsDir: string, meta: BackgroundMeta): void {
-  mkdirSync(backgroundsDir, { recursive: true });
-  writeFileAtomicSync(metaPath(backgroundsDir), JSON.stringify(meta, null, 2));
+  library(backgroundsDir).writeSync(META_FILE, JSON.stringify(meta, null, 2));
 }
 
 /**

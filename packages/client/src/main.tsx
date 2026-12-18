@@ -31,7 +31,8 @@ import "@fontsource-variable/figtree";
 import "./styles/globals.css";
 import { prepareLiveRegion } from "./lib/live-announcer";
 import { installChatModalFlag } from "./lib/root-flags";
-import { TOUCH_ONLY_QUERY } from "./hooks/use-match-media";
+import { TOUCH_ONLY_QUERY, matchesMediaQuery } from "./hooks/use-match-media";
+import { BUILD_COMMIT } from "./lib/build-flags";
 
 // Installed capability clients can outlive the Engine build that produced
 // them. Older Conversation-game bundles contain classic JSX output that reads
@@ -39,7 +40,7 @@ import { TOUCH_ONLY_QUERY } from "./hooks/use-match-media";
 // client is imported.
 Object.assign(globalThis, { React, ReactDOM });
 
-registerClientRuntimeDiagnostics(formatRuntimeBuild(APP_VERSION, __MARINARA_BUILD_COMMIT__));
+registerClientRuntimeDiagnostics(formatRuntimeBuild(APP_VERSION, BUILD_COMMIT));
 installUiCheckHook();
 // Ctrl+K before the app has drawn still opens Search, with what you type after it (QC Nov 22 K17).
 installBootOmnibarShortcut();
@@ -48,7 +49,7 @@ installBootOmnibarShortcut();
 if (
   isIosWebKitBrowser(navigator.userAgent, navigator.platform, navigator.maxTouchPoints) ||
   /Android|Mobi/u.test(navigator.userAgent) ||
-  window.matchMedia("(hover: none) and (pointer: coarse)").matches
+  matchesMediaQuery("(hover: none) and (pointer: coarse)")
 ) {
   document.documentElement.dataset.marinaraTouchDevice = "true";
   // Settings shows its Shortcuts tab on a tablet once a keyboard shows up (lib/hardware-keyboard.ts).
@@ -103,25 +104,23 @@ function registerServiceWorker() {
           onNeedRefresh() {
             // The page already runs what the server serves (loaded after a restart): the new worker
             // takes over quietly, with nothing to refresh.
-            void runningBuildIsServed(APP_VERSION, formatRuntimeBuild(APP_VERSION, __MARINARA_BUILD_COMMIT__)).then(
-              (served) => {
-                if (served) {
-                  void updateSW(false);
-                  return;
-                }
-                showAppUpdatePrompt(() => {
-                  recordClientReload("service-worker-update");
-                  return updateSW(true);
-                });
-              },
-            );
+            void runningBuildIsServed(APP_VERSION, formatRuntimeBuild(APP_VERSION, BUILD_COMMIT)).then((served) => {
+              if (served) {
+                void updateSW(false);
+                return;
+              }
+              showAppUpdatePrompt(() => {
+                recordClientReload("service-worker-update");
+                return updateSW(true);
+              });
+            });
           },
           onRegisteredSW(_swUrl: string, registration?: ServiceWorkerRegistration) {
             if (!registration) {
               return;
             }
 
-            const isMobile = window.matchMedia(TOUCH_ONLY_QUERY).matches;
+            const isMobile = matchesMediaQuery(TOUCH_ONLY_QUERY);
             const updateIntervalMs = isMobile ? 6 * 60 * 60_000 : 60 * 60_000;
             window.setInterval(() => {
               if (document.visibilityState === "visible") void registration.update();

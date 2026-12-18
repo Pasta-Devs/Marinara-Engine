@@ -1,4 +1,5 @@
 import { scrollBehavior } from "../../lib/reduced-motion";
+import { pickFiles } from "../../lib/pick-files";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMatchMedia } from "../../hooks/use-match-media";
@@ -424,7 +425,6 @@ export function CharacterScheduleEditorModal({
   const [weekGuideOpen, setWeekGuideOpen] = useState(false);
   const [weekDraftMode, setWeekDraftMode] = useState<WeekDraftMode>(() => (schedule ? "adjust" : "rewrite"));
   const draftRef = useRef(draft);
-  const scheduleFileInputRef = useRef<HTMLInputElement | null>(null);
   const generationAbortRef = useRef<AbortController | null>(null);
   const generationErrorRef = useRef<HTMLDivElement | null>(null);
   const [repairDraft, setRepairDraft] = useState<{ text: string; day?: string } | null>(null);
@@ -1051,8 +1051,6 @@ export function CharacterScheduleEditorModal({
       toast.success(localizeUi("ui.chat.characterscheduleeditormodal.scheduleImportedAsDraft"));
     } catch {
       toast.error(localizeUi("ui.chat.characterscheduleeditormodal.invalidScheduleFile"));
-    } finally {
-      if (scheduleFileInputRef.current) scheduleFileInputRef.current.value = "";
     }
   };
 
@@ -1911,16 +1909,11 @@ export function CharacterScheduleEditorModal({
                 {localizeUi("editor.save.unsaved")}
               </span>
             ) : null}
-            <input
-              ref={scheduleFileInputRef}
-              type="file"
-              accept=".json,application/json"
-              className="hidden"
-              onChange={(event) => void importSchedule(event.target.files?.[0])}
-            />
             <button
               type="button"
-              onClick={() => scheduleFileInputRef.current?.click()}
+              onClick={() =>
+                pickFiles({ accept: ".json,application/json", onSelect: (files) => void importSchedule(files[0]) })
+              }
               disabled={generationBusy}
               className="ov-sched-io__btn inline-flex min-h-9 items-center gap-1.5 rounded-md bg-[var(--background)] px-3 py-2 text-xs font-semibold text-[var(--muted-foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
             >

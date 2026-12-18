@@ -9,7 +9,7 @@ import {
 } from "../../config/runtime-config.js";
 import { safeFetch } from "../../utils/security.js";
 import { decodeHtmlEntities, extractReadableText } from "./web-page-text.js";
-import { executeCustomToolScript } from "./custom-tool-script.js";
+import { executeCustomToolScript } from "../../platform/custom-tool-script.js";
 import {
   createToolArgumentsAjv,
   createToolArgumentsValidator,

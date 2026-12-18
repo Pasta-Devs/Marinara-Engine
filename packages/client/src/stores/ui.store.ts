@@ -42,6 +42,9 @@ import {
   isJsonRecord,
   normalizeMusicPlayerSource,
   type MusicPlayerSource as SharedMusicPlayerSource,
+  trimmedStringOrEmpty,
+  trimmedStringOrEmpty as normalizeChatWidgetColor,
+  stringOrEmpty,
 } from "@marinara-engine/shared";
 import type { LegacyNoodleNavigationState as NoodleNavigationState } from "../lib/legacy-noodle-navigation";
 import { isCssGradient, MARINARA_GRADIENT_PRESET, RAINBOW_GRADIENT_PRESET } from "../lib/css-colors";
@@ -161,7 +164,6 @@ export const LOREBOOK_PANEL_SORT_OPTIONS = [
 ] as const;
 export type LorebookPanelSort = (typeof LOREBOOK_PANEL_SORT_OPTIONS)[number];
 export type ResourcePanelSort = BasicPanelSort;
-export type { LibrarySort };
 export type ConnectionPanelSort = BasicPanelSort | "custom";
 type FontSize = 12 | 14 | 16 | 17 | 19 | 22 | 26 | 30 | 34;
 export type VisualTheme = "default" | "sillytavern" | "stage";
@@ -181,9 +183,7 @@ export function normalizeChatWidgetButtonSize(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(32, Math.min(96, Math.round(value))) : null;
 }
 
-export function normalizeChatWidgetColor(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
+export { normalizeChatWidgetColor };
 export type ConversationMessageStyle = "classic" | "bubble";
 export type ConversationAvatarShape = "circle" | "square";
 /** Chat profile pictures on phones: a small one by the name, the full column, or none. */
@@ -674,10 +674,6 @@ export function normalizeLorebookPanelSort(value: unknown): LorebookPanelSort {
   return LOREBOOK_PANEL_SORT_OPTIONS.includes(value as LorebookPanelSort) ? (value as LorebookPanelSort) : "name-asc";
 }
 
-function normalizePanelText(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
-
 function normalizePanelStringArray(value: unknown) {
   if (!Array.isArray(value)) return [];
   return Array.from(
@@ -736,10 +732,6 @@ function normalizeAppAccentColor(value: unknown) {
 export function normalizeAppBackgroundColor(value: unknown) {
   const normalized = safePaint(value);
   return DEFAULT_APP_BACKGROUNDS.has(normalized.toLowerCase()) ? "" : normalized;
-}
-
-function normalizeChatChromeTextColor(value: unknown) {
-  return typeof value === "string" ? value.trim() : "";
 }
 
 function clampImageDimension(value: number) {
@@ -3715,7 +3707,7 @@ export const useUIStore = create<UIState>()(
         setCharacterLibrarySort: (sort) => set({ characterLibrarySort: normalizeCharacterLibrarySort(sort) }),
         setPersonaLibrarySort: (sort) => set({ personaLibrarySort: normalizeLibrarySort(sort) }),
         setLorebookLibrarySort: (sort) => set({ lorebookLibrarySort: normalizeLibrarySort(sort) }),
-        setCharacterPanelSearch: (search) => set({ characterPanelSearch: normalizePanelText(search) }),
+        setCharacterPanelSearch: (search) => set({ characterPanelSearch: stringOrEmpty(search) }),
         setCharacterPanelIncludedTags: (tags) => set({ characterPanelIncludedTags: normalizePanelStringArray(tags) }),
         setCharacterPanelExcludedTags: (tags) => set({ characterPanelExcludedTags: normalizePanelStringArray(tags) }),
         setCharacterPanelTagMode: (mode) => set({ characterPanelTagMode: mode === "any" ? "any" : "all" }),
@@ -3728,7 +3720,7 @@ export const useUIStore = create<UIState>()(
         setLorebookLibraryScrollTop: (scrollTop) => set({ lorebookLibraryScrollTop: normalizeScrollTop(scrollTop) }),
         setLorebookPanelCategory: (category) =>
           set({ lorebookPanelCategory: normalizeLorebookPanelCategory(category) }),
-        setLorebookPanelSearch: (search) => set({ lorebookPanelSearch: normalizePanelText(search) }),
+        setLorebookPanelSearch: (search) => set({ lorebookPanelSearch: stringOrEmpty(search) }),
         setLorebookPanelSort: (sort) => set({ lorebookPanelSort: normalizeLorebookPanelSort(sort) }),
         setLorebookPanelActiveTag: (tag) => set({ lorebookPanelActiveTag: tag ? tag.trim() || null : null }),
         setLorebookPanelIncludedTags: (tags) =>
@@ -4265,10 +4257,10 @@ export const useUIStore = create<UIState>()(
         setSceneOriginFocus: (origin) => set({ sceneOriginFocus: origin }),
         setChatFontColor: (v) => set({ chatFontColor: v }),
         setDefaultDialogueColor: (v) => set({ defaultDialogueColor: v }),
-        setChatChromeTextColor: (v) => set({ chatChromeTextColor: normalizeChatChromeTextColor(v) }),
+        setChatChromeTextColor: (v) => set({ chatChromeTextColor: trimmedStringOrEmpty(v) }),
         setChatFontColorLight: (v) => set({ chatFontColorLight: v }),
         setDefaultDialogueColorLight: (v) => set({ defaultDialogueColorLight: v }),
-        setChatChromeTextColorLight: (v) => set({ chatChromeTextColorLight: normalizeChatChromeTextColor(v) }),
+        setChatChromeTextColorLight: (v) => set({ chatChromeTextColorLight: trimmedStringOrEmpty(v) }),
         setHideMessageNameRule: (v) => set({ hideMessageNameRule: v }),
         setAllowThemeHtml: (v) => set({ allowThemeHtml: v }),
         setChatFontOpacity: (v) => set({ chatFontOpacity: Math.max(0, Math.min(100, v)) }),
@@ -5093,7 +5085,7 @@ export const useUIStore = create<UIState>()(
         persisted.botBrowserKind = persisted.botBrowserKind === "lorebooks" ? "lorebooks" : "cards";
         persisted.personaLibrarySort = normalizeLibrarySort(persisted.personaLibrarySort);
         persisted.lorebookLibrarySort = normalizeLibrarySort(persisted.lorebookLibrarySort);
-        persisted.characterPanelSearch = normalizePanelText(persisted.characterPanelSearch);
+        persisted.characterPanelSearch = stringOrEmpty(persisted.characterPanelSearch);
         persisted.characterPanelIncludedTags = normalizePanelStringArray(persisted.characterPanelIncludedTags);
         persisted.characterPanelExcludedTags = normalizePanelStringArray(persisted.characterPanelExcludedTags);
         persisted.characterPanelTagMode = persisted.characterPanelTagMode === "any" ? "any" : "all";
@@ -5106,7 +5098,7 @@ export const useUIStore = create<UIState>()(
         persisted.personaLibraryScrollTop = normalizeScrollTop(persisted.personaLibraryScrollTop);
         persisted.lorebookLibraryScrollTop = normalizeScrollTop(persisted.lorebookLibraryScrollTop);
         persisted.lorebookPanelCategory = normalizeLorebookPanelCategory(persisted.lorebookPanelCategory);
-        persisted.lorebookPanelSearch = normalizePanelText(persisted.lorebookPanelSearch);
+        persisted.lorebookPanelSearch = stringOrEmpty(persisted.lorebookPanelSearch);
         persisted.lorebookPanelSort = normalizeLorebookPanelSort(persisted.lorebookPanelSort);
         persisted.lorebookPanelActiveTag =
           typeof persisted.lorebookPanelActiveTag === "string" && persisted.lorebookPanelActiveTag.trim()
@@ -5288,12 +5280,12 @@ export const useUIStore = create<UIState>()(
         persisted.gameTextEffectsEnabled = persisted.gameTextEffectsEnabled !== false;
         persisted.defaultDialogueColor =
           typeof persisted.defaultDialogueColor === "string" ? persisted.defaultDialogueColor : "";
-        persisted.chatChromeTextColor = normalizeChatChromeTextColor(persisted.chatChromeTextColor);
+        persisted.chatChromeTextColor = trimmedStringOrEmpty(persisted.chatChromeTextColor);
         persisted.chatFontColorLight =
           typeof persisted.chatFontColorLight === "string" ? persisted.chatFontColorLight : "";
         persisted.defaultDialogueColorLight =
           typeof persisted.defaultDialogueColorLight === "string" ? persisted.defaultDialogueColorLight : "";
-        persisted.chatChromeTextColorLight = normalizeChatChromeTextColor(persisted.chatChromeTextColorLight);
+        persisted.chatChromeTextColorLight = trimmedStringOrEmpty(persisted.chatChromeTextColorLight);
         persisted.textStrokeColorLight =
           typeof persisted.textStrokeColorLight === "string" ? persisted.textStrokeColorLight : "";
         persisted.hideMessageNameRule = persisted.hideMessageNameRule === true;

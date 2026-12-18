@@ -161,13 +161,25 @@ Each day from Monday to Sunday has its own row. An empty day shows **No activiti
 
 Use the trash icon to remove an activity. To redraft one day, type a hint in **Guide Monday** (or the day you want) and click **Regenerate Monday**.
 
-During an **Offline** activity the character never messages first. During a **Busy** activity it waits three times longer than usual.
+During an **Offline** activity the character never messages first and leaves your messages unanswered. During a **Busy** activity it waits three times longer than usual.
 
 When no activity covers the current time, the character is **Online** with the activity `free`, and the **Character Schedule Manager** shows **Free**.
 
 ### Move a schedule between characters
 
 Click **Export schedule** to download the draft as a JSON file (weekly activities, summary, talkativeness, check-in moments and timing). In another character's editor, click **Import schedule** to load it. Marinara checks the file and moves the schedule to the current week. Nothing is saved until you click **Save schedule**.
+
+## Get a reply when a character is offline
+
+When a character is **Offline**, your message stays unanswered. A line under it says who is offline, what they are doing and when their schedule has them back, for example "Mira is offline · sleeping · back around 7:00 AM". It stays until a reply comes, also after you reload the chat.
+
+Click **Get reply now** to have the character answer anyway. They answer as if they checked their phone.
+
+With autonomous messages on, the line adds "they'll reply when they're back": the character then answers on their own once their schedule has them back. With autonomous messages off, nobody answers until you click **Get reply now** or send another message once they are back.
+
+When a character is **Busy** or **Away**, the same line says they'll respond when they're back, and **Get reply now** ends the wait. Choosing a character in the **Trigger Response** picker works the same way: they answer at once, even when they are **Offline**.
+
+A character who is inside a running scene can't answer, even with **Get reply now**.
 
 ## Set a status with /status
 

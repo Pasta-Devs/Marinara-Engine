@@ -2,8 +2,7 @@
 // A port of misaki 0.7.4's JAG2P (Apache-2.0, hexgrad), the pronunciation step Kokoro-82M v1.0's Japanese voices
 // were trained with; misaki follows cutlet (MIT, polm). Words and their readings come from kuromoji (Apache-2.0,
 // IPADIC) instead of fugashi with UniDic; ja-words.txt.gz is misaki's list of words to keep together.
-import { readFileSync } from "node:fs";
-import { gunzipSync } from "node:zlib";
+import { readGzipTextFileSync } from "../../../platform/gzip-text-file.js";
 
 /** One kuromoji token, as far as this file reads it. */
 export interface JaToken {
@@ -236,8 +235,7 @@ export class JapaneseG2P {
     private readonly english: (text: string) => string,
   ) {
     this.words = new Set(
-      gunzipSync(readFileSync(wordsGzPath))
-        .toString("utf-8")
+      readGzipTextFileSync(wordsGzPath)
         .split("\n")
         .map((w) => w.trim()),
     );

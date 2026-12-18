@@ -1,7 +1,6 @@
 /** Shared party sheets (Capability API 1.144): isolated values, commands and reply history. */
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import {
   RULESET_PARTY_KEY,
   applySheetCommandTags,
@@ -14,12 +13,10 @@ import {
   rulesetPartyDefinition,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-mkdirSync(".tmp", { recursive: true });
-const dataDir = mkdtempSync(join(process.cwd(), ".tmp/party-sheet-"));
-const previous = { DATA_DIR: process.env.DATA_DIR, FILE_STORAGE_DIR: process.env.FILE_STORAGE_DIR };
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("party-sheet");
 const source = readFileSync(new URL("../../../docs/examples/rulesets/ember-roads.json", import.meta.url), "utf8");
 const document = () => {
   const doc = JSON.parse(source);
@@ -181,8 +178,6 @@ try {
     renderGameRulesetSheetBlocks,
   } = await import("../../../packages/server/src/services/game/ruleset-sheet-turn.service.js");
   const { buildGmFormatReminder } = await import("../../../packages/server/src/services/game/gm-prompts.js");
-  const { getCapabilityPackageInstallIssue } =
-    await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
   const blocks = renderGameRulesetSheetBlocks(definition, [{ name: "Kit" }], applied.live);
   assert.match(blocks.at(-1)!, /Crew\nHeat 0, Vault 8, Locked no\nCoin 7\/8/);
   assert.equal(renderGameRulesetSheetBlocks(definition, [], {}, {}, undefined, { broken: true }).length, 0);
@@ -327,9 +322,5 @@ try {
     "Party sheets: schema, commands, isolation, prompts, gate and stored regeneration/swipe/delete lifecycle passed.",
   );
 } finally {
-  for (const [key, value] of Object.entries(previous)) {
-    if (value === undefined) delete process.env[key];
-    else process.env[key] = value;
-  }
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

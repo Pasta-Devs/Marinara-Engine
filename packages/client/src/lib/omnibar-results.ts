@@ -16,6 +16,7 @@ import {
   type Lorebook,
   type LorebookEntry,
   type Persona,
+  escapeRegExp,
 } from "@marinara-engine/shared";
 import type { AgentConfigRow } from "../hooks/use-agents";
 import type { HomeFaqItem } from "../components/chat/HomeFaq";
@@ -88,9 +89,6 @@ const OPEN_MARI_QUERIES: ReadonlySet<string> = new Set([
   "open mari",
   "assistant",
 ]);
-function escapeRegExp(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 /** True when the query starts the text or one of its words: "eli" matches "Eliza", not "reliable". */
 export function matchesAtWordStart(text: string, query: string): boolean {

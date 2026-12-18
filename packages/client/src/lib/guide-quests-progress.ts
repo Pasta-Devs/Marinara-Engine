@@ -3,6 +3,7 @@
  * first-launch offer's answer, and Explorer achievements already sent. Same shape and rules as
  * Things to try's progress (lib/things-to-try-progress.ts).
  */
+import { recordOrEmpty } from "@marinara-engine/shared";
 import type { GuideQuestGroupId } from "@marinara-engine/shared";
 import { GUIDE_QUEST_BY_ID } from "./guide-quests";
 
@@ -24,8 +25,7 @@ export interface GuideQuestsState {
 
 const EMPTY: GuideQuestsState = { done: {}, skipped: {}, explorer: {}, offer: null };
 
-const record = (value: unknown): Record<string, number> =>
-  value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, number>) : {};
+const record = (value: unknown) => recordOrEmpty(value) as Record<string, number>;
 
 export function readGuideQuests(): GuideQuestsState {
   try {

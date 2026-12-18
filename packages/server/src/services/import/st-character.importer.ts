@@ -26,6 +26,7 @@ import {
   type DescriptionSplitResult,
   type ImportTagOptions,
   bytesToBase64,
+  recordOrEmpty,
 } from "@marinara-engine/shared";
 import type {
   CharacterBookEntryPosition,
@@ -35,11 +36,9 @@ import type {
   RegexApplyMode,
   RegexPlacement,
 } from "@marinara-engine/shared";
-import { existsSync, mkdirSync } from "node:fs";
-import { unlink, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
+import { createFolder, pathExists, removeFile, writeFileBytes } from "../../platform/import-files.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
 import { parseJsonBytes } from "../../utils/large-json.js";
 import { openZipArchive, type ZipArchive } from "../../lib/zip-reader.js";
@@ -70,9 +69,9 @@ export function takeEmbeddedMarinaraSprites(
   return sprites;
 }
 
-function ensureAvatarDir() {
-  if (!existsSync(AVATAR_DIR)) {
-    mkdirSync(AVATAR_DIR, { recursive: true });
+async function ensureAvatarDir() {
+  if (!pathExists(AVATAR_DIR)) {
+    await createFolder(AVATAR_DIR);
   }
 }
 
@@ -85,7 +84,7 @@ async function removeImportedAvatarFile(avatarPath: string | undefined) {
   const filename = avatarPath.split("/").pop();
   if (!filename) return;
   try {
-    await unlink(join(AVATAR_DIR, filename));
+    await removeFile(dataPath(DATA_DIR, "avatars", filename));
   } catch (err) {
     logger.warn(err, "Failed to roll back imported character avatar");
   }
@@ -466,10 +465,10 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
       const imageInfo = isAllowedImageBuffer(avatarBuffer, declaredExt ? `.${declaredExt}` : undefined);
       if (imageInfo) {
         const filename = `${crypto.randomUUID()}.${imageInfo.ext}`;
-        const filePath = join(AVATAR_DIR, filename);
+        const filePath = dataPath(DATA_DIR, "avatars", filename);
         await beforeCardWrite(async () => {
-          ensureAvatarDir();
-          await writeFile(filePath, avatarBuffer);
+          await ensureAvatarDir();
+          await writeFileBytes(filePath, avatarBuffer);
         });
         avatarPath = `/api/avatars/file/${filename}`;
       }
@@ -700,10 +699,6 @@ function cardTopLevelExtensions(card: Record<string, unknown>): Record<string, u
   if (picked.depth_prompt === undefined && card.depthPrompt !== undefined) picked.depth_prompt = card.depthPrompt;
   if (picked.regex_scripts === undefined && card.regexScripts !== undefined) picked.regex_scripts = card.regexScripts;
   return picked;
-}
-
-function recordOrEmpty(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
 /** The extensions a card file itself carries, read the way normalizeCharacterData reads that format. */
@@ -1372,10 +1367,6 @@ function normalizeCharacterBookRole(value: unknown): CharacterBookEntryRole | un
   return undefined;
 }
 
-function optionalRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 function pickDefinedFields(source: Record<string, unknown>, fields: string[]): Record<string, unknown> {
   const picked: Record<string, unknown> = {};
   for (const field of fields) {
@@ -1502,7 +1493,7 @@ function normalizeV2(raw: Record<string, unknown>): CharacterData {
   // The raw key is taken out of the spread below, so a value that is not a sheet map leaves nothing.
   const { rulesetSheets: rawRulesetSheets, ...extensionsWithOnboarding } = {
     ...cardTopLevelExtensions(raw),
-    ...optionalRecord(raw.extensions),
+    ...recordOrEmpty(raw.extensions),
   };
   const onboardingImport = dropUnreadableOnboarding(extensionsWithOnboarding);
   const rawExtensions = onboardingImport.extensions;
@@ -1632,14 +1623,14 @@ function convertV1toV2(raw: Record<string, unknown>): CharacterData {
     creator: raw.creator ?? "",
     character_version: raw.character_version ?? "",
     alternate_greetings: raw.alternate_greetings ?? [],
-    extensions: { ...cardTopLevelExtensions(raw), ...optionalRecord(raw.extensions) },
+    extensions: { ...cardTopLevelExtensions(raw), ...recordOrEmpty(raw.extensions) },
     character_book: raw.character_book ?? null,
   });
 }
 
 function convertRisuToV2(raw: Record<string, unknown>): CharacterData {
   const risuExtensions: Record<string, unknown> = {
-    ...optionalRecord(raw.extensions),
+    ...recordOrEmpty(raw.extensions),
     ...pickDefinedFields(raw, [
       "depth_prompt",
       "depthPrompt",

@@ -53,6 +53,7 @@ import { Modal } from "../ui/Modal";
 import { ROW_BUTTON, type ConnectionRowData } from "./ConnectionRow";
 import { menuAt, type MenuAt } from "./ModelRow";
 import { ConnectionHeading, ConnectionHeadingMeta } from "./ConnectionHeading";
+import { Button } from "../ui/Button";
 
 /** Dot colours a folder can wear; "" is the neutral dot. */
 const FOLDER_COLOURS = {
@@ -208,14 +209,10 @@ export function useFolderChooser() {
               </button>
             );
           })}
-          <button
-            type="button"
-            onClick={() => pick(NEW_FOLDER)}
-            className="mari-chrome-control flex min-h-11 items-center gap-3 px-2"
-          >
+          <Button onClick={() => pick(NEW_FOLDER)} className="flex min-h-11 items-center gap-3 px-2">
             <Plus aria-hidden size="1.125rem" />
             {t("connections.folders.newFolder")}
-          </button>
+          </Button>
         </div>
       </Modal>
     ),

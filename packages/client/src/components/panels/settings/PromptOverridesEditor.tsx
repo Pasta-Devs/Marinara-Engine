@@ -16,9 +16,10 @@ import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { cn } from "../../../lib/utils";
 import { HelpTooltip } from "../../ui/HelpTooltip";
 import { Select } from "../../ui/Select";
-import { SETTINGS_BUTTON_CLASS, SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS, SettingsSwitch } from "./SettingControls";
+import { SettingsSwitch, SettingsButton } from "./SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../../ui/Spinner";
+import { uiLocale } from "../../../lib/format";
 
 const PREFERRED_PROMPT_KEY = "conversation.selfie";
 const ROLEPLAY_GALLERY_VIDEO_DIRECTOR_PROMPT_KEY = "roleplay.galleryVideoDirector";
@@ -385,8 +386,8 @@ export function PromptOverridesEditorBody({
           </span>
           <div className="flex flex-wrap gap-1.5">
             {variables.map((variable) => (
-              <button
-                type="button"
+              <SettingsButton
+                variant="chip"
                 key={variable.name}
                 onClick={() => insertVariable(variable.name)}
                 title={
@@ -396,14 +397,11 @@ export function PromptOverridesEditorBody({
                     : variable.description
                 }
                 // Compact regular-weight chips keep two per row in the default panel width, as before #7174.
-                className={cn(
-                  SETTINGS_BUTTON_CLASS,
-                  "mari-chrome-control--chip mari-chrome-control--regular-label font-mono text-[0.6rem]",
-                )}
+                className="mari-chrome-control--regular-label font-mono text-[0.6rem]"
               >
                 <Code2 size="0.625rem" />
                 {"${" + variable.name + "}"}
-              </button>
+              </SettingsButton>
             ))}
           </div>
         </div>
@@ -476,21 +474,11 @@ export function PromptOverridesEditorBody({
       )}
 
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => void handleSave()}
-          disabled={!canSave}
-          className={cn(SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS, "flex-auto")}
-        >
+        <SettingsButton onClick={() => void handleSave()} disabled={!canSave} variant="primary" className="flex-auto">
           {saveOverride.isPending ? <Spinner size="sm" /> : <Save size="0.75rem" />}
           {localizeUi("ui.noodle.noodlehome.save")}
-        </button>
-        <button
-          type="button"
-          onClick={() => void handleReset()}
-          disabled={!canReset}
-          className={cn(SETTINGS_BUTTON_CLASS, "flex-auto")}
-        >
+        </SettingsButton>
+        <SettingsButton onClick={() => void handleReset()} disabled={!canReset} className="flex-auto">
           {resetOverride.isPending ? (
             <Spinner size="sm" />
           ) : detail?.override ? (
@@ -499,13 +487,14 @@ export function PromptOverridesEditorBody({
             <Sparkles size="0.75rem" />
           )}
           {localizeUi("ui.panels.promptoverrideseditorbody.resetToDefault")}
-        </button>
+        </SettingsButton>
       </div>
 
       {detail?.override && !isDirty && (
         <div className="flex items-center gap-1.5 text-[0.625rem] text-[var(--muted-foreground)]">
           <Check size="0.6875rem" className="text-green-500" />
-          {localizeUi("chat.settings.inlineEditor.saved")} {new Date(detail.override.updatedAt).toLocaleString()}
+          {localizeUi("chat.settings.inlineEditor.saved")}{" "}
+          {new Date(detail.override.updatedAt).toLocaleString(uiLocale())}
         </div>
       )}
     </>

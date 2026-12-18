@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { uiLocale } from "./format";
 
 type CardVersionLabel = {
   isCurrent?: boolean;
@@ -9,7 +10,7 @@ type CardVersionLabel = {
 export function formatCardVersionTimestamp(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString(uiLocale(), {
     year: "numeric",
     month: "short",
     day: "numeric",

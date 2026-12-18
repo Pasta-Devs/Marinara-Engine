@@ -852,7 +852,194 @@ A package server does not run from `DATA_DIR/capability-packages/versions/<id>/<
 - **Runtime copies.** A copy holds every verified manifest file except the client entrypoint. The server never loads it, and the browser gets it from `versions/`. Assets stay, so a server can read files beside its `server.mjs`, as Quartermaster does with `icons/`. The copied files are read-only.
 - **Startup sweep.** A crash or a forced stop skips a copy's cleanup. At every start, before any package activates, the Engine deletes every entry in `capability-runtime-snapshots` except the shared `node_modules` links, because none of them can be in use by the new process. It makes read-only files writable first, which Windows needs, and never follows links. Only the process that holds the storage writer lease reaches this step, so a second Engine started on the same data folder stops when it opens storage and never deletes a running Engine's copies.
 - **Kept versions.** `versions/<id>` keeps the current version and `previousVersion`, which rollback restores when a new server runtime fails to start. Older versions, and a version a failed update was rolled back from, are deleted after an activation or an update succeeds and at startup. A package whose update waits for a restart (`restart-required`), or whose runtime has not started yet (`readiness: "pending"`), keeps every version until it has started.
-- **Never deleted:** package data (folders such as `DATA_DIR/long-term-memory` and the package's tables in `storage`), chats, settings, `installed.json`, update decisions, `.install-*` folders, and `versions/` folders of ids missing from the registry. Uninstall still removes the package's code and keeps its data.
+- **Never deleted:** package data (folders such as `DATA_DIR/package-data/<id>` and `DATA_DIR/long-term-memory`, and the package's tables in `storage`), chats, settings, `installed.json`, update decisions, `.install-*` folders, and `versions/` folders of ids missing from the registry. Uninstall still removes the package's code and keeps its data.
+
+### Capability API 1.866: package files and web routes
+
+A package's server half gets `activate(context)`. Three of its members hand the package the Engine's own server and data folder: `context.app` is the Fastify instance, `context.dataDir` is the data folder's path, and `context.api.registerPrivilegedRoutes(plugin, { prefix })` takes a Fastify plugin. They still work, and older packages may keep using them. They tie a package to Node and Fastify, which the native app will not have (#10605), so new code uses two members that take and return only web-standard values:
+
+- `api.files`: the package's own folder, `DATA_DIR/package-data/<package id>`.
+- `api.registerRoutes(routes, { prefix })`: routes on standard `Request` and `Response`.
+
+Both are a soft seam. Check `typeof api.registerRoutes === "function"` and `api.files`, and declare 1.866 only when the package cannot work without them. The Engine still sets `process.env.DATA_DIR` for the Engine utilities a package bundles.
+
+```js
+export async function activate({ api }) {
+  // Before the package reads or writes its files.
+  await api.files.adoptLegacyFolder("my-package-data");
+  await api.registerRoutes(
+    [
+      {
+        method: "GET",
+        path: "/clips/:name",
+        handler: (request, { params }) =>
+          api.files.serve(`clips/${params.name}`, request, { contentType: "video/mp4" }),
+      },
+      {
+        method: "POST",
+        path: "/notes",
+        bodyLimit: 1024 * 1024,
+        handler: async (request) => {
+          const note = await request.json();
+          await api.files.write(`notes/${note.id}.json`, JSON.stringify(note));
+          return Response.json({ ok: true });
+        },
+      },
+    ],
+    { prefix: "/api/my-package" },
+  );
+}
+```
+
+#### Package files
+
+`api.files` needs the `storage` permission. Paths are relative to the package's folder and use `/` between folders.
+
+| Method                          | What it does                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read(path)`                    | The file's bytes as a `Uint8Array`, or `null` when there is no file.                                                                                                                                                                                                                                                              |
+| `readText(path)`                | The file as UTF-8 text, or `null`.                                                                                                                                                                                                                                                                                                |
+| `write(path, data)`             | Replaces the whole file with a string or `Uint8Array` in one step, so a reader sees the old or the new content. Creates its folders.                                                                                                                                                                                              |
+| `append(path, data)`            | Adds to the end of the file and creates it when needed. Unlike `write`, a reader may see part of an addition, so use it for logs.                                                                                                                                                                                                 |
+| `move(from, to)`                | Renames a file or folder inside the package's folder.                                                                                                                                                                                                                                                                             |
+| `remove(path)`                  | Deletes a file or a whole folder. Returns `false` when there was nothing to delete.                                                                                                                                                                                                                                               |
+| `list(prefix)`                  | Every file whose path starts with `prefix` (every file when left out), sorted by path, each with `path`, `kind`, `size` and `lastModified` (milliseconds, as `File.lastModified`).                                                                                                                                                |
+| `stat(path)`                    | The same fields for one file or folder, or `null`.                                                                                                                                                                                                                                                                                |
+| `serve(path, request, options)` | A `Response` that sends the file, with byte ranges, `HEAD` and `304` answers, or `404` when there is no file. `options.contentType` defaults to `application/octet-stream` and `options.cacheControl` to `private, max-age=0`. The answer forbids scripts, so a stored file opened on its own cannot run as a page of the Engine. |
+
+A method throws for a path that is absolute, has an empty, `.` or `..` part, contains `\` or `:`, or starts with `.marinara/` in any letter case, where the Engine keeps its own records. It also throws for a path that passes through a link, and a listing skips links. Backups copy `package-data`, and uninstalling a package keeps its folder.
+
+#### Move files from an old folder
+
+`api.files.adoptLegacyFolder(folder, { into })` copies a folder the package kept its files in before 1.866 into its own folder, once. `folder` is relative to the data folder, such as `long-term-memory`. `into` is a folder inside the package's folder, its top level when left out.
+
+1. List the folder in the manifest's `legacyDataFolders` (at most 8 entries, names joined by `/`). A manifest that lists any declares capability API 1.866.
+2. Call `adoptLegacyFolder` in `activate()` before the package reads or writes its files, and switch the package's reads and writes to `api.files`.
+
+The call returns `{ status, files, bytes, skipped }`:
+
+- `copied`: it copied every plain file, kept each file's date, and checked each copy's size and SHA-256 against the original. Links and other entries are never followed or copied; their paths are in `skipped`.
+- `nothing-to-copy`: the folder does not exist.
+- `already-done`: an earlier call copied the folder or found nothing to copy. The Engine records the outcome inside the package's folder, so the copy runs once and a backup carries the record.
+
+The old folder stays where it is. Deleting it is the package's decision, once it trusts the copy. `into` must be empty, apart from the Engine's records: the copy never merges with files the package already keeps. When a copy fails its check or a file cannot be read, the call removes what it copied and its record, leaves the old folder as it was, and throws. It also throws, before it copies anything, when a file would land on a path `api.files` refuses: a name with `\` or `:`, or a `.marinara` folder at the top of the package's folder. Adopting with `into` avoids the last one. A later call starts again. If the Engine stops during a copy, the next call removes the partial copy first.
+
+A package may adopt a folder only when all of these hold:
+
+- Its manifest lists the folder in `legacyDataFolders`.
+- The folder is not an Engine data folder, inside one, or around one, unless the Engine records that this package kept its files there: `long-term-memory` for Long-Term Memory, `conversation-call-character-videos` for Conversation Calls, `gallery/quartermaster` for Quartermaster and `gallery/slurp2-media` for Slurp. The package may also adopt a folder inside the one it kept.
+- Under `capability-package-data`, the folder is the package's own `capability-package-data/<package id>`.
+- No other installed package lists the folder, a folder inside it or a folder around it.
+
+These checks ignore letter case, as Windows and macOS do, so `Gallery/quartermaster` counts as `gallery/quartermaster`.
+
+Package servers run as trusted code, so this rule catches mistakes. It is not a sandbox.
+
+#### Web routes
+
+`api.registerRoutes(routes, { prefix })` needs the `routes` permission and a prefix of `/api/<package id>` or a path below it. It registers through the same code as `registerPrivilegedRoutes`, so its routes get the same sign-in and admin-secret checks, CSRF check, body limits, error answers, `runInternalRoute` calls and restart rules. It returns a promise of a cleanup function, which the Engine also calls when the package stops. Each route is an object:
+
+| Field                          | Meaning                                                                                                                                                                      |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `method`                       | `GET`, `POST`, `PUT`, `PATCH` or `DELETE`. A `GET` route also answers `HEAD`.                                                                                                |
+| `path`                         | The path below the prefix, with `:name` parameters.                                                                                                                          |
+| `bodyLimit`                    | The largest request body in bytes. The Engine's own limit when left out.                                                                                                     |
+| `handler(request, { params })` | Gets a `Request` and the path's parameters, and returns a `Response` or a promise of one. The request's `signal` aborts when the client goes away before the answer is sent. |
+
+The request body is one the Engine accepts on its own routes: JSON (passed on as JSON text, so `request.json()` and `request.text()` work), plain text, or multipart form data (`request.formData()`), which streams in and is held to the body limit. Before 1.868, other content types get the Engine's `415` answer before the handler runs (see [Capability API 1.868](#capability-api-1868-fastify-routes-on-web-routes)). A JSON response is compressed like the Engine's own answers. Any other body streams, so a large file can be sent from a `ReadableStream`. A handler that throws gets the Engine's error answer.
+
+### Capability API 1.867: Engine pictures and private files
+
+Some packages read pictures the Engine keeps (avatars, gallery pictures and Professor Mari's sprites), save a picture into a chat's avatar folder to make it a persona's avatar, or keep backups only the user's account should read. Before 1.867 they needed `node:fs` and a folder path (`context.dataDir`, or the app's own folder) for that. Two additions replace them:
+
+- `api.media`: the Engine's pictures by the URL the Engine serves them at, read-only, and the pictures a package saves into a chat's avatar folder.
+- `api.files.write` and `api.files.append` take `{ private: true }` for a file only its owner can read.
+
+Both are a soft seam: check `api.media` before you use it, and declare 1.867 only when the package cannot work without it. Neither needs a new permission.
+
+```js
+export async function activate({ api }) {
+  // Professor Mari's profile picture, which ships with the app.
+  const mari = await api.media.read("/sprites/mari/Mari_profile.png");
+  // A character's avatar, by the URL its card holds, when it is small enough to send.
+  const info = await api.media.stat(character.avatarPath);
+  const avatar = info && info.size <= 8 * 1024 * 1024 ? await api.media.read(character.avatarPath) : null;
+  // An outfit picture, kept in this chat's avatar folder, as the persona's avatar in every chat.
+  const avatarPath = await api.media.saveChatAvatar(chatId, portraitBytes);
+  await api.runtime.resources.updatePersona(personaId, { avatarPath });
+  // A checkpoint only the user's account can read.
+  await api.files.write("checkpoints/latest.json", JSON.stringify(checkpoint), { private: true });
+}
+```
+
+#### Read the Engine's pictures
+
+`api.media.read(url)` takes the URL a card, a chat or a post already holds and returns `{ bytes, mimeType, size, lastModified }`, or `null` when there is no picture there. `bytes` is a `Uint8Array`, `mimeType` is the type the bytes show, and `lastModified` is in milliseconds, as `File.lastModified`. `api.media.stat(url)` returns the same without `bytes`, so a package can check the size before it reads. A query such as `?v=2` is ignored.
+
+| URL                                                 | Picture                                                                            | Permission  |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------- |
+| `/api/avatars/file/<name>`                          | A character's or persona's avatar                                                  | None        |
+| `/api/avatars/npc/<chat id>/<name>`                 | A chat's avatar: a portrait of someone in that chat, or one `saveChatAvatar` saved | `chat-read` |
+| `/api/gallery/file/<chat id>/<name>`                | A picture in the chat's gallery                                                    | `chat-read` |
+| `/api/characters/<id>/gallery/file/<name>`          | A picture in a character's gallery                                                 | None        |
+| `/api/characters/personas/<id>/gallery/file/<name>` | A picture in a persona's gallery                                                   | None        |
+| `/api/global-gallery/file/<name>`                   | A picture in the Global Gallery                                                    | None        |
+| `/sprites/<path>`                                   | A sprite that ships with the app, such as `/sprites/mari/Mari_profile.png`         | None        |
+
+The calls make the checks the Engine's own file routes make. With links followed, the file must be inside the data folder (the app's own folder for a bundled sprite), and its bytes must be a PNG, JPEG, WebP, GIF or AVIF picture that matches its extension. A gallery picture is read from its owner's folder, or from the gallery's shared folder, even when the gallery lists no entry for it. Any other URL, such as a full `https://` address, returns `null`. Without `chat-read`, reading a chat's picture throws, as reading its messages does. The pictures a card or the Global Gallery holds need no permission, like `api.runtime.resources` and `api.runtime.sprites`.
+
+#### Save a picture as a chat's avatar
+
+`api.media.saveChatAvatar(chatId, bytes)` saves a picture into the chat's avatar folder, `DATA_DIR/avatars/npc/<chat id>`, under a new name, and returns its URL, such as `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`. Pass that URL as `avatarPath` to `api.runtime.resources.updatePersona` to make it the persona's avatar. That changes the persona itself, so the new avatar shows in every chat, not only in the one whose folder holds the file. The picture must be a PNG, JPEG, WebP, GIF or AVIF, and its extension comes from its bytes. The call throws for a chat id with `/`, `\` or `..`.
+
+The Engine keeps these pictures until the package removes them. `api.media.removeChatAvatar(url)` deletes a picture the package saved and returns `false` when it is already gone. It throws for any other picture, so a package cannot delete the Engine's portraits or another package's pictures. Both calls need the `storage` permission, like `api.runtime.integrations.images.save`.
+
+#### Private files
+
+`api.files.write(path, data, { private: true })` and `api.files.append(path, data, { private: true })` leave a file that only the account running Marinara can read and write (mode `0600`), for backups and checkpoints. `append` makes a file that is already there private too. On Windows, which has no such modes, the file gets the same access as the rest of the data folder.
+
+### Capability API 1.868: Fastify routes on web routes
+
+Routes added with `registerPrivilegedRoutes`, the older way, read the body and query Fastify parsed, return objects for Fastify to send as JSON, and may add a content-type parser for a body such as a backup `.zip`. Since 1.868, `api.registerRoutes` does each of these too, and the table after the list shows what replaces the rest of a Fastify route:
+
+- The handler's second argument also holds `query` and `body`. `query` is the query string, with an array for a name given more than once, as Fastify's `request.query` had it. `body` is a JSON body parsed or a `text/plain` body's text, as Fastify's `request.body` had it, and `undefined` for any other body. The `Request` still carries the body.
+- A handler may return any value instead of a `Response`. The Engine sends it as JSON with status 200, and `undefined` as an empty 200 answer. For another status or headers, return a `Response`.
+- A body of a type the Engine has no parser for, such as `application/zip` or `application/octet-stream`, reaches the handler unread instead of getting a `415` answer. Read it with `request.arrayBuffer()`, or stream it from `request.body`. It is held to the route's `bodyLimit`: reading past it fails with a `413` error, which the Engine sends when the handler lets it throw. Routes added the older way keep the `415` answer for such a body.
+
+It is not a soft seam. An Engine before 1.868 passes no `query` or `body`, fails a handler that returns anything but a `Response`, and refuses other body types, so a package that relies on them declares 1.868 or checks `api.runtime.capabilityApi`.
+
+| Fastify route                                     | Route for `api.registerRoutes`                      |
+| ------------------------------------------------- | --------------------------------------------------- |
+| `request.body`, `request.query`, `request.params` | `body`, `query` and `params` in the second argument |
+| `request.headers["x-name"]`                       | `request.headers.get("x-name")`                     |
+| Return an object                                  | Return it the same way                              |
+| `reply.code(404).send(body)`                      | `return Response.json(body, { status: 404 })`       |
+| `reply.header(name, value)`                       | The `headers` of the `Response` the handler returns |
+| `{ bodyLimit }` in the route options              | `bodyLimit` on the route                            |
+| `addContentTypeParser` for the route's body       | Nothing: read the body from the `Request`           |
+
+```js
+await api.registerRoutes(
+  [
+    {
+      method: "POST",
+      path: "/battle",
+      handler: (_request, { body, query }) => startBattle(body.runId, query.timeZone),
+    },
+    {
+      method: "POST",
+      path: "/restore",
+      bodyLimit: 512 * 1024 * 1024,
+      handler: async (request) => {
+        const archive = new Uint8Array(await request.arrayBuffer());
+        if (archive.length === 0) return Response.json({ error: "Upload a backup archive." }, { status: 400 });
+        return Response.json(await startRestore(archive), { status: 202 });
+      },
+    },
+  ],
+  { prefix: "/api/my-package" },
+);
+```
 
 ## Compatibility migration
 

@@ -20,8 +20,8 @@ import {
   resolveLorebookKeeperRetryAnchor,
   resolveRetryAgentContextPolicy,
   resolveRetryAgentPhaseToolInputs,
-  validateSpotifyRetryPlayback,
-} from "../../../packages/server/src/routes/generate/retry-agents-route.js";
+} from "../../../packages/server/src/services/generation/agent-retry/retry-agent-context.js";
+import { validateSpotifyRetryPlayback } from "../../../packages/server/src/services/generation/agent-retry/retry-agent-execution.js";
 
 assert.deepEqual(
   [
@@ -78,17 +78,22 @@ const manifests = [
 ] satisfies BuiltInAgentManifest[];
 replaceBuiltInAgentDefinitions(manifests);
 
-const retryRouteSource = readFileSync(
-  new URL("../../../packages/server/src/routes/generate/retry-agents-route.ts", import.meta.url),
-  "utf8",
-);
+// Retry Agents' work: the run, the agents it runs and the effects of their results.
+const retrySource = ["run-agent-retry", "retry-agent-execution", "retry-agent-effects"]
+  .map((name) =>
+    readFileSync(
+      new URL(`../../../packages/server/src/services/generation/agent-retry/${name}.ts`, import.meta.url),
+      "utf8",
+    ),
+  )
+  .join("\n");
 assert.match(
-  retryRouteSource,
+  retrySource,
   /`read-behind:\$\{entry\.resolved\.batchContextKey \?\? entry\.resolved\.id\}`/u,
   "custom lorebook retries targeting the same historical message remain batchable",
 );
 assert.match(
-  retryRouteSource,
+  retrySource,
   /messageId:\s*historicalTarget\?\.messageId[\s\S]*swipeIndex:\s*historicalTarget\?\.swipeIndex/u,
   "custom lorebook retry events must identify their historical message and swipe",
 );
@@ -109,9 +114,9 @@ assert.equal(toolRuntimeSource.includes("enabledConfigs?:"), false, "configurati
 
 // The pure fixtures below cannot observe whether the Fastify route still wires these
 // seams, so keep one narrow caller-contract guard without pinning call counts or order.
-const retryToolWiringStart = retryRouteSource.indexOf("const phaseToolInputs = resolveRetryAgentPhaseToolInputs({");
-const retryToolWiringEnd = retryRouteSource.indexOf("const retryIllustratorPromptAgent", retryToolWiringStart);
-const retryToolWiringSource = retryRouteSource.slice(retryToolWiringStart, retryToolWiringEnd);
+const retryToolWiringStart = retrySource.indexOf("const phaseToolInputs = resolveRetryAgentPhaseToolInputs({");
+const retryToolWiringEnd = retrySource.indexOf("const retryIllustratorPromptAgent", retryToolWiringStart);
+const retryToolWiringSource = retrySource.slice(retryToolWiringStart, retryToolWiringEnd);
 assert.ok(retryToolWiringStart >= 0 && retryToolWiringEnd > retryToolWiringStart);
 assert.match(retryToolWiringSource, /selectedTargetMessage:\s*rangeTarget \?\? lastAssistant/);
 assert.match(retryToolWiringSource, /await resolveAgentGenerationTools\(\{/);
@@ -639,23 +644,23 @@ assert.match(
 );
 // Retry must hand the shared effect the status callback that holds the backfill cursor.
 assert.match(
-  retryRouteSource,
+  retrySource,
   /onStatus: onLorebookEffectStatus/u,
   "Approval-required or failed lorebook backfill must report its status without advancing its cursor",
 );
 // The built-in keeper runs only in the range pass on retry (#10140), so its save must re-embed updated entries too.
 assert.match(
-  retryRouteSource,
+  retrySource,
   /updates,\s*revectorizeEntry,\s*\}\);/u,
   "The keeper's retry range pass must embed updated lorebook entries again",
 );
 assert.match(
-  retryRouteSource,
+  retrySource,
   /requireApproval: requireAgentWriteApproval,\s*revectorizeEntry: createRetryLorebookReembedder\(/u,
   "Retry must hand the keeper's range pass its re-embedder",
 );
 assert.match(
-  retryRouteSource,
+  retrySource,
   /customLorebookBackfillEffectStatus === "applied"[\s\S]*CUSTOM_LOREBOOK_BACKFILL_CURSOR_KEY/u,
   "Custom lorebook backfill cursor advances only after durable application",
 );

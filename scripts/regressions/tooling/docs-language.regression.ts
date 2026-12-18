@@ -4,7 +4,8 @@
 // Pins the invariants the Documentation Language feature depends on:
 //  - the overlay resolver serves an installed pack's file when present, falls
 //    back to English per-file, and contains each candidate against ITS OWN
-//    root (pack dir vs docs/) while refusing path traversal in both,
+//    root (pack dir vs docs/) while refusing path traversal in both, and no
+//    language code gets a pack folder outside doc-packs,
 //  - pack manifests are validated with archive-grade path safety (zip-slip
 //    equivalents, Windows drive/ADS colons, case-folded duplicates, size caps),
 //  - installed-pack consistency and hash verification detect truncation,
@@ -36,17 +37,16 @@ const {
   phraseText,
   plainDocLine,
   rankDocSearchResults,
-  resolvePhysical,
   supportedDocLanguages,
 } = await import("../../../packages/server/src/routes/docs.routes.ts");
 const {
   checkDocsPackConsistency,
   docsPackManifestsMatch,
-  docsPackRoot,
   validateDocsPackManifest,
   validateDocsPackPath,
   verifyDocsPackHashes,
 } = await import("../../../packages/server/src/services/docs/docs-pack.service.ts");
+const { docsPackRoot, resolvePhysical } = await import("../../../packages/server/src/platform/docs-files.ts");
 
 const repoRoot = join(fileURLToPath(import.meta.url), "..", "..", "..", "..");
 
@@ -127,6 +127,9 @@ try {
   assert.throws(() => resolvePhysical("es", ["..", "other-pack", "FAQ.md"]));
   assert.throws(() => resolvePhysical("en", ["..", "package.json"]));
   assert.throws(() => resolvePhysical("es", ["..", "..", "storage", "tables", "app_settings.json"]));
+  // A language code that would leave doc-packs gets no pack folder.
+  assert.throws(() => docsPackRoot(".."), /escapes the allowed directory/);
+  assert.throws(() => docsPackRoot(join("..", "storage")), /escapes the allowed directory/);
 
   // A supported-but-uninstalled language serves English without throwing.
   const uninstalled = resolvePhysical("pt-br" in DOCS_LANGUAGE_LABELS ? "pt-br" : "es", ["FAQ.md"]);

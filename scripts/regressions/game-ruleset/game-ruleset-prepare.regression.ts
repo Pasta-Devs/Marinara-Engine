@@ -15,11 +15,9 @@
  *     has prepared.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 import {
   applySheetCommandTags,
   normalizeCharacterLookupName,
@@ -268,9 +266,7 @@ assert.equal(
 );
 
 // ── The Game Master is told, where a list has a prepared mark ──
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-prepare-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("prepare");
 try {
   const { buildGmFormatReminder, renderGameRulesetSheetBlocks } = await Promise.all([
     import("../../../packages/server/src/services/game/gm-prompts.js"),
@@ -296,7 +292,7 @@ try {
     /op="prepare"/,
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }
 
 console.log(

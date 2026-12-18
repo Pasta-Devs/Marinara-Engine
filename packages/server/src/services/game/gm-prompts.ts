@@ -32,6 +32,7 @@ import {
   storyScriptPromptText,
   type StoryScript,
   type GameIntro,
+  recordOrEmpty,
 } from "@marinara-engine/shared";
 import type { CharacterSpriteInfo } from "./sprite.service.js";
 import { TTS_EMOTION_CUE_GUIDANCE } from "../tts-emotion-guidance.js";
@@ -226,10 +227,6 @@ function normalizePromptTextList(value: unknown): string[] {
   return text ? [text] : [];
 }
 
-function normalizePromptRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 function derivePromptResumePointFallback(summary: string): string {
   const paragraphs = summary
     .split(/\n{2,}/)
@@ -240,7 +237,7 @@ function derivePromptResumePointFallback(summary: string): string {
 }
 
 function normalizePromptSessionSummary(value: unknown, index: number): SessionSummary {
-  const source = normalizePromptRecord(value);
+  const source = recordOrEmpty(value);
   const summary = normalizePromptText(source.summary, `Session ${index + 1} concluded.`);
 
   return {
@@ -255,7 +252,7 @@ function normalizePromptSessionSummary(value: unknown, index: number): SessionSu
     keyDiscoveries: [...normalizePromptTextList(source.keyDiscoveries), ...normalizePromptTextList(source.revelations)],
     characterMoments: normalizePromptTextList(source.characterMoments),
     littleDetails: normalizePromptTextList(source.littleDetails),
-    statsSnapshot: normalizePromptRecord(source.statsSnapshot),
+    statsSnapshot: recordOrEmpty(source.statsSnapshot),
     npcUpdates: normalizePromptTextList(source.npcUpdates),
     nextSessionRequest: normalizePromptText(source.nextSessionRequest) || null,
     timestamp: normalizePromptText(source.timestamp, new Date().toISOString()),
@@ -270,7 +267,7 @@ function normalizePromptSessionSummaries(value: unknown): SessionSummary[] {
 function normalizePromptNpcs(value: unknown): GameNpc[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((item, index) => {
-    const source = normalizePromptRecord(item);
+    const source = recordOrEmpty(item);
     const name = normalizePromptText(source.name);
     if (!name) return [];
 
@@ -2796,6 +2793,8 @@ export interface SetupPromptContext {
   playerName?: string | null;
   /** Full party member card texts */
   partyCards?: string[];
+  /** Other human players need cards too, but the GM does not write companion arcs for them. */
+  guestPlayerNames?: string[];
   /** Exact starting party member names selected by the user */
   partyNames?: string[];
   /** GM character card text (if using a character as GM) */
@@ -2865,7 +2864,7 @@ export function buildSetupPrompt(ctx: SetupPromptContext = {}): string {
   const normalizedLanguage = normalizePromptLanguage(ctx.language);
   const playerName = ctx.playerName?.trim() || (ctx.personaCard ? "the player character named in <user_player>" : null);
   const partyNames = (ctx.partyNames ?? []).map((name) => name.trim()).filter((name) => name.length > 0);
-  const characterCardTargets = [...(playerName ? [playerName] : []), ...partyNames];
+  const characterCardTargets = [...(playerName ? [playerName] : []), ...(ctx.guestPlayerNames ?? []), ...partyNames];
   const ratingBlock = [
     `<rating>`,
     resolveGameRatingGuidelines({
@@ -2903,7 +2902,7 @@ export function buildSetupPrompt(ctx: SetupPromptContext = {}): string {
     partyNames.length > 0
       ? `Allowed partyArcs names: ${partyNames.join(", ")}`
       : `Allowed partyArcs names: none. Use an empty partyArcs array.`,
-    `Hard rule: characterCards are only for the player persona and the starting party members selected by the user. Do NOT create characterCards for GM characters, love interests, antagonists, lorebook figures, factions, future recruits, or NPCs merely mentioned in preferences/canon. Put non-party people in startingNpcs instead.`,
+    `Hard rule: characterCards are only for ${ctx.guestPlayerNames?.length ? "the host player, all guest players," : "the player persona"} and the starting party members selected by the user. Only those starting companions get partyArcs. Do NOT create characterCards for GM characters, love interests, antagonists, lorebook figures, factions, future recruits, or NPCs merely mentioned in preferences/canon. Put non-party people in startingNpcs instead.`,
     `</character_card_scope>`,
   );
   if (ctx.lorebookContext?.trim()) {

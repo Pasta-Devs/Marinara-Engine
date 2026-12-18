@@ -18,7 +18,7 @@ import {
 } from "../../hooks/use-chats";
 import { useUIStore } from "../../stores/ui.store";
 import { useOverhaulLook } from "../../stores/overhaul.store";
-import { useRef, useMemo } from "react";
+import { useMemo } from "react";
 import { toast } from "sonner";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -26,6 +26,8 @@ import { ChatSettingsEditorSurface } from "./ChatSettingsEditorSurface";
 import { Upload, Download, RefreshCw, Trash2, Languages } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { formatMemoryDate } from "./lib/memory-format";
+import { pickFiles } from "../../lib/pick-files";
+import { formatNumber } from "../../lib/format";
 
 function isMemoryRecallExportEnvelope(value: unknown): value is ExportEnvelope<ChatMemoryRecallExportPayload> {
   if (!isJsonRecord(value) || value.type !== "marinara_memory_recall" || value.version !== 1) return false;
@@ -39,7 +41,7 @@ function estimateMemoryTokens(memories: ChatMemoryChunk[]): number {
 }
 
 function formatMemoryChunkCount(count: number): string {
-  return `${count.toLocaleString()} ${count === 1 ? "memory chunk" : "memory chunks"}`;
+  return `${formatNumber(count)} ${count === 1 ? "memory chunk" : "memory chunks"}`;
 }
 
 const MEMORY_CONTENT_CLASS =
@@ -70,7 +72,6 @@ export function MemoryRecallMemoriesModal({
   const refreshMemories = useRefreshChatMemories(chatId);
   const exportMemories = useExportChatMemories(chatId);
   const importMemories = useImportChatMemories(chatId);
-  const importInputRef = useRef<HTMLInputElement | null>(null);
   const memories = useMemo(() => memoriesQuery.data ?? [], [memoriesQuery.data]);
   const totalTokens = useMemo(() => estimateMemoryTokens(memories), [memories]);
   const embeddingSourceQuery = useChatMemoryEmbeddingSource(chatId, open && memories.length > 0);
@@ -107,8 +108,8 @@ export function MemoryRecallMemoriesModal({
     }
   };
 
-  const handleImportFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const handleImportFile = async (files: FileList) => {
+    const file = files[0];
     if (!file) return;
     if (file.size > MAX_MEMORY_RECALL_IMPORT_FILE_BYTES) {
       toast.error(
@@ -116,7 +117,6 @@ export function MemoryRecallMemoriesModal({
           value1: MAX_MEMORY_RECALL_IMPORT_FILE_LABEL,
         }),
       );
-      event.target.value = "";
       return;
     }
 
@@ -143,8 +143,6 @@ export function MemoryRecallMemoriesModal({
           ? localizeUi("ui.chat.memoryrecallmemoriesmodal.importFailedValue1", { value1: err.message })
           : localizeUi("chat.branches.importFailed"),
       );
-    } finally {
-      event.target.value = "";
     }
   };
 
@@ -203,10 +201,6 @@ export function MemoryRecallMemoriesModal({
         ? localizeUi("ui.chat.memoryrecallmemoriesmodal.embeddingUnavailable")
         : localizeUi("ui.chat.memoryrecallmemoriesmodal.waitingForVector");
 
-  const importInput = (
-    <input ref={importInputRef} type="file" accept=".json,.marinara" className="hidden" onChange={handleImportFile} />
-  );
-
   if (overhaulActive) {
     // The new layout's window look: a summary row with labelled actions, a thin-line notice, one lined list.
     return (
@@ -241,7 +235,6 @@ export function MemoryRecallMemoriesModal({
               )}
             </span>
             <span className="ov-mem__actions">
-              {importInput}
               <button
                 type="button"
                 onClick={() => void handleRevectorize()}
@@ -266,7 +259,9 @@ export function MemoryRecallMemoriesModal({
               </button>
               <button
                 type="button"
-                onClick={() => importInputRef.current?.click()}
+                onClick={() =>
+                  pickFiles({ accept: ".json,.marinara", onSelect: (files) => void handleImportFile(files) })
+                }
                 disabled={importMemories.isPending}
                 className="mari-chrome-control px-2.5"
               >
@@ -370,13 +365,12 @@ export function MemoryRecallMemoriesModal({
                 {" "}
                 ·{" "}
                 <span className="tabular-nums">
-                  ~{totalTokens.toLocaleString()} {localizeUi("ui.agents.agenteditor.tokens")}
+                  ~{formatNumber(totalTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
                 </span>
               </>
             )}
           </div>
           <div className="flex items-center gap-1">
-            {importInput}
             <button
               type="button"
               onClick={() => void handleExport()}
@@ -389,7 +383,9 @@ export function MemoryRecallMemoriesModal({
             </button>
             <button
               type="button"
-              onClick={() => importInputRef.current?.click()}
+              onClick={() =>
+                pickFiles({ accept: ".json,.marinara", onSelect: (files) => void handleImportFile(files) })
+              }
               disabled={importMemories.isPending}
               className="max-sm:inline-flex max-sm:min-h-11 max-sm:min-w-11 max-sm:items-center max-sm:justify-center rounded-lg p-1.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:opacity-40"
               title={localizeUi("ui.chat.memoryrecallmemoriesmodal.importMemories")}

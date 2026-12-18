@@ -25,7 +25,9 @@ const { createGalleryStorage } = await import("../../packages/server/src/service
 const { parseThumbnailWidth, resolveThumbPath } =
   await import("../../packages/server/src/services/image/image-thumbnail.js");
 const { validateImageAssetFile } = await import("../../packages/server/src/utils/media-file-security.js");
+const { openMediaStore } = await import("../../packages/server/src/platform/media-store.js");
 const db = await getDB();
+const gallery = openMediaStore("gallery");
 const storage = createGalleryStorage(db);
 const app = Fastify();
 app.decorate("db", db);
@@ -38,6 +40,17 @@ async function seed(chatId: string, filePath: string, bytes: Buffer) {
   writeFileSync(absolute, bytes);
   await storage.create({ chatId, filePath, prompt: "Synthetic image", provider: "fixture", model: "fixture" });
   return absolute;
+}
+
+/** The preview of a gallery file, made from the file as a route checks it. */
+async function previewOf(path: string, width: number) {
+  const checked = await validateImageAssetFile(gallery.pathOf(path));
+  assert.ok(checked);
+  try {
+    return await resolveThumbPath(gallery, path, width, checked);
+  } finally {
+    await checked.handle.close();
+  }
 }
 
 function pngChunk(type: string, data: Buffer) {
@@ -77,7 +90,7 @@ try {
       assert.equal(meta.width, Math.round(width / 1.5));
       assert.equal(meta.height, width, "Both dimensions must fit the preview bound");
       assert.equal(response.headers["cache-control"], "public, max-age=0");
-      const cached = await resolveThumbPath(file, width);
+      const cached = await previewOf(`${source}/image.png`, width);
       assert.ok(cached);
       assert.deepEqual(response.rawPayload, readFileSync(cached));
       const metadata = sharp.prototype.metadata;
@@ -85,7 +98,7 @@ try {
         throw new Error("Cache hits must not reopen image metadata");
       };
       try {
-        assert.equal(await resolveThumbPath(file, width), cached);
+        assert.equal(await previewOf(`${source}/image.png`, width), cached);
       } finally {
         sharp.prototype.metadata = metadata;
       }
@@ -230,7 +243,7 @@ try {
   const checked = await validateImageAssetFile(join(swapDir, "checked.png"));
   assert.ok(checked);
   try {
-    const swapped = await resolveThumbPath(join(swapDir, "elsewhere.png"), 320, checked);
+    const swapped = await resolveThumbPath(gallery, "swap/elsewhere.png", 320, checked);
     assert.ok(swapped);
     const [red, , blue] = await sharp(swapped).raw().toBuffer();
     assert.ok(red > 200 && blue < 50, "The preview shows the validated picture, not the one the name leads to now");
@@ -241,12 +254,11 @@ try {
 
   // Requests for the same new preview share one making, and at most four previews are made at once, so a gallery of
   // hundreds opened at once holds a few originals in memory, not one per tile.
-  const shared = join(swapDir, "shared.png");
-  writeFileSync(shared, await solid("#00ff00"));
+  writeFileSync(join(swapDir, "shared.png"), await solid("#00ff00"));
   const many = [];
   for (let i = 1; i <= 8; i += 1) {
-    many.push(join(swapDir, `many-${i}.png`));
-    writeFileSync(many.at(-1)!, await solid(`#${String(i).repeat(6)}`));
+    many.push(`swap/many-${i}.png`);
+    writeFileSync(gallery.pathOf(many.at(-1)!), await solid(`#${String(i).repeat(6)}`));
   }
   const metadataOf = appSharp.prototype.metadata;
   let made = 0;
@@ -264,11 +276,11 @@ try {
     }
   };
   try {
-    const sameAnswers = await Promise.all(Array.from({ length: 5 }, () => resolveThumbPath(shared, 320)));
+    const sameAnswers = await Promise.all(Array.from({ length: 5 }, () => previewOf("swap/shared.png", 320)));
     assert.ok(sameAnswers[0]);
     assert.equal(new Set(sameAnswers).size, 1);
     assert.equal(made, 1, "Five requests for one new preview make it once");
-    const manyAnswers = await Promise.all(many.map((file) => resolveThumbPath(file, 320)));
+    const manyAnswers = await Promise.all(many.map((file) => previewOf(file, 320)));
     assert.ok(manyAnswers.every(Boolean));
     assert.ok(mostMaking <= 4 && mostMaking >= 2, `At most four previews are made at once (saw ${mostMaking})`);
   } finally {

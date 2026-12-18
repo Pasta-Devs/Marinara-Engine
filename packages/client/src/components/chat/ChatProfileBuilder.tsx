@@ -74,6 +74,8 @@ import { useOverhaulLook } from "../../stores/overhaul.store";
 import { OvEditorHead, OvEyebrow, OvRow } from "../overhaul/EditorChrome";
 import { OvSeg } from "../overhaul/LoreEntryParts";
 import { Checkbox } from "../ui/Checkbox";
+import { matchesMediaQuery } from "../../hooks/use-match-media";
+import { backgroundKeys } from "../../lib/query-keys";
 
 type SlotKey = "conn" | "preset" | "agent" | "tool" | "persona" | "bg" | "lore" | "img" | "params" | "mem" | "lang";
 type Item = { id: string; name: string; image?: string | null };
@@ -261,7 +263,7 @@ function ChatProfileBuilderBody({
   // chats is its own "Use in chats" step instead of following every Save.
   const overhaulPage = useOverhaulLook() && variant === "page";
   const fieldId = useId();
-  const canDrag = !window.matchMedia("(pointer: coarse), (max-width: 639px)").matches;
+  const canDrag = !matchesMediaQuery("(pointer: coarse), (max-width: 639px)");
   const imageStyleProfiles = useUIStore((s) => s.imageStyleProfiles.profiles);
   const { data: connections } = useConnections();
   const { data: presets } = usePresets();
@@ -273,7 +275,7 @@ function ChatProfileBuilderBody({
   const { data: customTools } = useCustomTools();
   const { data: customToolCapabilities } = useCustomToolCapabilities();
   const { data: backgrounds } = useQuery({
-    queryKey: ["backgrounds"],
+    queryKey: backgroundKeys.all,
     queryFn: () => api.get<Array<{ filename: string; url: string }>>("/backgrounds"),
   });
   const { data: chats } = useChats();

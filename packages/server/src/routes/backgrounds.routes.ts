@@ -1,13 +1,11 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { existsSync, mkdirSync, readdirSync, unlinkSync, renameSync, statSync, readFileSync } from "node:fs";
-import { writeFile } from "node:fs/promises";
-import { join, extname, basename, parse as parsePath } from "node:path";
+import { extname, basename, parse as parsePath, relative } from "node:path";
 import { z } from "zod";
-import { DATA_DIR } from "../utils/data-dir.js";
-import { dataPath } from "../platform/data-layout.js";
+import { makeFolderSync, pathExists } from "../platform/files.js";
+import { openMediaStore, type MediaStore } from "../platform/media-store.js";
 import { logDebugOverride } from "../lib/logger.js";
 import { isDebugAgentsEnabled } from "../config/runtime-config.js";
-import { buildAssetManifest, GAME_ASSETS_DIR, getAssetManifest } from "../services/game/asset-manifest.service.js";
+import { buildAssetManifest, getAssetManifest } from "../services/game/asset-manifest.service.js";
 import {
   moveBackgroundAssignment,
   pruneBackgroundLibraryOrganization,
@@ -21,7 +19,7 @@ import {
   readBackgroundMetaForUpdate,
   writeBackgroundMeta,
 } from "../services/background-library-meta.js";
-import { assertInsideDir, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
+import { assertInsideDir, isAllowedImageBuffer } from "../utils/security.js";
 import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
 import { createAgentsStorage } from "../services/storage/agents.storage.js";
 import {
@@ -80,13 +78,17 @@ import {
 import { parseJsonRecord, trimmedStringOrNull } from "../utils/large-json.js";
 import { isBundledBackgroundFile } from "../platform/seed-backgrounds.js";
 import { notFound } from "../utils/not-found.js";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 
-const BG_DIR = dataPath(DATA_DIR, "backgrounds");
+const backgrounds = openMediaStore("backgrounds");
+const gameAssets = openMediaStore("gameAssets");
+const BG_DIR = backgrounds.root;
 
 // Ensure directory exists
 function ensureDir() {
-  if (!existsSync(BG_DIR)) {
-    mkdirSync(BG_DIR, { recursive: true });
+  if (!pathExists(BG_DIR)) {
+    makeFolderSync(BG_DIR);
   }
 }
 
@@ -118,6 +120,14 @@ function readMetaForUpdate(): MetaMap {
   return normalizeBackgroundMeta(readBackgroundMetaForUpdate(BG_DIR));
 }
 
+function fileSize(filePath: string): number {
+  try {
+    return statSync(filePath).size;
+  } catch {
+    return -1;
+  }
+}
+
 const writeMeta = (meta: MetaMap) => writeBackgroundMeta(BG_DIR, meta);
 
 const readOrganization = () => readBackgroundLibraryOrganization(BG_DIR);
@@ -127,7 +137,8 @@ const writeOrganization = (organization: BackgroundLibraryOrganization) =>
 /** Every background id the library can currently show, so organization writes can't reference ghosts. */
 function knownBackgroundIds(): Set<string> {
   ensureDir();
-  const userIds = readdirSync(BG_DIR)
+  const userIds = backgrounds
+    .listSync()
     .filter((filename) => ALLOWED_EXTS.has(extname(filename).toLowerCase()))
     .map((filename) => `user:${filename}`);
   const gameIds = (getAssetManifest().byCategory.backgrounds ?? [])
@@ -136,19 +147,9 @@ function knownBackgroundIds(): Set<string> {
   return new Set([...userIds, ...gameIds]);
 }
 
-function fileSize(filePath: string): number {
+function fileCreatedAt(store: MediaStore, path: string): string {
   try {
-    return statSync(filePath).size;
-  } catch {
-    return -1;
-  }
-}
-
-function fileCreatedAt(filePath: string): string {
-  try {
-    const stats = statSync(filePath);
-    const timestamp = stats.birthtimeMs > 0 ? stats.birthtime : stats.mtime;
-    return timestamp.toISOString();
+    return store.createdSync(path).toISOString();
   } catch {
     return new Date(0).toISOString();
   }
@@ -198,10 +199,10 @@ function sanitizeFilename(name: string): string {
 
 /** Given a desired filename, return a unique filename that doesn't collide with existing files. */
 function uniqueFilename(desired: string): string {
-  if (!existsSync(join(BG_DIR, desired))) return desired;
+  if (!backgrounds.existsSync(desired)) return desired;
   const { name, ext } = parsePath(desired);
   let i = 2;
-  while (existsSync(join(BG_DIR, `${name}_${i}${ext}`))) i++;
+  while (backgrounds.existsSync(`${name}_${i}${ext}`)) i++;
   return `${name}_${i}${ext}`;
 }
 
@@ -340,7 +341,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     const meta = readMeta();
     const organization = readOrganization();
     const favorites = new Set(organization.favorites);
-    const files = readdirSync(BG_DIR).filter((f) => {
+    const files = backgrounds.listSync().filter((f) => {
       const ext = extname(f).toLowerCase();
       return ALLOWED_EXTS.has(ext);
     });
@@ -365,7 +366,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
         editable: true,
         deletable: true,
         renameable: true,
-        createdAt: fileCreatedAt(join(BG_DIR, filename)),
+        createdAt: fileCreatedAt(backgrounds, filename),
         folderId: organization.assignments[id] ?? null,
         favorite: favorites.has(id),
         // A weather or time of day version names its plain picture (a library file or a gallery address), so the
@@ -388,7 +389,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
           editable: false,
           deletable: false,
           renameable: false,
-          createdAt: fileCreatedAt(join(GAME_ASSETS_DIR, entry.path)),
+          createdAt: fileCreatedAt(gameAssets, entry.path),
           folderId: organization.assignments[id] ?? null,
           favorite: favorites.has(id),
         };
@@ -569,11 +570,10 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       }
     }
     const safeName = sanitized ? uniqueFilename(sanitized) : uniqueFilename(`background${ext}`);
-    const filePath = assertInsideDir(BG_DIR, join(BG_DIR, safeName));
     // Fail before saving the picture if meta.json exists but cannot be read; read again after the write, so no other
     // change can land between this read and the metadata write.
     readMetaForUpdate();
-    await writeFile(filePath, buffer);
+    await backgrounds.write(safeName, buffer);
 
     // Store metadata
     const meta = readMetaForUpdate();
@@ -974,8 +974,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid filename" });
     }
 
-    const filePath = resolveInside(BG_DIR, filename);
-    if (!existsSync(filePath)) {
+    if (!backgrounds.existsSync(filename)) {
       return notFound(reply, "Not found");
     }
 
@@ -1013,8 +1012,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid filename" });
     }
 
-    const filePath = resolveInside(BG_DIR, filename);
-    if (!existsSync(filePath)) {
+    if (!backgrounds.existsSync(filename)) {
       return notFound(reply, "Not found");
     }
     // A version's name says which picture it belongs to: renamed by hand it would turn into a picture of its own.
@@ -1040,11 +1038,10 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     }
 
     const newFilename = uniqueFilename(desired);
-    const newPath = resolveInside(BG_DIR, newFilename);
 
     // Read before renaming, so a meta.json that cannot be read stops the rename instead of failing after it.
     const meta = readMetaForUpdate();
-    renameSync(filePath, newPath);
+    backgrounds.moveSync(filename, newFilename);
 
     // Move metadata entry
     if (meta[filename]) {
@@ -1092,19 +1089,19 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid filename" });
     }
 
-    let filePath = resolveInside(BG_DIR, filename);
-    if (!existsSync(filePath)) {
+    let path = filename;
+    if (!backgrounds.existsSync(path)) {
       // A background regenerated in another format replaced this file, so older references show the new image.
       const replacement = replacedGeneratedChatBackgroundPath(filename);
       if (!replacement) return notFound(reply, "Not found");
-      filePath = assertInsideDir(BG_DIR, replacement);
+      path = relative(BG_DIR, assertInsideDir(BG_DIR, replacement));
     }
 
-    const image = await validateImageAssetFile(filePath, filename);
+    const image = await validateImageAssetFile(backgrounds.pathOf(path), filename);
     if (!image) return notFound(reply, "Not found");
 
     // Downscaled variant when asked for one; falls back to the original on any miss.
-    const thumbPath = requestedWidth ? await resolveThumbPath(filePath, requestedWidth) : null;
+    const thumbPath = requestedWidth ? await resolveThumbPath(backgrounds, path, requestedWidth, image) : null;
     const preview = thumbPath ? await validateImageAssetFile(thumbPath, basename(thumbPath)) : null;
     if (preview) await image.handle.close().catch(() => undefined);
 
@@ -1143,8 +1140,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid filename" });
     }
 
-    const filePath = resolveInside(BG_DIR, filename);
-    if (!existsSync(filePath)) {
+    if (!backgrounds.existsSync(filename)) {
       return notFound(reply, "Not found");
     }
 
@@ -1152,7 +1148,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     const isVersion = isChatBackgroundVersionOnly(filename);
     // Read before deleting, so a meta.json that cannot be read stops the delete instead of failing after it.
     const meta = readMetaForUpdate();
-    unlinkSync(filePath);
+    backgrounds.removeSync(filename);
     const removedVersions = isVersion ? [] : removeChatBackgroundVersionsOf(parsePath(filename).name, filename);
 
     // Remove from metadata

@@ -100,7 +100,15 @@ try {
   const bare = (await chats.createMessage({ chatId: chat.id, role: "user", content: "No swipe rows." }))!;
   await db.delete(messageSwipes).where(eq(messageSwipes.messageId, bare.id));
 
+  await chats.patchMetadata(chat.id, {
+    multiplayerGamePending: { messageId: "deleted", content: "private deleted GM command" },
+  });
   const exported = await exportLines(chat.id);
+  const header = JSON.parse(exported.body.split("\n")[0]!).chat_metadata;
+  assert.equal(header.multiplayerGamePending, undefined);
+  assert.equal(header.marinara_metadata.multiplayerGamePending, undefined);
+  assert.doesNotMatch(exported.body, /private deleted GM command/);
+  assert.ok(JSON.parse((await chats.getById(chat.id))!.metadata).multiplayerGamePending);
   const messages = await chats.listMessages(chat.id);
   const expected = await expectedSwipes(chat.id);
   assert.equal(exported.lines.length, messages.length);

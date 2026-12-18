@@ -1,8 +1,6 @@
 /** Damage dealt and taken on attack hits (Capability API 1.133): 5e's Favor, Rage, Ray and Mark. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
@@ -22,12 +20,11 @@ import {
   type RulesetEncounterState,
   type RulesetSheetItem,
 } from "../../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../../fixtures/temp-store.js";
+import { readPublishedRulesetSchema } from "../../fixtures/ruleset-schema.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-damage-modifiers-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+const store = makeTempStore("damage-modifiers");
 
 try {
   const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
@@ -353,7 +350,7 @@ try {
       false,
     );
   }
-  const editor = JSON.parse(read("../../../../docs/extending/ruleset.schema.json"));
+  const editor = readPublishedRulesetSchema();
   let nodes = 0;
   const walk = (node: any): void => {
     if (!node || typeof node !== "object") return;
@@ -469,5 +466,5 @@ try {
     "Damage modifiers: hit filters, source-bound marks, criticals, typed resistance, once per hit, forecasts, summaries and 1.133 gate.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

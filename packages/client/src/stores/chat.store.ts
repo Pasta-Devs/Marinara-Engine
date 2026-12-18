@@ -19,6 +19,7 @@ import type {
 } from "@marinara-engine/shared";
 import type { CharacterMap, PersonaInfo } from "../components/chat/chat-area.types";
 import { api } from "../lib/api-client";
+import { readStoredJson, readStoredText, removeStoredValue, writeStoredText } from "../lib/stored-settings";
 import { generateClientId } from "../lib/utils";
 import { useAgentStore } from "./agent.store";
 import { useConversationRevealStore } from "./conversation-reveal.store";
@@ -138,26 +139,20 @@ function saveDraft(chatId: string, text: string | undefined) {
 }
 
 function loadPendingSpatialTransitions(): Map<string, PendingSpatialTransitionDraft> {
-  try {
-    const raw = localStorage.getItem(SPATIAL_TRANSITIONS_KEY);
-    if (!raw) return new Map();
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return new Map();
-    return new Map(
-      parsed.filter(
-        (entry): entry is [string, PendingSpatialTransitionDraft] =>
-          Array.isArray(entry) &&
-          typeof entry[0] === "string" &&
-          !!entry[1] &&
-          typeof entry[1] === "object" &&
-          typeof (entry[1] as PendingSpatialTransitionDraft).transition?.commandId === "string" &&
-          typeof (entry[1] as PendingSpatialTransitionDraft).transition?.destinationId === "string" &&
-          typeof (entry[1] as PendingSpatialTransitionDraft).destinationName === "string",
-      ),
-    );
-  } catch {
-    return new Map();
-  }
+  const parsed = readStoredJson(SPATIAL_TRANSITIONS_KEY);
+  if (!Array.isArray(parsed)) return new Map();
+  return new Map(
+    parsed.filter(
+      (entry): entry is [string, PendingSpatialTransitionDraft] =>
+        Array.isArray(entry) &&
+        typeof entry[0] === "string" &&
+        !!entry[1] &&
+        typeof entry[1] === "object" &&
+        typeof (entry[1] as PendingSpatialTransitionDraft).transition?.commandId === "string" &&
+        typeof (entry[1] as PendingSpatialTransitionDraft).transition?.destinationId === "string" &&
+        typeof (entry[1] as PendingSpatialTransitionDraft).destinationName === "string",
+    ),
+  );
 }
 
 function savePendingSpatialTransition(chatId: string, draft: PendingSpatialTransitionDraft | undefined) {
@@ -291,8 +286,13 @@ interface ChatState {
    * writing" apart from "the model is done and the turn is being assembled".
    */
   narrationSavedChatIds: Set<string>;
-  /** When regenerating, the ID of the message being regenerated (so streaming shows in-place). */
+  /** When the open chat is regenerating, the ID of the message being regenerated (so streaming shows in-place). */
   regenerateMessageId: string | null;
+  /**
+   * Per-chat message being regenerated, so a swipe in one chat does not hide another chat's live reply
+   * (a chat without a regenerate target shows its stream as a new row) and switching back restores it.
+   */
+  regenerateMessageIds: Map<string, string>;
   /** During group chat individual mode, the character currently streaming. */
   streamingCharacterId: string | null;
   /** Smart response queues keyed by chatId. */
@@ -362,7 +362,7 @@ interface ChatState {
   appendThinkingBuffer: (text: string, chatId?: string) => void;
   setThinkingBuffer: (text: string, chatId?: string) => void;
   clearThinkingBuffer: (chatId?: string) => void;
-  setRegenerateMessageId: (id: string | null) => void;
+  setRegenerateMessageId: (id: string | null, chatId: string) => void;
   setStreamingCharacterId: (id: string | null) => void;
   setResponseQueue: (chatId: string, characterIds: string[]) => void;
   removeFromResponseQueue: (chatId: string, characterId: string) => void;
@@ -428,13 +428,7 @@ interface ChatState {
 
 export const useChatStore = create<ChatState>()(
   subscribeWithSelector((set, get) => ({
-    activeChatId: (() => {
-      try {
-        return localStorage.getItem(STORAGE_KEY) || null;
-      } catch {
-        return null;
-      }
-    })(),
+    activeChatId: readStoredText(STORAGE_KEY) || null,
     activeChat: null,
     pendingNewChatSetups: {},
     setPendingNewChatSetup: (chat) =>
@@ -460,6 +454,7 @@ export const useChatStore = create<ChatState>()(
     backgroundIllustrationChatIds: new Set(),
     narrationSavedChatIds: new Set(),
     regenerateMessageId: null,
+    regenerateMessageIds: new Map(),
     streamingCharacterId: null,
     responseQueues: new Map(),
     typingCharacterName: null,
@@ -543,7 +538,14 @@ export const useChatStore = create<ChatState>()(
         // Clearing it would cause a black flash and wipe the background for new chats.
         // Restore per-chat typing/delayed indicators for the newly active chat
         if (id) {
-          const { perChatTyping, perChatDelayed, abortControllers, streamBuffers, thinkingBuffers } = get();
+          const {
+            perChatTyping,
+            perChatDelayed,
+            abortControllers,
+            streamBuffers,
+            thinkingBuffers,
+            regenerateMessageIds,
+          } = get();
           const typing = perChatTyping.get(id) ?? null;
           const delayed = perChatDelayed.get(id) ?? null;
           // If this chat has an active generation, restore streaming state so the
@@ -556,6 +558,7 @@ export const useChatStore = create<ChatState>()(
             streamingChatId: hasActiveGeneration ? id : null,
             streamBuffer: hasActiveGeneration ? (streamBuffers.get(id) ?? "") : "",
             thinkingBuffer: hasActiveGeneration ? (thinkingBuffers.get(id) ?? "") : "",
+            regenerateMessageId: hasActiveGeneration ? (regenerateMessageIds.get(id) ?? null) : null,
           });
         } else {
           set({
@@ -565,15 +568,12 @@ export const useChatStore = create<ChatState>()(
             streamingChatId: null,
             streamBuffer: "",
             thinkingBuffer: "",
+            regenerateMessageId: null,
           });
         }
       }
-      try {
-        if (id) localStorage.setItem(STORAGE_KEY, id);
-        else localStorage.removeItem(STORAGE_KEY);
-      } catch {
-        /* ignore */
-      }
+      if (id) writeStoredText(STORAGE_KEY, id);
+      else removeStoredValue(STORAGE_KEY);
     },
     setStreaming: (streaming, chatId) =>
       set((state) => {
@@ -638,7 +638,16 @@ export const useChatStore = create<ChatState>()(
         backgroundIllustrationChatIds.delete(chatId);
         const narrationSavedChatIds = new Set(state.narrationSavedChatIds);
         narrationSavedChatIds.delete(chatId);
-        return { abortControllers, backgroundIllustrationChatIds, narrationSavedChatIds };
+        // A new run owns the chat from here: an earlier swipe's target must not outlive it. A swipe sets its own next.
+        const regenerateMessageIds = new Map(state.regenerateMessageIds);
+        regenerateMessageIds.delete(chatId);
+        return {
+          abortControllers,
+          backgroundIllustrationChatIds,
+          narrationSavedChatIds,
+          regenerateMessageIds,
+          ...(state.activeChatId === chatId ? { regenerateMessageId: null } : {}),
+        };
       }),
     setBackgroundIllustration: (chatId, pending) =>
       set((state) => {
@@ -746,7 +755,16 @@ export const useChatStore = create<ChatState>()(
         };
       }),
 
-    setRegenerateMessageId: (id) => set({ regenerateMessageId: id }),
+    setRegenerateMessageId: (id, chatId) =>
+      set((state) => {
+        const regenerateMessageIds = new Map(state.regenerateMessageIds);
+        if (id) regenerateMessageIds.set(chatId, id);
+        else regenerateMessageIds.delete(chatId);
+        return {
+          regenerateMessageIds,
+          ...(state.activeChatId === chatId ? { regenerateMessageId: id } : {}),
+        };
+      }),
 
     setStreamingCharacterId: (id) => set({ streamingCharacterId: id }),
 
@@ -1179,6 +1197,7 @@ export const useChatStore = create<ChatState>()(
         backgroundIllustrationChatIds: new Set(),
         narrationSavedChatIds: new Set(),
         regenerateMessageId: null,
+        regenerateMessageIds: new Map(),
         streamingCharacterId: null,
         responseQueues: new Map(),
         typingCharacterName: null,

@@ -24,6 +24,10 @@ export type ConversationPromptCharacterInfo = {
   displayName: string;
   status: string;
   activity: string;
+  /** The status was set by hand (`/status`, the presence card), not by the schedule. */
+  manualStatus: boolean;
+  /** The activity was set by hand too; a status set by hand with no activity shows the schedule's. */
+  manualActivity: boolean;
   todaySchedule: string;
   /** Conversation schedule talkativeness (0–100), used by Smart group response selection. */
   talkativeness: number;
@@ -56,6 +60,8 @@ type ConversationPresenceChatsStore = {
     options?: { touchUpdatedAt?: boolean },
   ): Promise<unknown>;
   listMessages(chatId: string): Promise<any[]>;
+  /** Marks the user message offline characters left unanswered, for Get reply now (#10980). */
+  updateMessageExtra?(id: string, partial: Record<string, unknown>): Promise<unknown>;
   resolveConversationPresenceState(chatId: string): Promise<{
     schedules: Record<string, WeekSchedule>;
     statusOverrides: Record<string, ConversationStatusOverride>;
@@ -85,6 +91,10 @@ export async function resolveConversationPresenceRuntime(args: {
   regenerateMessageId?: string | null;
   impersonate?: boolean;
   skipPresenceDelay?: boolean;
+  /** The user message this turn saved, which an offline drop marks for Get reply now (#10980). */
+  turnUserMessageId?: string | null;
+  /** Get reply now and texts from a Roleplay: offline characters answer too, without the wait (#10980). */
+  presenceBypass?: "reply-now" | "story" | null;
   /** Reply now and Reply all end this generation's wait early (#10413). */
   presenceSkips?: ConversationPresenceSkips;
   deferPresenceDelayToResponders?: boolean;
@@ -193,8 +203,13 @@ export async function resolveConversationPresenceRuntime(args: {
         ? "online"
         : character.status;
 
+  // Get reply now and texts from a Roleplay answer whatever the status says, the schedule's or one set by hand
+  // (#10980). Only a character inside a Scene still can't.
+  const answersDespiteSchedule = !!args.presenceBypass;
+  const canAnswer = (character: ConversationPromptCharacterInfo) =>
+    answersDespiteSchedule ? !sceneBusyCharIds.has(character.charId) : effectiveStatus(character) !== "offline";
   if (!args.regenerateMessageId && !args.impersonate) {
-    respondingConvoCharInfo = respondingConvoCharInfo.filter((character) => effectiveStatus(character) !== "offline");
+    respondingConvoCharInfo = respondingConvoCharInfo.filter(canAnswer);
   }
   // A Grouped exchange opener (#10835): busy characters don't join a casual exchange, and the opener goes first.
   const groupExchangeOpenerId = args.groupExchangeOpenerId;
@@ -231,11 +246,33 @@ export async function resolveConversationPresenceRuntime(args: {
     const sceneNames = requestedResponders
       .filter((character) => sceneBusyCharIds.has(character.charId))
       .map((character) => character.displayName);
-    const offlineNames = requestedResponders
-      .filter((character) => !sceneBusyCharIds.has(character.charId))
-      .map((character) => character.displayName);
+    const offlineCharacters = requestedResponders.filter((character) => !sceneBusyCharIds.has(character.charId));
+    const offlineNames = offlineCharacters.map((character) => character.displayName);
     if (sceneNames.length) args.writeSse({ type: "offline", reason: "scene_busy", characters: sceneNames });
-    if (offlineNames.length) args.writeSse({ type: "offline", characters: offlineNames });
+    if (offlineNames.length) {
+      // The user's message stays unanswered: mark it, so the chat offers Get reply now under it until a reply comes,
+      // after a reload too (#10980). The mark goes on this turn's own message; a turn that sent none (a text from a
+      // Roleplay) answers the trailing one. The event names the mark only once it is saved, so a failed write leaves
+      // the toast.
+      const trailing = args.chatMessages.at(-1);
+      const candidateId =
+        args.turnUserMessageId ?? (trailing?.role === "user" && typeof trailing.id === "string" ? trailing.id : null);
+      const characterIds = offlineCharacters.map((character) => character.charId);
+      let unansweredMessageId: string | null = null;
+      if (candidateId && args.chats.updateMessageExtra) {
+        try {
+          await args.chats.updateMessageExtra(candidateId, { presenceUnanswered: characterIds });
+          unansweredMessageId = candidateId;
+        } catch {
+          unansweredMessageId = null;
+        }
+      }
+      args.writeSse({
+        type: "offline",
+        characters: offlineNames,
+        ...(unansweredMessageId && { characterIds, unansweredMessageId }),
+      });
+    }
     // A user message nobody can answer: say so instead of ending the stream silently.
     if (convoCharInfo.length === 0 && args.chatMessages.at(-1)?.role === "user")
       args.writeSse({
@@ -260,7 +297,7 @@ export async function resolveConversationPresenceRuntime(args: {
 
   let chatMessages = args.chatMessages;
   let finalMessages = args.finalMessages;
-  if (!args.regenerateMessageId && !args.impersonate && !args.skipPresenceDelay) {
+  if (!args.regenerateMessageId && !args.impersonate && !args.skipPresenceDelay && !answersDespiteSchedule) {
     const hasMentions = requestedMentionNames.size > 0 || !!manualTargetCharId;
     const rank: Record<string, number> = CONVERSATION_STATUS_AVAILABILITY_RANK;
     const worstStatus = respondingConvoCharInfo.reduce((worst, character) => {
@@ -443,6 +480,8 @@ async function resolveConversationPromptCharacters(args: {
     const fallback = getEffectiveCurrentStatus(undefined, override, args.actualNow, "", args.promptNow);
     let status = fallback.status;
     let activity = fallback.activity;
+    let manualStatus = !!fallback.override;
+    let manualActivity = typeof fallback.override?.activity === "string";
     let todaySchedule = "";
     let talkativeness = 50;
     const schedule = args.schedules[cid];
@@ -450,6 +489,8 @@ async function resolveConversationPromptCharacters(args: {
       const derived = getEffectiveCurrentStatus(schedule, override, args.actualNow, FREE_ACTIVITY, args.promptNow);
       status = derived.status;
       activity = derived.activity;
+      manualStatus = !!derived.override;
+      manualActivity = typeof derived.override?.activity === "string";
       todaySchedule = getTodaySchedule(schedule, args.promptNow);
       talkativeness = schedule.talkativeness;
     }
@@ -465,6 +506,8 @@ async function resolveConversationPromptCharacters(args: {
       displayName: convoDisplayName || name,
       status,
       activity,
+      manualStatus,
+      manualActivity,
       todaySchedule,
       talkativeness,
     });

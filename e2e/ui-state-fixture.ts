@@ -4,6 +4,12 @@ import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
 
 type PersistedUIState = ReturnType<typeof pickPersistedUIState>;
 
+/**
+ * The themes for a theme loop whose tests check no colour: dark, the app's default, alone, because a light run would
+ * repeat the same checks. A test that checks a colour, a contrast or a theme token loops over ["dark", "light"].
+ */
+export const ONE_THEME = ["dark"] as const;
+
 const silencedContexts = new WeakSet<BrowserContext>();
 const isolatedContexts = new WeakSet<BrowserContext>();
 const syncedContexts = new WeakSet<BrowserContext>();

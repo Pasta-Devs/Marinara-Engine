@@ -13,6 +13,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { activeBackgroundPreloads } from "../../lib/background-preload";
 import { intentionalAnimationToken } from "../../lib/intentional-animation";
+import { readStoredText, removeStoredValue, writeStoredText } from "../../lib/stored-settings";
 
 const STORAGE_KEY = "marinara-tap-timings";
 const CHANGE_EVENT = "marinara:tap-timings-change";
@@ -38,20 +39,12 @@ type CountedFetch = typeof window.fetch & {
 };
 
 function readEnabled() {
-  try {
-    return localStorage.getItem(STORAGE_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return readStoredText(STORAGE_KEY) === "1";
 }
 
 export function setTapTimingsEnabled(enabled: boolean) {
-  try {
-    if (enabled) localStorage.setItem(STORAGE_KEY, "1");
-    else localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    /* private mode: the box just won't remember */
-  }
+  if (enabled) writeStoredText(STORAGE_KEY, "1");
+  else removeStoredValue(STORAGE_KEY);
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 

@@ -12,6 +12,7 @@ import {
   type MultiplayerPeerResponse,
   type MultiplayerErrorCode,
 } from "@marinara-engine/shared";
+import { stripAdventureFields } from "./legacy-snapshot.js";
 
 export const MULTIPLAYER_PEER_SERVER_LIMITS = {
   sockets: 64,
@@ -25,15 +26,20 @@ export const MULTIPLAYER_PEER_SERVER_LIMITS = {
   windowMs: 60_000,
 } as const;
 
+export interface MultiplayerPeerContext {
+  session: string | null;
+  address: string;
+  signal: AbortSignal;
+  legacy: boolean;
+}
+
 interface PeerServerOptions {
   tls: { cert: Buffer; key: Buffer };
   port: number;
   host?: string;
   enabled: () => boolean;
-  handle: (
-    message: MultiplayerPeerRequest,
-    context: { session: string | null; address: string; signal: AbortSignal },
-  ) => Promise<MultiplayerPeerResponse>;
+  canUploadScene?: (session: string) => boolean;
+  handle: (message: MultiplayerPeerRequest, context: MultiplayerPeerContext) => Promise<MultiplayerPeerResponse>;
 }
 
 type Bucket = { count: number; until: number };
@@ -97,21 +103,24 @@ export async function startMultiplayerPeerServer(options: PeerServerOptions) {
     reply.end(JSON.stringify({ version: MULTIPLAYER_PROTOCOL_VERSION, type: "error", code }));
   }
 
-  async function receive(request: IncomingMessage, signal: AbortSignal) {
+  async function receive(request: IncomingMessage, signal: AbortSignal, scene: boolean, limit: number) {
     const body: Buffer[] = [];
     let size = 0;
     for await (const chunk of request) {
       if (signal.aborted) throw new Error("Multiplayer request was cancelled");
       const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as string);
       size += buffer.length;
-      if (size > MULTIPLAYER_LIMITS.actionBytes) throw new Error("Multiplayer request exceeds the size limit");
+      if (size > limit) throw new Error("Multiplayer request exceeds the size limit");
       body.push(buffer);
     }
-    return parseMultiplayerJson(
+    const parsed = parseMultiplayerJson(
       new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(body)),
       multiplayerPeerRequestSchema,
-      MULTIPLAYER_LIMITS.actionBytes,
+      limit,
     );
+    if (scene && (parsed.type !== "action" || parsed.action.type !== "share-scene"))
+      throw new Error("Invalid scene request");
+    return parsed;
   }
 
   const server = createServer(
@@ -147,6 +156,15 @@ export async function startMultiplayerPeerServer(options: PeerServerOptions) {
       ) {
         return error(reply, "invalid-message", 400);
       }
+      const scene = request.headers["x-marinara-scene"] === "1";
+      // Removing a preview fits the ordinary limit even when uploads are off.
+      // Permission changes are checked again before the action commits.
+      const limit =
+        scene && session && options.canUploadScene?.(session)
+          ? MULTIPLAYER_LIMITS.sceneBytes
+          : MULTIPLAYER_LIMITS.actionBytes;
+      if (scene && Number(request.headers["content-length"]) > limit && limit === MULTIPLAYER_LIMITS.actionBytes)
+        return error(reply, "restricted-command");
       if (active.size >= MULTIPLAYER_PEER_SERVER_LIMITS.inFlight) return error(reply, "busy");
       const abort = new AbortController();
       active.set(abort, reply);
@@ -166,16 +184,21 @@ export async function startMultiplayerPeerServer(options: PeerServerOptions) {
       });
       void (async () => {
         try {
-          const message = await Promise.race([receive(request, abort.signal), cancelled]);
+          const message = await Promise.race([receive(request, abort.signal, scene, limit), cancelled]);
           if (!available() || abort.signal.aborted) return error(reply, "disabled");
           clearTimeout(timer);
           timer = setTimeout(cancel, MULTIPLAYER_LIMITS.pollMs + 5_000);
+          const legacy = request.headers["x-marinara-adventure"] !== "1";
           const output = await Promise.race([
-            options.handle(message, { session, address, signal: abort.signal }),
+            options.handle(message, { session, address, signal: abort.signal, legacy }),
             cancelled,
           ]);
           if (!available() || abort.signal.aborted) return error(reply, "disabled");
-          const json = JSON.stringify(multiplayerPeerResponseSchema.parse(output));
+          const response = multiplayerPeerResponseSchema.parse(output);
+          // Earlier version 1 guests reject unknown fields, including on an action receipt or a stale-action error.
+          const snapshot = "state" in response && response.state?.snapshot;
+          if (snapshot && legacy) stripAdventureFields(snapshot);
+          const json = JSON.stringify(response);
           if (Buffer.byteLength(json) > MULTIPLAYER_LIMITS.snapshotBytes) return error(reply, "snapshot-too-large");
           reply.writeHead(200, {
             "content-type": "application/json",

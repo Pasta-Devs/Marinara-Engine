@@ -1,5 +1,10 @@
 import { allowsDefaultChatModel } from "../llm/local-context-limit.js";
-import { LOCAL_SIDECAR_CONNECTION_ID, UTILITY_SIDECAR_CONNECTION_ID, type ChatOptions } from "@marinara-engine/shared";
+import {
+  LOCAL_SIDECAR_CONNECTION_ID,
+  UTILITY_SIDECAR_CONNECTION_ID,
+  isTrueFlag,
+  type ChatOptions,
+} from "@marinara-engine/shared";
 import { gateAgentTemperature, resolveAgentCallMaxTokens } from "../agents/agent-executor.js";
 import type { BaseLLMProvider, ChatMessage } from "../llm/base-provider.js";
 import { withConnectionFallbackProvider, type FallbackConnection } from "../llm/connection-fallback-provider.js";
@@ -7,6 +12,7 @@ import { getLocalSidecarProvider, LOCAL_SIDECAR_MODEL } from "../llm/local-sidec
 import { createLLMProvider } from "../llm/provider-registry.js";
 import { localModels } from "../sidecar/local-models.js";
 import { buildUtilitySidecarEntry } from "../utility-sidecar/utility-sidecar.provider.js";
+import { trimmedStringOrNull } from "../../utils/large-json.js";
 import { resolveAgentConnectionParameters } from "./agent-generation-parameters.js";
 import type { GenerationFallbackNotifier } from "./fallback-notification.js";
 import { resolveModelAccessPolicy } from "./model-access-policy.js";
@@ -43,14 +49,6 @@ export type IllustratorPromptRuntime = {
   anthropicExtendedCacheTtl: boolean;
 };
 
-function readConnectionId(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
-function isEnabled(value: unknown): boolean {
-  return value === true || value === "true";
-}
-
 /**
  * Resolve the text-generation runtime that writes Illustrator prompts.
  * A per-chat Prompt Model selection takes precedence over the chat's main
@@ -64,8 +62,8 @@ export async function resolveIllustratorPromptRuntime(args: {
   resolveBaseUrl(connection: Pick<IllustratorPromptConnection, "baseUrl" | "provider">): string;
   onFallback?: GenerationFallbackNotifier;
 }): Promise<IllustratorPromptRuntime> {
-  const overrideConnectionId = readConnectionId(args.chatMetadata.illustratorPromptConnectionId);
-  const defaultConnectionId = readConnectionId(args.defaultConnectionId);
+  const overrideConnectionId = trimmedStringOrNull(args.chatMetadata.illustratorPromptConnectionId);
+  const defaultConnectionId = trimmedStringOrNull(args.defaultConnectionId);
   // A chat that follows Main has no connection of its own: Main writes the prompt.
   const connectionId =
     overrideConnectionId ?? defaultConnectionId ?? (await args.connections.getDefault?.())?.id ?? null;
@@ -156,8 +154,8 @@ export async function resolveIllustratorPromptRuntime(args: {
       connection.maxContext,
       connection.openrouterProvider,
       connection.maxTokensOverride,
-      isEnabled(connection.claudeFastMode),
-      isEnabled(connection.treatAsLocalEndpoint),
+      isTrueFlag(connection.claudeFastMode),
+      isTrueFlag(connection.treatAsLocalEndpoint),
       connection.defaultParameters,
     ),
   );
@@ -186,7 +184,7 @@ export async function resolveIllustratorPromptRuntime(args: {
         ...(temperature === undefined ? { enabledParameters: { temperature: false } } : { temperature }),
       };
     },
-    enableCaching: isEnabled(connection.enableCaching),
-    anthropicExtendedCacheTtl: isEnabled(connection.anthropicExtendedCacheTtl),
+    enableCaching: isTrueFlag(connection.enableCaching),
+    anthropicExtendedCacheTtl: isTrueFlag(connection.anthropicExtendedCacheTtl),
   };
 }

@@ -7,8 +7,7 @@ import type { FastifyInstance } from "fastify";
 import { debugJson, logger, logDebugOverride } from "../lib/logger.js";
 import { tryParseJsonRecord } from "../lib/json-repair.js";
 import { isDebugAgentsEnabled } from "../config/runtime-config.js";
-import { readdirSync, existsSync } from "node:fs";
-import { extname } from "node:path";
+import { extname } from "../utils/posix-path.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createChatPresetsStorage } from "../services/storage/chat-presets.storage.js";
 import { parseExtra } from "../services/generation/prompt-attachments.js";
@@ -25,6 +24,7 @@ import { createReplyFallbackNotifier } from "./generate/fallback-notification.js
 import { stripConversationPromptTimestamps } from "../services/conversation/transcript-sanitize.js";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { dataPath } from "../platform/data-layout.js";
+import { listFolderSync, pathExists } from "../platform/files.js";
 import type { ChatCompletionResult, ChatMessage } from "../services/llm/base-provider.js";
 import {
   chatPresetVariablesFor,
@@ -39,6 +39,7 @@ import {
   normalizeSceneSummaryPromptSettings,
   resolveSceneSummaryPrompt,
   SCENE_SUMMARY_PROMPT_SETTINGS_KEY,
+  errorMessage,
 } from "@marinara-engine/shared";
 import type {
   SceneCreateRequest,
@@ -243,8 +244,8 @@ async function getCharacterName(
 
 /** List available background filenames. */
 function listAvailableBackgrounds(): string[] {
-  if (!existsSync(BG_DIR)) return [];
-  return readdirSync(BG_DIR).filter((f) => ALLOWED_BG_EXTS.has(extname(f).toLowerCase()));
+  if (!pathExists(BG_DIR)) return [];
+  return listFolderSync(BG_DIR).filter((f) => ALLOWED_BG_EXTS.has(extname(f).toLowerCase()));
 }
 
 /** Parse chat metadata regardless of whether storage returned JSON text or an object. */
@@ -258,10 +259,6 @@ function parseMetadata(chat: { metadata?: string | Record<string, unknown> | nul
     logger.warn({ err: error }, "[scene] Ignoring malformed chat metadata");
     return {};
   }
-}
-
-function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 /** Normalize stored character IDs into a string array for copied roleplay chats. */
@@ -816,7 +813,7 @@ export async function sceneRoutes(app: FastifyInstance) {
         { err: error, sceneChatId, provider: conn.provider, model: conn.model },
         "[scene] Failed to generate scene summary",
       );
-      return reply.status(502).send({ error: `Scene summary failed: ${getErrorMessage(error)}` });
+      return reply.status(502).send({ error: `Scene summary failed: ${errorMessage(error)}` });
     }
 
     const summary = (result.content ?? "").trim();

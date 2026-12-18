@@ -25,7 +25,7 @@ try {
   // junction to packages/server/node_modules is not what the Engine makes, and on Windows it cannot follow pnpm's
   // relative links inside that folder.
   const { linkCapabilitySnapshotDependencies } =
-    await import("../../packages/server/src/services/capability-packages/capability-native-dependencies.service.js");
+    await import("../../packages/server/src/platform/capability-native-dependencies.service.js");
   await linkCapabilitySnapshotDependencies(snapshot, join(root, "packages/server/node_modules"));
   await build({
     entryPoints: [join(root, "packages/server/src/config/runtime-config.ts")],

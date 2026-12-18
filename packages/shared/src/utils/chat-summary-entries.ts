@@ -3,8 +3,10 @@ import type {
   ChatSummaryEntryKind,
   ChatSummaryEntryOrigin,
   ChatSummaryEntrySource,
+  ChatSummaryPrivateNote,
 } from "../types/chat.js";
 import { estimateTextTokens } from "./token-estimator.js";
+import { trimmedStringOrEmpty } from "./trimmed-string.js";
 
 const VALID_KINDS = new Set<ChatSummaryEntryKind>(["rolling"]);
 const VALID_ORIGINS = new Set<ChatSummaryEntryOrigin>(["manual", "automated", "legacy"]);
@@ -35,10 +37,6 @@ function fallbackId(prefix: string, seed: string) {
   return `${prefix}-${(hash >>> 0).toString(36)}`;
 }
 
-function trimString(value: unknown) {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 /** Longest story timeframe a summary entry keeps. */
 export const CHAT_SUMMARY_TIMEFRAME_MAX_LENGTH = 120;
 
@@ -48,8 +46,45 @@ export function normalizeChatSummaryTimeframe(value: unknown): string {
   return value.replace(/\s+/gu, " ").trim().slice(0, CHAT_SUMMARY_TIMEFRAME_MAX_LENGTH).trim();
 }
 
+/** Longest private note an entry keeps, and the most notes it keeps. */
+export const CHAT_SUMMARY_PRIVATE_NOTE_MAX_LENGTH = 2_000;
+export const CHAT_SUMMARY_PRIVATE_NOTES_MAX = 50;
+const CHAT_SUMMARY_PRIVATE_NOTE_SOURCE_MAX_LENGTH = 300;
+
+/**
+ * An entry's private notes (#10960): trimmed text, unique character ids, a one-line source label. Notes without
+ * text or characters are dropped, and so are exact repeats.
+ */
+export function normalizeChatSummaryPrivateNotes(value: unknown): ChatSummaryPrivateNote[] {
+  if (!Array.isArray(value)) return [];
+  const notes: ChatSummaryPrivateNote[] = [];
+  const seen = new Set<string>();
+  for (const raw of value) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const record = raw as Record<string, unknown>;
+    const text = trimmedStringOrEmpty(record.text).slice(0, CHAT_SUMMARY_PRIVATE_NOTE_MAX_LENGTH).trim();
+    const characterIds = Array.isArray(record.characterIds)
+      ? Array.from(new Set(record.characterIds.map((id) => trimmedStringOrEmpty(id)).filter(Boolean)))
+      : [];
+    if (!text || characterIds.length === 0) continue;
+    const source = trimmedStringOrEmpty(record.source)
+      .replace(/\s+/gu, " ")
+      .slice(0, CHAT_SUMMARY_PRIVATE_NOTE_SOURCE_MAX_LENGTH)
+      .trim();
+    const key = JSON.stringify([[...characterIds].sort(), text]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    notes.push({ characterIds, text, ...(source ? { source } : {}) });
+    if (notes.length >= CHAT_SUMMARY_PRIVATE_NOTES_MAX) break;
+  }
+  return notes;
+}
+
+/** Longest source fingerprint an entry keeps (#10996); the server writes `v1:` plus 64 hex characters. */
+const CHAT_SUMMARY_SOURCE_FINGERPRINT_MAX_LENGTH = 128;
+
 function normalizeIsoTimestamp(value: unknown, fallback: string) {
-  const text = trimString(value);
+  const text = trimmedStringOrEmpty(value);
   return text && !Number.isNaN(Date.parse(text)) ? text : fallback;
 }
 
@@ -85,7 +120,7 @@ export function createLegacyChatSummaryEntry(
   summary: string | null | undefined,
   options: ChatSummaryEntryNormalizeOptions = {},
 ): ChatSummaryEntry | null {
-  const content = trimString(summary);
+  const content = trimmedStringOrEmpty(summary);
   if (!content) return null;
   const now = options.now ?? defaultNow();
   const id = options.createId?.() ?? fallbackId("summary-legacy", content);
@@ -109,8 +144,10 @@ export function normalizeChatSummaryEntry(
 ): ChatSummaryEntry | null {
   if (!raw || typeof raw !== "object") return null;
   const value = raw as Record<string, unknown>;
-  const content = trimString(value.content);
-  if (!content) return null;
+  const content = trimmedStringOrEmpty(value.content);
+  const privateNotes = normalizeChatSummaryPrivateNotes(value.privateNotes);
+  // An entry may be private notes alone: a scene no one but its witnesses knows about.
+  if (!content && privateNotes.length === 0) return null;
 
   const now = options.now ?? defaultNow();
   const origin = VALID_ORIGINS.has(value.origin as ChatSummaryEntryOrigin)
@@ -120,10 +157,10 @@ export function normalizeChatSummaryEntry(
     ? (value.sourceMode as ChatSummaryEntrySource)
     : sourceFromOrigin(origin);
   const base: ChatSummaryEntry = {
-    id: trimString(value.id) || options.createId?.() || fallbackId("summary", `${origin}:${content}:${now}`),
+    id: trimmedStringOrEmpty(value.id) || options.createId?.() || fallbackId("summary", `${origin}:${content}:${now}`),
     kind: VALID_KINDS.has(value.kind as ChatSummaryEntryKind) ? (value.kind as ChatSummaryEntryKind) : "rolling",
     origin,
-    title: trimString(value.title),
+    title: trimmedStringOrEmpty(value.title),
     content,
     enabled: typeof value.enabled === "boolean" ? value.enabled : true,
     sourceMode,
@@ -137,6 +174,7 @@ export function normalizeChatSummaryEntry(
 
   const timeframe = normalizeChatSummaryTimeframe(value.timeframe);
   if (timeframe) base.timeframe = timeframe;
+  if (privateNotes.length > 0) base.privateNotes = privateNotes;
   const messageCount = normalizePositiveInteger(value.messageCount);
   if (messageCount !== undefined) base.messageCount = messageCount;
   const rangeStartIndex = normalizePositiveInteger(value.rangeStartIndex);
@@ -147,6 +185,12 @@ export function normalizeChatSummaryEntry(
   if (messageIds) base.messageIds = messageIds;
   const hiddenMessageIds = normalizeMessageIds(value.hiddenMessageIds);
   if (hiddenMessageIds) base.hiddenMessageIds = hiddenMessageIds;
+  const sourceFingerprint = trimmedStringOrEmpty(value.sourceFingerprint).slice(
+    0,
+    CHAT_SUMMARY_SOURCE_FINGERPRINT_MAX_LENGTH,
+  );
+  if (sourceFingerprint) base.sourceFingerprint = sourceFingerprint;
+  if (value.editedByHand === true) base.editedByHand = true;
   if (typeof value.promptTemplateId === "string") {
     base.promptTemplateId = value.promptTemplateId.trim() || null;
   } else if (value.promptTemplateId === null) {

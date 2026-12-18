@@ -2,7 +2,7 @@
 // Shared daily/weekly summary generation for conversation mode.
 
 import { beginBackgroundWork, type BackgroundWorkHandle } from "../background-work.js";
-import type { DaySummaryEntry, WeekSummaryEntry } from "@marinara-engine/shared";
+import { errorMessage, type DaySummaryEntry, type WeekSummaryEntry } from "@marinara-engine/shared";
 import type { BaseLLMProvider } from "../llm/base-provider.js";
 import { tryParseJsonRecord } from "../../lib/json-repair.js";
 import { stripConversationPromptTimestamps } from "./transcript-sanitize.js";
@@ -13,6 +13,7 @@ export interface ConversationSummaryMessage {
   role: string;
   content: string | null;
   characterId?: string | null;
+  personaSnapshotName?: string | null;
   createdAt?: string | null;
 }
 
@@ -174,7 +175,7 @@ function getMessageAuthor(
   personaName: string,
   charIdToName: Map<string, string>,
 ): string {
-  if (message.role === "user") return personaName;
+  if (message.role === "user") return message.personaSnapshotName ?? personaName;
   if (message.characterId && charIdToName.has(message.characterId)) return charIdToName.get(message.characterId)!;
   if (message.role === "assistant") return "Character";
   if (message.role === "narrator") return "Narrator";
@@ -395,10 +396,6 @@ function weekSummarySystemPrompt(rangeLabel: string): string {
     `Respond with ONLY valid JSON. No markdown fences, no extra text.`,
     `Example: { "keyDetails": ["Alice's sister Clara visiting next weekend", "Bob still off alcohol after the tequila incidents", "They agreed to weekend plans on Saturday"], "summary": "Mostly late-evening chats, often past midnight. Alice leaning on him through some recurring work doubts. Tone shifted from playful to tender mid-week after a vulnerable confession. Both more openly affectionate by Sunday." }`,
   ].join("\n");
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function storedSummaryFailureError(error: string): string {

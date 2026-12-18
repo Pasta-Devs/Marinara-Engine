@@ -8,7 +8,7 @@ import { chooseConnection } from "./connection-picker.js";
 import { showMessageActions } from "./message-actions.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
 import { chooseOption } from "./select-field.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 import { TONE_ACCENT } from "../packages/client/src/components/dice/dice-tone.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -674,6 +674,7 @@ test("Conversation Trigger Response makes the chosen character reply now, guided
       chatId: chat.id,
       forCharacterId: alice.id,
       skipPresenceDelay: true,
+      presenceBypass: "reply-now",
       generationGuideSource: "guide",
       generationGuide: expect.stringContaining("Answer Bob's question."),
     });
@@ -2896,7 +2897,7 @@ test("Roleplay gates Soundtrack and Documents and uses the selected Music DJ sou
   }
 });
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`Roleplay documents use safe built-in styles in Classic and Visual Novel (${theme})`, async ({
     page,
     request,

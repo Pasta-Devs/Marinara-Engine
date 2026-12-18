@@ -10,7 +10,9 @@ import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder, realPathInRealFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
-import { writeFileAtomicSync } from "../../utils/atomic-write.js";
+import { realPathSync } from "../../platform/files.js";
+import { openMediaStore } from "../../platform/media-store.js";
+import { writeFileAtomicSync } from "../../platform/atomic-write.js";
 
 export const GAME_ASSETS_DIR = dataPath(DATA_DIR, "gameAssets");
 const USER_BACKGROUNDS_DIR = dataPath(DATA_DIR, "backgrounds");
@@ -35,16 +37,26 @@ export function gameAssetEntry(path: string): string {
   return entry;
 }
 
-export function tempWritePath(filePath: string): string {
-  return join(
-    dirname(filePath),
-    `.${basename(filePath)}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`,
-  );
+/**
+ * game-assets at its real place, for the game assets routes (#10605): the media store at the folder's real path.
+ * `folder` and `entry` run realGameAssetPath and gameAssetEntry on a path in game-assets and give the checked place as
+ * a path in that store, so the store acts on the very place that was checked. Throws while game-assets has no real path.
+ */
+export function openRealGameAssets() {
+  const store = openMediaStore("gameAssets", realPathSync(GAME_ASSETS_DIR));
+  const inStore = (checked: string) => relative(store.root, checked);
+  return {
+    ...store,
+    folder: (path: string) => inStore(realGameAssetPath(join(GAME_ASSETS_DIR, path))),
+    entry: (path: string) => inStore(gameAssetEntry(join(GAME_ASSETS_DIR, path))),
+  };
 }
+
+export type RealGameAssets = ReturnType<typeof openRealGameAssets>;
 
 // Writes a new temporary file in the checked real folder and renames it over the name, so a link that appears at the
 // name later is replaced, never followed. A link already at the name is refused.
-export function writeGameAssetFile(path: string, data: string | Buffer): void {
+export function writeGameAssetFile(path: string, data: string | Uint8Array): void {
   const entry = join(realGameAssetPath(dirname(path)), basename(path));
   if (lstatSync(entry, { throwIfNoEntry: false })?.isSymbolicLink()) {
     throw new Error(`Linked game asset file refused: ${basename(entry)}`);

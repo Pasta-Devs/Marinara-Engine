@@ -8,8 +8,9 @@ import { REQUEST_TIMEOUTS, requestTimeoutSettingsSchema, type RequestTimeoutSett
 import { logger as sharedLogger } from "../lib/logger.js";
 import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
+import { createSecureContext } from "node:tls";
 import { fileURLToPath } from "node:url";
-import { writeFileAtomicSync } from "../utils/atomic-write.js";
+import { writeFileAtomicSync } from "./atomic-write.js";
 import { isDockerRuntime, normalizeEnvValue, normalizeRuntimeTimezoneEnv } from "../config/env-values.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -204,10 +205,6 @@ export function getMonorepoRoot() {
   return MONOREPO_ROOT;
 }
 
-export function getServerRoot() {
-  return SERVER_ROOT;
-}
-
 /** Exported for the regression lane; production goes through the cached path. */
 export function detectSteamOs(
   osReleasePath = "/etc/os-release",
@@ -250,6 +247,18 @@ export function loadTlsOptions() {
         `Please ensure the paths are correct and the files are readable.`,
     );
   }
+}
+
+/** Only the room listener reads these paths. A partial override must never select the admin certificate. */
+export function loadMultiplayerTlsOptions() {
+  const cert = normalizeEnvValue(process.env.MULTIPLAYER_SSL_CERT);
+  const key = normalizeEnvValue(process.env.MULTIPLAYER_SSL_KEY);
+  if (!cert && !key) return loadTlsOptions();
+  if (!cert || !key) return null;
+  const tls = { cert: readFileSync(resolveFromRepoRoot(cert)), key: readFileSync(resolveFromRepoRoot(key)) };
+  // Catch a malformed or mismatched pair during the availability check, before the host builds a party.
+  createSecureContext(tls);
+  return tls;
 }
 
 /** Kept beside the active .env, so server-wide preferences survive profile changes. */

@@ -5,6 +5,7 @@ import { useDefaultEmbeddingConnection, useSetDefaultEmbeddingConnection } from 
 import { useSidecarStore } from "../../stores/sidecar.store";
 import { useBuiltinEmbeddingOption } from "./BuiltinEmbeddingDetail";
 import { ConnectionSelect } from "./ConnectionSelect";
+import { IS_LITE_BUILD } from "../../lib/build-flags";
 
 /**
  * The Embeddings job's Model picker: the embedding source for Models that set none of their own. Offers the
@@ -23,9 +24,7 @@ export function EmbeddingDefaultControl({
   const sidecarModelDownloaded = useSidecarStore((state) => state.modelDownloaded);
   const selectedId = current.data?.connectionId ?? "";
   const builtinEmbedding = useBuiltinEmbeddingOption(selectedId);
-  const showSidecar =
-    import.meta.env.VITE_MARINARA_LITE !== "true" &&
-    (sidecarModelDownloaded || selectedId === LOCAL_SIDECAR_CONNECTION_ID);
+  const showSidecar = !IS_LITE_BUILD && (sidecarModelDownloaded || selectedId === LOCAL_SIDECAR_CONNECTION_ID);
 
   return (
     <ConnectionSelect

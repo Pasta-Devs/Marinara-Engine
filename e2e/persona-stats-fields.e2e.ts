@@ -4,7 +4,7 @@
 // even when the chat holds their values.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -95,7 +95,7 @@ async function openTrackerPanel(page: Page, isMobile: boolean) {
   return panel;
 }
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`the Tracker Panel shows the switched-on persona fields in ${theme} mode`, async ({ page, request }, info) => {
     const chat = await createPersonaChat(request);
     try {
@@ -142,7 +142,7 @@ test("with the default switches the Tracker Panel shows only the status and bars
   }
 });
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ONE_THEME) {
   test(`the Tracker window's persona drawer shows the switched-on fields in ${theme} mode`, async ({
     page,
     request,

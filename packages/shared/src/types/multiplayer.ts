@@ -11,6 +11,8 @@ export interface MultiplayerStatus {
 }
 
 export interface MultiplayerHostState {
+  /** Local Game inventory IDs never cross the peer boundary. */
+  itemVersions?: Array<{ id: string; version: string }>;
   chatId: string;
   snapshot: MultiplayerSnapshot;
   pendingRequests: Array<{ id: string; displayName: string; persona: MultiplayerPersona }>;
@@ -20,7 +22,7 @@ export interface MultiplayerHostState {
     displayName: string;
     character: MultiplayerPersona & { role: "character" | "gm" };
   }>;
-  invite: { code: string; expiresAt: string } | null;
+  invite: { code: string; expiresAt: string; fingerprint?: string } | null;
 }
 
 export interface MultiplayerGuestSession {
@@ -43,8 +45,14 @@ export type MultiplayerHostAction =
   | { type: "proposal-approve" | "proposal-decline"; proposalId: string }
   | { type: "add-character"; characterId: string; role: "character" | "gm" }
   | { type: "remove-character"; characterId: string }
+  /** Leave a failed setup before the director could save a battle. */
+  | { type: "fight-retreat"; origin: { roomId: string; roundId: string; anchor: string } }
   /** How the room's fight ended, told to the Game Master now: the round closes on it. */
-  | { type: "fight-result"; text: string }
+  | {
+      type: "fight-result";
+      text: string;
+      origin: { roomId: string; roundId: string; anchor: string; instanceId: string };
+    }
   | {
       type: "startGame";
       config: GameSetupConfig;
@@ -69,7 +77,15 @@ export interface MultiplayerStoredRound {
   number: number;
   phase: "collecting" | "resolving" | "interrupted";
   requiredParticipantIds: string[];
-  submissions: Record<string, { operationId: string; revision: number; text: string; pass: boolean }>;
+  submissions: Record<
+    string,
+    { operationId: string; revision: number; text: string; pass: boolean; itemResult?: string }
+  >;
+  offers?: Array<
+    NonNullable<NonNullable<MultiplayerSnapshot["round"]>["offer"]> & { version: string; identity: string }
+  >;
+  /** A saved reply still needs its character changes. Never call the model again for this round. */
+  effectsPending?: boolean;
   resolutionId: string | null;
 }
 
