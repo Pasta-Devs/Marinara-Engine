@@ -2,7 +2,6 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { readFileSync } from "node:fs";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { ONE_THEME, seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
-import { nextFrames } from "./settle.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const settingsPath = "/api/app-settings/ui";
@@ -88,7 +87,8 @@ async function layout(page: Page) {
 async function withinPane(page: Page, desktop: boolean) {
   await expect(async () => {
     const geometry = await layout(page);
-    await nextFrames(page);
+    // Unchanged over a fixed 150 ms: the layout has stopped moving.
+    await page.waitForTimeout(150);
     expect(await layout(page)).toEqual(geometry);
     expect(geometry.overflow).toBeLessThanOrEqual(geometry.scrollbar);
     for (const box of [geometry.composer, ...geometry.bodies, ...geometry.avatars]) {

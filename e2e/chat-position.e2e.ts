@@ -4,7 +4,6 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { readFileSync } from "node:fs";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { seedUIState } from "./ui-state-fixture.js";
-import { nextFrames } from "./settle.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -147,10 +146,11 @@ function expectInsideArea(layout: Layout) {
 
 async function settledLayout(page: Page, check: (layout: Layout) => void) {
   let settled: Layout | null = null;
-  // Sidebars slide in, so measure until the geometry holds still and passes.
+  // Sidebars slide in, so measure until the geometry holds still and passes. Still means unchanged over a fixed
+  // 150 ms, so a change that starts a little later is caught too.
   await expect(async () => {
     const first = await readLayout(page);
-    await nextFrames(page);
+    await page.waitForTimeout(150);
     const second = await readLayout(page);
     expect(second).toEqual(first);
     check(second);
@@ -343,7 +343,8 @@ test("Chat position keeps the column clear of a Tracker Panel on the same side",
     const expectClearOfTracker = async (oneColumn: boolean) => {
       await expect(async () => {
         const before = (await tracker.boundingBox())!;
-        await nextFrames(page);
+        // Unchanged over a fixed 300 ms: the column and the panel have stopped resizing each other.
+        await page.waitForTimeout(300);
         const box = (await tracker.boundingBox())!;
         const layout = await readLayout(page);
         expect(layout.position).toBe("left");

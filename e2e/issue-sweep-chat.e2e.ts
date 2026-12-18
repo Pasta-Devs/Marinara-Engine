@@ -3,7 +3,6 @@ import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
-import { settled } from "./settle.js";
 
 const appVersion = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -237,8 +236,9 @@ for (const mode of ["conversation", "roleplay"] as const) {
         await expect(composer).toHaveValue("");
         const targetMessage = page.getByText(new RegExp(`^Sweep transcript message ${target}\\.`));
         await expect(targetMessage).toBeInViewport();
-        // Let native smooth scrolling settle so a transient pass cannot hide a snap-back.
-        await settled(targetMessage);
+        // Let native smooth scrolling settle so a transient pass cannot hide a snap-back: a fixed wait, since the
+        // snap-back would come in this time.
+        await page.waitForTimeout(500);
         await expect(targetMessage).toBeInViewport();
       }
       await testInfo.attach(`${mode}-goto-history`, { body: await page.screenshot(), contentType: "image/png" });

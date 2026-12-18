@@ -578,14 +578,17 @@ test(
     await page.getByText("Marinara mouse pointer", { exact: true }).click();
     await expect(cursorToggle).not.toBeChecked();
 
+    // Saved at once: the poll gets half a second, not the usual ten.
     await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const persisted = JSON.parse(localStorage.getItem("marinara-engine-ui") ?? '{"state":{}}') as {
-            state?: { customCursorEnabled?: unknown };
-          };
-          return persisted.state?.customCursorEnabled;
-        }),
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const persisted = JSON.parse(localStorage.getItem("marinara-engine-ui") ?? '{"state":{}}') as {
+              state?: { customCursorEnabled?: unknown };
+            };
+            return persisted.state?.customCursorEnabled;
+          }),
+        { timeout: 500 },
       )
       .toBe(false);
 
