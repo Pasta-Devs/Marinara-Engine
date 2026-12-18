@@ -41,6 +41,7 @@ import {
   findRulesetCreature,
   findRulesetCreatureEntry,
   rulesetSaidCreatureType,
+  dropRulesetUninventedLists,
   fillRulesetSheetChoices,
   generateTacticalBattlefield,
   validateTacticalBattlefieldBrief,
@@ -1612,10 +1613,13 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         if (!named.missing.includes(name) && !unpaid.includes(name)) onSheet.add(name.toLowerCase());
       const read = readProposedRulesetSheet(definition, named.sheet, input.bestiary);
       read.adjusted.forEach(said);
+      // A list the ruleset closes to invented opponents is never theirs, boss or not.
+      const uninvented = dropRulesetUninventedLists(definition, read.sheet);
+      uninvented.adjusted.forEach(said);
       // A boss is the Game Master's to write in full, as the exception it may be. Anything else keeps
       // only what the ruleset opens to its sheet (a Sorcerer's spells, not every spell) and has the
       // choices it left open filled by its temperament and competence, without another model call.
-      let sheet = read.sheet;
+      let sheet = uninvented.sheet;
       if (!opponent.boss) {
         const open = restrictRulesetSheetEntries(definition, sheet, input.bestiary);
         open.adjusted.forEach(said);

@@ -8,6 +8,7 @@
 //   1. `readProposedRulesetSheet`: a model's sheet is read the way a character's is, leniently.
 //      Anything the ruleset does not have is dropped by name, a value is fitted to its field or
 //      column, and a row named after a catalog entry becomes that entry, so "Fireball" is Fireball.
+//      `dropRulesetUninventedLists` then empties every list the ruleset closes to invented opponents.
 //      For anything but a boss, `restrictRulesetSheetEntries` then keeps only the entries the ruleset
 //      opens to that sheet (a Sorcerer's spells, not every spell), and `fillRulesetSheetChoices`
 //      fills the choices it left open by its temperament and competence, with no model call.
@@ -439,6 +440,41 @@ export function restrictRulesetSheetEntries(
   return { sheet, adjusted };
 }
 
+/** The lists a combat ability source closes to invented opponents (`invented: false`). */
+function uninventedLists(definition: RulesetDefinition): Set<string> {
+  return new Set(
+    (definition.combat?.abilities ?? []).filter((source) => source.invented === false).map((source) => source.list),
+  );
+}
+
+/**
+ * Every row of every list the ruleset closes to invented opponents, boss or not (2e's spells, which an
+ * opponent the Game Master invents never casts). A bestiary creature's sheet and the party's keep
+ * theirs: this is read only on a sheet the Game Master writes. What went is said, one sentence a list.
+ */
+export function dropRulesetUninventedLists(
+  definition: RulesetDefinition,
+  proposed: RulesetSheetBuild,
+): { sheet: RulesetSheetBuild; adjusted: string[] } {
+  const sheet = structuredClone(proposed);
+  const adjusted: string[] = [];
+  for (const listId of uninventedLists(definition)) {
+    const rows = sheet.lists[listId];
+    if (!rows?.length) continue;
+    const list = definition.sheet.lists.find((candidate) => candidate.id === listId);
+    const nameColumn = list ? nameColumnOf(list)?.id : undefined;
+    const names = rows.map((row) => {
+      const name = nameColumn ? row[nameColumn] : undefined;
+      return typeof name === "string" && name.trim() ? name.trim() : `a row of ${list?.label ?? listId}`;
+    });
+    sheet.lists[listId] = [];
+    adjusted.push(
+      `${listed(names)} ${names.length === 1 ? "is" : "are"} not open to an invented opponent in this ruleset, so dropped.`,
+    );
+  }
+  return { sheet, adjusted };
+}
+
 type Nature = "offense" | "support" | "control" | "meta" | "other";
 
 /** What an entry is for in a fight, read off its mechanics: dealing harm, holding up an ally,
@@ -512,10 +548,11 @@ export function fillRulesetSheetChoices(
   const rungOf = (entry: RulesetCatalogEntry) => entry.mechanics?.cost?.[0]?.pool ?? "";
   const payable = (entry: RulesetCatalogEntry) => (entry.mechanics?.cost ?? []).every((term) => has(term.pool));
   const filled: string[] = [];
+  const closed = uninventedLists(definition);
 
   for (const list of definition.sheet.lists) {
     const ready = readyColumnOf(definition, list.id);
-    if (!ready) continue;
+    if (!ready || closed.has(list.id)) continue;
     const rows = (sheet.lists[list.id] ??= []);
     const held = new Set(rows.map((row) => row[RULESET_CATALOG_ROW_KEY]).filter((mark) => typeof mark === "string"));
     const candidates = (definition.catalogs ?? [])

@@ -110,6 +110,7 @@ export {
 } from "./dice.js";
 export {
   capRulesetCasterSheet,
+  dropRulesetUninventedLists,
   holdRulesetCasterSpellDamage,
   raiseRulesetCasterPools,
   raiseRulesetSheetAbilities,

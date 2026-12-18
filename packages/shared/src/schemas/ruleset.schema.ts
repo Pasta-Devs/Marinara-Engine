@@ -13377,6 +13377,10 @@ const combatAbilitySourceSchema = battleSkillsSchema.extend({
   /** A number column of this list holding what one use of the row spends of its budget (Capability
    *  API 1.856). A row's own `mechanics.actions` comes first; a blank or 0 column reads as 1. */
   actions: z.object({ column: sheetId }).strict().optional(),
+  /** `false`: an opponent the Game Master invents gets none of this list, boss or not, and is never
+   *  shown it (Capability API 1.872). A bestiary creature's sheet and the party's keep it. Absent,
+   *  an invented opponent may hold it as before. */
+  invented: z.literal(false).optional(),
   /** A row's column selects its own spellcasting references (1.108); other rows keep the source's. */
   byColumn: (
     z

@@ -21,6 +21,8 @@
  *   - An invented enemy that is not a boss keeps only the entries its ruleset opens to its sheet (the
  *     spell list by class), and the choices it left open are filled by its temperament and
  *     competence, only with what it can pay for, the same way every time. A boss is written in full.
+ *   - A list whose ability source says `invented: false` (1.872) is emptied on every invented sheet,
+ *     boss or not, and never filled in; a bestiary creature's sheet and a party member keep it.
  *   - A Game Master's invention may be a sheet too, so an invented mage has slots and spells: read
  *     leniently (what the ruleset lacks is dropped by name, a row named after a catalog entry IS that
  *     entry), health held into the tier's band through the one field it is read off, and defense,
@@ -40,6 +42,8 @@ import {
   raiseRulesetCasterPools,
   raiseRulesetSheetAbilities,
   createRulesetEncounter,
+  dropRulesetUninventedLists,
+  fillRulesetSheetChoices,
   holdRulesetSheetHealth,
   holdRulesetLegendary,
   rulesetAverageAmount,
@@ -1788,6 +1792,134 @@ const spellbook = parsedOrThrow(
   const boss = fightOf(sorcerer({}, [{ name: "Mending Touch" }]), { boss: true, tactics: veteran });
   assert.deepEqual(spellsOf(boss), ["Mending Touch"]);
   assert.ok(!boss.adjustments.some((line) => /Filled in|not open/.test(line)), boss.adjustments.join("; "));
+}
+
+// ── A list closed to invented opponents (`invented: false`): never theirs, boss or not; a written sheet keeps it ──
+{
+  /** The 5e draft whose spells source says `invented`, as a ruleset file writes it. */
+  const withInvented = (invented: unknown) =>
+    variant(fiveEText, (doc) => {
+      doc.combat.abilities.find((source: Record<string, any>) => source.list === "spells").invented = invented;
+    });
+  assert.equal(issuesOf(withInvented(false)), "", "an ability source may say invented: false");
+  assert.match(issuesOf(withInvented(true)), /invented/, "and only false: true is what it already is");
+
+  // An Engine before 1.872 would refuse the key, so a ruleset that writes it declares 1.872.
+  const gateManifest = (minor: number) =>
+    ({
+      schemaVersion: 2,
+      capabilityApi: { major: 1, minor },
+      id: "ruleset-fivee",
+      kind: ["ruleset"],
+      permissions: [],
+      restartRequired: false,
+      contributions: { assets: { paths: ["ruleset.json"] } },
+    }) as any;
+  assert.equal(getCapabilityPackageInstallIssue(gateManifest(871), variant(fiveEText)), null);
+  assert.match(
+    getCapabilityPackageInstallIssue(gateManifest(871), withInvented(false)) ?? "",
+    /requires schemaVersion 2 and capabilityApi 1\.872 or newer/,
+  );
+  assert.equal(getCapabilityPackageInstallIssue(gateManifest(872), withInvented(false)), null);
+
+  const closed = structuredClone(spellbook);
+  closed.combat!.abilities!.find((source) => source.list === "spells")!.invented = false;
+  const catalogs: RulesetCatalogEntriesById = {
+    ...Object.fromEntries((closed.catalogs ?? []).map((catalog) => [catalog.id, catalog.entries ?? []])),
+    ...fightCatalogs(closed),
+  };
+
+  // Boss rows dropped: the helper empties the list and says so in one sentence.
+  const proposedSheet = build({
+    fields: { class: "Sorcerer", level: 5 },
+    lists: {
+      spells: [
+        { name: "Spark Lash", level: 1, prepared: true, _catalog: "spells/spark-lash" },
+        { name: "Ember Lance", level: 2, prepared: true, _catalog: "spells/ember-lance" },
+      ],
+      attacks: [{ name: "Dagger", ability: "dex", proficient: true, damage: "1d4", damage_type: "piercing" }],
+    },
+  });
+  const dropped = dropRulesetUninventedLists(closed, proposedSheet);
+  assert.deepEqual(dropped.sheet.lists.spells ?? [], []);
+  assert.equal(dropped.sheet.lists.attacks?.length, 1, "a list the ruleset leaves open is untouched");
+  assert.deepEqual(dropped.adjusted, [
+    '"Spark Lash", "Ember Lance" are not open to an invented opponent in this ruleset, so dropped.',
+  ]);
+  assert.deepEqual(dropRulesetUninventedLists(spellbook, proposedSheet).adjusted, [], "an open list keeps its rows");
+
+  // Non-boss gets nothing filled in: the choices a closed list leaves are not choices.
+  const veteran = { proficiency: "veteran", adjective: "disciplined" } as const;
+  const refilled = fillRulesetSheetChoices(closed, dropped.sheet, catalogs, veteran, "choices:7:caster");
+  assert.deepEqual(refilled.sheet.lists.spells ?? [], [], refilled.adjusted.join("; "));
+
+  // The director drops them for a boss and for anything else alike.
+  const invent = (boss: boolean) =>
+    started({
+      definition: closed,
+      cards: [card("Brenna", fighterBuild())],
+      party: [{ id: "brenna", name: "Brenna" }],
+      enemies: [
+        {
+          id: "caster",
+          name: "Road Caster",
+          tier: "cr_2",
+          boss,
+          tactics: veteran,
+          proposed: {
+            tier: "cr_2",
+            sheet: {
+              abilities: { cha: 16 },
+              fields: { class: "Sorcerer", level: 5, hp_max: 40, spellcasting_ability: "cha", slots_max_1: 4 },
+              lists: { spells: [{ name: "Spark Lash" }, { name: "Mending Touch" }] },
+            },
+          },
+        },
+      ],
+    }).rulesetFight!;
+  for (const boss of [false, true]) {
+    const fight = invent(boss);
+    const caster = who(fight.encounter, "caster");
+    assert.deepEqual(caster.sheet!.build.lists.spells ?? [], [], `boss ${boss}: ${fight.adjustments.join("; ")}`);
+    assert.ok(
+      !caster.actions.some((action) => ["Spark Lash", "Mending Touch"].includes(action.label)),
+      `boss ${boss}: nothing of the closed list is cast`,
+    );
+    assert.ok(
+      fight.adjustments.includes(
+        'Road Caster: "Spark Lash", "Mending Touch" are not open to an invented opponent in this ruleset, so dropped.',
+      ),
+      fight.adjustments.join("; "),
+    );
+    assert.ok(!fight.adjustments.some((line) => /Filled in/.test(line)), fight.adjustments.join("; "));
+  }
+
+  // A bestiary creature written with a sheet keeps the list, and so does a party member.
+  const caster = build({
+    abilities: { str: 8, dex: 14, con: 12, int: 18, wis: 12, cha: 10 },
+    fields: { class: "Sorcerer", level: 5, ac: 12, speed: 30, hp_max: 30, spellcasting_ability: "int", slots_max_2: 2 },
+    lists: { spells: [{ name: "Ember Lance", level: 2, prepared: true, _catalog: "spells/ember-lance" }] },
+  });
+  const state = createRulesetEncounter({
+    definition: closed,
+    seed: 5,
+    combatants: [
+      { id: "mira", name: "Mira", side: "party", build: caster, catalogs },
+      {
+        id: "adept",
+        name: "Cinder Adept",
+        side: "enemy",
+        creature: { catalogId: "creatures", entryId: "cinder-adept" },
+      },
+    ],
+    bestiary: catalogs,
+    roller: dice(1, 20),
+  });
+  for (const id of ["mira", "adept"])
+    assert.ok(
+      who(state, id).actions.some((action) => action.label === "Ember Lance"),
+      `${id} still casts from the closed list`,
+    );
 }
 
 // ── A layer that narrows a field never costs a creature written with the value it took out ──

@@ -93,7 +93,9 @@ export function proposedSheetLists(
         if (catalog.holds !== "items" && catalog.holds !== "creatures")
           for (const list of catalog.feeds ?? []) lists.add(list);
     }
-    for (const source of definition.combat?.abilities ?? []) if (source.onlyWhen) lists.add(source.list);
+    // Not a list closed to invented opponents, whose open choices are never filled.
+    for (const source of definition.combat?.abilities ?? [])
+      if (source.onlyWhen && source.invented !== false) lists.add(source.list);
   }
   return lists;
 }

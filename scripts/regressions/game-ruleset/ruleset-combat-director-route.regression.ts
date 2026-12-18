@@ -962,6 +962,25 @@ try {
       brief!.sheet.lists.every((list) => list.names.length <= 60),
       "the names are bounded",
     );
+    // A list closed to invented opponents is not offered to one: neither the list nor its entries
+    // are named, and its catalog is not loaded to fill one's open choices. Another list still is.
+    {
+      const closedDoc = JSON.parse(JSON.stringify(document));
+      closedDoc.combat.abilities.find((source: Record<string, any>) => source.list === "spells").invented = false;
+      const closedParsed = parseRulesetDefinition(closedDoc);
+      assert.ok(closedParsed.ok, closedParsed.ok ? "" : closedParsed.issues.join("; "));
+      const closedBrief = await encounterRulesetBrief(closedParsed.definition, null);
+      const closedText = buildInitPrompt("Ada", "persona", "cards", [], "", "", false, undefined, closedBrief)
+        .map((message) => message.content)
+        .join("\n");
+      assert.doesNotMatch(closedText, /lists\.spells/);
+      assert.doesNotMatch(closedText, /Mending Light|Sacred Spark/);
+      assert.match(closedText, /lists\.features: rows of/);
+      assert.match(text, /lists\.features: rows of/, "the open ruleset names it too");
+      const blank = [{ proposed: { tier: "cr_1", sheet: {} } }];
+      assert.ok(proposedSheetLists(definition, blank).has("spells"));
+      assert.ok(!proposedSheetLists(closedParsed.definition, blank).has("spells"));
+    }
     // Nothing today's prompt says is taken away: the ruleset's terms are only ever added.
     assert.deepEqual(withBrief.slice(0, -1), plain.slice(0, -1), "only the instruction message changes");
     for (const line of plain.at(-1)!.content.split("\n")) {

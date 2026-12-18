@@ -9057,6 +9057,15 @@ function capabilityPackageInstallIssueFor(
   if (!declaresApi(871) && inRulesetOrCatalogs(carriesGrantChains871)) {
     return 'A ruleset whose builder grants apply the given entries\' own grants ("applyGrants"), give an entry once per source ("stacks") or raise earlier choices ("fromChoices") requires schemaVersion 2 and capabilityApi 1.871 or newer';
   }
+  // Lists closed to invented opponents, 1.872: a strict key on `combat.abilities`, which only the ruleset writes.
+  const abilities872 = plainRecord(plainRecord(ruleset)?.combat)?.abilities;
+  if (
+    !declaresApi(872) &&
+    Array.isArray(abilities872) &&
+    abilities872.some((source) => plainRecord(source)?.invented !== undefined)
+  ) {
+    return 'A ruleset with a combat ability list closed to invented opponents ("invented") requires schemaVersion 2 and capabilityApi 1.872 or newer';
+  }
   if (!declaresApi(220) && carriesBorrowedCatalog215(ruleset)) {
     return "A ruleset with a catalog borrowed from another ruleset requires schemaVersion 2 and capabilityApi 1.220 or newer";
   }

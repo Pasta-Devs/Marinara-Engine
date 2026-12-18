@@ -124,6 +124,8 @@ async function encounterSheetBrief(
   const readBy = new Map<string, string | undefined>();
   for (const source of combat.attacks ?? []) readBy.set(source.list, undefined);
   for (const source of combat.abilities ?? []) {
+    // A list closed to invented opponents is not one they are offered.
+    if (source.invented === false) continue;
     const counts = [
       source.onlyWhen ? `a row counts only when "${source.onlyWhen}" is true` : "",
       source.alwaysWhen ? `or when "${source.alwaysWhen.column}" is ${JSON.stringify(source.alwaysWhen.equals)}` : "",
