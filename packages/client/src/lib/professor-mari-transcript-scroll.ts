@@ -98,11 +98,18 @@ export function followTranscriptGrowth(
   let height = scroller.scrollHeight;
   // The reasoning and steps mount their bodies on toggle, sometimes several frames after the click.
   // Wait for that panel to grow so a picture loading elsewhere in the meantime still follows.
-  let disclosure: { control: Element; height: number } | null = null;
+  let disclosure: { control: Element; panel: HTMLElement; height: number } | null = null;
+  const clearDisclosure = () => {
+    if (disclosure) observer.unobserve(disclosure.panel);
+    disclosure = null;
+  };
   const noteReaderClick = (event: Event) => {
     const control = (event.target as Element).closest("summary, [aria-expanded]");
-    if (!control?.parentElement || !stack.contains(control)) return;
-    disclosure = { control, height: control.parentElement.offsetHeight };
+    const panel = control?.parentElement;
+    if (!control || !panel || panel === stack || !stack.contains(control)) return;
+    clearDisclosure();
+    disclosure = { control, panel, height: panel.offsetHeight };
+    observer.observe(panel);
   };
   stack.addEventListener("click", noteReaderClick, true);
   // The scroll event of a pin arrives a frame later. When a second picture grew in between, the scroll handler
@@ -123,21 +130,24 @@ export function followTranscriptGrowth(
     if (!atPin()) pin = null;
   };
   scroller.addEventListener("scroll", notePinLeft, { passive: true });
-  const observer = new ResizeObserver(() => {
+  const observer = new ResizeObserver((entries) => {
+    let readerOpened = false;
+    if (disclosure) {
+      const { control, panel, height: before } = disclosure;
+      if (!stack.contains(control) || !control.matches('details[open] > summary, [aria-expanded="true"]')) {
+        clearDisclosure();
+      } else if (panel.offsetHeight > before) {
+        readerOpened = true;
+        clearDisclosure();
+      }
+      // The newest turn can absorb the expansion in its reserved height. Consume the click now
+      // but leave the pin alone until the stack itself changes size.
+      if (!entries.some((entry) => entry.target === stack)) return;
+    }
     const revealed = !shown && scroller.clientHeight > 0;
     shown = scroller.clientHeight > 0;
     const stillPinned = atPin();
     const following = isFollowing() || stillPinned;
-    let readerOpened = false;
-    if (disclosure) {
-      const { control, height: before } = disclosure;
-      if (!stack.contains(control) || !control.matches('details[open] > summary, [aria-expanded="true"]')) {
-        disclosure = null;
-      } else if (control.parentElement && control.parentElement.offsetHeight > before) {
-        readerOpened = true;
-        disclosure = null;
-      }
-    }
     // #9821: a picture in one of her replies loads after she landed and grows the transcript by its whole
     // height at once, so the reader is never "near the bottom" of the new height. Where they were is measured
     // against the height before this growth, at the live scroll position, so a reader who scrolled away still

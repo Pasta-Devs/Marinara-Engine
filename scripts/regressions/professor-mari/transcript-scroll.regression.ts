@@ -128,6 +128,8 @@ assert.equal(
 // the transcript has scrolled off no longer counts.
 {
   let grow = () => {};
+  let growPanel = () => {};
+  const panel = { offsetHeight: 32, open: false };
   let click = (_event: { target: unknown }) => {};
   let frames: Array<() => void> = [];
   let following = true;
@@ -139,10 +141,18 @@ assert.equal(
   const realResizeObserver = globalThis.ResizeObserver;
   const realRequestAnimationFrame = globalThis.requestAnimationFrame;
   globalThis.ResizeObserver = class {
-    constructor(callback: () => void) {
-      grow = callback;
+    callback: (entries: { target: unknown }[]) => void;
+    constructor(callback: (entries: { target: unknown }[]) => void) {
+      this.callback = callback;
     }
-    observe() {}
+    observe(target: unknown) {
+      const resized = () => this.callback([{ target }]);
+      if (target === panel) growPanel = resized;
+      else grow = resized;
+    }
+    unobserve(target: unknown) {
+      if (target === panel) growPanel = () => {};
+    }
     disconnect() {}
   } as unknown as typeof ResizeObserver;
   globalThis.requestAnimationFrame = ((frame: () => void) => frames.push(frame)) as typeof requestAnimationFrame;
@@ -153,7 +163,6 @@ assert.equal(
       removeEventListener() {},
     };
     const scroller = { clientHeight: 600, scrollHeight: 4000, scrollTop: 3400, ...scrollEvents };
-    const panel = { offsetHeight: 32, open: false };
     const summary = { parentElement: panel, matches: () => panel.open };
     const openSummary = () => {
       panel.open = false;
@@ -307,6 +316,18 @@ assert.equal(
     opened.scrollHeight += 153;
     grow();
     assert.equal(opened.scrollTop, 928, "a delayed reasoning panel stays where it opened");
+    // The turn's reserved height can absorb the whole panel. Only the picture that loads later grows the stack.
+    opened.scrollTop = opened.scrollHeight - opened.clientHeight;
+    openSummary();
+    panel.offsetHeight += 153;
+    growPanel();
+    opened.scrollHeight += 200;
+    grow();
+    assert.equal(
+      opened.scrollTop,
+      opened.scrollHeight - opened.clientHeight,
+      "a later picture still pins the newest line",
+    );
     openedFollow.stop();
   } finally {
     globalThis.ResizeObserver = realResizeObserver;
