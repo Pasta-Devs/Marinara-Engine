@@ -131,7 +131,7 @@ import {
 } from "react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { chatKeys, rememberRecentMessageContentEdit, useChats } from "../../hooks/use-chats";
+import { chatKeys, rememberRecentMessageContentEdit, useChat } from "../../hooks/use-chats";
 import { useShallow } from "zustand/react/shallow";
 import { createMessageMacroResolver, resolveMessageMacros } from "../../lib/chat-macros";
 import { readChatVariables } from "../../lib/state-editor/chat-variables-editor-source";
@@ -2339,14 +2339,14 @@ export const ChatMessage = memo(function ChatMessage({
     },
     [characterMap],
   );
-  // Where a /dm text went is named from the chat list (#10937).
-  // Not on every row mount: older rows mount as the transcript scrolls, and invalidation still renames.
-  const { data: chatList } = useChats({ refetchOnMount: false });
-
   const extra = useMemo(() => {
     if (!message.extra) return {};
     return typeof message.extra === "string" ? JSON.parse(message.extra) : message.extra;
   }, [message.extra]);
+  // A text you sent from the story with /dm (#10937), or the reply to it (#10961), names the chat it went to.
+  const dmReply = isSystem && isRoleplay ? getRoleplayDmReply(extra) : null;
+  const personaDm = isSystem && isRoleplay ? (dmReply ?? getRoleplayPersonaDm(extra)) : null;
+  const { data: dmTargetChat } = useChat(personaDm?.chatId ?? null);
   const isConversationStart = !!extra.isConversationStart || memoryStartCharacterIds?.length === 0;
   const conversationStartForCharacterIds: string[] = extra.conversationStartForCharacterIds ?? [];
   const isHiddenFromAllAI = extra.hiddenFromAI === true;
@@ -4662,11 +4662,8 @@ export const ChatMessage = memo(function ChatMessage({
     );
   }
 
-  // A text you sent from the story with /dm (#10937), or the reply to it (#10961).
-  const dmReply = isSystem && isRoleplay ? getRoleplayDmReply(extra) : null;
-  const personaDm = isSystem && isRoleplay ? (dmReply ?? getRoleplayPersonaDm(extra)) : null;
   if (personaDm) {
-    const targetChatName = chatList?.find((chat) => chat.id === personaDm.chatId)?.name?.trim();
+    const targetChatName = dmTargetChat?.name?.trim();
     const personaDmTitle = dmReply
       ? localizeUi("roleplay.linkedChat.textFrom", { name: dmReply.characterName })
       : personaDm.private

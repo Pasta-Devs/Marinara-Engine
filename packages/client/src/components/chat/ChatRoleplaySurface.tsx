@@ -41,7 +41,6 @@ import {
 import { BookOpen, FileText, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, User, Puzzle } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { useRenderTimer } from "../../lib/perf-diagnostics";
-import { getConnectedChatDisplayName } from "../../lib/chat-display";
 import { playConfiguredNotificationPing } from "../../lib/notification-sound";
 import { rememberBoundedSetValue } from "../../lib/bounded-set";
 import { useChatContextMenuActions } from "./ChatContextQuickPickers";
@@ -727,7 +726,8 @@ function RoleplayDrawerLoading({ label }: { label: string }) {
 type RoleplaySurfaceProps = {
   activeChatId: string;
   chat: ChatData | null | undefined;
-  allChats: Array<{ id: string; name: string; metadata?: string | Record<string, unknown> | null }> | undefined;
+  /** The linked chat's name, when this chat is linked to another. */
+  connectedChatName: string | undefined;
   chatMeta: Record<string, any>;
   chatMode: string;
   isRoleplay: boolean;
@@ -865,7 +865,7 @@ type RoleplaySurfaceProps = {
 export function ChatRoleplaySurface({
   activeChatId,
   chat,
-  allChats,
+  connectedChatName,
   chatMeta,
   chatMode,
   isRoleplay,
@@ -1051,9 +1051,6 @@ export function ChatRoleplaySurface({
   const streamedMessageId = useChatStore((s) => s.streamedMessageIds.get(activeChatId) ?? null);
   const hasMobileDraftInput = useChatStore((s) => phoneLayout && s.hasCurrentInput);
   const hasLiveStream = isStreaming;
-  const linkedChatName = chat?.connectedChatId
-    ? getConnectedChatDisplayName(allChats?.find((c) => c.id === chat.connectedChatId))
-    : undefined;
   const chatBackgroundBlur = useUIStore((s) => s.chatBackgroundBlur);
   const roleplayReducedPaintEffects = useUIStore((s) => s.roleplayReducedPaintEffects);
   const defaultDisplayStyle = useUIStore((s) => s.roleplayDisplayStyle);
@@ -2455,7 +2452,7 @@ export function ChatRoleplaySurface({
       ))}
       {chat?.connectedChatId && (
         <ChatConnectedChatWindow
-          name={linkedChatName}
+          name={connectedChatName}
           onSwitch={() => useChatStore.getState().setActiveChatId(chat.connectedChatId!)}
           phoneSlot={phoneSlotOffset}
         />

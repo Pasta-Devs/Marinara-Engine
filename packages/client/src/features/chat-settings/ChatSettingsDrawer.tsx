@@ -125,7 +125,6 @@ import {
   useUpdateChat,
   useUpdateChatMetadata,
   useCreateMessage,
-  useChats,
   useChatMessagePeek,
   useChatGroup,
   chatKeys,
@@ -429,7 +428,6 @@ export function ChatSettingsDrawer({
   );
   const { data: allPersonas } = usePersonas();
   const { data: agentConfigs } = useAgentConfigs();
-  const { data: allChats } = useChats({ refetchOnMount: false });
   // The player card from either library (#10015). Only a player in Personas reads as a persona with this chat's
   // field alternatives: a card moved to Characters must not come back into the Personas list.
   const playerId = chatPlayerCardId(chat);
@@ -2057,7 +2055,6 @@ export function ChatSettingsDrawer({
             chat={chat}
             metadata={metadata}
             chatMode={chatMode}
-            allChats={allChats as Chat[] | undefined}
             noodleInstalled={isCapabilityPackageAvailable(installedCapabilities, "noodle")}
             slurp2Installed={isCapabilityPackageAvailable(installedCapabilities, "slurp2")}
           />
