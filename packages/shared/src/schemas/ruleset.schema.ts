@@ -25455,8 +25455,9 @@ function builderChoicesIssues(
     return peers;
   };
   const seen = new Map<string, string>();
+  // A borrowed catalog's own entries are only additions to the lender's until borrowing is done.
   const unreadCatalogs = (definition.catalogs ?? []).some(
-    (catalog) => !catalog.entries && (catalog.asset || catalog.from),
+    (catalog) => (catalog.asset && !catalog.entries) || catalog.from,
   );
   const catalogById = new Map((definition.catalogs ?? []).map((catalog) => [catalog.id, catalog]));
   const hasFilter = (entry: RulesetCatalogEntry, filterId: string, value: string | number) => {
@@ -25571,25 +25572,40 @@ function builderChoicesIssues(
   for (const [catalogIndex, catalog] of (definition.catalogs ?? []).entries())
     for (const [index, entry] of (catalog.entries ?? []).entries()) placeOf.set(entry, [catalogIndex, index]);
   const walked = new Map<RulesetCatalogEntry, "open" | "done">();
-  const walk = (entry: RulesetCatalogEntry) => {
-    walked.set(entry, "open");
-    entry.grants?.entries?.add?.forEach((given, addIndex) => {
-      if (!given.stacks || !given.applyGrants) return;
-      for (const id of given.ids) {
-        const next = entryById(given.catalog, id);
-        if (!next) continue;
-        if (walked.get(next) === "open") {
-          const [catalogIndex, index] = placeOf.get(entry) ?? [-1, -1];
-          add(
-            ["catalogs", catalogIndex, "entries", index, "grants", "entries", "add", addIndex, "stacks"],
-            "A stacked grant whose entries give back the entry that gives them never ends",
-          );
-        } else if (!walked.has(next)) walk(next);
+  const stackedFrom = (entry: RulesetCatalogEntry) =>
+    (entry.grants?.entries?.add ?? []).flatMap((given, addIndex) =>
+      given.stacks && given.applyGrants
+        ? given.ids.flatMap((id) => {
+            const next = entryById(given.catalog, id);
+            return next ? [{ next, addIndex }] : [];
+          })
+        : [],
+    );
+  // Walked with a stack of its own, so a long chain never runs out of call stack.
+  for (const start of placeOf.keys()) {
+    if (walked.has(start)) continue;
+    walked.set(start, "open");
+    const path = [{ entry: start, edges: stackedFrom(start), at: 0 }];
+    while (path.length) {
+      const top = path[path.length - 1]!;
+      const edge = top.edges[top.at++];
+      if (!edge) {
+        walked.set(top.entry, "done");
+        path.pop();
+        continue;
       }
-    });
-    walked.set(entry, "done");
-  };
-  for (const entry of placeOf.keys()) if (!walked.has(entry)) walk(entry);
+      if (walked.get(edge.next) === "open") {
+        const [catalogIndex, index] = placeOf.get(top.entry) ?? [-1, -1];
+        add(
+          ["catalogs", catalogIndex, "entries", index, "grants", "entries", "add", edge.addIndex, "stacks"],
+          "A stacked grant whose entries give back the entry that gives them never ends",
+        );
+      } else if (!walked.has(edge.next)) {
+        walked.set(edge.next, "open");
+        path.push({ entry: edge.next, edges: stackedFrom(edge.next), at: 0 });
+      }
+    }
+  }
   type Writes = Record<"abilities" | "fields" | "skills" | "saves" | "lists", Set<string>>;
   const ratingWritesInto = (writes: Writes) => (target: RulesetBuilderRatingTarget) => {
     if ("ability" in target) writes.abilities.add(target.ability);

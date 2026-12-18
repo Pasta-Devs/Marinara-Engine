@@ -2541,17 +2541,6 @@ function applyRulesetBuilderLegacy(
       perList.set(list, (perList.get(list) ?? 0) + 1);
     return perList;
   };
-  // Whether a row is still as the entry writes it, stamp and all: nobody has edited it since.
-  const untouched = (ref: string, listId: string, row: Record<string, unknown>) => {
-    const entry = entryOf(ref);
-    if (!entry) return false;
-    return rowsFromCatalogEntry(ref.slice(0, ref.indexOf("/")), entry).some((written) => {
-      if (written.list !== listId) return false;
-      const want: Record<string, unknown> = { ...written.row, ...stampsByRef.get(ref) };
-      const keys = new Set([...Object.keys(want), ...Object.keys(row)]);
-      return [...keys].every((key) => want[key] === row[key]);
-    });
-  };
   // The copies of an entry on the sheet: the most any list holds.
   const copiesOf = (ref: string) => {
     const perList = rowsPerList(ref);
@@ -2564,21 +2553,58 @@ function applyRulesetBuilderLegacy(
       ),
     );
   };
-  // `count` copies of an entry go, from every list they wrote to: rows nobody has edited first, since the
-  // builder's own rows cannot be told from the player's otherwise, then the latest.
+  // The columns any catalog step stamps on the rows it writes, which an untouched row may carry.
+  const stampColumns = new Set(
+    (definition.sheet.builder?.steps ?? []).flatMap((step) =>
+      step.kind === "catalog" ? Object.keys(step.stamp ?? {}) : [],
+    ),
+  );
+  // Whether a row is still as the entry writes it: nobody has edited it since.
+  const untouched = (ref: string, listId: string, row: Record<string, unknown>) => {
+    const entry = entryOf(ref);
+    if (!entry) return false;
+    return rowsFromCatalogEntry(ref.slice(0, ref.indexOf("/")), entry).some(
+      (written) =>
+        written.list === listId &&
+        Object.entries(written.row).every(([key, value]) => row[key] === value) &&
+        Object.keys(row).every((key) => key in written.row || stampColumns.has(key)),
+    );
+  };
+  // `count` copies of an entry go, whole: a copy is the nth row of the entry in each list it writes to.
+  // Copies nobody has edited go first, since the builder's own cannot be told from the player's
+  // otherwise, then the latest.
   const dropCopies = (ref: string, count: number) => {
     const perList = rowsPerList(ref);
+    const at = new Map<string, number[]>();
+    for (const [listId, rows] of Object.entries(lists))
+      if (Array.isArray(rows))
+        at.set(
+          listId,
+          rows.flatMap((row, index) => (row?.[RULESET_CATALOG_ROW_KEY] === ref ? [index] : [])),
+        );
+    const copyRows = (copy: number) =>
+      [...at].flatMap(([listId, indices]) => {
+        const each = perList.get(listId) ?? 1;
+        return indices.slice(copy * each, copy * each + each).map((index) => ({ listId, index }));
+      });
+    const copies = Math.max(
+      0,
+      ...[...at].map(([listId, indices]) => Math.ceil(indices.length / (perList.get(listId) ?? 1))),
+    );
+    const clean = (copy: number) =>
+      copyRows(copy).every(({ listId, index }) =>
+        untouched(ref, listId, (lists[listId] as Record<string, unknown>[])[index]!),
+      );
+    const all = Array.from({ length: copies }, (_, copy) => copy).reverse();
+    const order = [...all.filter(clean), ...all.filter((copy) => !clean(copy))];
+    const dropped = new Set(
+      order.slice(0, count).flatMap((copy) => copyRows(copy).map(({ listId, index }) => `${listId}:${index}`)),
+    );
     lists = Object.fromEntries(
-      Object.entries(lists).map(([listId, rows]) => {
-        if (!Array.isArray(rows)) return [listId, rows];
-        const at = rows.flatMap((row, index) => (row?.[RULESET_CATALOG_ROW_KEY] === ref ? [index] : []));
-        const order = [
-          ...at.filter((index) => untouched(ref, listId, rows[index]!)).reverse(),
-          ...at.filter((index) => !untouched(ref, listId, rows[index]!)).reverse(),
-        ];
-        const dropped = new Set(order.slice(0, count * (perList.get(listId) ?? 1)));
-        return [listId, rows.filter((_, index) => !dropped.has(index))];
-      }),
+      Object.entries(lists).map(([listId, rows]) => [
+        listId,
+        Array.isArray(rows) ? rows.filter((_, index) => !dropped.has(`${listId}:${index}`)) : rows,
+      ]),
     );
   };
   // What each entry's copies come to: the player's own (those past the builder's) stand for as many as

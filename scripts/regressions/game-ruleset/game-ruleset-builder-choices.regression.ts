@@ -1086,6 +1086,22 @@ assert.deepEqual(
   features(applyRulesetBuilder(twinDef, twin.build, { ...twin.state, picks: {} }, catalogsOf(twinDef))),
   [],
 );
+// With the player's partly edited copy after it, the builder's whole copy goes and theirs stays whole.
+const twinRows = twin.build.lists.features ?? [];
+const twinTwice = {
+  ...twin,
+  build: {
+    ...twin.build,
+    lists: { ...twin.build.lists, features: [...twinRows, { ...twinRows[0]!, text: "mine" }, { ...twinRows[1]! }] },
+  },
+};
+assert.deepEqual(
+  (
+    applyRulesetBuilder(twinDef, twinTwice.build, { ...twin.state, picks: {} }, catalogsOf(twinDef)).build.lists
+      .features ?? []
+  ).map((row) => `${row.name}${row.text ? `:${row.text}` : ""}`),
+  ["twin-a:mine", "twin-b"],
+);
 // One stacked giver and one ordinary giver make two copies, whichever comes first.
 for (const plainGiver of [0, 1]) {
   const mixed = chainDoc();
