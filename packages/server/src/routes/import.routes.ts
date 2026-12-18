@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { resolve as pathResolve } from "node:path";
+import { resolve as pathResolve } from "../platform/host-path.js";
 import {
   bytesToBase64,
   containsDecisionStatements,

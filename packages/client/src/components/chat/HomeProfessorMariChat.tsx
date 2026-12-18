@@ -106,7 +106,7 @@ import {
 import { useChatStore } from "../../stores/chat.store";
 import { useAgentStore } from "../../stores/agent.store";
 import { useSidecarStore } from "../../stores/sidecar.store";
-import { useUIStore } from "../../stores/ui.store";
+import { shownMariAppearancePack, useUIStore } from "../../stores/ui.store";
 import {
   DeleteReviewCard,
   MariHeldChangeCard,
@@ -813,16 +813,9 @@ export function HomeProfessorMariChat({
       },
     ];
   }, [languageConnections, sidecarModelDisplayName, sidecarModelDownloaded]);
-  const selectedConnection = useMemo(
-    () => connectionOptions.find((connection) => connection.id === selectedConnectionId) ?? null,
-    [connectionOptions, selectedConnectionId],
-  );
-  const effectiveConnection =
-    selectedConnection ??
-    // `/connections` sends isDefault as "true"/"false"; a bare truthy check took "false" too.
-    connectionOptions.find((connection) => String(connection.isDefault) === "true") ??
-    connectionOptions[0] ??
-    null;
+  // Never turn Main or the first available provider into an explicit Mari choice.
+  const storedConnectionId = selectedConnectionId ?? featureModels?.mariConnectionId ?? null;
+  const effectiveConnection = connectionOptions.find((connection) => connection.id === storedConnectionId) ?? null;
   const effectiveConnectionId = effectiveConnection?.id ?? null;
   const noConnection = !connectionsLoading && !effectiveConnection;
   const oneShotContext = handoffContext && !isPersistentProfessorMariContext(handoffContext) ? handoffContext : null;
@@ -1460,16 +1453,13 @@ export function HomeProfessorMariChat({
       return { id, items };
     };
     let prefetched = cachedThread ? prefetchMessages(cachedThread.chatId) : null;
-    const storedConnectionId = selectedConnectionId ?? featureModels?.mariConnectionId ?? null;
-    const storedConnectionExists =
-      !!storedConnectionId && connectionOptions.some((connection) => connection.id === storedConnectionId);
-    ensureProfessorMariChat(storedConnectionExists ? storedConnectionId : null)
+    ensureProfessorMariChat(effectiveConnectionId)
       .then(async (chat) => {
         // Her messages load beside the routing; it usually keeps the thread she is already in.
         if (prefetched?.id !== chat.id) prefetched = prefetchMessages(chat.id);
         const restoredConnectionId =
           typeof chat.connectionId === "string" && chat.connectionId ? chat.connectionId : null;
-        if (restoredConnectionId) {
+        if (restoredConnectionId && !storedConnectionId && !latestConnectionSelectionRef.current) {
           setSelectedConnectionId(restoredConnectionId);
           latestConnectionSelectionRef.current = restoredConnectionId;
         }
@@ -1488,14 +1478,13 @@ export function HomeProfessorMariChat({
       })
       .finally(() => setLoadingHistory(false));
   }, [
-    connectionOptions,
     connectionsLoading,
-    featureModels,
+    effectiveConnectionId,
     featureModelsLoading,
     ensureProfessorMariChat,
     loadMessages,
     routeArrivalThread,
-    selectedConnectionId,
+    storedConnectionId,
     cachedThread,
     localizeUi,
   ]);
@@ -1823,7 +1812,10 @@ export function HomeProfessorMariChat({
   // The one unresolved failure - this session's, or the one saved on the newest turn (after a reload,
   // or when the stream died before it could say so). She stays red until Retry, another model, a new
   // message or Dismiss; there is no timer.
-  const savedRunError = latestMessage ? getMessageRunError(latestMessage) : null;
+  // A replacement can fail before emitting anything. Its preserved answer then follows the failed user row.
+  const failureRow =
+    lastUserMessage && toMessageExtra(lastUserMessage)?.mariFailedReplacement ? lastUserMessage : latestMessage;
+  const savedRunError = failureRow ? getMessageRunError(failureRow) : null;
   const savedRunErrorMessage = savedRunError?.message;
   const activeRunError = useMemo(
     () =>
@@ -2567,6 +2559,7 @@ export function HomeProfessorMariChat({
     handleRemoveAttachment,
   } = useMariMessageActions({
     activeChatIdRef,
+    setRecovery,
     attachmentRemovalInFlightRef,
     chatId,
     effectiveConnectionId,
@@ -2618,7 +2611,13 @@ export function HomeProfessorMariChat({
     overrideText?: string,
     overrideRecovery?: Pick<
       ProfessorMariRecovery,
-      "attachments" | "context" | "localMessageId" | "references" | "pendingMessageId"
+      | "attachments"
+      | "context"
+      | "localMessageId"
+      | "references"
+      | "pendingMessageId"
+      | "replacement"
+      | "savedUserMessageId"
     > & {
       /** A retry: reuse your message when the server already saved it, instead of sending it twice. */
       reuseSavedMessage?: boolean;
@@ -2626,8 +2625,10 @@ export function HomeProfessorMariChat({
     overrideContext?: ProfessorMariAskContext | null,
     /** Ctrl+Enter or the send menu: wait until she finishes instead of going in at her next step. */
     queueLater = false,
+    retryPreset?: string,
   ) => {
     if (stopRequestRef.current) return;
+    const submittedPreset = retryPreset ?? shownMariAppearancePack(useUIStore.getState()).id;
     const text = (overrideText ?? draft).trim();
     const submittedAttachments = overrideRecovery?.attachments ?? attachments;
     // A chip or retry sends its own text; the composer's links belong to the composer's draft.
@@ -2684,6 +2685,7 @@ export function HomeProfessorMariChat({
           {
             chatId,
             message: messageText,
+            mariPresetId: submittedPreset,
             attachments: submittedAttachments,
             references: submittedReferences.length > 0 ? submittedReferences : undefined,
             context: submittedContext ?? undefined,
@@ -2750,6 +2752,8 @@ export function HomeProfessorMariChat({
     let lastSavedUserId = messagesRef.current.findLast(isSavedUserMessage)?.id;
     // A queued message's files live on the server, so a failure on one has its own way back (see the catch).
     let queuedMessageId = overrideRecovery?.pendingMessageId;
+    let runningReplacement = overrideRecovery?.replacement;
+    let savedUserMessageId = overrideRecovery?.savedUserMessageId;
     let runningText = messageText;
     let runningContext = submittedContext;
     let runningAttachments = submittedAttachments;
@@ -2773,8 +2777,8 @@ export function HomeProfessorMariChat({
       setResolvedPrompts([]);
       if (!overrideRecovery && overrideText !== undefined) setAttachments([]);
       setHandoffContext(persistentResourceContext(submittedContext));
-      let existingUserMessageId: string | undefined;
-      if (overrideRecovery?.reuseSavedMessage && !queuedMessageId) {
+      let existingUserMessageId = overrideRecovery?.replacement?.userMessageId ?? savedUserMessageId;
+      if (!existingUserMessageId && overrideRecovery?.reuseSavedMessage && !queuedMessageId) {
         const loaded = await loadMessages(chat.id, { restoreFocus: false }).catch(() => undefined);
         existingUserMessageId = findSavedUserMessage(loaded, messageText)?.id;
       }
@@ -2810,17 +2814,22 @@ export function HomeProfessorMariChat({
       const { received, runId, hiddenDuringStream } = await sendWorkspaceMessage(
         chat,
         messageText,
+        submittedPreset,
         submittedAttachments,
         existingUserMessageId,
         submittedContext,
         submittedReferences,
         {
+          retrySavedMessage: overrideRecovery?.reuseSavedMessage,
+          replacement: overrideRecovery?.replacement,
           pendingMessageId: overrideRecovery?.pendingMessageId,
           queuedSinceSendIds: queuedSinceSendRef.current,
           // She finished and took the next one on the same reply: her answer comes in, your next message follows.
           onQueueNext: async (next) => {
+            runningReplacement = undefined;
             presavedAfterRef.current = null;
-            queuedMessageId = next.id;
+            savedUserMessageId = next.userMessageId;
+            queuedMessageId = next.userMessageId ? undefined : next.id;
             runningText = next.text;
             runningContext = null;
             runningAttachments = [];
@@ -2848,7 +2857,9 @@ export function HomeProfessorMariChat({
             );
           },
           // Her reply so far and your message are saved rows now, so a failure from here on has nothing to give back.
-          onCheckpoint: async ({ ids, userMessageId }) => {
+          onCheckpoint: async ({ ids, userMessageId, text }) => {
+            runningReplacement = undefined;
+            savedUserMessageId = userMessageId;
             queuedMessageId = undefined;
             // The same run, so the same subject: a failure from here on must not lose it from the composer or Retry.
             runningContext = persistentResourceContext(runningContext);
@@ -2857,7 +2868,7 @@ export function HomeProfessorMariChat({
             localMessageId = undefined;
             lastSavedUserId = userMessageId;
             const loaded = await loadMessages(chat.id, { restoreFocus: false }).catch(() => undefined);
-            runningText = loaded?.find((message) => message.id === userMessageId)?.content ?? runningText;
+            runningText = loaded?.find((message) => message.id === userMessageId)?.content ?? text ?? "";
             setTurnStartMessageId(userMessageId);
             pendingWriteSeqRef.current += 1;
             setWorkspaceStatus(
@@ -2901,6 +2912,9 @@ export function HomeProfessorMariChat({
           attachments: runningAttachments,
           context: runningContext,
           references: [...runningReferences],
+          mariPresetId: submittedPreset,
+          replacement: runningReplacement,
+          savedUserMessageId,
           localMessageId,
         },
         runChatId ?? undefined,
@@ -2914,7 +2928,13 @@ export function HomeProfessorMariChat({
           setRecoveryState((current) => (current && !saved ? { ...current, pendingMessageId } : null));
           return;
         }
-        if (!localMessageId || !loaded || loaded.findLast(isSavedUserMessage)?.id !== lastSavedUserId) return;
+        if (
+          savedUserMessageId ||
+          !localMessageId ||
+          !loaded ||
+          loaded.findLast(isSavedUserMessage)?.id !== lastSavedUserId
+        )
+          return;
         // The server refused before it saved your message (no admin secret, a 401/403, a dead connection),
         // so the reload took your bubble away. Give it back in the composer.
         returnToComposer();
@@ -3077,15 +3097,33 @@ export function HomeProfessorMariChat({
   // Retry sends the failed turn's message again - from this session, or from the saved turn after a
   // reload - reusing your message when the server already saved it.
   const retryRun = useStableCallback(() => {
-    const target = recovery ?? (savedRunError ? retryOf(lastUserMessage) : null);
+    const target =
+      recovery?.savedUserMessageId && recovery.savedUserMessageId === lastUserMessage?.id
+        ? { ...recovery, ...retryOf(lastUserMessage) }
+        : (recovery ?? (savedRunError ? retryOf(lastUserMessage) : null));
     if (!target?.text) return;
     setHandoffContext(target.context);
     // Your message went back to the composer: send it from there, edits included.
     if (recovery?.inComposer && (draft.trim() || attachments.length > 0)) {
-      void handleSubmit(undefined, undefined, target.context);
+      void handleSubmit(undefined, undefined, target.context, false, recovery.mariPresetId);
       return;
     }
-    void handleSubmit(target.text, { ...target, reuseSavedMessage: true });
+    const saved = savedRunError && failureRow && toMessageExtra(failureRow)?.mariFailedReplacement;
+    const local = recovery?.replacement;
+    // A partial reply adds its own ID to the stored confirmation. Never adopt a different tab's edit.
+    const replacement =
+      saved &&
+      lastUserMessage &&
+      (!recovery || (local?.userMessageId === lastUserMessage.id && local.editRevision === saved.editRevision))
+        ? { ...saved, userMessageId: lastUserMessage.id }
+        : local;
+    void handleSubmit(
+      target.text,
+      { ...target, replacement, reuseSavedMessage: true },
+      undefined,
+      false,
+      recovery?.mariPresetId,
+    );
   });
   const retryRunEvent = useEffectEvent(retryRun);
   // "Retry with another model" opens the composer's own connection menu. The retry waits for the menu to close,
@@ -3110,7 +3148,8 @@ export function HomeProfessorMariChat({
     const id = chatId;
     if (!id) return;
     try {
-      const saved = (await loadMessages(id, { restoreFocus: false }))?.at(-1);
+      const loaded = await loadMessages(id, { restoreFocus: false });
+      const saved = loaded?.find((row) => row.id === failureRow?.id) ?? loaded?.at(-1);
       const error = saved ? getMessageRunError(saved) : null;
       if (saved && error) {
         await api.patch(`/chats/${id}/messages/${saved.id}/extra`, { mariRunError: { ...error, dismissed: true } });

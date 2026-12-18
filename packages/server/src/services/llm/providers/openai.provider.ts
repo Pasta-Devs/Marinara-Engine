@@ -1232,6 +1232,16 @@ export class OpenAIProvider extends BaseLLMProvider {
     const refusalService = parameterRefusalService(this.providerKind, this.baseUrl);
     const explicitParameters = options.customParameters ?? {};
     const isExplicit = (field: string) => Object.prototype.hasOwnProperty.call(explicitParameters, field);
+    // Custom gateways can forward the OpenAI string directly to an API that expects an object.
+    // Chat Completions defaults to auto with tools, so omit our redundant automatic choice.
+    if (
+      this.isGenericCustomProvider() &&
+      body.tool_choice === "auto" &&
+      options.toolChoice !== "required" &&
+      !isExplicit("tool_choice")
+    ) {
+      delete body.tool_choice;
+    }
     for (const field of refusedParameterFields(refusalService, options.model)) {
       if (!isExplicit(field)) delete body[field];
     }

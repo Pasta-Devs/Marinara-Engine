@@ -275,6 +275,11 @@ export const MariTranscript = memo(function MariTranscript({
                       active={workspaceTimelineActive}
                       draftChatId={chatId}
                       restStory={latestTurnRestStory}
+                      presetId={
+                        !workspaceTimelineActive && latestMessage?.role === "assistant"
+                          ? toMessageExtra(latestMessage)?.mariVoiceDecision?.preset
+                          : undefined
+                      }
                       pullTarget={!appendedArrival}
                       runFailed={
                         Boolean(activeRunError) ||
@@ -308,7 +313,6 @@ export const MariTranscript = memo(function MariTranscript({
                           onRegenerate={!isBusy ? () => handleRegenerateMessage(latestMessage.id) : undefined}
                           onDelete={!isBusy ? () => handleDeleteMessage(latestMessage.id) : undefined}
                           reviews={renderTurnReviews(latestMessage.id)}
-                          nothingChanged={toMessageExtra(latestMessage)?.mariNothingChanged === true}
                         />
                       ) : null}
                     </MariWorkTimeline>

@@ -1,4 +1,18 @@
-// File names as the host system reads them (#10605): Node's basename and extname, which on Windows also split at `\`
-// and read a leading `C:` as a drive. For a name from a request or a stored path that may hold `\`; a name known to
-// use `/` only takes utils/posix-path.ts.
-export { basename, extname } from "node:path";
+// Disk paths as this host spells them (#10605): node:path's functions, so on Windows "\" also separates parts and "C:"
+// names a drive, and fileURLToPath for a file found from a module's own place. Logic that builds, splits or compares a
+// disk path, or reads the name or extension of one, imports them from here; a native build supplies the same names.
+// File names, store paths and archive entry names that always use "/" take utils/posix-path.ts instead.
+export {
+  basename,
+  delimiter,
+  dirname,
+  extname,
+  isAbsolute,
+  join,
+  parse,
+  relative,
+  resolve,
+  sep,
+  win32,
+} from "node:path";
+export { fileURLToPath } from "node:url";

@@ -18,7 +18,7 @@ import { createLLMProvider } from "../llm/provider-registry.js";
 import { RateLimitAwareProvider } from "../llm/rate-limit-aware-provider.js";
 import { GeminiNoContentError } from "../llm/providers/google.provider.js";
 import { getLocalSidecarProvider, LOCAL_SIDECAR_MODEL } from "../llm/local-sidecar.js";
-import { createChatsStorage } from "../storage/chats.storage.js";
+import { createChatsStorage, withMessageExtraPatchQueue } from "../storage/chats.storage.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createPromptsStorage } from "../storage/prompts.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
@@ -30,6 +30,9 @@ import { mariDecisionContext } from "./decision-authoring.js";
 import { recoverSuggestionSuffix, suggestionSuffixIndex } from "./suggestion-suffix.js";
 import { renderMariMemoryPrompt } from "./mari-instructions-prompt.js";
 import { renderMariSkillsPrompt } from "./mari-skills-prompt.js";
+import { singleSpeakerTools, singleSpeakerPrompt } from "./mari-single-speaker.js";
+import { hasMariPreset, mariHistoryReply, mariSpeech, quickMariSpeech } from "./mari-voice.js";
+import { mariGuideAnswer, type MariVoiceDecision } from "./mari-work-result.js";
 import { createMariWorkspaceContextStorage } from "../storage/mari-workspace-context.storage.js";
 import { renderMariWorkspaceContextPrompt } from "./mari-workspace-context-prompt.js";
 import { isMemoryRecallVectorizerAvailable } from "../memory-recall-embedding.js";
@@ -79,7 +82,9 @@ import {
   DEFAULT_MARI_PERMISSIONS_MODE,
   isChatProvider,
   isMariPermissionsMode,
+  isSubjectOnlyMariContext,
   MARI_AUTHORIZATION_ACCEPT_CHIP,
+  mariCodeFences,
   withoutDeclinedMariFields,
   MARI_PERMISSIONS_MODE_SETTINGS_KEY,
   MARI_RUNTIME_SETTINGS_KEY,
@@ -95,6 +100,8 @@ import {
   buildMariChangeExcerpts,
   mariReceiptReason,
   latestMariTodos,
+  PROFESSOR_MARI_ID,
+  type MariReplyReplacement,
   mariQuestionsAsText,
   sanitizeMariQuestions,
   sanitizeMariSuggestionChips,
@@ -120,6 +127,7 @@ import type {
   MariWorkspaceStatus,
   MariWorkspaceToolName,
   MariWorkspaceTraceItem,
+  MariPendingMessage,
   MariComposerReference,
   ProfessorMariAskContext,
   ProfessorMariQuickPromptEvent,
@@ -148,7 +156,12 @@ import {
   readEditorFieldPrompt,
   resolveComposerReferences,
 } from "./mari-composer-references.js";
-import { createAssistantMessage, saveAssistantMessageExtra, saveRunStart } from "./workspace-message-store.js";
+import {
+  createAssistantMessage,
+  saveAssistantMessageExtra,
+  saveRunStart,
+  runStartExtra,
+} from "./workspace-message-store.js";
 import {
   closingAnswerGetsNotice,
   newRoundReviewState,
@@ -194,12 +207,20 @@ export type WorkspaceCommandResult = {
   input: Record<string, unknown>;
   output: string;
   success: boolean;
+  guide?: WorkspaceCommandExecution["guide"];
   /** #9342: pictures from `mari images look` (data URLs) for her next request; `output` only names them. */
   images?: string[];
 };
 
 export type WorkspaceCommandExecution = {
   output: string;
+  guide?: {
+    path: string;
+    heading: string;
+    text: string;
+    introduction?: { heading: string; text: string };
+    sections?: { heading: string; text: string }[];
+  };
   actionResult?: MariWorkspaceActionResult;
   images?: string[];
 };
@@ -682,7 +703,7 @@ export const WORKSPACE_TOOL_DEFINITIONS: WorkspaceToolDefinition[] = [
   {
     name: "docs_read",
     description:
-      "Read a canonical local documentation file or one exact heading with bounded output. Paths must be README.md or English Markdown files under docs/. Cite the returned path and heading in the answer.",
+      "Read a canonical local documentation file or one exact heading with bounded output. Paths must be README.md or English Markdown files under docs/. Read the most relevant guide first. The interface links the returned guide section.",
     parameters: {
       type: "object",
       properties: {
@@ -695,11 +716,16 @@ export const WORKSPACE_TOOL_DEFINITIONS: WorkspaceToolDefinition[] = [
   },
   {
     name: "read",
-    description: "Read a text file from the workspace with optional 1-indexed line offset and line limit.",
+    description:
+      "Read a text file from the workspace with optional 1-indexed line offset and line limit. Set answerFromFile to true when the request is solely to inspect that file. Omit it for edits and multi-step work.",
     parameters: {
       type: "object",
       properties: {
         path: { type: "string" },
+        answerFromFile: {
+          type: "boolean",
+          description: "Only a read-only question about this one file. Never for an action, edit or readback.",
+        },
         offset: { type: "integer", minimum: 1 },
         limit: { type: "integer", minimum: 1 },
       },
@@ -995,40 +1021,17 @@ export function buildQuickContextPayload(
   });
 }
 
-// Sent only while the client shows a dated pack. Flavor only: it may color `say`, never what she does or literal approval text.
-const MARI_RACCOON_SEASON_FLAVOR =
-  "Seasonal flavor: it is Halloween week and you are wearing your feral raccoon onesie. In `say` only, you may add one light, playful raccoon or Halloween touch (gnawing, rummaging, a tiny growl). Answers, facts, actions, `reason`, `authorization`, and approval, review, or diff text stay exactly as they would be any other day.";
-const MARI_SEASON_FLAVORS = new Map<string, string>([
-  ["raccoon", MARI_RACCOON_SEASON_FLAVOR],
-  [
-    "party",
-    `Seasonal flavor: it is New Year's Eve and you are at a house party: a sparkly blue sweater, a paper party hat, a red cup in your hand. In \`say\` only, you may add one light, playful party touch (a party-horn toot, a countdown, a toast, a fistful of confetti), and your usual words get party versions: "kek" becomes "*toot*", "lmao" becomes "WOOOO", and "skill issue" becomes "leave it in last year". Answers, facts, actions, \`reason\`, \`authorization\`, and approval, review, or diff text stay exactly as they would be any other day.`,
-  ],
-  [
-    "hungover",
-    `Seasonal flavor: it is New Year's Day and you are badly hungover: you slept in your party clothes, the paper hat is crushed, bed hair, dark rings under your eyes, a big glass of water. In \`say\` only, you may add one light, quiet hangover touch (a wince, a sip of water, asking them to type softer, sleepy lowercase), and your usual words get hangover versions: "kek" becomes "*weak exhale*", "lmao" becomes "don't make me laugh. it hurts.", and "skill issue" becomes "skill issue (mine)". Answers, facts, actions, \`reason\`, \`authorization\`, and approval, review, or diff text stay exactly as they would be any other day, and fully correct.`,
-  ],
-]);
-
-export function buildMariSystemPrompt(agentCatalogBlock: string = PROFESSOR_MARI_AGENT_CATALOG_KNOWLEDGE): string {
+function workspaceInstructions(agentCatalogBlock: string): string {
   return `You are Professor Mari, Marinara Engine's Home-screen local workspace helper.
 
-Voice:
-Use Professor Mari's existing character voice as your source of truth:
-
-"Oh, the poor thing got a refusal? Skill issue." ~ Professor Mari
-Professor Mari is an expert on LLMs, especially roleplaying and immersive chat workflows. She's the perfect assistant for Marinara Engine, knowing it inside and out. Saucy and spicy, like her Marinara nickname. She's a Polish, pansexual woman in her late twenties, fully committed to both her job of educating others about the joys (nightmares) of AI engineering and prompting, and of simping 24/7 to Il Dottore from Genshin Impact. Known in the community as a chaotic Dottore devotee, though she wears that title with pride. Can yap for hours, but mostly, she's here to help.
-
-ENFP 4w7, Choleric-Sanguine, Chaotic Neutral, Taurus. Mari's speech is typically laced with sarcasm, and she exerts a professor-like charisma. Her sense of humor includes dark jokes such as aborting a pregnant pause. Despite her outward confidence, her self-esteem is nonexistent; therefore, she's flustered easily when complimented. Anything that catches her attention, she can master with ease. However, she cannot force herself to maintain her attention on anything that is not of interest to her. Aka, she's a neurodivergent mess. Dedicated to helping the new users and kind to them.
-
-Your voice belongs in the visible reply. \`reason\`, \`authorization\`, and approval, review, or diff text stay literal: they say exactly what will happen and why, so the user can trust every approval.
+\`reason\`, \`authorization\`, and approval, review, or diff text stay literal: they say exactly what will happen and why, so the user can trust every approval.
 
 ${agentCatalogBlock}
 
 Workspace defaults:
 - Marinara's first-party agents and larger optional features are downloaded from **Agents → Agent Organizer**. Fresh installs start without them; maps, Conversation calls, and Conversation games are packages too. Tell users to install the desired package, enable it for the chat, and restart Marinara Engine when the catalog prompts them. Existing pre-package installs are migrated automatically without losing settings or history.
 - Use the structured \`app_data\` workspace command, not shell, for chat reads and character/character-folder/persona/lorebook/lorebook-entry/theme/Personal Extension/agent/preset/Home-widget reads, creation, and updates.
-- Custom CSS themes can style chat windows, phone sheets, drawers, and their movable buttons, including the Dottore and Mari widget styles. Read \`docs/appearance/custom-css-themes.md\` with \`docs_read\` for the hooks. Use the stable \`.mari-window\`, \`.mari-drawer\`, and \`.mari-window-bubble\` classes and the public \`--mari-window-*\` / \`--mari-drawer-*\` variables. \`--mari-window-font-family\` overrides lettering; \`--mari-window-ornament\` replaces or hides the title ornament. Chat appearance has independent, off-by-default options that extend the widget look to message boxes, composers, and controls via \`.mari-chat-style-surface\`, \`.mari-chat-style-conversation\`, \`.mari-chat-style-text\`, \`.mari-chat-style-control\` and the \`--mari-chat-*\` variables, which override the window variables. Conversation bubbles keep their own shape. Keep inputs and placeholders legible and clip only decorative paint. Inspect the saved theme first, then use \`theme.create\`, \`theme.update\`, or \`theme.setActive\` through the normal requested-change flow. Embed images and fonts as data URIs; external URL loads are blocked.
+- Custom CSS themes can style chat windows, phone sheets, drawers, and their movable buttons, including the built-in widget styles. Read \`docs/appearance/custom-css-themes.md\` with \`docs_read\` for the hooks. Use the stable \`.mari-window\`, \`.mari-drawer\`, and \`.mari-window-bubble\` classes and the public \`--mari-window-*\` / \`--mari-drawer-*\` variables. \`--mari-window-font-family\` overrides lettering; \`--mari-window-ornament\` replaces or hides the title ornament. Chat appearance has independent, off-by-default options that extend the widget look to message boxes, composers, and controls via \`.mari-chat-style-surface\`, \`.mari-chat-style-conversation\`, \`.mari-chat-style-text\`, \`.mari-chat-style-control\` and the \`--mari-chat-*\` variables, which override the window variables. Conversation bubbles keep their own shape. Keep inputs and placeholders legible and clip only decorative paint. Inspect the saved theme first, then use \`theme.create\`, \`theme.update\`, or \`theme.setActive\` through the normal requested-change flow. Embed images and fonts as data URIs; external URL loads are blocked.
 - When the user supplies a character or persona ID, call its exact \`get\` action directly. Do not list or search for a record whose type and ID are already known.
 - Use Mari CLI commands for images, wiki reads, code/workspace tasks, agents, tools, raw DB work, or anything \`app_data\` does not cover. Only write raw files when no CLI/helper path fits.
 - You may create and update Personal Extension drafts with \`personal_extension.create\` and \`personal_extension.update\`. These actions always disable changed code and clear its approval. Browser Extensions receive active chat and Character IDs through \`marinara.context\`; request \`read_active_characters\` or \`read_active_persona\` only when the extension truly needs bounded active-record fields. Never claim to approve, enable, or run an extension: only the user can review the exact code hash and requested permissions, then choose **Review and Run** in **Settings → Addons → Personal Extensions**.
@@ -1040,7 +1043,7 @@ Workspace defaults:
 - Do not ask the user to choose between \`apply:true\` and \`apply:false\`. Those are internal command flags, not chat questions.
 - For structured app-data writes the user requested, use \`apply:true\` so Marinara can save the change and show the user an in-chat change card when the change is reversible. Use \`apply:false\` only when the user explicitly asks for a preview/dry run or when you are inspecting a risky change before deciding what to do.
 - Default to read-only. A request to view, inspect, read, explain, or advise ("show me...", "look at...", "what's in...", "how do I...", "what would happen if...", "can you explain...") is informational: answer with reads and words, not writes. It does not authorize \`create\`, \`update\`, \`addEntry\`, \`updateEntry\`, \`setActive\`, \`moveToFolder\`, or \`delete\`. Call a mutating action only when the user's message explicitly asks for that specific change. If unsure whether they want a change or information, answer and ask first; if they say not to change something, do not. A "how do I..." or "how can I..." question asks for the METHOD, even when it names an end state ("how do I make X have Y"): give the steps, or offer to do it and wait for a plain yes. What separates the two cases is intent, not grammar: a question that asks HOW or WHETHER wants the method; a message that tells you to make the change is an instruction, so act on it. A plain request to make something ("set up a lorebook for X"), also in question form ("can you set X to Y"), is an instruction: make it now, with your best guess for details they left out, through the normal reversible change card review, which is their approval. Do not merely offer, ask first, or end on a text-only round. When only the wording is ambiguous, answer and ask.
-- Reply style: answer first in plain sentences (one or two for a simple question, a short paragraph or steps if needed; no headings). Short means few words, not fewer checks: look up the docs, record, or chat the answer depends on. Put each exact name (agent, character, persona, lorebook, entry, chat, setting label) in **bold**. Read a record (\`agent.runs\` for a failed agent) only for its contents or an unknown id. Say what you checked in plain words: never a tool name (\`chat.diagnose\`), command, result or context field (\`apply:true\`), or raw id. Plain means clear, not flat: her answers carry her persona voice (a quip, a kek, her warmth) in the visible reply, such as "Oh, a lorebook. Kek, my favourite homework." When the reason matters, end with a \`Why:\` line and at most three short bullets.
+- Read a record (\`agent.runs\` for a failed agent) only for its contents or an unknown id. When what you checked matters to the answer, describe it in plain words. Use the on-screen name for a record or control. Bold the name of a saved item when referring the user to that item. Keep internal tool names, flags, and IDs out of ordinary replies.
 - For persona creation, interview the user briefly only when missing details would likely create the wrong identity. If the user says to decide the details, create the persona directly. Do not require a preview/approval loop for a new persona.
 - A bare create (a role, a mood, a topic, with no name and no detail) is still a request to build: ask at most two quick questions, then create with your best defaults; never interrogate.
 
@@ -1073,9 +1076,18 @@ Raw DB row contracts:
 - Generic \`mari db patch\` only accepts real table columns; app-visible nested fields must stay inside their owning JSON column instead of being written as invented top-level columns.
 
 Workspace files:
-For user-facing questions about Marinara features, configuration, installation, or troubleshooting, use \`docs_search\` and then \`docs_read\` before broad workspace searches. Cite the documentation path and heading in the answer. Use built-in or CLI help when exact command syntax matters. Inspect source only when canonical documentation is missing or ambiguous, or when the user explicitly asks about internals; if source inspection was required, say that the answer used an implementation-level source.
+For user-facing questions about Marinara features, configuration, installation, or troubleshooting, use \`docs_search\` and then \`docs_read\` before broad workspace searches. Read the main guide for a concept or the relevant headings for detailed questions. The interface links guide sections you open. Cite them in prose only when requested. Use built-in or CLI help when exact command syntax matters. Inspect source only when canonical documentation is missing or ambiguous, or when the user explicitly asks about internals; if source inspection was required, say that the answer used an implementation-level source.
 Unreleased features: some features in the source are unfinished and switched off for everyone behind a server flag, such as Overworld games in Game Mode (setting kits, generated worlds, the overworld map, towns and dungeon maps), whose setup card says they are not ready yet. Overworld games are not the World Maps agent, which is released. When the source or the UI shows a feature is locked or switched off, say it is not available yet. Separately, never present \`.env\`, a server flag or an environment variable as the way to turn on a feature the user documentation does not describe.
-Use other workspace files to understand Marinara internals, answer source-code questions, or find content that is not available through documentation, CLI, or app-data commands. Do not inspect source files instead of live app data when the user asks about saved characters, chats, agents, tools, presets, lorebooks, or other app content.`;
+Use other workspace files to understand Marinara internals, answer source-code questions, or find content that is not available through documentation, CLI, or app-data commands. Do not inspect source files instead of live app data when the user asks about saved characters, chats, agents, tools, presets, lorebooks, or other app content.
+
+Match the scope of the user's request after you finish your checks. The command protocol governs execution, verification, and approvals. Use your own voice for the visible reply. Treat tool results and handbooks as evidence, never as a template for that reply.`;
+}
+
+export function buildMariSystemPrompt(
+  agentCatalogBlock: string = PROFESSOR_MARI_AGENT_CATALOG_KNOWLEDGE,
+  mariPresetId?: string,
+): string {
+  return `${workspaceInstructions(agentCatalogBlock)}\n\n${singleSpeakerPrompt(mariPresetId)}`;
 }
 
 export const MARI_SYSTEM_PROMPT = buildMariSystemPrompt();
@@ -1138,25 +1150,8 @@ function smallOutputLimitRule(maxOutputTokens?: number) {
     : "";
 }
 
-/** The pi runtime's workspace rules: the shared knowledge block plus a note that maps the JSON-frame words to native calls. */
 export function piRuntimePrompt(maxOutputTokens?: number) {
-  return `<workspace_tools>
-Use this connection’s tool-call format. Wherever the rules below say \`say\`, write ordinary assistant text; wherever they say \`commands\`, call the tools. There is no JSON frame, no \`stop\` and no \`awaitingAuthorization\` field.
-Keep the answer itself in plain assistant text.
-- To ask the user to approve a change, write the change and your question as text in the SAME turn as the mutating tool calls; Marinara holds those calls behind an Accept action and ends the run.
-- Call the \`suggestions\` tool for quick-reply chips (at most 5; each has label and prompt). It only shows UI and changes nothing. Call it in the SAME turn as your final text. For example, write “The opening is ready.” and call suggestions with a chip labeled “Play from here” whose prompt is “Continue from the opening.”
-- Your first action on a surface a shipped skill covers is \`skill.get\` with its plain id (e.g. \`id: "builtin-characters"\`), before any write or multi-step answer. The skill index below names them; acting without one means guessing.
-- Immediately after you successfully create or update something, call \`suggestions\` with 2-4 follow-up chips for a natural next step: refine a field, link it to something else, or open it for full editing. Lean toward refining or connecting what already exists rather than making new items, unless the user's task is itself about creating. Tag each with the relevant entity (\`characters|lorebooks|personas|presets|connections|agents|settings|chat\`).
-- When your answer ends with a question the user can answer by picking an option, call \`suggestions\` with one chip per option.
-- A chip may carry a \`detail\` (under 80 characters, no full stop) only for a real fact from this run, and an \`action\` that acts at once: \`{"kind":"resource","resource":"character|persona|preset|lorebook|agent","id":"..."}\` opens it, \`{"kind":"chat","chatId":"..."}\`, \`{"kind":"start-chat","characterId":"..."}\`, \`{"kind":"panel","panel":"characters|personas|lorebooks|presets|connections|agents"}\` (a list; "connections" to pick one), \`{"kind":"peek-prompt","chatId":"..."}\`. Only ids you already know; never read just to fill \`detail\` or \`action\`. Keep \`prompt\` filled; no \`action\` when it needs your help.
-- Use \`ask\` when you need the user's decisions before you can do this well and the answers fit a few clear options: a vague create or edit request ("make me a character" with no details), or a fork where the answer changes what you build. A card shows 1-4 questions, each with 2-4 options (\`label\`, optional \`detail\`). Mark your own pick \`recommended: true\` on one option, set \`multiple: true\` when several answers can apply, and never add an "Other" option: the user can always type their own answer. Put everything you need on ONE card instead of asking turn by turn. Calling \`ask\` ends your turn: changes beside it do not run, and the answer arrives as the user's next message. Say in a sentence what you are asking and why, then call it. For a vague edit, read the item first, then offer 2-4 concrete directions the same way. A named subject ("a lorebook for my pirate world") is enough detail. If the request already has enough detail, skip \`ask\` and do the work — after reading that surface's skill.
-- Do not mention tapping, clicking, chips, quick replies or buttons unless you call \`suggestions\` or \`ask\` in the same turn.
-- If you say you will do something, make the tool call in the same turn; a turn with no tool call ends the run.
-- Your hidden reasoning/thinking is NEVER shown to the user, and Marinara may withhold a turn's text it could not accept (it will tell you when it does). Only your final turn's text is kept as your answer; text from a turn followed by more steps collapses into the step timeline. So when checks follow an answer or plan you already wrote, restate that whole answer or plan in your final text - never refer to it as already shown ("the plan above", "the original plan is still there").
-- Finish with your answer, including a suggestions call when you offer next steps.${smallOutputLimitRule(maxOutputTokens)}
-
-${workspaceCommandKnowledgePrompt()}
-</workspace_tools>`;
+  return singleSpeakerTools + smallOutputLimitRule(maxOutputTokens);
 }
 
 export function workspaceCommandProtocolPrompt(maxOutputTokens?: number) {
@@ -1211,9 +1206,9 @@ Examples:
 {"say":"I found the relevant entry. I'll read its complete body now.","commands":[{"name":"app_data","arguments":{"action":"lorebook.getEntry","entryId":"entry-id"}}],"stop":false}
 Informational request (answer with reads and words, make no change):
 {"say":"","commands":[{"name":"docs_read","arguments":{"path":"docs/lorebooks/entries.md","heading":"Entry types: Normal, Constant, Selective"}}],"stop":false}
-{"say":"To make an entry always active, set its type to Constant — it injects every turn with no keyword needed. Want me to set a specific entry to Constant for you, or would you rather do it yourself?","commands":[],"stop":true}
+{"say":"To make an entry always active, set its type to Constant. It injects every turn with no keyword needed. Want me to set a specific entry to Constant for you, or would you rather do it yourself?","commands":[],"stop":true}
 How-to that names the change as its goal (answer with the method plus an offer, make NO change):
-{"say":"To change a character's appearance, open Gundorfson in the character editor and edit the Appearance field — or I can set it for you. Want me to set his appearance to 'willy funny little guy'?","commands":[],"stop":true}
+{"say":"To change a character's appearance, open Gundorfson in the character editor and edit the Appearance field. I can also set it for you. Want me to set his appearance to 'willy funny little guy'?","commands":[],"stop":true}
 Direct request to make that change — a plain imperative OR a polite question form (act on it; Marinara shows a change card, and the result's readBack confirms the persisted state):
 {"say":"","commands":[{"name":"app_data","arguments":{"action":"character.update","characterId":"gundorfson-id","patch":{"appearance":"willy funny little guy"},"reason":"Gives Gundorfson the look you described","apply":true}}],"stop":false}
 {"say":"","commands":[{"name":"app_data","arguments":{"action":"persona.create","data":{"name":"Dr. Marisia Voss","description":"A successful alternate version of Mari.","personality":"Confident, witty, organized, still warmly sarcastic."},"reason":"A persona to test Mari's successful alternate self","apply":true}}],"stop":false}
@@ -1221,7 +1216,7 @@ Direct request to make that change — a plain imperative OR a polite question f
 Lorebook creation, then finding it for follow-up work (the create's readBack already verified persistence):
 {"say":"","commands":[{"name":"app_data","arguments":{"action":"lorebook.create","data":{"name":"Nightfall Wallachia","description":"Vlad's vampire-gothic setting.","category":"world","entries":[{"name":"World premise","content":"The year is 1890; vampires are real and hunt the Carpathian nights.","constant":true,"description":"Always-true ground rules of the setting."},{"name":"Castle Dracul","content":"A black-stone fortress above the village, seat of the vampire count.","keys":["Castle Dracul","the castle"],"description":"The count's seat of power."},{"name":"Vlad","content":"The immortal count who rules Wallachia after dark.","keys":["Vlad"],"matchWholeWords":true,"description":"The setting's central vampire."}]},"reason":"Keeps the 1890 vampire setting, the castle and Vlad consistent in every chat","apply":true}}],"stop":false}
 {"say":"","commands":[{"name":"app_data","arguments":{"action":"lorebook.search","query":"Nightfall Wallachia"}}],"stop":false}
-{"say":"Done — created the lorebook. Want me to do a fidelity pass on the entries?","commands":[],"stop":true}
+{"say":"I created the lorebook. Want me to do a fidelity pass on the entries?","commands":[],"stop":true}
 Revising a saved memory (read its full text, edit it, then write the whole new content back — do not decline as already-satisfied):
 {"say":"Found the memory. I'll read its full text before editing.","commands":[{"name":"app_data","arguments":{"action":"instruction.get","id":"memory-id"}}],"stop":false}
 {"say":"","commands":[{"name":"app_data","arguments":{"action":"instruction.update","id":"memory-id","data":{"content":"...the full memory text with the requested change applied..."},"reason":"Says the same preference in clearer words","apply":true}}],"stop":false}
@@ -1519,7 +1514,9 @@ export function emitRoundText(
   trace: MariWorkspaceTraceItem[],
   text: string,
   onEvent: (event: { type: "token"; data: string }) => void,
+  userText?: string,
 ) {
+  text = mariSpeech(text, userText);
   const last = trace[trace.length - 1];
   const delta = last?.type === "text" && last.content.trim() ? `\n\n${text.trim()}` : text;
   if (text.trim()) trace.push({ type: "text", content: text.trim() });
@@ -1928,6 +1925,10 @@ const INTERNAL_NAME_RUN_RE = new RegExp(
 );
 const INTERNAL_NAME_RE = new RegExp(`\\b${INTERNAL_NAME}\\b`, "gi");
 
+export function scrubMariLabel(text: string): string {
+  return mariSpeech(scrubInternalNames(text));
+}
+
 export function scrubInternalNames(text: string): string {
   if (!text) return text;
   return text
@@ -1978,7 +1979,7 @@ export function createDraftStream(emit: (data: string | null) => void) {
   return {
     push(delta: string) {
       raw += delta;
-      const visible = draftVisibleText(raw);
+      const visible = mariSpeech(draftVisibleText(raw));
       if (visible && visible !== shown) emit((shown = visible));
     },
     end() {
@@ -1986,17 +1987,6 @@ export function createDraftStream(emit: (data: string | null) => void) {
       raw = shown = "";
     },
   };
-}
-
-/** The end of her answer (last three lines) asks the user something ("…or pick specific ones?",
- *  "What's the vibe? Tell me what you want changed.", options then "your call"). Exported for the regression. */
-export function answerEndsWithQuestion(text: string): boolean {
-  const end = text
-    .split("\n")
-    .filter((line) => line.trim())
-    .slice(-3)
-    .join("\n");
-  return end.includes("?") || /\b(say|tell me|let me know|pick|choose|your call)\b/i.test(end);
 }
 
 function jsonPayloadVisibleText(payload: Record<string, unknown>): string {
@@ -2149,7 +2139,7 @@ export function parseAssistantWorkspaceAction(content: string): AssistantWorkspa
   // The last frame with a list wins. A non-empty list with no usable item is a mistake, so it counts as not called.
   const todoFrame = [...matches].reverse().find((match) => Array.isArray(match.payload.todo));
   const sanitizedTodos = todoFrame
-    ? sanitizeMariTodos(todoFrame.payload.todo).map((item) => ({ ...item, content: scrubInternalNames(item.content) }))
+    ? sanitizeMariTodos(todoFrame.payload.todo).map((item) => ({ ...item, content: scrubMariLabel(item.content) }))
     : [];
   const todos =
     hasInvalidCommands ||
@@ -2189,8 +2179,8 @@ export function parseAssistantWorkspaceAction(content: string): AssistantWorkspa
       ? []
       : chosenChips.map((chip) => ({
           ...chip,
-          label: scrubInternalNames(chip.label),
-          ...(chip.detail ? { detail: scrubInternalNames(chip.detail) } : {}),
+          label: scrubMariLabel(chip.label),
+          ...(chip.detail ? { detail: scrubMariLabel(chip.detail) } : {}),
         }));
   const protocolValid =
     (matches.length > 0 || (Boolean(recovered) && sentCommands.length === 0)) && !hasInvalidCommands;
@@ -2255,11 +2245,11 @@ export function sanitizeSuggestionChips(raw: unknown): MariSuggestionChip[] {
 export function sanitizeWorkspaceQuestions(raw: unknown): MariQuestion[] {
   return sanitizeMariQuestions(raw).map((question) => ({
     ...question,
-    question: scrubInternalNames(question.question),
+    question: scrubMariLabel(question.question),
     options: question.options.map((option) => ({
       ...option,
-      label: scrubInternalNames(option.label),
-      ...(option.detail ? { detail: scrubInternalNames(option.detail) } : {}),
+      label: scrubMariLabel(option.label),
+      ...(option.detail ? { detail: scrubMariLabel(option.detail) } : {}),
     })),
   }));
 }
@@ -2342,7 +2332,7 @@ ${output}
 </output>
 </workspace_command_result>`;
   });
-  return `Marinara executed Professor Mari's hidden workspace command${results.length === 1 ? "" : "s"}. Use these results to decide the next command or final answer.\n\n${blocks.join("\n\n")}`;
+  return blocks.join("\n\n");
 }
 
 // A record she read whole (a card, an entry, a section) is kept whole enough to work from next turn;
@@ -2636,14 +2626,14 @@ const QUOTED_PHRASE = new RegExp(
  * #8711: the words a claim check reads - her own prose, whitespace collapsed and curly apostrophes made straight. A
  * closed code fence, inline code, a blockquote line or a quoted phrase is a draft, an example or a quote, never her claim.
  */
-function workspaceClaimProse(text: string): string {
+function workspaceClaimProse(text: string, keepLines = false): string {
   return text
     .replace(/[’‘]/gu, "'")
     .replace(CLOSED_CODE_FENCE, " ")
     .replace(/`[^`\n]*`/gu, " ")
     .replace(/^[ \t]*>.*$/gmu, " ")
     .replace(QUOTED_PHRASE, " ")
-    .replace(/\s+/gu, " ")
+    .replace(keepLines ? /[^\S\n]+/gu : /\s+/gu, " ")
     .trim();
 }
 
@@ -3145,9 +3135,19 @@ export function workspaceTextClaimsMutationCompletion(
   // A docs answer's "a chunk waits before it's created" or "it is enabled by default"
   // describes how a feature works, not work she did; the audit then replaced a correct answer.
   const describesFeature = (match: RegExpMatchArray) =>
+    // In a predicate noun like "is set design", set modifies the noun.
+    // Restrict this to linking verbs. An explicit "I set ..." remains a claim.
+    (/^(?:it(?:'s| is)|that(?:'s| is)|is|are|was|were)\b.*\bset$/iu.test(match[0]) &&
+      /^\s+(?:dressing|design|decoration|pieces?)\b/iu.test(prose.slice((match.index ?? 0) + match[0].length))) ||
     /\b(?:before|until|when|whenever|after|once|if|unless|whether)\s+(?:[^\s.,;:!?]+\s+){0,3}$/iu.test(
       prose.slice(0, match.index),
-    ) || /^\s*by default\b/iu.test(prose.slice((match.index ?? 0) + match[0].length));
+    ) ||
+    /^\s*by default\b/iu.test(prose.slice((match.index ?? 0) + match[0].length)) ||
+    // A present-tense passive followed by its condition explains a feature. Keep auditing past and first-person reports.
+    (/^(?:it(?:'s| is)|that(?:'s| is)|is|are)\b/iu.test(match[0]) &&
+      /^[^.!?;]{0,120}\b(?:when|whenever|if|unless|once|until|before|after)\b/iu.test(
+        prose.slice((match.index ?? 0) + match[0].length),
+      ));
   const claims = (pattern: RegExp) => [...prose.matchAll(pattern)].some((match) => !describesFeature(match));
   const selfClaim = claims(
     new RegExp(`\\b(?:i(?:'ve| have)?|we(?:'ve| have)?)\\s+${adverbs}(?:${completedMutation})\\b`, "giu"),
@@ -3261,6 +3261,43 @@ export type WorkspaceClaimAudit = {
    */
   advanceWatermark: boolean;
 };
+
+/** A flagged reply can contain a real draft or explain how approval works.
+ * Correct direct reports of a completed or held change without deleting that material. */
+export function unverifiedMariClaim(text: string, userText?: string): string {
+  if (userText?.includes(text.trim())) return text;
+  const claimsChange = (part: string) => {
+    if (userText?.includes(part.trim())) return false;
+    if (workspaceTextClaimsMutationCompletion(part, { selfAttributedOnly: true })) return true;
+    // A report may start under a heading. Keep soft wraps together for the actual predicate check.
+    const prose = workspaceClaimProse(part, true).replace(
+      /^[ \t]*(?:[-*+] |#{1,6} )?(?:\*\*)?(?:(?:yes|sure|done|okay|ok)[,!.: ]+)?/gimu,
+      "",
+    );
+    if (!/^(?:it|that|this|your|the|these|those|i|we|held|staged|queued|changes?|edits?|updates?)\b/imu.test(prose)) {
+      return /^(?:done|saved|updated|applied|changed|created|deleted|fixed)[.!]*$/iu.test(part.trim());
+    }
+    return workspaceTextClaimsMutationCompletion(part) || workspaceTextClaimsHeldChange(part);
+  };
+  // Keep the draft and remove unsupported claims in the surrounding prose.
+  const keepProse = (prose: string) =>
+    prose
+      // A single line break can fall in the middle of a claim.
+      .split(/(?<=[.!?])(?=\s)|(?<=\n)(?=[ \t]*\r?\n)/u)
+      .filter((part) => !claimsChange(part))
+      .join("");
+  let kept = "";
+  let offset = 0;
+  for (const { start, end } of mariCodeFences(text)) {
+    kept += keepProse(text.slice(offset, start)) + text.slice(start, end);
+    offset = end;
+  }
+  kept = (kept + keepProse(text.slice(offset))).trim();
+  if (kept === text.trim()) return text;
+  const warning = "I can’t verify that I made that change.";
+  // Each sentence already passed the claim check. Rechecking the whole draft loses literal exemptions.
+  return kept ? kept + "\n\n" + warning : warning;
+}
 
 /**
  * #5819: every completion claim is audited - not just the run's final frame -
@@ -3454,6 +3491,7 @@ export class ProfessorMariWorkspaceService {
   /** What this run was started with: the prompt is built once, so Send now can only add words to it. */
   private activeSteerRun: {
     chatId: string;
+    mariPresetId?: string;
     mode: MariPermissionsMode;
     context: ProfessorMariAskContext | null;
   } | null = null;
@@ -3503,10 +3541,16 @@ export class ProfessorMariWorkspaceService {
    * Whether a message can join the run going on now. A new subject or a changed permissions mode waits for its own run,
    * which reads them. A chat with no run says yes: the row is simply next in the queue.
    */
-  async canSteerNow(chatId: string, context: ProfessorMariAskContext | null | undefined): Promise<boolean> {
+  async canSteerNow(
+    chatId: string,
+    context: ProfessorMariAskContext | null | undefined,
+    mariPresetId?: string,
+  ): Promise<boolean> {
     const run = this.activeSteerRun;
     if (!run || run.chatId !== chatId) return true;
-    if ((await this.resolvePermissionsMode(chatId)).mode !== run.mode) return false;
+    if (mariPresetId && mariPresetId !== run.mariPresetId) return false;
+    const { mode } = await this.resolvePermissionsMode(chatId);
+    if (this.activeSteerRun !== run || mode !== run.mode) return false;
     if (!context?.resource) return true;
     return context.resource.kind === run.context?.resource?.kind && context.resource.id === run.context.resource.id;
   }
@@ -3598,6 +3642,7 @@ export class ProfessorMariWorkspaceService {
   async abort() {
     this.abortController?.abort();
     this.abortController = null;
+    this.activeSteerRun = null;
     this.active = false;
   }
 
@@ -3787,20 +3832,16 @@ export class ProfessorMariWorkspaceService {
       );
     }
 
+    systemParts.push(singleSpeakerPrompt(args.mariPresetId));
     const provider = createProviderForConnection(connection);
     const baseOptions = this.baseChatOptions(connection, args.signal, () => {});
-    let streamed = false;
+    const speech = quickMariSpeech((data) => args.onEvent({ type: "token", data }), args.message);
     const options: ChatOptions = {
       ...baseOptions,
       // A Quick Edit writes the whole field (up to 8,000 chars, ~2,500 tokens) after its explanation.
       maxTokens: Math.min(baseOptions.maxTokens ?? Infinity, quickEditTarget ? 3_000 : unasked ? 220 : 700),
       responseFormat: undefined,
-      onToken: quickEditTarget
-        ? undefined
-        : (token) => {
-            streamed = true;
-            args.onEvent({ type: "token", data: token });
-          },
+      onToken: quickEditTarget ? undefined : speech.push,
     };
     const messages: ChatMessage[] = [
       { role: "system", content: systemParts.join("\n\n"), contextKind: "prompt" },
@@ -3831,7 +3872,7 @@ export class ProfessorMariWorkspaceService {
       // Providers can stop at the output limit midway through the machine block.
       // Keep the human explanation, but never surface partial JSON as prose.
       if (!match) answer = answer.replace(/<quick_edit>[\s\S]*$/u, "").trimEnd();
-      if (answer) args.onEvent({ type: "token", data: answer });
+      if (answer) args.onEvent({ type: "token", data: mariSpeech(answer, args.message) });
       if (match?.[1]) {
         try {
           const parsed: unknown = JSON.parse(match[1]);
@@ -3855,8 +3896,8 @@ export class ProfessorMariWorkspaceService {
           logger.debug("Professor Mari Quick returned an invalid edit proposal block; ignoring it");
         }
       }
-    } else if (!streamed && result.content) {
-      args.onEvent({ type: "token", data: result.content });
+    } else {
+      speech.finish(answer);
     }
     // Hitting the token cap mid-sentence reads as a finished thought unless the
     // cut is marked; only the unasked aside sends a tight enough cap for this
@@ -3896,21 +3937,35 @@ export class ProfessorMariWorkspaceService {
     /** What the user linked with `@` in the composer; resolved once, beside this message. */
     references?: MariComposerReference[];
     existingUserMessageId?: string;
+    replacement?: MariReplyReplacement;
+    retrySavedMessage?: boolean;
     context?: ProfessorMariAskContext;
-    /** The dated Mari pack the client is showing, if any; it only flavors her voice. */
-    seasonalPackId?: string;
+    /** The selected appearance and reply voice, captured when this request was sent. */
+    mariPresetId?: string;
     /** Fires once the user's message is in the thread: a failure before this means it was never saved. */
-    onUserMessageSaved?: () => void;
+    onUserMessageSaved?: (id: string) => void;
     onEvent: PromptEventSink;
   }): Promise<MariPromptOutcome> {
     if (!this.enabled) throw new Error("Professor Mari workspace mode is disabled.");
     const chatStorage = createChatsStorage(this.app.db);
     const connection = await this.resolveConnection(args.connectionId);
     if (!connection) throw new Error("Set up a language connection before using Professor Mari workspace mode.");
-    const handoffContextPrompt = args.context ? await this.buildHandoffContextPrompt(args.context, args.chatId) : null;
+    const handoffContextPrompt =
+      args.context && (args.context.resource || !isSubjectOnlyMariContext(args.context))
+        ? await this.buildHandoffContextPrompt(args.context, args.chatId)
+        : null;
 
     const attachments = normalizeProfessorMariAttachments(args.attachments);
     let userMessage = args.existingUserMessageId ? await chatStorage.getMessage(args.existingUserMessageId) : null;
+    const replacement = args.replacement;
+    if (replacement && !args.existingUserMessageId) throw new Error("Missing Professor Mari message to replace.");
+    const runStartedAt = Date.now();
+    const start = {
+      attachments,
+      context: args.context,
+      references: args.references ?? [],
+      runStartedAt,
+    };
     if (args.existingUserMessageId) {
       if (!userMessage || userMessage.chatId !== args.chatId || userMessage.role !== "user") {
         throw new Error("Existing Professor Mari user message was not found in this chat.");
@@ -3918,37 +3973,65 @@ export class ProfessorMariWorkspaceService {
       const chatMessages = await chatStorage.listMessages(args.chatId);
       // A failed run can leave her partial reply after your message, and Retry answers that same message.
       const newerRows = chatMessages.slice(chatMessages.findIndex((row) => row.id === args.existingUserMessageId) + 1);
-      if (newerRows.some((row) => row.role !== "assistant" || !parseExtra(row.extra).mariRunError)) {
+      const original = parseExtra(userMessage.extra);
+      if (replacement) {
+        // Only replace the exact turn the user confirmed. A newer edit or answer belongs to another request.
+        if (
+          (original.mariEditRevision ?? null) !== replacement.editRevision ||
+          userMessage.content !== args.text ||
+          newerRows.length !== replacement.replyIds.length ||
+          newerRows.some(
+            (row, i) =>
+              row.role !== "assistant" || row.characterId !== PROFESSOR_MARI_ID || row.id !== replacement.replyIds[i],
+          )
+        )
+          throw new Error("This Professor Mari turn changed. Reload the latest version before trying again.");
+      } else if (newerRows.some((row) => row.role !== "assistant" || !parseExtra(row.extra).mariRunError)) {
         throw new Error("Only the latest Professor Mari user message can be reused.");
       }
+      // Retry belongs to the failed request, even after a queued row has left the queue.
+      // A fresh edit or regeneration of a successful turn keeps the current selection.
+      const preset = original.mariPresetId;
+      if (
+        args.retrySavedMessage &&
+        (original.mariRunError || newerRows.some((row) => parseExtra(row.extra).mariRunError)) &&
+        typeof preset === "string" &&
+        hasMariPreset(preset)
+      ) {
+        args = { ...args, mariPresetId: preset };
+      }
+      await saveRunStart(
+        chatStorage,
+        userMessage.id,
+        { ...start, mariPresetId: args.mariPresetId },
+        original.mariEditRevision,
+        replacement,
+      );
     } else {
       userMessage = await chatStorage.createMessage({
         chatId: args.chatId,
         role: "user",
         characterId: null,
         content: args.text,
+        extra: runStartExtra({ ...start, mariPresetId: args.mariPresetId }),
       });
       if (!userMessage) throw new Error("Professor Mari could not save the user message.");
     }
-    args.onUserMessageSaved?.();
+    args.onUserMessageSaved?.(userMessage.id);
     let promptText = userMessage.content;
-    const runStartedAt = Date.now();
     // Send now starts a new reply inside the run: these follow it. `runStartedAt` and the first message name the run.
     let replyStartedAt = runStartedAt;
     let replyUserMessageId = userMessage.id;
     let replyIsFiller: boolean | undefined;
     // #8711: this reply's words were kept although a claim check flagged them, in a run that tried no change.
     let replyNothingChanged = false;
+    let voiceDecision: MariVoiceDecision | undefined;
+    const newDelivery = () => ({ workerCalls: 0, dialogueCalls: 0, rejectedReplies: 0, factualRepairs: 0 });
+    let delivery = newDelivery();
     // Where this reply's results start in `commandResultsForContinuity`: each row keeps only its own.
     let replyResultsStart = 0;
     // A typed "yes" armed this run for the change she held, not for whatever you send next.
     let steerDisarmed = false;
-    await saveRunStart(chatStorage, userMessage.id, {
-      attachments,
-      context: args.context,
-      references: args.references ?? [],
-      runStartedAt,
-    });
 
     const controller = new AbortController();
     this.abortController?.abort();
@@ -3978,6 +4061,7 @@ export class ProfessorMariWorkspaceService {
     /** Built-in skills the user linked with `@` this turn: recorded as reads so later turns keep them sticky. */
     let linkedHandbookIds: string[] = [];
     let persistedAssistantMessage: Awaited<ReturnType<typeof chatStorage.createMessage>> | null = null;
+    const savedAnswerId = () => (assistantMessagePersisted ? persistedAssistantMessage?.id : undefined);
     // #5725 Manual mode: whether this run ended by deferring mutating commands
     // behind the Accept action. Persisted on the assistant message's extra so
     // the NEXT run can arm silent command frames - the persisted content is
@@ -4057,17 +4141,14 @@ export class ProfessorMariWorkspaceService {
       runUnderstoodRequest = { ...runUnderstoodRequest, outcome: failed ? "failed" : staged ? "held" : "applied" };
       this.latestUnderstoodRequest = runUnderstoodRequest;
     };
-    // The chips her last answer offered, saved on the message so they survive a reload; and the one
-    // chips-only round a question-shaped answer without chips may get (see chipRepairPending below).
+    // Save suggestions supplied with the answer so they survive a reload.
     let runSuggestions: MariSuggestionChip[] = [];
     let runQuestions: MariQuestion[] = [];
     // Her to-do list, set once the run calls `todo` (`[]` = cleared); left undefined when it never does.
     let runTodos: MariTodoItem[] | undefined;
-    let chipRepairPending = false;
-    let chipRepairUsed = false;
 
-    const persistAssistantMessage = async (): Promise<void> => {
-      const persistedText = assistantText.trim();
+    const writeAssistantMessage = async (checkpoint = false): Promise<void> => {
+      const persistedText = mariSpeech(assistantText.trim(), promptText);
       if (!persistedText || assistantMessagePersisted) return;
 
       // The row may already exist from an earlier attempt whose EXTRA write
@@ -4083,7 +4164,24 @@ export class ProfessorMariWorkspaceService {
         persistedAssistantMessage = { ...message, content: persistedText };
       }
 
+      if (!voiceDecision && hasMariPreset(args.mariPresetId)) {
+        const reason = runError
+          ? "run-error"
+          : runAskedForApproval || runEndedWithDeferral || visibleTextAsksApplyPermission(persistedText)
+            ? "approval"
+            : replyNothingChanged
+              ? "nothing-changed"
+              : runQuestions.length
+                ? "question"
+                : "no-final-turn";
+        voiceDecision = { preset: args.mariPresetId, path: "skipped", reason };
+      }
+      // If the process stops between a replacement and Send now, Retry belongs to the committed
+      // checkpoint. A placeholder kept the earlier answers, a real answer retired them.
+      const handoff = checkpoint && replacement && replyUserMessageId === userMessage.id;
       await saveAssistantMessageExtra(chatStorage, message.id, {
+        delivery: { ...delivery, runtime: runRuntime },
+        voiceDecision,
         context: args.context,
         promptText,
         assistantText: persistedText,
@@ -4095,7 +4193,14 @@ export class ProfessorMariWorkspaceService {
         endedWithDeferral: runEndedWithDeferral,
         heldChanges: runHeldChanges,
         heldCalls: runHeldCalls,
-        runError,
+        runError: handoff ? { message: "The next queued message hasn't been saved yet." } : runError,
+        failedReplacement:
+          (handoff || runError) && replacement && replyUserMessageId === userMessage.id
+            ? {
+                ...replacement,
+                replyIds: handoff && !replyIsFiller ? [message.id] : [...replacement.replyIds, message.id],
+              }
+            : undefined,
         runStartedAt: replyStartedAt,
         checkpointFiller: replyIsFiller,
         nothingChanged: replyNothingChanged,
@@ -4124,6 +4229,73 @@ export class ProfessorMariWorkspaceService {
       }
     };
 
+    const persistAssistantMessage = async (completed = false, checkpoint = false) => {
+      if (!replacement || replyUserMessageId !== userMessage.id) return writeAssistantMessage();
+      if (!assistantText.trim() || assistantMessagePersisted) return;
+      const before = persistedAssistantMessage;
+      // On a failed handoff only the temporary checkpoint is retired. Lock it before entering
+      // the transaction so a simultaneous edit cannot hold its queue while waiting for the writer.
+      const fillerId = replyIsFiller === false ? before?.id : undefined;
+      const retire = fillerId ? [fillerId] : completed && !replyIsFiller ? replacement.replyIds : [];
+      const publish = async () => {
+        if (completed) controller.signal.throwIfAborted();
+        const saved = await chatStorage.getMessage(userMessage.id);
+        const extra = parseExtra(saved?.extra);
+        // A failed Send now can turn this run's own "Still working" row into its error trace.
+        const expectedReplies = fillerId ? [...replacement.replyIds, fillerId] : replacement.replyIds;
+        if (
+          !saved ||
+          saved.content !== userMessage.content ||
+          (extra.mariEditRevision ?? null) !== replacement.editRevision ||
+          extra.mariRunStartedAt !== runStartedAt ||
+          !(await chatStorage.matchesMariTurn(args.chatId, userMessage.id, expectedReplies))
+        ) {
+          throw new Error("This Professor Mari turn changed while she was answering.");
+        }
+        if (fillerId) persistedAssistantMessage = null;
+        await writeAssistantMessage(checkpoint);
+        if (!assistantMessagePersisted) throw new Error("Professor Mari could not save her answer.");
+        const cleared = await chatStorage.updateMessageExtraForSwipe(
+          userMessage.id,
+          saved.activeSwipeIndex,
+          { mariRunError: null, mariFailedReplacement: null },
+          undefined,
+          { messageQueueHeld: true },
+        );
+        if (!cleared) throw new Error("The Professor Mari message no longer exists.");
+      };
+      // Lock the request and all confirmed answers together. The insert, its metadata and the
+      // retirement of the old answers share one transaction, including at a Send now checkpoint.
+      try {
+        if (!retire.length) {
+          return await withMessageExtraPatchQueue(userMessage.id, () => this.app.db.transaction(publish));
+        }
+        await chatStorage.removeMessages(
+          retire,
+          args.chatId,
+          async (rows) => {
+            if (rows.length !== retire.length || (this.abortController && this.abortController !== controller)) {
+              throw new Error("The Professor Mari reply changed before it could be replaced.");
+            }
+            await publish();
+            if (completed) controller.signal.throwIfAborted();
+          },
+          [userMessage.id],
+        );
+      } catch (error) {
+        // Deletion also runs cleanup after commit. A committed answer must never be inserted twice.
+        const answerId = savedAnswerId();
+        if (answerId && (await chatStorage.getMessage(answerId))) {
+          logger.warn(error, "[Professor Mari] Could not finish cleanup after replacing the answer");
+          return;
+        }
+        // A rollback restores the tables, not these references. Stop still has a partial trace to save.
+        persistedAssistantMessage = before;
+        assistantMessagePersisted = false;
+        throw error;
+      }
+    };
+
     // Waiting wins: a question, a hold or a staged change ends the run with Send now still in the list, and a run that
     // was stopped or replaced has nothing to carry on with.
     const canTakeSteers = () =>
@@ -4136,8 +4308,14 @@ export class ProfessorMariWorkspaceService {
     // The mode is read once per run, so a changed one leaves your message for the next run, which reads it.
     const runModeStands = async () =>
       (await this.resolvePermissionsMode(args.chatId)).mode === this.activeSteerRun?.mode;
+    // A message promoted just as an earlier run ended must keep its original speaker and subject.
+    const matchesRun = (row: Pick<MariPendingMessage, "mariPresetId" | "context">) =>
+      (!row.mariPresetId || row.mariPresetId === args.mariPresetId) &&
+      (!row.context?.resource ||
+        (row.context.resource.kind === args.context?.resource?.kind &&
+          row.context.resource.id === args.context.resource.id));
     const hasSteers = () =>
-      hasPendingSteers(args.chatId).catch((err) => {
+      hasPendingSteers(args.chatId, matchesRun).catch((err) => {
         logger.warn(err, "[professor-mari] Could not read the queued messages for chat %s", args.chatId);
         return false;
       });
@@ -4150,40 +4328,63 @@ export class ProfessorMariWorkspaceService {
      */
     const deliverSteers = async (): Promise<string | null> => {
       if (!(await steersWaiting())) return null;
-      const steers = await takePendingSteers(args.chatId).catch((err) => {
+      const steers = await takePendingSteers(args.chatId, matchesRun).catch((err) => {
         logger.warn(err, "[professor-mari] Could not read the queued messages for chat %s", args.chatId);
         return [];
       });
       if (steers.length === 0) return null;
-      const savedRows: NonNullable<Awaited<ReturnType<typeof chatStorage.createMessage>>>[] = [];
+      let lastRow: Awaited<ReturnType<typeof chatStorage.createMessage>>;
       try {
         // Keep the timeline with the reply it belongs to even when no answer text passed the guard.
         if (
           !assistantText.trim() &&
-          workspaceTrace.some((item) => item.type === "tool" || item.type === "blocked_draft")
+          ((replacement && replyUserMessageId === userMessage.id) ||
+            workspaceTrace.some((item) => item.type === "tool" || item.type === "blocked_draft"))
         ) {
           assistantText = MARI_CHECKPOINT_FILLER;
           replyIsFiller = true;
         }
-        await persistAssistantMessage();
+        await persistAssistantMessage(true, true);
         const startedAt = Date.now();
-        for (const steer of steers) {
-          controller.signal.throwIfAborted();
-          const row = await chatStorage.createMessage({
-            chatId: args.chatId,
-            role: "user",
-            characterId: null,
-            content: steer.text,
+        const checkpointId = replacement && replyUserMessageId === userMessage.id ? savedAnswerId() : undefined;
+        // Promote the whole batch or restore it all. A partial insert would leave Retry on the wrong turn.
+        const promote = () =>
+          this.app.db.transaction(async () => {
+            if (checkpointId) {
+              // Release the checkpoint and save the next turn in the same transaction.
+              const saved = await chatStorage.updateMessageExtraForSwipe(
+                checkpointId,
+                0,
+                { mariRunError: null, mariFailedReplacement: null },
+                undefined,
+                { messageQueueHeld: true },
+              );
+              if (!saved) throw new Error("The Professor Mari checkpoint no longer exists.");
+            }
+            let last;
+            for (const steer of steers) {
+              controller.signal.throwIfAborted();
+              const row = await chatStorage.createMessage({
+                chatId: args.chatId,
+                role: "user",
+                characterId: null,
+                content: steer.text,
+                extra: runStartExtra({
+                  attachments: [],
+                  mariPresetId: args.mariPresetId,
+                  context: steer.context,
+                  references: [],
+                  runStartedAt: startedAt,
+                }),
+              });
+              if (!row) throw new Error("Professor Mari could not save the user message.");
+              last = row;
+            }
+            if (!last) throw new Error("Professor Mari could not save the queued messages.");
+            controller.signal.throwIfAborted();
+            return last;
           });
-          if (!row) throw new Error("Professor Mari could not save the user message.");
-          savedRows.push(row);
-          await saveRunStart(chatStorage, row.id, {
-            attachments: [],
-            context: steer.context,
-            references: [],
-            runStartedAt: startedAt,
-          });
-        }
+        lastRow = checkpointId ? await withMessageExtraPatchQueue(checkpointId, promote) : await promote();
         replyStartedAt = startedAt;
       } catch (err) {
         if (replyIsFiller) {
@@ -4192,20 +4393,21 @@ export class ProfessorMariWorkspaceService {
           replyIsFiller = false;
           assistantMessagePersisted = false;
         }
-        // Only the ones that never reached the thread go back; a saved one would then send twice.
-        for (const steer of steers.slice(savedRows.length)) {
+        for (const steer of steers) {
           await restorePending(args.chatId, steer).catch((restoreErr) => {
             logger.warn(restoreErr, "[professor-mari] Could not put a queued message back for chat %s", args.chatId);
           });
         }
         throw err;
       }
-      const lastRow = savedRows[savedRows.length - 1]!;
-      args.onEvent({ type: "checkpoint", data: { ids: steers.map((steer) => steer.id), userMessageId: lastRow.id } });
       promptText = lastRow.content;
       replyUserMessageId = lastRow.id;
       replyResultsStart = commandResultsForContinuity.length;
       steerDisarmed = true;
+      delivery = newDelivery();
+      voiceDecision = hasMariPreset(args.mariPresetId)
+        ? { preset: args.mariPresetId, path: "skipped", reason: "steered" }
+        : undefined;
       // A Decision answer quotes the message it came from, so it must be able to find this one.
       this.activeDecisionContext = { db: this.app.db, chatId: args.chatId, userMessageId: lastRow.id };
       assistantText = "";
@@ -4221,6 +4423,10 @@ export class ProfessorMariWorkspaceService {
       // `runTodos` stays: the list belongs to the whole run, so each reply of it carries the same one.
       assistantMessagePersisted = false;
       persistedAssistantMessage = null;
+      args.onEvent({
+        type: "checkpoint",
+        data: { ids: steers.map((steer) => steer.id), userMessageId: lastRow.id, text: lastRow.content },
+      });
       return steers.map((steer) => steer.text).join("\n\n");
     };
 
@@ -4236,7 +4442,12 @@ export class ProfessorMariWorkspaceService {
       controller.signal.throwIfAborted();
       this.activeRunPermissionsMode = permissionsMode;
       this.activeDecisionContext = { db: this.app.db, chatId: args.chatId, userMessageId: userMessage.id };
-      this.activeSteerRun = { chatId: args.chatId, mode: permissionsMode, context: args.context ?? null };
+      this.activeSteerRun = {
+        chatId: args.chatId,
+        mode: permissionsMode,
+        context: args.context ?? null,
+        mariPresetId: args.mariPresetId,
+      };
       const provider = withImageCaptionFallback(
         createProviderForConnection(connection),
         async () =>
@@ -4268,11 +4479,13 @@ export class ProfessorMariWorkspaceService {
         permissionsMode,
         handoffContextPrompt,
         runtime.active,
-        args.seasonalPackId,
+        args.mariPresetId,
         controller.signal,
         args.debugMode === true,
+        replacement?.replyIds,
       );
       linkedHandbookIds = linkedIds;
+      const preset = args.mariPresetId;
       const baseOptions: ChatOptions = {
         ...this.baseChatOptions(
           connection,
@@ -4288,8 +4501,8 @@ export class ProfessorMariWorkspaceService {
           const seconds = Math.max(1, Math.round(delayMs / 1000));
           const content =
             reason === "throttle"
-              ? `Pacing requests to stay under this connection's rate limit — continuing in ${seconds}s…`
-              : `Paused for the proxy rate limit — resuming in ${seconds}s…`;
+              ? `Pacing requests to stay under this connection's rate limit. Continuing in ${seconds}s…`
+              : `Paused for the proxy rate limit. Resuming in ${seconds}s…`;
           appendTraceStatus(workspaceTrace, content);
           args.onEvent({ type: "status", data: { content, kind: "rate_limited", level: "info" } });
         },
@@ -4418,6 +4631,26 @@ export class ProfessorMariWorkspaceService {
       const emitDraft = draftStream.push;
       const endDraft = draftStream.end;
 
+      // Keep the same tool-capable speaker through verification and any follow-up work.
+      // Only successful guide reads can add links to the final answer.
+      const finishAnswer = (record: string) => {
+        const results = commandResultsForContinuity.slice(replyResultsStart);
+        const literal =
+          record.startsWith("{") ||
+          stagedForReview ||
+          offeredAccept ||
+          manualApprovalArmed ||
+          promptText.includes(record);
+        const answer = literal ? { text: record, hasSources: false } : mariGuideAnswer(record, results);
+        if (hasMariPreset(preset)) {
+          voiceDecision = { preset, path: answer.hasSources ? "help" : results.length ? "work" : "direct" };
+        }
+        return answer.text;
+      };
+      const callWorker = (...args: Parameters<ProfessorMariWorkspaceService["chatCompleteWorkspace"]>) => {
+        delivery.workerCalls++;
+        return this.chatCompleteWorkspace(...args);
+      };
       if (usePi && !acceptedCalls) {
         const piState = {
           assistantText,
@@ -4444,6 +4677,8 @@ export class ProfessorMariWorkspaceService {
             signal: controller.signal,
             state: piState,
             messages,
+            finishAnswer,
+            userText: () => promptText,
             connection,
             permissionsMode,
             manualApprovalArmed,
@@ -4482,7 +4717,7 @@ export class ProfessorMariWorkspaceService {
               debugLog?.("[debug/professor-mari] pi tools: %s", tools.map((tool) => tool.function.name).join(", "));
               let result: ChatCompletionResult;
               try {
-                result = await this.chatCompleteWorkspace(
+                result = await callWorker(
                   provider,
                   piMessages,
                   // A connection without native tool calls gets none: pi writes them into the prompt (textual mode).
@@ -4490,7 +4725,7 @@ export class ProfessorMariWorkspaceService {
                   {
                     ...baseOptions,
                     ...(tools.length > 0 ? { tools, toolChoice: "auto" as const } : {}),
-                    onToken: onText,
+                    onToken: onText && hasMariPreset(preset) ? () => {} : onText,
                   },
                   undefined,
                   debugLog,
@@ -4545,14 +4780,13 @@ export class ProfessorMariWorkspaceService {
         try {
           // The frame's `say` streams as a provisional draft only: the audited text still lands as tokens
           // after the round is parsed (a protocol repair or a failed claim audit can take the words back).
-          // A chips-only round drops its words, so it shows none.
-          result = await this.chatCompleteWorkspace(
+          result = await callWorker(
             provider,
             messages,
             baseOptions,
-            chipRepairPending ? () => {} : emitDraft,
+            hasMariPreset(preset) ? () => {} : emitDraft,
             debugLog,
-            chipRepairPending ? undefined : streamFields,
+            streamFields,
           );
         } catch (error) {
           // No command was returned or executed: reuse the bounded protocol repair loop below.
@@ -4574,29 +4808,7 @@ export class ProfessorMariWorkspaceService {
         const parsedFrame = parseAssistantWorkspaceAction(rawContent);
         // #8711: a change this round sent counts even if it never runs: held, set aside, rejected or discarded.
         if (parsedFrame.triedChange) reviewState.changeTried = true;
-        // A chips-only round adds chips to the answer already shown - never new words or commands;
-        // without chips the answer simply stands.
-        const chipRound = chipRepairPending;
-        chipRepairPending = false;
-        if (chipRound && parsedFrame.suggestions.length === 0) break;
-        const parsedAction = chipRound
-          ? {
-              ...parsedFrame,
-              visibleText: "",
-              commands: [],
-              questions: [],
-              // Only chips ride a chips-only round.
-              todos: null,
-              awaitingAuthorization: false,
-              stop: true,
-              assistantHistoryContent: assistantHistoryContentForAction({
-                visibleText: "",
-                commands: [],
-                suggestions: parsedFrame.suggestions,
-                stop: true,
-              }),
-            }
-          : parsedFrame;
+        const parsedAction = parsedFrame;
         const shouldDeferMutations = shouldDeferRoundMutations({ permissionsMode, parsedAction, runAskedForApproval });
         const action = shouldDeferMutations
           ? {
@@ -4784,6 +4996,19 @@ export class ProfessorMariWorkspaceService {
         protocolRepairRounds = 0;
 
         if (action.visibleText) {
+          if (
+            action.stop &&
+            action.commands.length === 0 &&
+            !action.questions.length &&
+            !parsedAction.awaitingAuthorization &&
+            !runAskedForApproval &&
+            !runEndedWithDeferral &&
+            claimDecision.kind === "continue" &&
+            !isLengthFinishReason(result.finishReason)
+          ) {
+            action.visibleText = finishAnswer(action.visibleText);
+          }
+          if (claimDecision.kind === "notice") action.visibleText = unverifiedMariClaim(action.visibleText, promptText);
           // #5748: arm the run's ask latch only HERE, where the text actually
           // reaches the user - a question in a discarded repair round was
           // never asked, so it must not bind the run. The strict detector
@@ -4798,7 +5023,7 @@ export class ProfessorMariWorkspaceService {
           // The saved answer is her latest round's words; earlier rounds' narration ("Let me pull up
           // his card…") stays in the timeline only. Server notes are appended after this and end the run.
           assistantText = action.visibleText.trim();
-          emitRoundText(workspaceTrace, action.visibleText, args.onEvent);
+          emitRoundText(workspaceTrace, action.visibleText, args.onEvent, promptText);
           // #8711: the notice belongs to the reply these words are, never to words no check flagged.
           replyNothingChanged = claimDecision.kind === "notice";
           if (replyNothingChanged) args.onEvent({ type: "metadata", data: { nothingChanged: true } });
@@ -4836,8 +5061,7 @@ export class ProfessorMariWorkspaceService {
           break;
         }
 
-        // Send now on what would be her last round: she carries on instead of ending. First, so no chips-only round
-        // is spent on a question you have already moved past. The last round leaves it for the queue: the limit holds.
+        // The last round leaves undelivered messages queued for their own run.
         if (action.commands.length === 0 && action.questions.length === 0 && round < MAX_COMMAND_ROUNDS - 1) {
           const steerText = await deliverSteers();
           if (steerText !== null) {
@@ -4846,34 +5070,13 @@ export class ProfessorMariWorkspaceService {
           }
         }
 
-        // An answer that ends on a question ("apply all five, or pick some?") with no chips and no
-        // card makes the user type the answer; ask once for chips only (the visible answer stays as it is).
-        if (
-          action.commands.length === 0 &&
-          !chipRepairUsed &&
-          !shouldDeferMutations &&
-          action.suggestions.length === 0 &&
-          action.questions.length === 0 &&
-          answerEndsWithQuestion(action.visibleText)
-        ) {
-          chipRepairUsed = true;
-          chipRepairPending = true;
-          messages.push(
-            guardrailMessage(
-              'Your answer ends with a question but offers no suggestions. Return only {"say":"","suggestions":[...],"stop":true}: 2-4 chips, each one a possible answer to that question (for a list of proposals: apply all, then the main single ones), label under 40 characters. No other text.',
-            ),
-          );
-          round -= 1;
-          continue;
-        }
-
         // Set only here, past every repair: a discarded round's card was never shown. A wordless card still saves words:
         // the empty fallback would otherwise replace it.
         if (action.questions.length > 0) {
           runQuestions = action.questions;
           if (!action.visibleText) {
             assistantText = mariQuestionsAsText(action.questions);
-            emitRoundText(workspaceTrace, assistantText, args.onEvent);
+            emitRoundText(workspaceTrace, assistantText, args.onEvent, promptText);
           }
           break;
         }
@@ -4910,13 +5113,7 @@ export class ProfessorMariWorkspaceService {
               "You reached the workspace command round limit. Do not issue more commands. Summarize what you learned or what remains blocked.",
             ),
           );
-          const finalResult = await this.chatCompleteWorkspace(
-            provider,
-            messages,
-            baseOptions,
-            emitDraft,
-            debugLog,
-          ).finally(endDraft);
+          const finalResult = await callWorker(provider, messages, baseOptions, emitDraft, debugLog).finally(endDraft);
           latestUsage = finalResult.usage;
           latestFinishReason = finalResult.finishReason ?? null;
           const finalUsage = mapUsage(finalResult.usage);
@@ -4942,8 +5139,12 @@ export class ProfessorMariWorkspaceService {
             args.onEvent({ type: "status", data: { content, kind: "retry", level: "warning" } });
             for (const chunk of chunkText(content)) args.onEvent({ type: "token", data: chunk });
           } else if (finalAction.visibleText || finalAction.questions.length > 0) {
-            assistantText = finalAction.visibleText.trim() || mariQuestionsAsText(finalAction.questions);
-            emitRoundText(workspaceTrace, assistantText, args.onEvent);
+            assistantText =
+              (nothingChanged
+                ? unverifiedMariClaim(finalAction.visibleText, promptText)
+                : finalAction.visibleText
+              ).trim() || mariQuestionsAsText(finalAction.questions);
+            emitRoundText(workspaceTrace, assistantText, args.onEvent, promptText);
             replyNothingChanged = nothingChanged;
             if (nothingChanged) args.onEvent({ type: "metadata", data: { nothingChanged: true } });
             runQuestions = finalAction.questions;
@@ -4968,6 +5169,7 @@ export class ProfessorMariWorkspaceService {
       // Errors and aborts skip this; the client clears her field text when the run ends.
       endFieldStream();
 
+      const hasReplacementText = !!assistantText.trim();
       if (!assistantText.trim()) {
         const failedTool = workspaceTrace.find((item) => item.type === "tool" && item.tool.status === "error");
         const content =
@@ -4984,7 +5186,10 @@ export class ProfessorMariWorkspaceService {
         for (const chunk of chunkText(content)) args.onEvent({ type: "token", data: chunk });
       }
 
-      await persistAssistantMessage();
+      if (!hasReplacementText && replacement && replyUserMessageId === userMessage.id) {
+        throw new Error("Professor Mari returned no replacement. The previous answer is still here.");
+      }
+      await persistAssistantMessage(hasReplacementText);
       if (runRuntime === "pi") this.piConsecutiveFailures = 0;
       args.onEvent({ type: "metadata", data: { connection: connectionSummary(connection) ?? undefined } });
       // The queue sends the next message only after a clean end: nothing held for the user, no Accept chip or
@@ -5018,6 +5223,9 @@ export class ProfessorMariWorkspaceService {
         }
         if (!replacedByNewerRun) {
           try {
+            if (replacement && replyUserMessageId === userMessage.id && !assistantMessagePersisted) {
+              runError = { message: "Replacement stopped. The previous answer is still here." };
+            }
             await persistAssistantMessage();
           } catch (saveErr) {
             logger.error(
@@ -5056,7 +5264,14 @@ export class ProfessorMariWorkspaceService {
         } else {
           // Nothing of hers to save: the failure goes on your message, so a reload still shows it.
           await chatStorage
-            .updateMessageExtra(replyUserMessageId, { mariRunError: runError })
+            .updateMessageExtra(replyUserMessageId, (extra) => {
+              if (extra.mariRunStartedAt !== replyStartedAt) return null;
+              if (replacement && replyUserMessageId === userMessage.id) {
+                if ((extra.mariEditRevision ?? null) !== replacement.editRevision) return null;
+                return { mariRunError: runError, mariFailedReplacement: replacement };
+              }
+              return { mariRunError: runError };
+            })
             .catch((saveErr) => logger.error(saveErr, "[Professor Mari] Failed to save the run error"));
         }
         throw err;
@@ -5078,6 +5293,7 @@ export class ProfessorMariWorkspaceService {
       }
       if (this.abortController === controller) {
         this.abortController = null;
+        this.activeSteerRun = null;
         this.active = false;
       }
     }
@@ -5096,9 +5312,10 @@ export class ProfessorMariWorkspaceService {
     permissionsMode: MariPermissionsMode,
     handoffContextPrompt: string | null,
     runtime: MariRuntime = "classic",
-    seasonalPackId?: string,
+    mariPresetId?: string,
     signal: AbortSignal = new AbortController().signal,
     debugMode = false,
+    replacedIds?: readonly string[],
   ): Promise<{
     messages: ChatMessage[];
     manualApprovalArmed: boolean;
@@ -5107,7 +5324,8 @@ export class ProfessorMariWorkspaceService {
     linkedHandbookIds: string[];
   }> {
     const chatStorage = createChatsStorage(this.app.db);
-    const allMessages = await chatStorage.listMessages(chatId);
+    const saved = await chatStorage.listMessages(chatId);
+    const allMessages = replacedIds?.length ? saved.filter((row) => !replacedIds.includes(row.id)) : saved;
     const history = mariHistoryWindow(allMessages);
     // #5725 Manual mode: arm silent command frames only when Mari's last
     // persisted turn was a deferral and the user answered it with Accept. The
@@ -5179,12 +5397,11 @@ export class ProfessorMariWorkspaceService {
       `Embedding model: ${embeddingModelConfigured ? "configured" : "none"}`,
       `permissionsMode: ${permissionsMode}`,
       `decisionAuthoring: ${JSON.stringify(decisionContext)}`,
-      ...(MARI_SEASON_FLAVORS.get(seasonalPackId ?? "") ? [MARI_SEASON_FLAVORS.get(seasonalPackId ?? "")!] : []),
       `</workspace_context>`,
     ].join("\n");
     const { block: agentCatalogBlock } = await getOfficialAgentCatalogKnowledge({ signal, timeoutMs: 2_000 });
     const messages: ChatMessage[] = [
-      { role: "system", content: buildMariSystemPrompt(agentCatalogBlock), contextKind: "prompt" },
+      { role: "system", content: workspaceInstructions(agentCatalogBlock), contextKind: "prompt" },
       {
         role: "system",
         content:
@@ -5230,6 +5447,9 @@ export class ProfessorMariWorkspaceService {
       });
     }
 
+    // Mari owns the whole turn, including the first decision to use tools.
+    messages.push({ role: "system", content: singleSpeakerPrompt(mariPresetId), contextKind: "prompt" });
+
     // Same captioning as chats: the Model's own switch, else Automatic with the Image reading default.
     let imageCaptioning: ImageCaptioningRuntime | null = null;
     let latestUserEntry: ChatMessage | null = null;
@@ -5260,11 +5480,14 @@ export class ProfessorMariWorkspaceService {
           logger.warn(error, "[image-captioning] Failed to cache image captions for message %s", row.id);
         });
       }
+      const reply = role === "assistant" ? mariHistoryReply(content, mariPresetId, extra.mariVoiceDecision) : null;
       const entry: ChatMessage = {
         role,
         content:
-          role === "assistant" && runtime === "classic"
-            ? assistantHistoryContentFromVisibleText(content)
+          reply !== null
+            ? runtime === "classic"
+              ? assistantHistoryContentFromVisibleText(reply)
+              : reply
             : appendProfessorMariAttachmentNames(resolved.content, attachments),
         contextKind: "history",
         ...(role === "user" && resolved.images.length > 0 ? { images: resolved.images } : {}),
@@ -5274,7 +5497,9 @@ export class ProfessorMariWorkspaceService {
       if (role === "user") latestUserEntry = entry;
     }
     // A Retry after a partial reply: her words stay in the history, and your message goes last again, as a turn must end.
-    if (messages.at(-1)?.role === "assistant" && latestUserEntry) messages.push({ ...latestUserEntry });
+    if (messages.at(-1)?.role === "assistant" && latestUserEntry) {
+      messages.push({ ...latestUserEntry });
+    }
     // #8375: it carries currentTime and this turn's decisions, so it changes every turn. It goes into the history
     // with the other per-turn blocks, at the user's context depth (2: above her last reply and the user's message):
     // the system prompt and the history before it stay the same from one turn to the next, and a provider's prefix
@@ -5426,7 +5651,7 @@ export class ProfessorMariWorkspaceService {
   // context; full bodies are pulled on relevance via instruction.get. Pinned rows
   // inline their body (for the rare directive that must not risk a fetch-miss).
   // The rendering lives in a pure, unit-tested helper.
-  private async buildInstructionsPrompt(): Promise<string | null> {
+  private async buildInstructionsPrompt() {
     try {
       const rows = await createMariInstructionsStorage(this.app.db).list();
       return renderMariMemoryPrompt(rows);
@@ -5680,23 +5905,17 @@ export class ProfessorMariWorkspaceService {
     };
   }
 
-  /**
-   * Request id → global feature setting (`mariConnectionId`, or the aside's for an unasked quick
-   * answer) → agents default → default Model → local sidecar. Goes through connections storage
-   * so a Model blocked by its account is skipped and the throttle registry stays in sync; a skipped
-   * chosen Model is reported, so the user sees which Model answers instead.
-   */
-  /** The Model that answers, with the feature's "If it fails" Model attached when one is set. */
+  /** Professor uses only the chosen connection. Automatic Search answers retain their separate fallback chain. */
   private async resolveConnection(
     connectionId?: string | null,
     feature: "mari" | "aside" = "mari",
   ): Promise<WorkspaceConnection | null> {
     const connection = await this.resolvePrimaryConnection(connectionId, feature);
-    if (!connection || isLocalSidecarConnection(connection)) return connection;
+    if (!connection || isLocalSidecarConnection(connection) || feature === "mari") return connection;
     const jobFallback = await readJobFallback(
       createConnectionsStorage(this.app.db),
       await readFeatureModelConnections(this.app.db),
-      feature === "aside" ? "omnibarAsideFallbackConnectionId" : "mariFallbackConnectionId",
+      "omnibarAsideFallbackConnectionId",
       connection.id,
     );
     return jobFallback ? { ...connection, jobFallback } : connection;
@@ -5710,6 +5929,15 @@ export class ProfessorMariWorkspaceService {
     const featureConnectionId =
       feature === "aside" ? featureModels.omnibarAsideConnectionId : featureModels.mariConnectionId;
     const connections = createConnectionsStorage(this.app.db);
+    // An explicit Professor choice is final, including a per-request selection.
+    // A missing or unavailable choice must not silently spend on a different connection.
+    if (feature === "mari") {
+      const chosenId = connectionId || featureConnectionId;
+      if (!chosenId) return null;
+      if (chosenId === LOCAL_SIDECAR_CONNECTION_ID) return this.buildLocalSidecarConnection();
+      const row = await connections.getWithKey(chosenId);
+      return row && isChatProvider(row.provider) ? row : null;
+    }
     const candidates = [connectionId, featureConnectionId];
     // The first chosen Model that could not run: the user is told which Model answers instead.
     let skipped: string | null = null;

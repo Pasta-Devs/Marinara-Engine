@@ -27,8 +27,11 @@ function seasonalRecords(page: Page) {
 
 test("the Halloween preview greets, keeps or turns off the theme, and saves nothing", async ({ page }) => {
   // The shared fixture turns seasonal themes off; the preview still wears Halloween.
-  await prepare(page);
+  await prepare(page, { mariAppearancePackId: "safari" });
   await page.goto("/?seasonalPreview=halloween");
+  const portrait = page.locator(
+    '[data-component="HomeBrowserHub.ProfessorWidget"] img[src^="/sprites/mari/safari/portrait-idle.webp"]',
+  );
   const root = page.locator("html");
   const greeting = page.getByRole("dialog", { name: "Happy Halloween!" });
   const bat = page.locator(".mari-seasonal-home__sky").first();
@@ -40,15 +43,21 @@ test("the Halloween preview greets, keeps or turns off the theme, and saves noth
   await expect(root).toHaveAttribute("data-seasonal-theme", "halloween");
   await expect(bat).toBeVisible();
   await expect(bat).toHaveCSS("pointer-events", "none");
+  await expect(portrait).toHaveCount(1);
   expect(await seasonalRecords(page)).toMatchObject({ greeted: {}, off: {} });
 
-  // Nothing was saved, so the preview greets again; "Turn off seasonal themes" takes the costume off at once.
+  // Nothing was saved, so the preview greets again; "Turn off seasonal themes" removes the decorations at once.
   await page.reload();
   await expect(greeting).toBeVisible();
   await greeting.getByRole("button", { name: "Turn off seasonal themes" }).click();
   await expect(greeting).toBeHidden();
   await expect(root).not.toHaveAttribute("data-seasonal-theme");
   await expect(bat).toBeHidden();
+  await expect(portrait).toHaveCount(1);
+  expect(await seasonalRecords(page)).toMatchObject({ greeted: {}, off: {} });
+  await page.goto("/");
+  await expect(portrait).toHaveCount(1);
+  await expect(root).not.toHaveAttribute("data-seasonal-theme");
   expect(await seasonalRecords(page)).toMatchObject({ greeted: {}, off: {} });
 });
 

@@ -22,11 +22,16 @@ try {
   assert.deepEqual(await store.listPending(chatId), [], "A missing file is an empty list");
   const first = await store.addPending(chatId, {
     text: "one",
+    mariPresetId: "golden",
     attachments: [{ type: "image/png", data: "data:image/png;base64,AAAA", name: "a.png" }],
     references: [{ kind: "character", id: "c1", label: "Ann" }],
   });
   const second = await store.addPending(chatId, { text: "two" });
   const third = await store.addPending(chatId, { text: "three" });
+  assert.deepEqual(
+    (await store.listPending(chatId)).map((m) => m.mariPresetId),
+    ["golden", undefined, undefined],
+  );
   assert.deepEqual(
     (await store.listPending(chatId)).map((m) => m.text),
     ["one", "two", "three"],
@@ -52,7 +57,9 @@ try {
     [first.id, second.id, third.id],
   );
 
-  assert.equal(text(await store.takeNextPending(chatId)), "one", "Take order is oldest first");
+  const taken = await store.takeNextPending(chatId);
+  assert.equal(text(taken), "one", "Take order is oldest first");
+  assert.equal(taken?.mariPresetId, "golden");
   assert.equal(text(await store.takePending(chatId, third.id)), "three", "takePending takes by id");
   assert.equal(await store.takePending(chatId, "missing"), null);
   assert.equal(await store.removePending(chatId, "missing"), null);
@@ -129,6 +136,7 @@ try {
   ) => {
     const ran: string[] = [];
     const announced: string[] = [];
+    const presets: Array<string | undefined> = [];
     const outcomes = [...(options.outcomes ?? [])];
     await store.drainPendingMessages({
       chatId: "fake",
@@ -138,6 +146,7 @@ try {
       onNext: (message) => announced.push(message.text),
       runPrompt: async (message) => {
         ran.push(message.text);
+        presets.push(message.mariPresetId);
         const next = outcomes.shift() ?? "finished";
         if (next instanceof Error) throw next;
         return next;
@@ -146,11 +155,15 @@ try {
         queue.unshift(message);
       },
     });
-    return { ran, announced, left: queue.map((message) => message.text) };
+    return { ran, presets, announced, left: queue.map((message) => message.text) };
   };
 
   // Sends in order, announcing each before it runs, and stops when the queue is empty.
-  let result = await drain(fakeQueue("a", "b", "c"), "finished");
+  const speakers = fakeQueue("a", "b", "c");
+  speakers[0]!.mariPresetId = "office";
+  speakers[1]!.mariPresetId = "golden";
+  let result = await drain(speakers, "finished");
+  assert.deepEqual(result.presets, ["office", "golden", undefined]);
   assert.deepEqual(result.ran, ["a", "b", "c"]);
   assert.deepEqual(result.announced, ["a", "b", "c"]);
   assert.deepEqual(result.left, []);

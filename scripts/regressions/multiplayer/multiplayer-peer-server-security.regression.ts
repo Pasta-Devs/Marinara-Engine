@@ -11,7 +11,7 @@ import {
   startMultiplayerPeerServer,
   multiplayerPeerSocketKey,
   MULTIPLAYER_PEER_SERVER_LIMITS,
-} from "../../../packages/server/src/services/multiplayer/peer-server.js";
+} from "../../../packages/server/src/platform/multiplayer/peer-server.js";
 
 const directory = mkdtempSync(join(tmpdir(), "marinara-room-listener-"));
 const listeners: Array<Awaited<ReturnType<typeof startMultiplayerPeerServer>>> = [];

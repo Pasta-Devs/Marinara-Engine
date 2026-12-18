@@ -1,6 +1,7 @@
 // The Jobs card and page sort every job but Main by what it runs: a Model of its own, Main's or Agents' Model, or
 // nothing. A job with a problem stays a full row; the card's sentence names only the jobs that run their own Model.
 import assert from "node:assert/strict";
+import { JOB } from "../../../packages/client/src/lib/connection-jobs.js";
 import { summarizeJobs, type SummaryTile } from "../../../packages/client/src/lib/connection-jobs-summary.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
@@ -111,8 +112,9 @@ await runNamedCases([
         FOLLOWS_AGENTS,
       );
       assert.deepEqual(keys(summary.followsMain), ["agents", "impersonate"]);
-      assert.deepEqual(keys(summary.followsAgents), ["mari"]);
-      assert.deepEqual(keys(summary.off), ["vision"]);
+      assert.deepEqual(keys(summary.followsAgents), []);
+      assert.deepEqual(keys(summary.off), ["mari", "vision"]);
+      assert.equal(JOB.mari.fallbackFeature, undefined);
       assert.deepEqual(keys(summary.problems), [], "Main's own warning is not a problem line");
     },
   },

@@ -10,6 +10,7 @@ import { dataPath } from "../../platform/data-layout.js";
 import { logger } from "../../lib/logger.js";
 import { matchingIndexesWithTimeout } from "../lorebook/regex-timeout.js";
 import {
+  documentationOverview,
   formatDocumentationRead,
   formatDocumentationSearch,
   readCanonicalDocumentation,
@@ -367,7 +368,11 @@ export class WorkspaceCommands {
       const result = typeof execution === "string" ? execution : execution.output;
       // #7999: near the top, so output compaction cannot cut the note off; under a leading sentinel,
       // which the dry-run and read-back guards only trust on line 1.
-      const sentinel = leadingSentinel(result);
+      // Guide links rely on the returned path and heading staying at the start of a successful read.
+      const sentinel =
+        command.name === "docs_read" && result.startsWith("Source: ")
+          ? result.split("\n\n", 1)[0]
+          : leadingSentinel(result);
       const notes = argumentNotes.join("\n");
       const output = !argumentNotes.length
         ? result
@@ -408,6 +413,7 @@ export class WorkspaceCommands {
         input,
         output: compacted,
         success: true,
+        ...(typeof execution !== "string" && execution.guide ? { guide: execution.guide } : {}),
         ...(images ? { images } : {}),
       };
     } catch (err) {
@@ -458,17 +464,22 @@ export class WorkspaceCommands {
       case "docs_search": {
         const query = stringArg(command.arguments, "query");
         const limit = numberArg(command.arguments, "limit", 5, 1, 8);
-        return formatDocumentationSearch(query, await searchCanonicalDocumentation(this.workspaceRoot, query, limit));
+        const search = await searchCanonicalDocumentation(this.workspaceRoot, query, limit);
+        return formatDocumentationSearch(query, search);
       }
-      case "docs_read":
-        return formatDocumentationRead(
-          await readCanonicalDocumentation(
-            this.workspaceRoot,
-            stringArg(command.arguments, "path"),
-            stringArg(command.arguments, "heading") || undefined,
-            numberArg(command.arguments, "maxChars", 8_000, 1_000, 16_000),
-          ),
+      case "docs_read": {
+        const result = await readCanonicalDocumentation(
+          this.workspaceRoot,
+          stringArg(command.arguments, "path"),
+          stringArg(command.arguments, "heading") || undefined,
+          numberArg(command.arguments, "maxChars", 8_000, 1_000, 16_000),
         );
+        const guide = documentationOverview(result);
+        return {
+          output: formatDocumentationRead(result),
+          guide: guide ?? { path: result.path, heading: result.heading, text: result.content },
+        };
+      }
       case "read":
         return this.commandRead(command.arguments);
       case "ls":

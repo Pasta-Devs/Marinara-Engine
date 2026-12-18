@@ -1,3 +1,4 @@
+import type { MariPresetId } from "@marinara-engine/shared";
 import type { SeasonalThemeId } from "./seasonal-themes";
 
 export const MARI_STORY_STATES = [
@@ -34,7 +35,7 @@ export const MARI_POSES = [
 export type MariPose = (typeof MARI_POSES)[number];
 
 export interface MariAppearancePack {
-  id: string;
+  id: MariPresetId;
   label: string;
   description: string;
   /** Workspace, omnibar and top-bar Maris resolve the same pack. */
@@ -53,11 +54,9 @@ export interface MariAppearancePack {
   poses: Record<MariPose, string>;
   /** Locked until the Activity overview's play time reaches this many hours. */
   unlock?: { playHours: number };
-  /**
-   * Dated pack: shown by itself while this seasonal theme is worn for the user (`seasonalThemeFor` in
-   * lib/seasonal-themes.ts) and hidden everywhere else, so it follows the theme's window, Settings toggle,
-   * greeting "Turn it off" and preview.
-   */
+  /** One-time release on the device clock, independent of recurring holiday decorations. */
+  debut?: { at: number; unlockId: string };
+  /** Holiday trim on the Guide card, shown only when this Engine theme is active. */
   season?: SeasonalThemeId;
 }
 
@@ -65,7 +64,7 @@ export interface MariAppearancePack {
  * Sprites keep their file names when art is replaced, and the service worker serves them CacheFirst
  * (`mari-sprites` in vite.config.ts). Bump this whenever any Mari art changes.
  */
-export const MARI_SPRITE_VERSION = "39c2";
+export const MARI_SPRITE_VERSION = "115c5490";
 
 /** Every Mari URL is loaded by URL from its own pack folder, never imported into the bundle. */
 const sprite = (path: string) => `/sprites/mari/${path}?v=${MARI_SPRITE_VERSION}`;
@@ -83,8 +82,8 @@ const packPoses = (packId: string) =>
 export const MARI_APPEARANCE_PACKS: readonly MariAppearancePack[] = [
   {
     id: "basic",
-    label: "Basic",
-    description: "The classic pixel Professor Mari.",
+    label: "Classic Mari",
+    description: "She teaches patiently and teases mercilessly.",
     portraits: {
       idle: sprite("basic/portrait-idle.webp"),
       blink: sprite("basic/portrait-blink.webp"),
@@ -97,9 +96,25 @@ export const MARI_APPEARANCE_PACKS: readonly MariAppearancePack[] = [
     poses: packPoses("basic"),
   },
   {
+    id: "office",
+    label: "Office Mari",
+    description: "She gives clear answers and stays on task.",
+    portraits: {
+      idle: sprite("office/portrait-idle.webp"),
+      blink: sprite("office/portrait-blink.webp"),
+      shrug: sprite("office/portrait-shrug.webp"),
+      drag: sprite("office/portrait-drag.webp"),
+      hover: sprite("office/portrait-hover.webp"),
+      pullHeads: sprite("office/pull-heads.webp"),
+    },
+    // Office has her own idle sequence. The other action sheets still use her neutral pose.
+    stories: packStories("office"),
+    poses: packPoses("office"),
+  },
+  {
     id: "dottore",
     label: "Prof. Mari loves Dottore",
-    description: "A cyan heart pin and a Dottore plush.",
+    description: "She'll find any excuse to gush about Dottore.",
     portraits: {
       idle: sprite("dottore/portrait-idle.webp"),
       blink: sprite("dottore/portrait-blink.webp"),
@@ -113,8 +128,8 @@ export const MARI_APPEARANCE_PACKS: readonly MariAppearancePack[] = [
   },
   {
     id: "golden",
-    label: "Golden Prof. Mari",
-    description: "A gold outfit and a confident grin.",
+    label: "Golden Chad Mari",
+    description: "She's the best.",
     portraits: {
       idle: sprite("golden/portrait-idle.webp"),
       blink: sprite("golden/portrait-blink.webp"),
@@ -129,8 +144,8 @@ export const MARI_APPEARANCE_PACKS: readonly MariAppearancePack[] = [
   },
   {
     id: "safari",
-    label: "Safari Prof. Mari",
-    description: "Safari gear for jungle trips.",
+    label: "Safari Mari",
+    description: "She treats every question like an expedition.",
     portraits: {
       idle: sprite("safari/portrait-idle.webp"),
       blink: sprite("safari/portrait-blink.webp"),
@@ -144,8 +159,8 @@ export const MARI_APPEARANCE_PACKS: readonly MariAppearancePack[] = [
   },
   {
     id: "raccoon",
-    label: "Feral Raccoon Prof. Mari",
-    description: "A raccoon onesie, slightly chewed.",
+    label: "Feral Raccoon Mari",
+    description: "SKRRRK, WHAT?! WHAT HAPPENED?! wh. whAT. WHAt. what is it what is it what's",
     portraits: {
       idle: sprite("raccoon/portrait-idle.webp"),
       blink: sprite("raccoon/portrait-blink.webp"),
@@ -160,8 +175,9 @@ export const MARI_APPEARANCE_PACKS: readonly MariAppearancePack[] = [
   },
   {
     id: "party",
-    label: "Party Prof. Mari",
-    description: "A sparkly sweater, a paper party hat and a red cup.",
+    debut: { at: new Date(2026, 11, 29).getTime(), unlockId: "debut:party" },
+    label: "Party Mari",
+    description: "She's tipsy and you're her new best friend.",
     portraits: {
       idle: sprite("party/portrait-idle.webp"),
       blink: sprite("party/portrait-blink.webp"),
@@ -176,8 +192,9 @@ export const MARI_APPEARANCE_PACKS: readonly MariAppearancePack[] = [
   },
   {
     id: "hungover",
-    label: "Hungover Prof. Mari",
-    description: "Slept in her clothes. Needs water.",
+    debut: { at: new Date(2027, 0, 1, 4).getTime(), unlockId: "debut:hungover" },
+    label: "After-Party Mari",
+    description: "She'll keep it short if you keep it down.",
     portraits: {
       idle: sprite("hungover/portrait-idle.webp"),
       blink: sprite("hungover/portrait-blink.webp"),
@@ -271,45 +288,22 @@ export function isMariPackUnlocked(
   return playHours !== null && playHours >= pack.unlock.playHours;
 }
 
-/**
- * Packs the chooser lists: every undated pack, and a dated one only while its seasonal theme is worn.
- * `seasonalThemeId` is `seasonalThemeFor(...).themeId`: null when no theme is worn for the user.
- */
-export function visibleMariAppearancePacks(seasonalThemeId: SeasonalThemeId | null): MariAppearancePack[] {
-  return MARI_APPEARANCE_PACKS.filter((pack) => !pack.season || pack.season === seasonalThemeId);
+/** Old preview unlocks used bare pack ids. Only the official debut survives clock changes. */
+export function isMariPackReleased(pack: MariAppearancePack, unlockedIds: readonly string[], now: number): boolean {
+  return !pack.debut || now >= pack.debut.at || unlockedIds.includes(pack.debut.unlockId);
 }
 
-/** The dated pack of the seasonal theme worn now, if any. */
-export function activeSeasonalMariPack(seasonalThemeId: SeasonalThemeId | null): MariAppearancePack | undefined {
-  return seasonalThemeId ? MARI_APPEARANCE_PACKS.find((pack) => pack.season === seasonalThemeId) : undefined;
-}
-
-/** One key per window per year, so opting out this year does not opt out next year. */
-export function mariSeasonKey(pack: MariAppearancePack, now: Date = new Date()): string {
-  // Same rule as `seasonYear` (seasonal-themes.ts), inlined: this file takes only type imports so plain Node can load it.
-  const year = pack.season === "newyearseve" && now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
-  return `${pack.id}-${year}`;
-}
-
-/**
- * The pack that renders: the worn seasonal theme's dated pack unless the user picked another during it
- * (`seasonOptOut`), else the stored choice, or Basic while that choice is locked or out of season.
- * The stored id is never rewritten, so a locked pick returns by itself once it unlocks and the
- * user's own pick returns by itself once the window closes. Locked packs never load.
- */
+/** A saved preview choice stays dormant until its release, then works year-round. */
 export function resolveMariAppearancePack(
   storedId: unknown,
   unlockedIds: readonly string[],
   playHours: number | null = null,
-  seasonOptOut = "",
-  seasonalThemeId: SeasonalThemeId | null = null,
-  now: Date = new Date(),
+  now = Date.now(),
 ): MariAppearancePack {
-  const seasonal = activeSeasonalMariPack(seasonalThemeId);
-  if (seasonal && seasonOptOut !== mariSeasonKey(seasonal, now)) return seasonal;
   const pack = getMariAppearancePack(storedId);
-  if (pack.season && pack.season !== seasonalThemeId) return MARI_APPEARANCE_PACKS[0]!;
-  return isMariPackUnlocked(pack, unlockedIds, playHours) ? pack : MARI_APPEARANCE_PACKS[0]!;
+  return isMariPackReleased(pack, unlockedIds, now) && isMariPackUnlocked(pack, unlockedIds, playHours)
+    ? pack
+    : MARI_APPEARANCE_PACKS[0]!;
 }
 
 /** A completed reply alone is not evidence that a workspace change succeeded. */

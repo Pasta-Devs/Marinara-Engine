@@ -34,13 +34,13 @@ import {
   enqueueMariPermissionsModeWrite,
 } from "../../../lib/mari-permissions-write-chain";
 import {
+  isMariPackReleased,
   isMariPackUnlocked,
   MARI_APPEARANCE_PACKS,
   mariImgLoading,
   playHoursFromMs,
-  visibleMariAppearancePacks,
 } from "../../../lib/mari-work-animations";
-import { seasonalThemeFor } from "../../../lib/seasonal-themes";
+import { useUIStoreAtMinute } from "../../../hooks/use-seasonal-theme";
 import { useActivityOverview } from "../../../hooks/use-chat-insights";
 import { useFeatureModels, useSetFeatureModels } from "../../../hooks/use-connection-accounts";
 import { ConnectionSelect } from "../../connections/ConnectionSelect";
@@ -429,9 +429,9 @@ function RuntimeRow() {
 }
 
 /**
- * Appearance packs are exclusive: portraits and stories always switch together. A grid of cards,
+ * Presets pair the voice with the portraits and stories. A grid of cards,
  * one native radio each: Tab reaches the cards, arrow keys move and select like any radio group,
- * Space or Enter selects, and screen readers hear "radio, checked, 1 of 4". Each preview is that
+ * Space or Enter selects, and screen readers hear "radio, checked". Each preview is that
  * pack's profile pose, tier 3: never at app load, and only once the grid comes within 200 px of
  * the visible part of this view. The browser's own `loading="lazy"` margin is far larger than this
  * view, so it alone would fetch every preview the moment the view opens.
@@ -440,15 +440,16 @@ function RuntimeRow() {
  * none of its art loads) until Activity's play time reaches the rule. The checked card is the pack
  * that renders, so a stored locked pick shows Basic checked while the pick itself is kept.
  */
-function AppearancePacks() {
+function MariPresets() {
   const { t } = useTranslation();
   const baseId = useId();
   const unlockedIds = useUIStore((state) => state.mariUnlockedPackIds);
-  const seasonalThemeId = useUIStore((state) => seasonalThemeFor(state).themeId);
   const selectPack = useUIStore((state) => state.setMariAppearancePack);
-  const anyLocked = MARI_APPEARANCE_PACKS.some((pack) => !isMariPackUnlocked(pack, unlockedIds));
+  const now = useUIStoreAtMinute((_, date) => date);
+  const packs = MARI_APPEARANCE_PACKS.filter((pack) => isMariPackReleased(pack, unlockedIds, now.getTime()));
+  const anyLocked = packs.some((pack) => !isMariPackUnlocked(pack, unlockedIds));
   const playHours = playHoursFromMs(useActivityOverview(anyLocked).data?.playTime.totalMs);
-  const selected = useUIStore((state) => shownMariAppearancePack(state, playHours)).id;
+  const selected = useUIStore((state) => shownMariAppearancePack(state, playHours, now).id);
   const gridRef = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
   useEffect(() => {
@@ -472,7 +473,7 @@ function AppearancePacks() {
       role="radiogroup"
       aria-label={t("mari.appearancePacks.heading")}
     >
-      {visibleMariAppearancePacks(seasonalThemeId).map((pack) => {
+      {packs.map((pack) => {
         const nameId = `${baseId}-${pack.id}-name`;
         const descriptionId = `${baseId}-${pack.id}-description`;
         const locked = !isMariPackUnlocked(pack, unlockedIds, playHours);
@@ -885,13 +886,13 @@ export function OmnibarSettingsSheet({
 
         <Section
           bare
-          title={t("omnibar.settings.appearance.heading", "Appearance")}
+          title={t("omnibar.settings.appearance.heading", "Professor Mari")}
           description={t(
             "omnibar.settings.appearance.description",
-            "Applies to her chat, Search, Home and the top bar.",
+            "Pick how Mari looks and talks in her chat, Search, Home and the top bar.",
           )}
         >
-          <AppearancePacks />
+          <MariPresets />
         </Section>
       </div>
     </div>

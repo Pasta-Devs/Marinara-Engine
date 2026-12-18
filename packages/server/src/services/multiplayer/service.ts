@@ -43,9 +43,9 @@ import {
   type RoomClaim,
 } from "./room-store.js";
 import { record, projectRoomSnapshot, MultiplayerSnapshotTooLargeError } from "./room-projection.js";
-import { requestMultiplayerPeer } from "./peer-client.js";
+import { requestMultiplayerPeer } from "../../platform/multiplayer/peer-client.js";
 import { pendingGameReply, pendingGameWrite, savedGameMessage } from "./pending-game-reply.js";
-import { startMultiplayerPeerServer, type MultiplayerPeerContext } from "./peer-server.js";
+import { startMultiplayerPeerServer, type MultiplayerPeerContext } from "../../platform/multiplayer/peer-server.js";
 import { createGameStateStorage } from "../storage/game-state.storage.js";
 import { projectRoomGameSheet, roomGameCard } from "./game-sheet.js";
 import { roomBuildRules, roomGameBuild } from "./game-progression.js";

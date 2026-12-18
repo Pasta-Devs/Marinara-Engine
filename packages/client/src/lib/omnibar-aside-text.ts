@@ -40,12 +40,12 @@ export class OmnibarAsideAnswerCache {
     private readonly ttlMs = DEFAULT_TTL_MS,
   ) {}
 
-  private key(connectionId: string | null | undefined, query: string): string {
-    return `${connectionId ?? ""}\u0000${query}`;
+  private key(connectionId: string | null | undefined, query: string, preset: string): string {
+    return `${connectionId ?? ""}\u0000${preset}\u0000${query}`;
   }
 
-  get(connectionId: string | null | undefined, query: string): OmnibarAsideCacheEntry | undefined {
-    const key = this.key(connectionId, query);
+  get(connectionId: string | null | undefined, query: string, preset = "basic"): OmnibarAsideCacheEntry | undefined {
+    const key = this.key(connectionId, query, preset);
     const entry = this.entries.get(key);
     if (!entry) return undefined;
     if (entry.expiresAt <= Date.now()) {
@@ -58,8 +58,8 @@ export class OmnibarAsideAnswerCache {
     return { answer: entry.answer, tier: entry.tier, ...(entry.sources ? { sources: entry.sources } : {}) };
   }
 
-  set(connectionId: string | null | undefined, query: string, value: OmnibarAsideCacheEntry): void {
-    const key = this.key(connectionId, query);
+  set(connectionId: string | null | undefined, query: string, value: OmnibarAsideCacheEntry, preset = "basic"): void {
+    const key = this.key(connectionId, query, preset);
     this.entries.delete(key);
     this.entries.set(key, { ...value, expiresAt: Date.now() + this.ttlMs });
     while (this.entries.size > this.maxEntries) {

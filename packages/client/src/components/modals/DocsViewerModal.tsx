@@ -7,6 +7,7 @@ import { Modal } from "../ui/Modal";
 import { cn } from "../../lib/utils";
 import { renderMarkdownBlocks, applyInlineMarkdown } from "../../lib/markdown";
 import {
+  docHeadingSlug,
   useDocContent,
   useDocsIndex,
   useDocsSearch,
@@ -349,11 +350,6 @@ function prepareDocMarkdown(raw: string, docPath: string, sourceUrl?: string): s
   return out.join("\n");
 }
 
-const headingSlug = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}_\-\s]/gu, "")
-    .replace(/\s/gu, "-");
 function guideUrlIdentity(value: string): string {
   const url = new URL(value);
   if (url.hostname === "github.com" && /^\/[^/]+\/[^/]+\/blob\//u.test(url.pathname)) {
@@ -458,7 +454,7 @@ export function DocsViewerModal({
       ? initialDoc && PACKAGE_GUIDE_ID_RE.test(initialDoc)
         ? initialDoc
         : "overview"
-      : (initialDoc ?? savedPlaceRef.current.doc),
+      : (initialDoc ?? (initialSearchTerm ? null : savedPlaceRef.current.doc)),
   );
   const [searchQuery, setSearchQuery] = useState(initialSearchTerm);
   const [debouncedQuery, setDebouncedQuery] = useState(initialSearchTerm);
@@ -469,7 +465,9 @@ export function DocsViewerModal({
   // the Modal shell renders null on its first frame while its enter animation
   // arms, and a cached doc means no later dep change would re-fire them.
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
-  const restoreScrollRef = useRef(!packageId && initialDoc === null && savedPlaceRef.current.doc !== null);
+  const restoreScrollRef = useRef(
+    !packageId && !initialSearchTerm && initialDoc === null && savedPlaceRef.current.doc !== null,
+  );
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQuery(searchQuery), 250);
@@ -659,7 +657,7 @@ export function DocsViewerModal({
     if (!scrollEl || !rendered) return;
     if (pendingHeading && doc?.path === selected) {
       const heading = Array.from(scrollEl.querySelectorAll<HTMLElement>("h1,h2,h3,h4,h5,h6")).find(
-        (node) => headingSlug(node.textContent ?? "") === pendingHeading,
+        (node) => docHeadingSlug(node.textContent ?? "") === pendingHeading,
       );
       // Localized guides may translate the heading. Keep the exact destination using the bundled guide.
       if (!heading && !packageId && doc.language !== "en" && !useEnglishGuide) {

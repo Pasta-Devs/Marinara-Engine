@@ -33,7 +33,7 @@ assert.doesNotMatch(
 // that replaced the controller before this one's `finally` ran must leave `active` untouched).
 assert.match(
   flat,
-  /if \(this\.abortController === controller\) \{ this\.abortController = null; this\.active = false; \}/u,
+  /if \(this\.abortController === controller\) \{ this\.abortController = null; this\.activeSteerRun = null; this\.active = false; \}/u,
   "active must reset in the same guard that clears the controller, not a second independent check",
 );
 

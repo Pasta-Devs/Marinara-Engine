@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { extname, basename, parse as parsePath, relative } from "node:path";
+import { extname, basename, parse as parsePath, relative } from "../platform/host-path.js";
 import { z } from "zod";
 import { makeFolderSync, pathExists } from "../platform/files.js";
 import { openMediaStore, type MediaStore } from "../platform/media-store.js";

@@ -3,6 +3,12 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 import { useDocsLanguage } from "./use-docs-language";
 
+export const docHeadingSlug = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}_\-\s]/gu, "")
+    .replace(/\s/gu, "-");
+
 export interface DocSummary {
   /** Path relative to the docs folder, forward slashes (e.g. "installation/windows.md") */
   path: string;

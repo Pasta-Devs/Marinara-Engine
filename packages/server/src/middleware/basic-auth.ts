@@ -91,7 +91,7 @@ import { cookieValue } from "./android-local-auth.js";
 import { getRequestAccess, isForwardedLoopbackRequest } from "./ip-allowlist.js";
 import { recordRefusal } from "./refused-devices.js";
 // Same grouping as the multiplayer peer server: an IPv4 address, or an IPv6 /64.
-import { multiplayerPeerSocketKey as clientAddressKey } from "../services/multiplayer/peer-server.js";
+import { multiplayerPeerSocketKey as clientAddressKey } from "../platform/multiplayer/peer-server.js";
 
 interface CachedConfig {
   login: LoginConfig;

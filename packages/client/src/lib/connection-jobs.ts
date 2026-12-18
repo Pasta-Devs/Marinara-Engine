@@ -95,8 +95,7 @@ const JOB_LIST = [
     group: "omnibar",
     kind: "chat",
     feature: "mariConnectionId",
-    fallbackFeature: "mariFallbackConnectionId",
-    follows: "agents",
+    follows: "off",
   },
   {
     key: "quick",

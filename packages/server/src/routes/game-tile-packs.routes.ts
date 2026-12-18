@@ -4,8 +4,8 @@
 // and the packs made in Pixelforge or imported from a file, filed under `local/<id>` so none can take a
 // built-in family's id. Saving, importing, removing, and choosing which pack each family is drawn with
 // change what every game draws, so all sit behind `requirePrivilegedAccess`, as ruleset imports do.
-import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { readTextFile } from "../platform/files.js";
+import { fileURLToPath } from "../platform/host-path.js";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import {
@@ -118,7 +118,7 @@ export async function gameTilePacksRoutes(app: FastifyInstance) {
       if (!(WORLD_ART_FAMILIES as readonly string[]).includes(family)) {
         return notFound(reply, "No built-in tile pack for that family.");
       }
-      const read = parseTilePack(await readFile(`${BUILT_IN_DIR}${family}.json`, "utf8"));
+      const read = parseTilePack(await readTextFile(`${BUILT_IN_DIR}${family}.json`));
       if (!read.ok) {
         logger.error("[game/tile-packs] The built-in %s pack does not read: %s", family, read.issues.join("; "));
         return reply.status(500).send({ error: "The built-in tile pack does not read." });

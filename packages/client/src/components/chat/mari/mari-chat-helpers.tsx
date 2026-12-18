@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { Sparkles, ClipboardList, FastForward, Hand, ShieldOff, type LucideIcon } from "lucide-react";
 import {
   type Chat,
+  type MariReplyReplacement,
   type MariWorkspaceSkillDetail,
   type MariWorkspaceStatus,
   type Message,
@@ -458,6 +459,9 @@ export function getMessageThinking(message: Message): string | null {
 
 export type ProfessorMariRecovery = {
   text: string;
+  replacement?: MariReplyReplacement & { userMessageId: string };
+  /** Kept locally even when the server failed before it could save the submitted turn. */
+  mariPresetId?: string;
   attachments: ProfessorMariAttachment[];
   context: ProfessorMariAskContext | null;
   /** What the message linked with `@`; a retry links it again. */
@@ -471,6 +475,8 @@ export type ProfessorMariRecovery = {
   inComposer?: boolean;
   /** The server put this queued message back in the queue, so a retry takes it from there. */
   pendingMessageId?: string;
+  /** A checkpoint or a queued request that the server confirmed is already in the transcript. */
+  savedUserMessageId?: string;
 };
 
 export function classifyProfessorMariFailure(error: unknown): ProfessorMariRecovery["kind"] {

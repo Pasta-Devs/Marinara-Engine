@@ -1,7 +1,7 @@
 import { LIMITS, type Lorebook, type LorebookEntry } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
-import { localEmbed } from "../local-embedder.js";
+import { localEmbed } from "../../platform/local-models/local-embedder.js";
 import { embedMemoryRecallTexts, type MemoryRecallEmbeddingOptions } from "../memory-recall.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
 

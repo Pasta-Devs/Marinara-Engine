@@ -11,7 +11,7 @@ async function openOmnibar(page: Page) {
   await page.keyboard.press(shortcut);
 }
 
-test("Golden (once unlocked) and Safari Prof. Mari are selectable and survive reload", async ({ page }, testInfo) => {
+test("Golden Chad (once unlocked), Safari, and Office Mari are selectable", async ({ page }, testInfo) => {
   // The mobile projects share a server; clear its prior settings before this browser seeds an unlocked pack.
   expect((await page.request.put("/api/app-settings/ui", { data: { value: "" } })).ok()).toBeTruthy();
   await syncUISettingsWithServer(page);
@@ -30,8 +30,8 @@ test("Golden (once unlocked) and Safari Prof. Mari are selectable and survive re
     },
     "if-missing",
   );
-  // Outside every dated pack's window, so the grid lists exactly the four undated packs.
-  await page.clock.setFixedTime(new Date("2026-06-15T12:00:00"));
+  // Both debuts have passed. All eight presets remain available outside the holiday windows.
+  await page.clock.install({ time: new Date("2027-06-15T12:00:00") });
   // The open omnibar polls her workspace status; WebKit reports a poll a reload cuts off as a page error (#6677).
   await trackPageFetches(page);
   const reload = async () => {
@@ -41,7 +41,7 @@ test("Golden (once unlocked) and Safari Prof. Mari are selectable and survive re
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("response", (response) => {
-    if (/\/sprites\/mari\/(golden|safari)\//.test(response.url()) && response.status() >= 400) {
+    if (/\/sprites\/mari\/(golden|safari|office)\//.test(response.url()) && response.status() >= 400) {
       errors.push(`${response.status()} ${response.url()}`);
     }
   });
@@ -53,13 +53,16 @@ test("Golden (once unlocked) and Safari Prof. Mari are selectable and survive re
   await openOmnibar(page);
   const omnibar = page.locator('[data-component="GlobalOmnibar"]');
   await omnibar.getByRole("button", { name: "Search and Professor Mari settings", exact: true }).click();
-  const packs = omnibar.getByRole("radiogroup", { name: "Professor Mari appearance" });
-  await expect(packs.getByRole("radio")).toHaveCount(4);
-  const golden = packs.getByRole("radio", { name: /^Golden Prof\. Mari/ });
+  const packs = omnibar.getByRole("radiogroup", { name: "Professor Mari presets" });
+  await expect(packs.getByRole("radio")).toHaveCount(8);
+  for (const name of ["Party Mari", "After-Party Mari"]) {
+    await expect(packs.getByRole("radio", { name, exact: true })).toBeEnabled();
+  }
+  const golden = packs.getByRole("radio", { name: /^Golden Chad Mari/ });
   await expect(golden).toBeEnabled();
   await packs.locator('label[data-pack="golden"]').click();
   await expect(golden).toBeChecked();
-  const safari = packs.getByRole("radio", { name: /^Safari Prof\. Mari/ });
+  const safari = packs.getByRole("radio", { name: /^Safari Mari/ });
   await expect(safari).toBeEnabled();
   await packs.locator('label[data-pack="safari"]').click();
   await expect(safari).toBeChecked();
@@ -69,6 +72,8 @@ test("Golden (once unlocked) and Safari Prof. Mari are selectable and survive re
     await expect(safari).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath(`mari-packs-${width}.png`) });
   }
+  await page.clock.fastForward(1_500);
+  await expect.poll(async () => (await storedUI(page)).mariAppearancePackId).toBe("safari");
   await reload();
   await page
     .locator("main")
@@ -78,12 +83,13 @@ test("Golden (once unlocked) and Safari Prof. Mari are selectable and survive re
   await expect(omnibar.locator('img[src^="/sprites/mari/safari/portrait-idle.webp?v="]').first()).toBeVisible();
   await expect(omnibar.locator('img[src^="/sprites/mari/safari/portrait-idle.webp?v="]').first()).toHaveJSProperty(
     "naturalWidth",
-    512,
+    128,
   );
   await omnibar.getByRole("button", { name: "Search and Professor Mari settings", exact: true }).click();
   await expect(safari).toBeChecked();
   await packs.locator('label[data-pack="golden"]').click();
-  // The fixed clock gives every edit the same timestamp, so let the server save this pick before reloading.
+  // Advance past the debounced browser and server saves before reloading.
+  await page.clock.fastForward(1_500);
   await expect
     .poll(async () => {
       const { value } = await (await page.request.get("/api/app-settings/ui")).json();
@@ -99,12 +105,16 @@ test("Golden (once unlocked) and Safari Prof. Mari are selectable and survive re
   await expect(omnibar.locator('img[src^="/sprites/mari/golden/portrait-idle.webp?v="]').first()).toBeVisible();
   await expect(omnibar.locator('img[src^="/sprites/mari/golden/portrait-idle.webp?v="]').first()).toHaveJSProperty(
     "naturalWidth",
-    512,
+    128,
   );
   await omnibar.getByRole("button", { name: "Search and Professor Mari settings", exact: true }).click();
   await expect(golden).toBeChecked();
   await packs.locator('label[data-pack="basic"]').click();
-  await expect(packs.getByRole("radio", { name: /^Basic/ })).toBeChecked();
+  await expect(packs.getByRole("radio", { name: /^Classic Mari/ })).toBeChecked();
+  const office = packs.getByRole("radio", { name: "Office Mari", exact: true });
+  await packs.locator('label[data-pack="office"]').click();
+  await expect(office).toBeChecked();
+  await expect(packs.locator('label[data-pack="office"] img')).toHaveJSProperty("naturalWidth", 128);
   expect(errors).toEqual([]);
 });
 
@@ -144,13 +154,18 @@ const storedUI = (page: Page) =>
 // Noon keeps the browser on October 31, inside Halloween, in any CI time zone up to ±11 hours.
 const HALLOWEEN_NOON = new Date(2026, 9, 31, 12, 0);
 
-test("a dated pack follows its seasonal theme and toggle, and another pick wins while it is worn", async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2026-10-30T12:00:00"));
-  // The Halloween theme shares the window; its greeting would cover the page.
-  const homePortrait = await openSeasonalHome(page, { seasonalGreetingYears: { halloween: 2026 } });
-  await expect(homePortrait("raccoon")).toHaveJSProperty("naturalWidth", 512);
+test("the seasonal settings toggle changes Halloween decorations independently of Raccoon Mari", async ({ page }) => {
+  await page.clock.install({ time: HALLOWEEN_NOON });
+  const homePortrait = await openSeasonalHome(page, {
+    seasonalGreetingYears: { halloween: 2026 },
+    mariAppearancePackId: "raccoon",
+  });
+  const root = page.locator("html");
+  const trim = page.locator('[data-guide-holiday="halloween"] .mari-home-professor-greeting');
+  await expect(trim).toBeVisible();
+  await expect(root).toHaveAttribute("data-seasonal-theme", "halloween");
+  await expect(homePortrait("raccoon")).toHaveJSProperty("naturalWidth", 128);
 
-  // The seasonal theme switch controls the costume as well as the theme.
   await page.evaluate(async () => {
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
     useUIStore.getState().setSettingsTab("appearance");
@@ -162,11 +177,11 @@ test("a dated pack follows its seasonal theme and toggle, and another pick wins 
   await expect(page.locator("#settings-section-app-style")).toBeFocused();
   const seasonalToggle = page.locator("#settings-control-disable-seasonal-themes").getByRole("switch");
   await seasonalToggle.click();
-  await expect(page.locator("html")).not.toHaveAttribute("data-seasonal-theme");
-  await expect(homePortrait("basic")).toHaveCount(1);
-  await expect(homePortrait("raccoon")).toHaveCount(0);
+  await expect(root).not.toHaveAttribute("data-seasonal-theme");
+  await expect(trim).toHaveCount(0);
+  await expect(homePortrait("raccoon")).toHaveCount(1);
   await seasonalToggle.click();
-  await expect(page.locator("html")).toHaveAttribute("data-seasonal-theme", "halloween");
+  await expect(root).toHaveAttribute("data-seasonal-theme", "halloween");
   await expect(homePortrait("raccoon")).toHaveCount(1);
   await page.evaluate(async () => {
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
@@ -180,47 +195,38 @@ test("a dated pack follows its seasonal theme and toggle, and another pick wins 
   await openOmnibar(page);
   const omnibar = page.locator('[data-component="GlobalOmnibar"]');
   await omnibar.getByRole("button", { name: "Search and Professor Mari settings", exact: true }).click();
-  const packs = omnibar.getByRole("radiogroup", { name: "Professor Mari appearance" });
-  await expect(packs.getByRole("radio")).toHaveCount(5);
-  await expect(packs.getByRole("radio", { name: /^Feral Raccoon Prof\. Mari/ })).toBeChecked();
+  const packs = omnibar.getByRole("radiogroup", { name: "Professor Mari presets" });
+  await expect(packs.getByRole("radio", { name: "Feral Raccoon Mari" })).toBeChecked();
   await packs.locator('label[data-pack="safari"]').click();
-  await expect(packs.getByRole("radio", { name: /^Safari Prof\. Mari/ })).toBeChecked();
-  await expect.poll(async () => (await storedUI(page)).mariSeasonOptOut).toBe("raccoon-2026");
-  expect((await storedUI(page)).mariAppearancePackId).toBe("safari");
+  await expect(packs.getByRole("radio", { name: "Safari Mari" })).toBeChecked();
+  await expect(root).toHaveAttribute("data-seasonal-theme", "halloween");
+  await expect(trim).toHaveCount(0);
+  await page.clock.fastForward(1_500);
+  await expect.poll(async () => (await storedUI(page)).mariAppearancePackId).toBe("safari");
 });
 
-test("the Halloween greeting's Turn off seasonal themes takes Professor Mari's costume off for this year", async ({
-  page,
-}) => {
-  await page.clock.setFixedTime(HALLOWEEN_NOON);
-  const homePortrait = await openSeasonalHome(page, {});
+test("turning off Halloween in the greeting keeps the selected Mari after reload", async ({ page }) => {
+  await page.clock.install({ time: HALLOWEEN_NOON });
+  const homePortrait = await openSeasonalHome(page, { mariAppearancePackId: "raccoon" });
   const greeting = page.getByRole("dialog", { name: "Happy Halloween!" });
   await expect(greeting).toBeVisible();
-  await expect(homePortrait("raccoon")).toHaveJSProperty("naturalWidth", 512);
+  await expect(homePortrait("raccoon")).toHaveJSProperty("naturalWidth", 128);
   await greeting.getByRole("button", { name: "Turn off seasonal themes" }).click();
   await expect(page.locator("html")).not.toHaveAttribute("data-seasonal-theme");
-  await expect(homePortrait("basic")).toHaveCount(1);
-  await expect(homePortrait("raccoon")).toHaveCount(0);
+  await expect(homePortrait("raccoon")).toHaveCount(1);
+  await page.clock.fastForward(1_500);
   await expect.poll(async () => (await storedUI(page)).seasonalThemeOffYears).toEqual({ halloween: 2026 });
-
-  // Recorded for this year, so the costume stays off after a reload.
   await page.reload();
-  await expect(homePortrait("basic")).toHaveCount(1);
-  await expect(homePortrait("raccoon")).toHaveCount(0);
+  await expect(homePortrait("raccoon")).toHaveCount(1);
   await expect(greeting).toHaveCount(0);
 });
 
-test("the Halloween preview dresses Professor Mari up, and nothing done in it is saved", async ({ page }) => {
-  // A June day with seasonal looks switched off: only the preview can bring the costume.
-  await page.clock.setFixedTime(new Date(2026, 5, 15, 12, 0));
-  const homePortrait = await openSeasonalHome(page, { seasonalThemesDisabled: true }, "/?seasonalPreview=halloween");
+test("a seasonal preview saves the chosen Mari but leaves the greeting unsaved", async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 5, 15, 12) });
+  const homePortrait = await openSeasonalHome(page, {}, "/?seasonalPreview=halloween");
   const greeting = page.getByRole("dialog", { name: "Happy Halloween!" });
-  await expect(greeting).toBeVisible();
-  await expect(homePortrait("raccoon")).toHaveJSProperty("naturalWidth", 512);
   await greeting.getByRole("button", { name: "Keep it" }).click();
   await expect(greeting).toBeHidden();
-
-  // Picking another outfit in the preview works there, but never opts out of the real Halloween.
   await page
     .locator("main")
     .first()
@@ -228,26 +234,70 @@ test("the Halloween preview dresses Professor Mari up, and nothing done in it is
   await openOmnibar(page);
   const omnibar = page.locator('[data-component="GlobalOmnibar"]');
   await omnibar.getByRole("button", { name: "Search and Professor Mari settings", exact: true }).click();
-  const packs = omnibar.getByRole("radiogroup", { name: "Professor Mari appearance" });
-  await expect(packs.getByRole("radio")).toHaveCount(5);
-  await expect(packs.getByRole("radio", { name: /^Feral Raccoon Prof\. Mari/ })).toBeChecked();
-  await packs.locator('label[data-pack="safari"]').click();
-  await expect(packs.getByRole("radio", { name: /^Safari Prof\. Mari/ })).toBeChecked();
+  await omnibar.locator('label[data-pack="safari"]').click();
+  await expect(omnibar.getByRole("radio", { name: /^Safari Mari/ })).toBeChecked();
+  await page.clock.fastForward(1_500);
   await expect.poll(async () => (await storedUI(page)).mariAppearancePackId).toBe("safari");
-  expect((await storedUI(page)).mariSeasonOptOut).toBe("");
+  await page.reload();
+  await expect(greeting).toBeVisible();
+  await expect(homePortrait("safari")).toHaveJSProperty("naturalWidth", 128);
+});
 
-  // A fresh preview dresses her again; its own Turn off seasonal themes undresses her and records nothing.
+test("Raccoon Mari is selectable in June when seasonal Engine themes are off", async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 5, 15, 12, 0) });
+  const homePortrait = await openSeasonalHome(page, { seasonalThemesDisabled: true });
+  await expect(homePortrait("basic")).toHaveCount(1);
+  await page
+    .locator("main")
+    .first()
+    .click({ position: { x: 5, y: 5 } });
+  await openOmnibar(page);
+  const omnibar = page.locator('[data-component="GlobalOmnibar"]');
+  await omnibar.getByRole("button", { name: "Search and Professor Mari settings", exact: true }).click();
+  const packs = omnibar.getByRole("radiogroup", { name: "Professor Mari presets" });
+  await expect(packs.getByRole("radio")).toHaveCount(6);
+  await packs.locator('label[data-pack="raccoon"]').click();
+  await expect(packs.getByRole("radio", { name: "Feral Raccoon Mari" })).toBeChecked();
+  await page.clock.fastForward(1_500);
+  await expect.poll(async () => (await storedUI(page)).mariAppearancePackId).toBe("raccoon");
   await page.reload();
-  await expect(greeting).toBeVisible();
-  await expect(homePortrait("raccoon")).toHaveJSProperty("naturalWidth", 512);
-  await greeting.getByRole("button", { name: "Turn off seasonal themes" }).click();
+  await expect(homePortrait("raccoon")).toHaveJSProperty("naturalWidth", 128);
   await expect(page.locator("html")).not.toHaveAttribute("data-seasonal-theme");
-  await expect(homePortrait("safari")).toHaveCount(1);
-  await expect(homePortrait("raccoon")).toHaveCount(0);
+});
+
+test("the Party presets appear at their local debuts even with themes off and old unlocks", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-28T23:59:30") });
+  const portrait = await openSeasonalHome(page, {
+    seasonalThemesDisabled: true,
+    mariAppearancePackId: "hungover",
+    mariUnlockedPackIds: ["party", "hungover"],
+  });
+  await expect(portrait("basic")).toHaveCount(1);
+  await openOmnibar(page);
+  const omnibar = page.locator('[data-component="GlobalOmnibar"]');
+  await omnibar.getByRole("button", { name: "Search and Professor Mari settings", exact: true }).click();
+  const cards = omnibar.getByRole("radiogroup", { name: "Professor Mari presets" });
+  const party = cards.getByRole("radio", { name: "Party Mari", exact: true });
+  const after = cards.getByRole("radio", { name: "After-Party Mari", exact: true });
+  await expect(party).toHaveCount(0);
+  await expect(after).toHaveCount(0);
+  await page.clock.fastForward(30_000);
+  await expect(party).toBeEnabled();
+  await expect(after).toHaveCount(0);
+  await page.clock.fastForward((3 * 24 + 4) * 60 * 60_000);
+  await expect(after).toBeChecked();
+  await expect(portrait("hungover")).toHaveCount(1);
+  await page.clock.fastForward(1_500);
+  // Travelling west or correcting an early clock cannot put a released preset back in hiding.
+  await expect
+    .poll(async () => (await storedUI(page)).mariUnlockedPackIds)
+    .toEqual(expect.arrayContaining(["debut:party", "debut:hungover"]));
+  await page.clock.setSystemTime(new Date("2026-12-28T12:00:00"));
   await page.reload();
-  await expect(greeting).toBeVisible();
-  const stored = await storedUI(page);
-  expect(stored.seasonalThemeOffYears).toEqual({});
-  expect(stored.seasonalGreetingYears ?? {}).toEqual({});
-  expect(stored.mariSeasonOptOut).toBe("");
+  await expect(portrait("hungover")).toHaveCount(1);
+  await openOmnibar(page);
+  await omnibar.getByRole("button", { name: "Search and Professor Mari settings", exact: true }).click();
+  await expect(after).toBeChecked();
+  await expect(party).toBeEnabled();
+  await expect(page.locator("html")).not.toHaveAttribute("data-seasonal-theme");
 });

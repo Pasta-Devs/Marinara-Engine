@@ -23,7 +23,7 @@ import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../data-layout.js";
 import { isLiteBuild } from "../../config/runtime-config.js";
 import { getHostCapabilities } from "../host.js";
-import { resolveOnnxRuntimeBindingPath } from "../../services/local-embedder.js";
+import { resolveOnnxRuntimeBindingPath } from "./local-embedder.js";
 
 const MODELS_DIR = dataPath(DATA_DIR, "models");
 const SPEECH_CONFIG_PATH = join(MODELS_DIR, "sidecar-speech-config.json");

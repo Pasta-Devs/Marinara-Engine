@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { basename, extname } from "node:path";
+import { basename, extname } from "../platform/host-path.js";
 import { createGlobalGalleryStorage } from "../services/storage/global-gallery.storage.js";
 import { newId } from "../utils/id-generator.js";
 import { openMediaStore } from "../platform/media-store.js";

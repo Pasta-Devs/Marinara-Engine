@@ -1,4 +1,4 @@
-import { isDeepStrictEqual } from "node:util";
+import { isDeepStrictEqual } from "../../platform/deep-equal.js";
 import { roomHostIdentity } from "../multiplayer/generation-policy.js";
 // Game: one turn of a ruleset game's live sheet state
 // The Game Master records what happens to a character sheet with `[sheet: ...]` commands. The
