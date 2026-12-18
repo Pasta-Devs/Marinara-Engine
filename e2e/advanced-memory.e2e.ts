@@ -1447,6 +1447,7 @@ for (const work of ["scene-check", "summary"] as const)
       await expect(sceneCheckRun).toBeVisible();
       await expect.poll(() => statusRequests.size).toBe(0);
       const completedPolls = polls;
+      // The same five-second watch: a finished archive stays idle too.
       await page.waitForTimeout(5500);
       expect(polls).toBe(completedPolls);
       expect(providerRequests).toHaveLength(2);
@@ -2222,6 +2223,7 @@ test("Advanced Memory problems show a dot and one notice, Fix repairs them and l
     await page.reload();
     await expect(page.locator("textarea[data-chat-composer]")).toBeVisible();
     await expect(bubble.locator("[data-advanced-memory-attention]")).toBeVisible();
+    // A fixed wait: a repeated announcement would show in this time.
     await page.waitForTimeout(1500);
     await expect(page.locator("[data-sonner-toast]").filter({ hasText: "found problems" })).toHaveCount(0);
 

@@ -331,6 +331,7 @@ for (const theme of ONE_THEME) {
         await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
         for (let step = 1; step <= 16; step += 1) {
           await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + step * 22 }] });
+          // A pull's pace: one move a frame, then a still hold before the release.
           await page.waitForTimeout(16);
         }
         await page.waitForTimeout(150);
@@ -536,6 +537,7 @@ test("an arrival during a run waits until the finished run has been shown", asyn
     await expect(finished).toBeVisible({ timeout: 20_000 });
     await expect(finished.locator(".mari-work-timeline__done-mark")).toBeVisible();
     await page.screenshot({ path: "test-results/mari-arrival-during-run-proof/arrival-during-run-finished-1440.png" });
+    // A fixed wait: the finished run must stay on screen this long.
     await page.waitForTimeout(2_500);
     await expect(finished, "no reroute before the finished run has been shown").toBeVisible();
 

@@ -2,6 +2,7 @@ import { expect, firefox, test, type APIRequestContext, type Page } from "@playw
 import { readFileSync } from "node:fs";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { settled } from "./settle.js";
 
 /**
  * Dragging Prof. Mari while floating must keep its frame rate whatever her thread holds. Two things made the drag
@@ -91,7 +92,7 @@ async function openFloatingMari(page: Page) {
   await page.getByRole("button", { name: "Ask Professor Mari" }).first().click();
   await page.getByRole("button", { name: "Float Prof. Mari" }).click();
   await expect(page.locator(".mari-float-panel").first()).toBeVisible();
-  await page.waitForTimeout(500);
+  await settled(page.locator(".mari-float-panel").first());
 }
 
 test.beforeEach(async ({ request }) => {

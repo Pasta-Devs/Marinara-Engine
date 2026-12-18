@@ -121,6 +121,7 @@ test("Author's Notes saves stay ordered, remain per chat, and finish before gene
     }
     await page.locator("textarea.mari-chat-input-textarea").fill("Continue the experiment.");
     await page.locator("button.mari-chat-send-btn").click();
+    // A fixed wait: generation must not start in this time.
     await page.waitForTimeout(300);
     expect(generated, "Generation must wait for pending notes").toBe(false);
     releaseFirst.resolve();
@@ -191,6 +192,7 @@ test("Author's Notes preserves a newer draft when an earlier save fails @desktop
     );
     release.resolve();
     await rejected;
+    // A fixed wait: a failed save that put its own text back would do it in this time.
     await page.waitForTimeout(300);
     await expect(notes).toHaveValue("Newer draft must survive");
     await page.screenshot({ path: testInfo.outputPath("notes-draft-after-failed-save.png"), animations: "disabled" });

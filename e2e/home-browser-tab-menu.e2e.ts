@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
+import { settled } from "./settle.js";
 
 const appVersion = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 
@@ -511,7 +512,7 @@ test("tabs that do not fit fold into a menu, and the open tab stays", async ({ p
   const menu = page.locator('[data-component="HomeBrowserHub.TabMenu"]');
   await expect(menu.getByRole("button")).toContainText(["Professor", ...EXPERIENCES.map(([, label]) => label)]);
   await expect(menu.getByRole("button", { name: "Noodle 1 new timeline refresh" })).toBeVisible();
-  await page.waitForTimeout(250);
+  await settled(menu);
   await page.screenshot({ path: testInfo.outputPath("02-menu-open.png") });
 
   await menu.getByRole("button", { name: "Story Writer", exact: true }).click();
@@ -563,7 +564,7 @@ test("the tab menu opens under the tab row, alone, and keeps keyboard focus", as
   await trigger.focus();
   await page.keyboard.press("Enter");
   await expect(menu).toBeVisible();
-  await page.waitForTimeout(250);
+  await settled(menu);
   const rowBox = (await page.locator(".mari-home-browser-tab-row").boundingBox())!;
   const menuGap = (await menu.boundingBox())!.y - (rowBox.y + rowBox.height);
   expect(menuGap).toBeGreaterThanOrEqual(0);

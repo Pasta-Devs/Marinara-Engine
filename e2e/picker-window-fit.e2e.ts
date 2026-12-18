@@ -57,6 +57,7 @@ test("picker/popover closes once its field scrolls out of Chat Settings", async 
   await trigger.click();
   await expect(picker).toBeVisible();
   await picker.locator("[data-picker-list]").evaluate((list) => (list.scrollTop += 40));
+  // A fixed wait: the picker must not close in this time.
   await page.waitForTimeout(100);
   await expect(picker).toBeVisible();
 });

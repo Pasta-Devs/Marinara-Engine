@@ -80,6 +80,7 @@ async function dragGrip(page: Page, grip: Locator, target: Locator, touch: boole
       type: "touchMove",
       touchPoints: point(start.y + ((end.y - start.y) * step) / steps),
     });
+    // A drag's pace: one move every 30 ms.
     await page.waitForTimeout(30);
   }
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
@@ -293,9 +294,10 @@ test("a long Starred list on a phone scrolls while a grip is dragged past its ed
       type: "touchMove",
       touchPoints: [{ x, y: startY + ((edgeY - startY) * step) / 10, id: 1 }],
     });
+    // A drag's pace: one move every 30 ms.
     await page.waitForTimeout(30);
   }
-  // Hold at the bottom edge: the list scrolls under the finger.
+  // Hold at the bottom edge for a fixed time: the list scrolls under the finger.
   for (let tick = 0; tick < 25; tick++) {
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchMove",

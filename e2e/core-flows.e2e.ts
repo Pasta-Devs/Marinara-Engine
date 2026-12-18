@@ -35,6 +35,7 @@ import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
 import { DEFAULT_MESSAGE_ACTION_PINS } from "../packages/client/src/lib/message-action-pins.js";
 import { chooseFiles } from "./file-chooser.js";
 import { createChat as createApiChat } from "./chat-fixture.js";
+import { nextFrames, settled } from "./settle.js";
 
 const TRANSPARENT_GIF_BASE64 = "R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
 const TRANSPARENT_PNG_BASE64 =
@@ -576,15 +577,17 @@ test(
     await expect(cursorToggle).toBeChecked();
     await page.getByText("Marinara mouse pointer", { exact: true }).click();
     await expect(cursorToggle).not.toBeChecked();
-    await page.waitForTimeout(100);
 
-    const persistedCursorPreference = await page.evaluate(() => {
-      const persisted = JSON.parse(localStorage.getItem("marinara-engine-ui") ?? '{"state":{}}') as {
-        state?: { customCursorEnabled?: unknown };
-      };
-      return persisted.state?.customCursorEnabled;
-    });
-    expect(persistedCursorPreference).toBe(false);
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const persisted = JSON.parse(localStorage.getItem("marinara-engine-ui") ?? '{"state":{}}') as {
+            state?: { customCursorEnabled?: unknown };
+          };
+          return persisted.state?.customCursorEnabled;
+        }),
+      )
+      .toBe(false);
 
     await page.reload();
     await expect(page.getByLabel("Marinara mouse pointer")).not.toBeChecked();
@@ -2221,6 +2224,7 @@ test("mobile Roleplay context and edit controls keep their chrome and space", as
     // Echo stays laid out while hidden, so reactions revealed during typing keep it pinned to the newest one.
     expect(await echoChamber.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThan(0);
 
+    // AppShell samples the viewport again up to 320 ms after focus; a fixed wait lets those samples pass.
     await page.waitForTimeout(400);
     await page.evaluate(() => document.documentElement.setAttribute("data-mari-software-keyboard-open", ""));
     await expect
@@ -4127,11 +4131,11 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
     }
 
     if (!mobile) {
-      await page.waitForTimeout(400);
+      await settled(folderRow);
       await folderHeader.evaluate((element) => (element as HTMLElement).click());
       await expect(folderHeader).toHaveAttribute("aria-expanded", "false", { timeout: 300 });
 
-      await page.waitForTimeout(400);
+      await settled(folderRow);
       await folderHeader.evaluate((element) => (element as HTMLElement).click());
       await expect(folderHeader).toHaveAttribute("aria-expanded", "true", { timeout: 300 });
     }
@@ -5698,7 +5702,7 @@ test("expanded character editors keep native keyboard and quote caret behavior",
       textarea.setSelectionRange(2, 2);
     });
     await page.keyboard.type("X");
-    await page.waitForTimeout(40);
+    await nextFrames(page);
     await expect
       .poll(() => expandedEditor.evaluate((textarea: HTMLTextAreaElement) => textarea.selectionStart))
       .toBe(3);
@@ -7332,6 +7336,7 @@ test("desktop Roleplay composition keeps ambient work off the input path and gro
     // Typing pauses the ticks. The root attribute stays, so focus and blur no longer restyle the page (#9400).
     await expect(root).toHaveAttribute("data-marinara-accent-animation");
     const typingAccent = await liveAccent();
+    // A fixed wait: an accent tick would come in this time.
     await page.waitForTimeout(1_200);
     expect(await liveAccent()).toBe(typingAccent);
 
@@ -7598,6 +7603,7 @@ test("held Roleplay deletion defers draft persistence and autosizing until a rel
 
     await input.focus();
     await page.keyboard.down("Backspace");
+    // Held for a fixed time: the draft must not be saved while the key is down.
     await page.waitForTimeout(520);
 
     await expect(input).toHaveValue(initialValue.slice(0, -1));
@@ -11038,7 +11044,8 @@ test("roleplay quick preset editor uses chat settings spacing, surfaces, and saf
     await expect(quickEditor.getByRole("button", { name: "ID Macro Cards", exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(quickEditor.getByRole("button", { name: "ID Macro Cards", exact: true })).toBeHidden();
-    // The menu claims that Escape, so the unpinned Chat Settings window around it stays open.
+    // The menu claims that Escape, so the unpinned Chat Settings window around it stays open: a fixed wait for a
+    // close that must not come.
     await page.waitForTimeout(50);
     await expect(drawer).toBeVisible();
 
@@ -14360,6 +14367,7 @@ test("Agents menu shows private-content-free progress, timings and reported usag
       .filter({ has: page.locator("dt", { hasText: /^Elapsed$/ }) })
       .locator("dd");
     const frozen = await elapsed.innerText();
+    // A fixed wait: a running clock would move on in this time.
     await page.waitForTimeout(1100);
     await expect(elapsed).toHaveText(frozen);
   } finally {
@@ -19596,6 +19604,7 @@ test("Lorebook Save keeps Overview stable while the updated detail cache settles
 
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Lorebook saved")).toBeVisible();
+    // A fixed wait: a late refetch would flip the switch back in this time.
     await page.waitForTimeout(900);
     await expect(disabledGlobalSwitch).toBeVisible();
     await expect(disabledGlobalSwitch).not.toBeChecked();
@@ -20654,7 +20663,7 @@ test("a phone turned sideways keeps the app out from under its camera", async ({
 
     // The detail sheet opens without crossing a strip: every frame of its entrance is sampled, not just the end.
     await page.evaluate(() => {
-      const extent = { left: Infinity, right: -Infinity };
+      const extent = { left: Infinity, right: -Infinity, done: false };
       (window as unknown as { __detailExtent: typeof extent }).__detailExtent = extent;
       // Sample from the sheet's first frame until its entrance is long over, however long the editor takes to load.
       const giveUpAt = performance.now() + 15_000;
@@ -20669,6 +20678,7 @@ test("a phone turned sideways keeps the app out from under its camera", async ({
         }
         const now = performance.now();
         if (now < stopAt && now < giveUpAt) requestAnimationFrame(sample);
+        else extent.done = true;
       };
       requestAnimationFrame(sample);
     });
@@ -20677,13 +20687,15 @@ test("a phone turned sideways keeps the app out from under its camera", async ({
       module.useUIStore.getState().openRegexDetail(id);
     }, regexScript.id);
     await expect(page.locator('[data-component="MobileDetailSheet"]')).toBeVisible();
-    await page.waitForTimeout(1400);
-    const detailExtent = await page.evaluate(
-      () => (window as unknown as { __detailExtent: { left: number; right: number } }).__detailExtent,
-    );
-    expect(Number.isFinite(detailExtent.left), "the sampler saw the sheet").toBe(true);
-    expect(detailExtent.left).toBeGreaterThanOrEqual(59 - 0.5);
-    expect(detailExtent.right).toBeLessThanOrEqual(874 - 59 + 0.5);
+    const detailExtent = () =>
+      page.evaluate(
+        () => (window as unknown as { __detailExtent: { left: number; right: number; done: boolean } }).__detailExtent,
+      );
+    await expect.poll(async () => (await detailExtent()).done).toBe(true);
+    const { left, right } = await detailExtent();
+    expect(Number.isFinite(left), "the sampler saw the sheet").toBe(true);
+    expect(left).toBeGreaterThanOrEqual(59 - 0.5);
+    expect(right).toBeLessThanOrEqual(874 - 59 + 0.5);
     await page.evaluate(async () => {
       const module = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
       module.useUIStore.getState().closeAllDetails();
@@ -21772,6 +21784,7 @@ test("Home lifecycle stays bounded across repeated tab and chat navigation", asy
   try {
     await page.goto("/");
     await expect(page.locator('[data-component="HomeBrowserHub.HomePage"]')).toBeVisible({ timeout: 30_000 });
+    // A fixed wait: the start-up timers run out before the counting starts.
     await page.waitForTimeout(3_000);
 
     const cdp = await page.context().newCDPSession(page);
@@ -21786,6 +21799,7 @@ test("Home lifecycle stays bounded across repeated tab and chat navigation", asy
       let smallest = Number.POSITIVE_INFINITY;
       for (let attempt = 0; attempt < 3; attempt += 1) {
         await cdp.send("HeapProfiler.collectGarbage");
+        // A fixed pause after each collection before the heap is read.
         await page.waitForTimeout(150);
         const { usedSize } = await cdp.send("Runtime.getHeapUsage");
         smallest = Math.min(smallest, usedSize);
@@ -21865,6 +21879,7 @@ test("Home lifecycle stays bounded across repeated tab and chat navigation", asy
 
     await cycleInternalTabs(2);
     await cycleHomeMount(2);
+    // A fixed wait: the cycles' timers run out before the baseline is counted.
     await page.waitForTimeout(1_750);
     const baseline = await collect();
 
@@ -21887,6 +21902,7 @@ test("Home lifecycle stays bounded across repeated tab and chat navigation", asy
 
     await cycleInternalTabs(10);
     await cycleHomeMount(10);
+    // The same fixed wait before the second count.
     await page.waitForTimeout(1_750);
     const after = await collect();
 
@@ -23340,6 +23356,7 @@ test("mobile chat composer follows the visual viewport above the software keyboa
       )
       .toBe(`${initialViewportHeight}px`);
     await expect(page.locator("html")).not.toHaveAttribute("data-mari-software-keyboard-open", "");
+    // AppShell samples the viewport again up to 320 ms after a change; a fixed wait lets those samples pass.
     await page.waitForTimeout(350);
 
     await textarea.focus();
@@ -24123,6 +24140,7 @@ test("mobile composers preserve history position and restore focus in Conversati
             .evaluate((element) => document.activeElement === element, undefined, { timeout: 2_000 })
             .catch(() => false);
         }
+        // A fixed pause between tries.
         if (!composerFocused) await page.waitForTimeout(250);
       }
       if (!composerFocused && testInfo.project.name.includes("webkit")) {
@@ -25576,7 +25594,6 @@ test("Background library organization works with desktop drag and touch drag", a
         handle.dispatchEvent(event);
       }, start);
       await expect(backgroundRow).toHaveAttribute("draggable", "false");
-      await page.waitForTimeout(350);
       await expect(backgroundRow).toHaveClass(/opacity-50/);
       await folder.scrollIntoViewIfNeeded();
       const targetRect = await folder.boundingBox();

@@ -3,6 +3,7 @@
 // rounded line across the rows (the message More menu on a phone).
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { openChat as openSeededChat } from "./chat-fixture.js";
+import { nextFrames } from "./settle.js";
 
 const MESSAGE = "The lantern lights a quiet path.";
 /** A loud outline, so a stray line shows in the pixels. */
@@ -46,7 +47,7 @@ async function scrollPart(panel: Locator) {
   // Without overflow the test would pass on a list that never scrolls.
   expect(sizes.scrolls).toBe(true);
   expect(sizes.top).toBeGreaterThan(30);
-  await panel.page().waitForTimeout(100);
+  await nextFrames(panel.page());
 }
 
 /**

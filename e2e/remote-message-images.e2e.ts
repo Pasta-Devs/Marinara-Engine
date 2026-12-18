@@ -180,6 +180,7 @@ test("A loaded message image stays loaded across reloads and devices", async ({ 
     await expect(placeholder(page, markdownUrl)).toBeVisible();
     await expect(placeholder(page, htmlUrl)).toBeVisible();
     await expect(placeholder(page, markdownUrl)).toContainText("remote-image.invalid");
+    // A fixed wait: no request may go out in this time.
     await page.waitForTimeout(500);
     expect(requested, "nothing reaches another site before a click").toEqual([]);
     await page.screenshot({ path: info.outputPath("held-images.png") });

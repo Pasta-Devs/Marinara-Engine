@@ -275,6 +275,7 @@ for (const mode of ["conversation", "roleplay", "game"] as const) {
           await ttsService.speak("A settings voice preview.", "persona-test-preview", { voice: "preview-voice" });
         });
         await expect.poll(() => spoken.some((row) => row.text === "A settings voice preview.")).toBe(true);
+        // A fixed wait: the game voice must not play in this time.
         await page.waitForTimeout(250);
         expect(await page.evaluate(() => window.__personaGameVoiceAudios.length)).toBe(gamePlays);
         await send("*The battle is won.*\n\n[combat_result]\nAutomatic recap must stay unspoken.\n[/combat_result]");

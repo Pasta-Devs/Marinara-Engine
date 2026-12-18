@@ -287,6 +287,7 @@ test("CharacterTavern explains it is unavailable without contacting the site", a
   const staleChubSearch = page.waitForResponse("**/api/bot-browser/chub/search?*");
   releaseChubSearch();
   await staleChubSearch;
+  // A fixed wait: the stale search must not replace the results in this time.
   await page.waitForTimeout(300);
   await expect(header).toContainText("Browsing Wyvern");
   await expect(header).not.toContainText("4,321");

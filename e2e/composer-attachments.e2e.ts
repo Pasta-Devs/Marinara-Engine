@@ -5,6 +5,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createServer } from "node:http";
 import { crc32, deflateSync } from "node:zlib";
 import { openChat } from "./chat-fixture.js";
+import { settled } from "./settle.js";
 
 const MODES = ["roleplay", "conversation"] as const;
 
@@ -136,6 +137,7 @@ for (const mode of MODES) {
         buffer: Buffer.from("MZ"),
       });
       await expect(page.getByText("tool.exe")).toHaveCount(0);
+      // A fixed wait: a refused file must not turn up as a chip in this time.
       await page.waitForTimeout(300);
       await expect(chipFor(page, "tool.exe")).toHaveCount(0);
 
@@ -293,7 +295,7 @@ for (const mode of MODES) {
         ),
       ).toBe(false);
 
-      await page.waitForTimeout(600);
+      await settled(page.locator("[data-message-id]").last());
       const path = info.outputPath(`as-pictures-${mode}.png`);
       await page.screenshot({ path, animations: "disabled" });
       await info.attach(`${mode} /as pictures`, { path, contentType: "image/png" });

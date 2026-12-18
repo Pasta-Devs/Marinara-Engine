@@ -485,6 +485,7 @@ test.describe("phone bubbles", () => {
               x: start.x + ((end.x - start.x) * step) / 16,
               y: start.y + ((end.y - start.y) * step) / 16,
             });
+            // A drag's pace: one move a frame.
             await page.waitForTimeout(16);
           }
           // Framer's Reorder moves a tool one place per pointer move and ignores moves that arrive before its last

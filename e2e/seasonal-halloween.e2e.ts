@@ -79,6 +79,7 @@ test("on October 31 Halloween greets once and the Settings toggle takes it off @
   await expect(root).toHaveAttribute("data-seasonal-theme", "halloween");
   await expect.poll(async () => (await seasonalRecords(page)).ready).toBe(true);
   expect(await seasonalRecords(page)).toMatchObject({ greeted: { halloween: 2026 } });
+  // A fixed wait: the greeting must not come back in this time.
   await page.waitForTimeout(1_000);
   await expect(greeting).toHaveCount(0);
 

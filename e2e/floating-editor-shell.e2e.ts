@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type Page, type TestInfo } from "
 import { readFileSync } from "node:fs";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { seedUIState } from "./ui-state-fixture.js";
+import { settled } from "./settle.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 
@@ -99,7 +100,7 @@ test("Home brings a library that stepped aside back as a window you can use", as
     await page.locator('[data-topbar-hover-key="home"]').click();
     await expect(page.locator(".mari-editor-shell")).toHaveCount(0);
     await expect(characters).toBeVisible();
-    await page.waitForTimeout(800);
+    await settled(characters);
     const box = (await characters.boundingBox())!;
     const hit = () =>
       page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('[data-panel-float="characters"]'), [

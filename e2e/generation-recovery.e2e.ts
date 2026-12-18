@@ -121,6 +121,7 @@ test("idle chats do not poll and navigating away stops orphan recovery", async (
     await expect(page.locator(`[data-message-id="${second.messageId}"]`)).toBeVisible();
     await expect.poll(() => completedIdleReads).toBe(1);
     const afterNavigation = { ...reads };
+    // A fixed wait: no read may come in this time.
     await page.waitForTimeout(2_200);
     expect(reads).toEqual(afterNavigation);
     expect(completedIdleReads).toBe(1);
@@ -155,6 +156,7 @@ test("orphan recovery yields to a resumed local stream and its typewriter", asyn
     }, chatId);
     serverActive = false;
     const readsWithLocalOwner = { statusReads, messageReads };
+    // A fixed wait: no read may come in this time.
     await page.waitForTimeout(1_200);
     expect({ statusReads, messageReads }).toEqual(readsWithLocalOwner);
     // Cleanup releases the network controller before the visible typewriter settles.
@@ -162,6 +164,7 @@ test("orphan recovery yields to a resumed local stream and its typewriter", asyn
       const { useChatStore } = (await import("/src/stores/chat.store.ts" as string)) as PageChatStoreModule;
       useChatStore.getState().setAbortController(id, null);
     }, chatId);
+    // No read may come in this time either.
     await page.waitForTimeout(1_200);
     expect({ statusReads, messageReads }).toEqual(readsWithLocalOwner);
     await page.evaluate(async (id) => {
@@ -179,6 +182,7 @@ test("orphan recovery yields to a resumed local stream and its typewriter", asyn
       useAgentStore.getState().setProcessingRun("local-illustrator-tail", false, id);
     }, chatId);
     await expect.poll(() => statusReads).toBeGreaterThan(readsWithLocalOwner.statusReads);
+    // No read may come in this time either.
     await page.waitForTimeout(1_200);
     expect(messageReads).toBe(readsWithLocalOwner.messageReads);
   } finally {

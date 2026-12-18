@@ -109,6 +109,7 @@ test("Speech to Text keeps an edit made just before leaving Connections", async 
   await leaveConnections();
   await openCard();
   await expect(serverUrl).toHaveValue("http://localhost:9000/v1");
+  // A fixed wait past the save's debounce: no save may go out in this time.
   await page.waitForTimeout(700);
   expect(saves).toHaveLength(1);
 
@@ -128,6 +129,7 @@ test("Speech to Text keeps an edit made just before leaving Connections", async 
   await expect.poll(() => saved.baseUrl).toBe("http://localhost:9001/v1");
   await openCard();
   await expect(serverUrl).toHaveValue("http://localhost:9001/v1");
+  // Past the debounce again: no other save may go out.
   await page.waitForTimeout(700);
   expect(saves).toHaveLength(2);
 
@@ -151,6 +153,7 @@ test("Speech to Text keeps an edit made just before leaving Connections", async 
     ]);
     await openCard();
     await expect(serverUrl).toHaveValue("http://localhost:9002/v1");
+    // Past the debounce again: no other save may go out.
     await page.waitForTimeout(700);
     expect(saves).toHaveLength(4);
   }
@@ -175,6 +178,7 @@ test("Speech to Text keeps an edit made just before leaving Connections", async 
   ]);
   await openCard();
   await expect(serverUrl).toHaveValue("http://localhost:9004/v1");
+  // Past the debounce again: no other save may go out.
   await page.waitForTimeout(700);
   expect(saves).toHaveLength(beforeNewerEdit + 2);
 });
