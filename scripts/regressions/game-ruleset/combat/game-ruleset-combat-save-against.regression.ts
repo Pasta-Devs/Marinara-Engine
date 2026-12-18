@@ -23,6 +23,7 @@ import {
 } from "../../../../packages/shared/src/index.js";
 import { getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../../fixtures/temp-store.js";
+import { readPublishedRulesetSchema } from "../../fixtures/ruleset-schema.js";
 
 const store = makeTempStore("save-against");
 
@@ -404,9 +405,7 @@ try {
     }
   }
   assert.equal(getCapabilityPackageInstallIssue(manifest(133) as any, original), null);
-  const editor = JSON.parse(
-    readFileSync(new URL("../../../../docs/extending/ruleset.schema.json", import.meta.url), "utf8"),
-  );
+  const editor = readPublishedRulesetSchema();
   let modifiers = 0;
   const walk = (node: any) => {
     if (!node || typeof node !== "object") return;

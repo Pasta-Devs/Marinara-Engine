@@ -57,6 +57,7 @@ import {
 } from "../../../packages/shared/src/index.js";
 import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
+import { readPublishedRulesetSchema } from "../fixtures/ruleset-schema.js";
 
 // Server modules read DATA_DIR once at load, so they are imported only after it points at scratch.
 const store = makeTempStore("ruleset-items");
@@ -524,7 +525,7 @@ try {
 
   // ── The published schema tells an editor the same ──
   {
-    const schema = JSON.parse(read("../../../docs/extending/ruleset.schema.json"));
+    const schema = readPublishedRulesetSchema();
     const catalogNode = schema.properties.catalogs.items;
     assert.deepEqual(catalogNode.properties.holds.enum, ["rows", "creatures", "items"]);
     assert.deepEqual(catalogNode.if, { properties: { holds: { enum: ["creatures", "items"] } }, required: ["holds"] });

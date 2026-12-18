@@ -15,6 +15,7 @@ import {
   rulesetItemBook,
   type RulesetBuilderStep,
 } from "../../../packages/shared/src/index.js";
+import { readPublishedRulesetSchema } from "../fixtures/ruleset-schema.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-strict-starting-gear-"));
 process.env.DATA_DIR = dataDir;
@@ -131,7 +132,7 @@ try {
   const legacy = structuredClone(doc);
   delete legacy.sheet.builder.steps[0].strict;
   assert.equal(getCapabilityPackageInstallIssue(manifest(108) as never, legacy), null);
-  const editorSchema = JSON.parse(readFileSync(join(root, "docs/extending/ruleset.schema.json"), "utf8"));
+  const editorSchema = readPublishedRulesetSchema();
   const findGearStep = (node: any): any => {
     if (!node || typeof node !== "object") return undefined;
     if (node.properties?.kind?.const === "startingGear") return node;

@@ -9,6 +9,7 @@ import {
   rulesetBuilderStamp,
 } from "../../../packages/shared/src/index.js";
 import { getCapabilityPackageInstallIssue, parsed } from "../fixtures/ruleset-harness.js";
+import { readPublishedRulesetSchema } from "../fixtures/ruleset-schema.js";
 
 const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
 const document = JSON.parse(read("docs/development/ruleset-5e-2014.example.json"));
@@ -225,7 +226,7 @@ assert.equal(getCapabilityPackageInstallIssue(manifest(129) as any, fixed), null
 assert.equal(applyRulesetBuilder(parsed(fixed), blank, { picks }, catalogs).build.lists.spells![0]!.class, "wizard");
 
 // The emitted schema retains the record bound and the strict new value union.
-const schema = JSON.parse(read("docs/extending/ruleset.schema.json"));
+const schema = readPublishedRulesetSchema();
 const nodes: any[] = [];
 const visit = (node: any) => {
   if (node && typeof node === "object") {

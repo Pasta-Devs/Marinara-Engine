@@ -20,6 +20,7 @@ import {
   RULESET_RESOLUTION_KINDS,
   parseRulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { readPublishedRulesetSchema, readPublishedRulesetSchemaText } from "../fixtures/ruleset-schema.js";
 
 const script = fileURLToPath(new URL("../../generate-ruleset-schema.mjs", import.meta.url));
 const result = spawnSync(process.execPath, [script, "--check"], { encoding: "utf8" });
@@ -51,7 +52,7 @@ assert.equal(
 
   // And the published schema offers a member for every kind the Engine knows, so an editor can
   // read a pool ruleset as well as it reads a summed one.
-  const schema = read("../../../docs/extending/ruleset.schema.json");
+  const schema = readPublishedRulesetSchema();
   const members = (schema.properties?.resolution?.oneOf ?? []) as Array<{ properties?: { kind?: { const?: string } } }>;
   assert.deepEqual(
     members.map((member) => member.properties?.kind?.const),
@@ -264,9 +265,7 @@ console.info("game ruleset JSON Schema regression passed.");
   // A refinement the generator cannot see, patched in by hand, which means a test rather than
   // trust: an editor that accepted `cancels` on a moment that has already happened would send an
   // author to the Engine to find out, which is exactly what the published file exists to prevent.
-  const schema = JSON.parse(
-    readFileSync(fileURLToPath(new URL("../../../docs/extending/ruleset.schema.json", import.meta.url)), "utf8"),
-  ) as Record<string, never>;
+  const schema = readPublishedRulesetSchema() as Record<string, never>;
   const path = ["catalogs", "items", "properties", "entries", "items", "properties", "mechanics"];
   let node: Record<string, never> = (schema.properties as Record<string, never>).catalogs;
   for (const step of path.slice(1)) node = node[step];
@@ -281,9 +280,7 @@ console.info("game ruleset JSON Schema regression passed.");
 {
   // A creature with a sheet takes its health, defense and the rest from it; one without a sheet has
   // to give them. The editor has to say both halves, or an author finds out from the Engine.
-  const schema = JSON.parse(
-    readFileSync(fileURLToPath(new URL("../../../docs/extending/ruleset.schema.json", import.meta.url)), "utf8"),
-  ) as Record<string, never>;
+  const schema = readPublishedRulesetSchema() as Record<string, never>;
   const path = ["catalogs", "items", "properties", "entries", "items", "properties", "creature"];
   let node: Record<string, never> = (schema.properties as Record<string, never>).catalogs;
   for (const step of path.slice(1)) node = node[step];
@@ -308,9 +305,7 @@ console.info("game ruleset JSON Schema regression passed.");
 // saves suit only some numbers; an item's worn or carried effect does something and changes only
 // checks and saves; and `skills` narrows something. Carried in `allOf`, for the reason above.
 {
-  const schema = JSON.parse(
-    readFileSync(fileURLToPath(new URL("../../../docs/extending/ruleset.schema.json", import.meta.url)), "utf8"),
-  ) as Record<string, unknown>;
+  const schema = readPublishedRulesetSchema() as Record<string, unknown>;
   const modifierNodes: Array<Record<string, any>> = [];
   const narrowingNodes: Array<Record<string, any>> = [];
   const itemEffectNodes: Array<Record<string, any>> = [];
@@ -422,4 +417,72 @@ console.info("game ruleset JSON Schema regression passed.");
     ),
     "a level reads a track or a derived value",
   );
+}
+
+// ── Each repeated subschema is published once, and reads as if every copy were still in place ──
+{
+  // Zod writes a subschema out wherever it is used, which made this file 3 MB. The generator writes
+  // each one that repeats once under `definitions` and points at it with `$ref`. An editor reads a
+  // `$ref` as the subschema it names, so the file has to accept and refuse exactly what the tree with
+  // every copy written back in does.
+  const text = readPublishedRulesetSchemaText();
+  assert.ok(text.length < 1_000_000, `the published schema is ${text.length} bytes`);
+  const uses = new Map<string, number>();
+  const published = JSON.parse(text, (key, value) => {
+    if (key === "$ref") uses.set(value, (uses.get(value) ?? 0) + 1);
+    // Draft-7 ignores whatever sits beside a `$ref`, so nothing may.
+    if (value?.$ref !== undefined) assert.deepEqual(Object.keys(value), ["$ref"]);
+    return value;
+  });
+  const names = Object.keys(published.definitions ?? {});
+  assert.ok(names.length > 0, "repeated subschemas are shared");
+  for (const name of names) assert.ok(uses.get(`#/definitions/${name}`)! > 1, `${name} is used more than once`);
+
+  // Ajv cannot validate against the whole tree written out (the function it builds overflows Node's
+  // default stack), so the comparison runs on three parts: the sheet, combat and an entry's mechanics.
+  const serverRequire = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
+  const Ajv = serverRequire("ajv");
+  const inline = readPublishedRulesetSchema();
+  const part = (root: Record<string, any>, path: string) =>
+    path.split("/").reduce((node, key) => {
+      const ref: string | undefined = node[key].$ref;
+      return ref ? root.definitions[ref.slice("#/definitions/".length)] : node[key];
+    }, root.properties);
+  const errors = (validate: { errors?: Array<Record<string, unknown>> | null }) =>
+    (validate.errors ?? []).map((error) => `${error.instancePath} ${error.keyword} ${JSON.stringify(error.params)}`);
+  const read = (path: string) => JSON.parse(readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8"));
+  const examples = [
+    read("../../../docs/development/ruleset-5e-2014.example.json"),
+    read("../../../docs/examples/rulesets/ember-roads.json"),
+    read("../../../docs/examples/rulesets/gravewatch.json"),
+  ];
+  const entries = examples.flatMap((example) => (example.catalogs ?? []).flatMap((catalog: any) => catalog.entries));
+  const results = { accepted: 0, refused: 0 };
+  for (const [path, values] of [
+    ["sheet", examples.map((example) => example.sheet)],
+    ["combat", examples.map((example) => example.combat)],
+    ["catalogs/items/properties/entries/items/properties/mechanics", entries.map((entry: any) => entry.mechanics)],
+  ] as const) {
+    const fromShared = new Ajv({ strict: false, allErrors: true }).compile({
+      ...part(published, path),
+      definitions: published.definitions,
+    });
+    const fromInline = new Ajv({ strict: false, allErrors: true }).compile(part(inline, path));
+    for (const value of values.filter(Boolean)) {
+      // And broken on purpose: a key it does not know, and each of its keys left out or of the wrong type.
+      const variants = [value, { ...value, notAKey: true }];
+      for (const key of Object.keys(value)) {
+        const without = { ...value };
+        delete without[key];
+        variants.push(without, { ...value, [key]: 42 });
+      }
+      for (const variant of variants) {
+        const valid = fromShared(variant);
+        assert.equal(valid, fromInline(variant), `${path}: ${JSON.stringify(variant).slice(0, 200)}`);
+        assert.deepEqual(errors(fromShared), errors(fromInline));
+        results[valid ? "accepted" : "refused"]++;
+      }
+    }
+  }
+  assert.ok(results.accepted > 0 && results.refused > 0, JSON.stringify(results));
 }

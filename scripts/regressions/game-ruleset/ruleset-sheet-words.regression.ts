@@ -4,7 +4,6 @@
  *  moved, an item toggle's labels, an item use's title, creature traits to 1200 letters, and the
  *  gate that asks for 1.378. */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import {
   createRulesetEncounter,
   defaultRulesetSheetBuild,
@@ -23,6 +22,7 @@ import {
 } from "../../../packages/shared/src/index.js";
 import { rulesetMenuGroups } from "../../../packages/client/src/lib/ruleset-combat-menu.js";
 import { fiveEText as baseText, getCapabilityPackageInstallIssue, manifest } from "../fixtures/ruleset-harness.js";
+import { readPublishedRulesetSchema } from "../fixtures/ruleset-schema.js";
 
 const fixture = (edit: (doc: Record<string, any>) => void = () => {}) => {
   const doc = JSON.parse(baseText) as Record<string, any>;
@@ -97,7 +97,7 @@ assert.match(
 );
 {
   // The published schema says the same: a derived comparison names one way to compare.
-  const schemaText = readFileSync(new URL("../../../docs/extending/ruleset.schema.json", import.meta.url), "utf8");
+  const schemaText = JSON.stringify(readPublishedRulesetSchema());
   const derivedHides: Array<Record<string, any>> = [];
   JSON.parse(schemaText, (_key, value) => {
     if (value?.type === "object" && value.properties?.derived && value.properties?.notEquals) derivedHides.push(value);
