@@ -2527,13 +2527,30 @@ function applyRulesetBuilderLegacy(
         const entry = (catalogs[given.catalog] ?? []).find((each) => each.id === id);
         if (entry) entriesByRef.set(catalogRowRef(given.catalog, id), entry);
       }
-  // The rows one copy of an entry writes to each list; one a list for an entry no longer known.
+  // The entry a ref names: one still granted, else one unpicked, read off its catalog.
+  const entryOf = (ref: string) => {
+    const catalogId = ref.slice(0, ref.indexOf("/"));
+    const id = ref.slice(ref.indexOf("/") + 1);
+    return entriesByRef.get(ref) ?? (catalogs[catalogId] ?? []).find((each) => each.id === id);
+  };
+  // The rows one copy of an entry writes to each list; one a list for an entry no longer in its catalog.
   const rowsPerList = (ref: string) => {
-    const entry = entriesByRef.get(ref);
+    const entry = entryOf(ref);
     const perList = new Map<string, number>();
     for (const { list } of entry ? rowsFromCatalogEntry(ref.slice(0, ref.indexOf("/")), entry) : [])
       perList.set(list, (perList.get(list) ?? 0) + 1);
     return perList;
+  };
+  // Whether a row is still as the entry writes it, stamp and all: nobody has edited it since.
+  const untouched = (ref: string, listId: string, row: Record<string, unknown>) => {
+    const entry = entryOf(ref);
+    if (!entry) return false;
+    return rowsFromCatalogEntry(ref.slice(0, ref.indexOf("/")), entry).some((written) => {
+      if (written.list !== listId) return false;
+      const want: Record<string, unknown> = { ...written.row, ...stampsByRef.get(ref) };
+      const keys = new Set([...Object.keys(want), ...Object.keys(row)]);
+      return [...keys].every((key) => want[key] === row[key]);
+    });
   };
   // The copies of an entry on the sheet: the most any list holds.
   const copiesOf = (ref: string) => {
@@ -2547,24 +2564,20 @@ function applyRulesetBuilderLegacy(
       ),
     );
   };
-  // The latest `count` copies of an entry go, from every list they wrote to.
+  // `count` copies of an entry go, from every list they wrote to: rows nobody has edited first, since the
+  // builder's own rows cannot be told from the player's otherwise, then the latest.
   const dropCopies = (ref: string, count: number) => {
     const perList = rowsPerList(ref);
     lists = Object.fromEntries(
       Object.entries(lists).map(([listId, rows]) => {
         if (!Array.isArray(rows)) return [listId, rows];
-        let drop = count * (perList.get(listId) ?? 1);
-        const kept = [...rows]
-          .reverse()
-          .filter((row) => {
-            if (drop > 0 && row?.[RULESET_CATALOG_ROW_KEY] === ref) {
-              drop--;
-              return false;
-            }
-            return true;
-          })
-          .reverse();
-        return [listId, kept];
+        const at = rows.flatMap((row, index) => (row?.[RULESET_CATALOG_ROW_KEY] === ref ? [index] : []));
+        const order = [
+          ...at.filter((index) => untouched(ref, listId, rows[index]!)).reverse(),
+          ...at.filter((index) => !untouched(ref, listId, rows[index]!)).reverse(),
+        ];
+        const dropped = new Set(order.slice(0, count * (perList.get(listId) ?? 1)));
+        return [listId, rows.filter((_, index) => !dropped.has(index))];
       }),
     );
   };

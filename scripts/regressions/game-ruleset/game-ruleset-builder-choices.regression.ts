@@ -1041,6 +1041,51 @@ assert.deepEqual(
   "one source left: the player's copy covers it",
 );
 assert.deepEqual(features(chainBuild({ picks: {} }, 1, withPlayer)), ["multilingual"], "the player's copy stays");
+// The player's edited copy, added after the builder's, stays when the builder's goes.
+const builderFirst = chainBuild({ picks: { background: ["emissary"] } });
+const edited = {
+  ...builderFirst,
+  build: {
+    ...builderFirst.build,
+    lists: {
+      ...builderFirst.build.lists,
+      features: [
+        ...(builderFirst.build.lists.features ?? []),
+        { name: "multilingual", text: "mine", [RULESET_CATALOG_ROW_KEY]: "talents/multilingual" },
+      ],
+    },
+  },
+};
+assert.deepEqual(
+  (chainBuild({ picks: {} }, 1, edited).build.lists.features ?? []).map((row) => row.text),
+  ["mine"],
+  "the untouched builder row goes, the edited one stays",
+);
+// An entry writing two rows to one list takes both back when unpicked.
+const twinDoc = chainDoc();
+twinDoc.catalogs
+  .find((one: { id: string }) => one.id === "talents")
+  .entries.push({
+    id: "twin",
+    label: "twin",
+    filters: { type: "general", level: 1 },
+    rows: [
+      { list: "features", values: { name: "twin-a" } },
+      { list: "features", values: { name: "twin-b" } },
+    ],
+  });
+const twinDef = parse(twinDoc);
+const twin = applyRulesetBuilder(
+  twinDef,
+  defaultRulesetSheetBuild(twinDef),
+  { picks: { general: ["twin"] } },
+  catalogsOf(twinDef),
+);
+assert.deepEqual(features(twin), ["twin-a", "twin-b"]);
+assert.deepEqual(
+  features(applyRulesetBuilder(twinDef, twin.build, { ...twin.state, picks: {} }, catalogsOf(twinDef))),
+  [],
+);
 // One stacked giver and one ordinary giver make two copies, whichever comes first.
 for (const plainGiver of [0, 1]) {
   const mixed = chainDoc();

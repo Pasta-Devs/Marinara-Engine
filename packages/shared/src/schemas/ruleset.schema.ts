@@ -25456,7 +25456,7 @@ function builderChoicesIssues(
   };
   const seen = new Map<string, string>();
   const unreadCatalogs = (definition.catalogs ?? []).some(
-    (catalog) => (catalog.asset && !catalog.entries) || catalog.from,
+    (catalog) => !catalog.entries && (catalog.asset || catalog.from),
   );
   const catalogById = new Map((definition.catalogs ?? []).map((catalog) => [catalog.id, catalog]));
   const hasFilter = (entry: RulesetCatalogEntry, filterId: string, value: string | number) => {
@@ -25492,13 +25492,23 @@ function builderChoicesIssues(
     return offered;
   };
   // The entries a grant gives whose own grants apply (1.870), in the catalogs they come from.
+  const entryIndex = new Map<string, Map<string, RulesetCatalogEntry>>();
+  const entryById = (catalogId: string, id: string) => {
+    let index = entryIndex.get(catalogId);
+    if (!index) {
+      index = new Map((catalogById.get(catalogId)?.entries ?? []).map((entry) => [entry.id, entry]));
+      entryIndex.set(catalogId, index);
+    }
+    return index.get(id);
+  };
   const givenBy = (entry: RulesetCatalogEntry): { catalog: string; entry: RulesetCatalogEntry }[] => [
     ...(entry.grants?.entries?.add ?? [])
       .filter((given) => given.applyGrants)
       .flatMap((given) =>
-        (catalogById.get(given.catalog)?.entries ?? [])
-          .filter((each) => given.ids.includes(each.id))
-          .map((each) => ({ catalog: given.catalog, entry: each })),
+        given.ids.flatMap((id) => {
+          const each = entryById(given.catalog, id);
+          return each ? [{ catalog: given.catalog, entry: each }] : [];
+        }),
       ),
     ...(entry.grants?.entries?.choose ?? [])
       .filter((choice) => choice.applyGrants)
@@ -25554,23 +25564,32 @@ function builderChoicesIssues(
         : [],
     ),
   );
-  // A stacked copy applies its grants again each time it is given, so one that gives back the entry that
-  // gives it would never end.
+  // A stacked copy applies its grants again each time it is given, so a loop of stacked grants would never
+  // end. Any other grant in a loop gives an entry the character already has, which applies once. One walk
+  // over the stacked grants finds each loop where it closes.
+  const placeOf = new Map<RulesetCatalogEntry, [number, number]>();
   for (const [catalogIndex, catalog] of (definition.catalogs ?? []).entries())
-    for (const [entryIndex, entry] of (catalog.entries ?? []).entries())
-      entry.grants?.entries?.add?.forEach((given, addIndex) => {
-        if (!given.stacks || !given.applyGrants) return;
-        const back = (catalogById.get(given.catalog)?.entries ?? []).some(
-          (each) =>
-            given.ids.includes(each.id) &&
-            chained([{ catalog: given.catalog, entry: each }]).some((found) => found.entry === entry),
-        );
-        if (back)
+    for (const [index, entry] of (catalog.entries ?? []).entries()) placeOf.set(entry, [catalogIndex, index]);
+  const walked = new Map<RulesetCatalogEntry, "open" | "done">();
+  const walk = (entry: RulesetCatalogEntry) => {
+    walked.set(entry, "open");
+    entry.grants?.entries?.add?.forEach((given, addIndex) => {
+      if (!given.stacks || !given.applyGrants) return;
+      for (const id of given.ids) {
+        const next = entryById(given.catalog, id);
+        if (!next) continue;
+        if (walked.get(next) === "open") {
+          const [catalogIndex, index] = placeOf.get(entry) ?? [-1, -1];
           add(
-            ["catalogs", catalogIndex, "entries", entryIndex, "grants", "entries", "add", addIndex, "stacks"],
+            ["catalogs", catalogIndex, "entries", index, "grants", "entries", "add", addIndex, "stacks"],
             "A stacked grant whose entries give back the entry that gives them never ends",
           );
-      });
+        } else if (!walked.has(next)) walk(next);
+      }
+    });
+    walked.set(entry, "done");
+  };
+  for (const entry of placeOf.keys()) if (!walked.has(entry)) walk(entry);
   type Writes = Record<"abilities" | "fields" | "skills" | "saves" | "lists", Set<string>>;
   const ratingWritesInto = (writes: Writes) => (target: RulesetBuilderRatingTarget) => {
     if ("ability" in target) writes.abilities.add(target.ability);
@@ -25809,7 +25828,7 @@ function builderChoicesIssues(
       ]))
         entry.grants?.trained?.fromChoices?.forEach((ref, refIndex) => {
           const kind = seen.get(ref);
-          if (kind === "skills" || kind === "saves" || unreadCatalogs) return;
+          if (kind === "skills" || kind === "saves" || (kind === undefined && unreadCatalogs)) return;
           const catalogIndex = definition.catalogs?.findIndex((each) => each.entries?.includes(entry)) ?? -1;
           const entryIndex = definition.catalogs?.[catalogIndex]?.entries?.indexOf(entry) ?? -1;
           add(
