@@ -2,6 +2,7 @@
 // provider: no network, no real model. Covers the checkpoint rows, the reset per reply, waiting wins, the round limit,
 // what may join a run (words alone, the run's subject and mode, no armed "yes") and the keys.
 import assert from "node:assert/strict";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -255,6 +256,9 @@ try {
       "user: Continue here",
       "assistant: Continuing.",
     ]);
+    const delivered = JSON.parse(String((await chats.listMessages(original.chatId))[1]!.extra));
+    assert.equal(delivered.mariFailedReplacement, null);
+    assert.equal(delivered.mariRunError, null);
 
     // Simulate Stop during publication, and a promoted request that cannot be written after a successful publication.
     for (const stop of [true, false]) {
@@ -571,12 +575,27 @@ try {
       const failedSteer = "Keep this queued";
       const retryDraft = await scenario("regenerated blocked draft", [{ say: "Earlier reply." }]);
       const [question, priorReply] = await chats.listMessages(retryDraft.chatId);
+      // A read in the transaction itself would see its own uncommitted writes.
+      const outsideTransaction = AsyncLocalStorage.snapshot();
       const insert = db.insert;
       db.insert = (...args: Parameters<typeof insert>) => {
         const builder = insert.apply(db, args);
         const values = builder.values.bind(builder);
         builder.values = (rows: Record<string, unknown> | Record<string, unknown>[]) => {
           if (!Array.isArray(rows) && rows.role === "user" && rows.content === failedSteer) {
+            if (latestChatId === retryDraft.chatId) {
+              // Read the last commit while the next write is still in flight, before any catch can repair it.
+              return outsideTransaction(() =>
+                db.readCommitted(async () => {
+                  const current = (await chats.listMessages(latestChatId)).at(-1)!;
+                  const extra = JSON.parse(String(current.extra));
+                  assert.equal(extra.mariCheckpointFiller, true);
+                  assert.deepEqual(extra.mariFailedReplacement.replyIds, [priorReply!.id, current.id]);
+                  assert.ok(extra.mariRunError.message);
+                  throw new Error("Regression: queued message could not be saved");
+                }),
+              );
+            }
             throw new Error("Regression: queued message could not be saved");
           }
           return values(rows);

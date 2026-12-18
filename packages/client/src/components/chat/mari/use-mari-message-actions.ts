@@ -26,6 +26,7 @@ import type { WorkspaceTimelineItem } from "./mari-tool-presentation";
 
 /** Actions on one message in her transcript: delete, edit, regenerate, edit and resend, remove an attachment. */
 type MariMessageActionsInput = {
+  setRecovery: (value: ProfessorMariRecovery | null) => void;
   activeChatIdRef: RefObject<string | null>;
   attachmentRemovalInFlightRef: RefObject<Set<string>>;
   chatId: string | null;
@@ -114,6 +115,7 @@ function trackRetry(
 }
 
 export function useMariMessageActions({
+  setRecovery,
   activeChatIdRef,
   attachmentRemovalInFlightRef,
   chatId,
@@ -318,19 +320,35 @@ export function useMariMessageActions({
         }
         messageLoadAbortRef.current?.abort();
         const laterIds = new Set(later.map((message) => message.id));
+        setRecovery(null);
+        let edited: Message;
+        try {
+          edited = await api.patch<Message>(`/chats/${chatId}/messages/${messageId}`, {
+            content,
+            mariPresetId: submittedPreset,
+            mariReplyIds: [...laterIds],
+          });
+          if (!toMessageExtra(edited)?.mariEditRevision)
+            throw new Error(localizeUi("ui.chat.homeprofessormarichat.professorMariCouldNotSaveThatEdit"));
+        } catch (error) {
+          // A lost response can hide a successful write. Only the reloaded transcript can offer Retry
+          // for that revision. Never submit an unconfirmed edit as a new question.
+          const rows = await loadMessages(chatId, { restoreFocus: false }).catch(() => undefined);
+          const saved = rows?.find((row) => row.id === messageId);
+          if (!saved || saved.content !== content || !toMessageExtra(saved)?.mariFailedReplacement) {
+            toast.error(localizeUi("ui.chat.homeprofessormarichat.professorMariCouldNotSaveThatEdit"), {
+              description: describeProfessorMariError(error),
+            });
+          }
+          return;
+        }
+        if (activeChatIdRef.current !== chatId) return;
         setMessages((current) =>
           current
             .filter((message) => !laterIds.has(message.id))
-            .map((message) => (message.id === messageId ? { ...message, content } : message)),
+            .map((message) => (message.id === messageId ? edited : message)),
         );
-        const edited = await api.patch<Message>(`/chats/${chatId}/messages/${messageId}`, {
-          content,
-          mariPresetId: submittedPreset,
-          mariReplyIds: [...laterIds],
-        });
-        const editRevision = toMessageExtra(edited)?.mariEditRevision;
-        if (!editRevision)
-          throw new Error(localizeUi("ui.chat.homeprofessormarichat.professorMariCouldNotSaveThatEdit"));
+        const editRevision = toMessageExtra(edited)!.mariEditRevision!;
         const replacement = { userMessageId: userMessage.id, editRevision, replyIds: [...laterIds] };
         attempt.current.replacement = replacement;
         const { received, runId, hiddenDuringStream } = await sendWorkspaceMessage(
@@ -368,6 +386,7 @@ export function useMariMessageActions({
       sendWorkspaceMessage,
       setConnectionMenuOpen,
       setMessages,
+      setRecovery,
       setSending,
     ],
   );

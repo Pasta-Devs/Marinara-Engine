@@ -2559,6 +2559,7 @@ export function HomeProfessorMariChat({
     handleRemoveAttachment,
   } = useMariMessageActions({
     activeChatIdRef,
+    setRecovery,
     attachmentRemovalInFlightRef,
     chatId,
     effectiveConnectionId,

@@ -4147,7 +4147,7 @@ export class ProfessorMariWorkspaceService {
     // Her to-do list, set once the run calls `todo` (`[]` = cleared); left undefined when it never does.
     let runTodos: MariTodoItem[] | undefined;
 
-    const writeAssistantMessage = async (): Promise<void> => {
+    const writeAssistantMessage = async (checkpoint = false): Promise<void> => {
       const persistedText = mariSpeech(assistantText.trim(), promptText);
       if (!persistedText || assistantMessagePersisted) return;
 
@@ -4176,6 +4176,9 @@ export class ProfessorMariWorkspaceService {
                 : "no-final-turn";
         voiceDecision = { preset: args.mariPresetId, path: "skipped", reason };
       }
+      // If the process stops between a replacement and Send now, Retry belongs to the committed
+      // checkpoint. A placeholder kept the earlier answers, a real answer retired them.
+      const handoff = checkpoint && replacement && replyUserMessageId === userMessage.id;
       await saveAssistantMessageExtra(chatStorage, message.id, {
         delivery: { ...delivery, runtime: runRuntime },
         voiceDecision,
@@ -4190,10 +4193,13 @@ export class ProfessorMariWorkspaceService {
         endedWithDeferral: runEndedWithDeferral,
         heldChanges: runHeldChanges,
         heldCalls: runHeldCalls,
-        runError,
+        runError: handoff ? { message: "The next queued message hasn't been saved yet." } : runError,
         failedReplacement:
-          runError && replacement && replyUserMessageId === userMessage.id
-            ? { ...replacement, replyIds: [...replacement.replyIds, message.id] }
+          (handoff || runError) && replacement && replyUserMessageId === userMessage.id
+            ? {
+                ...replacement,
+                replyIds: handoff && !replyIsFiller ? [message.id] : [...replacement.replyIds, message.id],
+              }
             : undefined,
         runStartedAt: replyStartedAt,
         checkpointFiller: replyIsFiller,
@@ -4223,16 +4229,20 @@ export class ProfessorMariWorkspaceService {
       }
     };
 
-    const persistAssistantMessage = async (completed = false) => {
+    const persistAssistantMessage = async (completed = false, checkpoint = false) => {
       if (!replacement || replyUserMessageId !== userMessage.id) return writeAssistantMessage();
       if (!assistantText.trim() || assistantMessagePersisted) return;
+      const before = persistedAssistantMessage;
+      // On a failed handoff only the temporary checkpoint is retired. Lock it before entering
+      // the transaction so a simultaneous edit cannot hold its queue while waiting for the writer.
+      const fillerId = replyIsFiller === false ? before?.id : undefined;
+      const retire = fillerId ? [fillerId] : completed && !replyIsFiller ? replacement.replyIds : [];
       const publish = async () => {
+        if (completed) controller.signal.throwIfAborted();
         const saved = await chatStorage.getMessage(userMessage.id);
         const extra = parseExtra(saved?.extra);
         // A failed Send now can turn this run's own "Still working" row into its error trace.
-        const expectedReplies = persistedAssistantMessage
-          ? [...replacement.replyIds, persistedAssistantMessage.id]
-          : replacement.replyIds;
+        const expectedReplies = fillerId ? [...replacement.replyIds, fillerId] : replacement.replyIds;
         if (
           !saved ||
           saved.content !== userMessage.content ||
@@ -4242,7 +4252,8 @@ export class ProfessorMariWorkspaceService {
         ) {
           throw new Error("This Professor Mari turn changed while she was answering.");
         }
-        await writeAssistantMessage();
+        if (fillerId) persistedAssistantMessage = null;
+        await writeAssistantMessage(checkpoint);
         if (!assistantMessagePersisted) throw new Error("Professor Mari could not save her answer.");
         const cleared = await chatStorage.updateMessageExtraForSwipe(
           userMessage.id,
@@ -4255,20 +4266,19 @@ export class ProfessorMariWorkspaceService {
       };
       // Lock the request and all confirmed answers together. The insert, its metadata and the
       // retirement of the old answers share one transaction, including at a Send now checkpoint.
-      const before = persistedAssistantMessage;
       try {
-        if (!completed || replyIsFiller || !replacement.replyIds.length || controller.signal.aborted) {
+        if (!retire.length) {
           return await withMessageExtraPatchQueue(userMessage.id, () => this.app.db.transaction(publish));
         }
         await chatStorage.removeMessages(
-          replacement.replyIds,
+          retire,
           args.chatId,
           async (rows) => {
-            if (rows.length !== replacement.replyIds.length || this.abortController !== controller) {
+            if (rows.length !== retire.length || (this.abortController && this.abortController !== controller)) {
               throw new Error("The Professor Mari reply changed before it could be replaced.");
             }
             await publish();
-            controller.signal.throwIfAborted();
+            if (completed) controller.signal.throwIfAborted();
           },
           [userMessage.id],
         );
@@ -4328,38 +4338,53 @@ export class ProfessorMariWorkspaceService {
         // Keep the timeline with the reply it belongs to even when no answer text passed the guard.
         if (
           !assistantText.trim() &&
-          workspaceTrace.some((item) => item.type === "tool" || item.type === "blocked_draft")
+          ((replacement && replyUserMessageId === userMessage.id) ||
+            workspaceTrace.some((item) => item.type === "tool" || item.type === "blocked_draft"))
         ) {
           assistantText = MARI_CHECKPOINT_FILLER;
           replyIsFiller = true;
         }
-        await persistAssistantMessage(true);
+        await persistAssistantMessage(true, true);
         const startedAt = Date.now();
+        const checkpointId = replacement && replyUserMessageId === userMessage.id ? savedAnswerId() : undefined;
         // Promote the whole batch or restore it all. A partial insert would leave Retry on the wrong turn.
-        lastRow = await this.app.db.transaction(async () => {
-          let last;
-          for (const steer of steers) {
+        const promote = () =>
+          this.app.db.transaction(async () => {
+            if (checkpointId) {
+              // Release the checkpoint and save the next turn in the same transaction.
+              const saved = await chatStorage.updateMessageExtraForSwipe(
+                checkpointId,
+                0,
+                { mariRunError: null, mariFailedReplacement: null },
+                undefined,
+                { messageQueueHeld: true },
+              );
+              if (!saved) throw new Error("The Professor Mari checkpoint no longer exists.");
+            }
+            let last;
+            for (const steer of steers) {
+              controller.signal.throwIfAborted();
+              const row = await chatStorage.createMessage({
+                chatId: args.chatId,
+                role: "user",
+                characterId: null,
+                content: steer.text,
+                extra: runStartExtra({
+                  attachments: [],
+                  mariPresetId: args.mariPresetId,
+                  context: steer.context,
+                  references: [],
+                  runStartedAt: startedAt,
+                }),
+              });
+              if (!row) throw new Error("Professor Mari could not save the user message.");
+              last = row;
+            }
+            if (!last) throw new Error("Professor Mari could not save the queued messages.");
             controller.signal.throwIfAborted();
-            const row = await chatStorage.createMessage({
-              chatId: args.chatId,
-              role: "user",
-              characterId: null,
-              content: steer.text,
-              extra: runStartExtra({
-                attachments: [],
-                mariPresetId: args.mariPresetId,
-                context: steer.context,
-                references: [],
-                runStartedAt: startedAt,
-              }),
-            });
-            if (!row) throw new Error("Professor Mari could not save the user message.");
-            last = row;
-          }
-          if (!last) throw new Error("Professor Mari could not save the queued messages.");
-          controller.signal.throwIfAborted();
-          return last;
-        });
+            return last;
+          });
+        lastRow = checkpointId ? await withMessageExtraPatchQueue(checkpointId, promote) : await promote();
         replyStartedAt = startedAt;
       } catch (err) {
         if (replyIsFiller) {
@@ -4375,10 +4400,6 @@ export class ProfessorMariWorkspaceService {
         }
         throw err;
       }
-      args.onEvent({
-        type: "checkpoint",
-        data: { ids: steers.map((steer) => steer.id), userMessageId: lastRow.id, text: lastRow.content },
-      });
       promptText = lastRow.content;
       replyUserMessageId = lastRow.id;
       replyResultsStart = commandResultsForContinuity.length;
@@ -4402,6 +4423,10 @@ export class ProfessorMariWorkspaceService {
       // `runTodos` stays: the list belongs to the whole run, so each reply of it carries the same one.
       assistantMessagePersisted = false;
       persistedAssistantMessage = null;
+      args.onEvent({
+        type: "checkpoint",
+        data: { ids: steers.map((steer) => steer.id), userMessageId: lastRow.id, text: lastRow.content },
+      });
       return steers.map((steer) => steer.text).join("\n\n");
     };
 
@@ -5218,17 +5243,7 @@ export class ProfessorMariWorkspaceService {
         // continue from the saved trace instead of re-running the whole request.
         const hadPartialWorkspaceState =
           assistantText.trim().length > 0 || thinkingText.trim().length > 0 || workspaceTrace.length > 0;
-        const checkpointId = savedAnswerId();
-        if (replacement && replyUserMessageId === userMessage.id && checkpointId) {
-          // A completed Send now checkpoint replaced the old answer, but its promoted request failed to save.
-          // Retry must target the answer that actually committed.
-          await chatStorage
-            .updateMessageExtra(checkpointId, {
-              mariRunError: runError,
-              mariFailedReplacement: { ...replacement, replyIds: [checkpointId] },
-            })
-            .catch((saveErr) => logger.error(saveErr, "[Professor Mari] Failed to record the interrupted checkpoint"));
-        } else if (hadPartialWorkspaceState) {
+        if (hadPartialWorkspaceState) {
           // persistAssistantMessage attaches the trace/thinking to the visible text and no-ops on
           // empty text, so when Mari failed before producing any `say` (the exact rate-limit-mid-
           // task case), seed a placeholder — otherwise the completed steps are still lost.

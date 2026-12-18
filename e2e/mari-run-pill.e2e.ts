@@ -311,6 +311,7 @@ test.describe("mobile Professor Mari", () => {
       { delayMs: 0, waitUntil: interruptedReplies.promise },
       { delayMs: 0, action: { say: answer, commands: [], stop: true } },
       { delayMs: 0, waitUntil: releaseReplacement.promise, action: { say: replacement, commands: [], stop: true } },
+      { delayMs: 0, action: { say: "Recovered the edit.", commands: [], stop: true } },
     ]);
     let connectionId = "";
     try {
@@ -393,6 +394,24 @@ test.describe("mobile Professor Mari", () => {
       releaseReplacement.resolve();
       await expect.poll(answers).toEqual([replacement]);
       expect(await userRows()).toEqual([expect.objectContaining({ id: saved.id, content: edited })]);
+      // The edit commits, but a proxy loses the response. Retry must use the saved revision and answer IDs.
+      await page.route(
+        "**" + messagesPath + "/" + saved.id,
+        async (route) => {
+          const committed = await route.fetch();
+          expect(committed.ok()).toBeTruthy();
+          await route.fulfill({ status: 502, json: { error: "Edit response lost" } });
+        },
+        { times: 1 },
+      );
+      const lost = "Saved without a response";
+      await edit.tap();
+      await row.getByRole("textbox", { name: "Edit message", exact: true }).fill(lost);
+      await row.getByRole("button", { name: "Save and send", exact: true }).tap();
+      await page.getByRole("button", { name: "Save and send", exact: true }).last().tap();
+      await pane.getByRole("button", { name: "Retry", exact: true }).tap();
+      await expect.poll(answers).toEqual(["Recovered the edit."]);
+      expect(await userRows()).toEqual([expect.objectContaining({ id: saved.id, content: lost })]);
       // A closed tab between PATCH and prompt must leave Retry attached to the edited turn.
       const savedRows = await (await request.get(messagesPath)).json();
       const replyIds = [savedRows.at(-1).id];
@@ -401,7 +420,7 @@ test.describe("mobile Professor Mari", () => {
         data: { content: "Stale edit", mariPresetId: "office", mariReplyIds: ["another-answer"] },
       });
       expect(refused.status()).toBe(409);
-      expect((await userRows())[0]?.content).toBe(edited);
+      expect((await userRows())[0]?.content).toBe(lost);
       const pending = await request.patch(update, {
         data: { content: "Interrupted edit", mariPresetId: "office", mariReplyIds: replyIds },
       });
