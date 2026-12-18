@@ -23,6 +23,8 @@ const { createCharactersStorage } = await import("../../../packages/server/src/s
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 const { resolveRoleplayChatSummaryForPrompt, resolveRoleplayChatSummaryPromptSource } =
   await import("../../../packages/server/src/services/generation/roleplay-summary-retrieval.js");
+const { summaryPicksReaching } =
+  await import("../../../packages/server/src/services/chat-summary/summary-active-context.js");
 const { characterDataSchema, createChatSummaryEntry, createLegacyChatSummaryEntry } =
   await import("../../../packages/shared/dist/index.js");
 
@@ -158,6 +160,28 @@ const entry = (id: string, content: string, rest: Record<string, unknown> = {}) 
     [{ id: createLegacyChatSummaryEntry("The old summary.")!.id, reason: "always" }],
     "the old single-string summary is one always-sent entry",
   );
+}
+
+// --- A reply keeps only the entries whose text reached its readers ---
+{
+  const note = (characterIds: string[], text: string) => ({ characterIds, text });
+  const shared = entry("shared", "Everyone saw the storm.");
+  const notesOnly = entry("notes-only", "", { privateNotes: [note(["maukie"], "Maukie hid the key.")] });
+  const byId = new Map([shared, notesOnly].map((item) => [item.id, item]));
+  const picks = [
+    { id: "shared", reason: "always" },
+    { id: "notes-only", reason: "always" },
+    { id: "deleted-since", reason: "always" },
+  ];
+  const kept = (readers: string[] | null) => summaryPicksReaching(picks, byId, readers).map((pick: Pick) => pick.id);
+  assert.deepEqual(
+    kept(["pantalone"]),
+    ["shared", "deleted-since"],
+    "a notes-only entry no note of reached is left out",
+  );
+  assert.deepEqual(kept(["maukie"]), ["shared", "notes-only", "deleted-since"]);
+  assert.deepEqual(kept(["pantalone", "maukie"]), ["shared", "notes-only", "deleted-since"], "a merged turn");
+  assert.deepEqual(kept(null), ["shared", "notes-only", "deleted-since"], "no known readers keeps every pick");
 }
 
 // --- A reply records its picks; the route lists them, newest information from the live entries ---

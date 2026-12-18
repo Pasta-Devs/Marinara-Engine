@@ -5,6 +5,7 @@ import {
   normalizeChatSummaryEntries,
   sortChatSummaryEntries,
   type ChatSummaryActiveContext,
+  type ChatSummaryEntry,
   type ChatSummaryPick,
   type ChatSummaryPickReason,
 } from "@marinara-engine/shared";
@@ -13,6 +14,23 @@ import { resolveSummaryEntryBounds } from "../generation/roleplay-summary-runtim
 import { summaryEntriesAlwaysInPrompt } from "../generation/roleplay-summary-retrieval.js";
 import { ChatRequestError } from "../chats/chat-request-error.js";
 import type { ChatsStorage } from "../chats/chat-records.js";
+
+/**
+ * The picks whose text reached a reply's readers. Shared text reaches everyone; an entry of private notes alone only
+ * reaches the characters its notes name, so another responder's prompt drops it. `readerIds` null keeps every pick.
+ */
+export function summaryPicksReaching(
+  picks: readonly ChatSummaryPick[],
+  entriesById: ReadonlyMap<string, ChatSummaryEntry>,
+  readerIds: readonly string[] | null,
+): ChatSummaryPick[] {
+  if (!readerIds) return [...picks];
+  return picks.filter((pick) => {
+    const entry = entriesById.get(pick.id);
+    if (!entry || entry.content.trim()) return true;
+    return (entry.privateNotes ?? []).some((note) => note.characterIds.some((id) => readerIds.includes(id)));
+  });
+}
 
 const PICK_REASONS = new Set<ChatSummaryPickReason>(["always", "recent", "recalled"]);
 /** Recalled (older) summaries come first, as in the prompt's Older Summaries / Recent Summaries split. */

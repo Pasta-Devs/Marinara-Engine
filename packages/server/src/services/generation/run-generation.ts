@@ -510,6 +510,7 @@ import {
   resolveChatSummaryConnection,
   resolveChatSummaryTemperatureOptions,
 } from "../chat-summary/connection-resolution.js";
+import { summaryPicksReaching } from "../chat-summary/summary-active-context.js";
 import { resolveConnectionImageDefaults, resolveConnectionImageQuality } from "../image/image-generation-defaults.js";
 import { generateIllustratorImageVariants } from "../image/illustrator-image-variants.js";
 import {
@@ -3785,6 +3786,26 @@ export function createGenerationRunner(
           profilesById: historyMacroProfilesById,
           unreadableIds,
         });
+        // The record a reply keeps (#11136): an entry of private notes alone counts only for the readers its notes
+        // name, as the prompt drops it for the others. A merged turn's readers are those above; otherwise the
+        // responder's (a narrator reply with no character keeps every pick).
+        const chatSummaryEntriesById = new Map(
+          normalizeChatSummaryEntries(chatMeta.summaryEntries).map((entry) => [entry.id, entry]),
+        );
+        const chatSummaryScanFor = (targetCharId: string | null) =>
+          chatSummaryScanSnapshot && !input.impersonate
+            ? {
+                entries: summaryPicksReaching(
+                  chatSummaryScanSnapshot.entries,
+                  chatSummaryEntriesById,
+                  chatSummaryReaders
+                    ? characterIds.filter((id) => id !== advancedMemorySettings.narratorCharacterId)
+                    : targetCharId
+                      ? [targetCharId]
+                      : null,
+                ),
+              }
+            : null;
 
         // Decision statements in prompt conditionals (#6569). Asked once, before anything
         // below resolves a macro, so every place a condition is evaluated finds its answer.
@@ -12182,11 +12203,12 @@ export function createGenerationRunner(
                   );
               }
               // Active Context reads the latest reply, which this hidden anchor now is (#11136).
-              if (anchoredMsg?.id && chatSummaryScanSnapshot && !input.impersonate) {
+              const anchorSummaryScan = chatSummaryScanFor(targetCharId);
+              if (anchoredMsg?.id && anchorSummaryScan) {
                 await chats.updateMessageExtraForSwipe(
                   anchoredMsg.id,
                   typeof anchoredMsg.activeSwipeIndex === "number" ? anchoredMsg.activeSwipeIndex : 0,
-                  { chatSummaryScan: chatSummaryScanSnapshot },
+                  { chatSummaryScan: anchorSummaryScan },
                 );
               }
               // #9999: as for a saved reply, the anchor's new swipe is the regenerated reply's from here on.
@@ -13049,7 +13071,8 @@ export function createGenerationRunner(
             // Cache the lorebook scan that produced the prompt so Active Context
             // reflects the last generation instead of a best-effort rescan.
             extraUpdate.lorebookScan = lorebookScanSnapshot;
-            if (chatSummaryScanSnapshot && !input.impersonate) extraUpdate.chatSummaryScan = chatSummaryScanSnapshot;
+            const replySummaryScan = chatSummaryScanFor(targetCharId);
+            if (replySummaryScan) extraUpdate.chatSummaryScan = replySummaryScan;
             // What this reply did to the lorebook timing, so a reroll, a swipe switch or a delete can take it back. A
             // reroll's went onto its swipe with the save (`saveRerollSwipe`).
             if (!input.regenerateMessageId) {
@@ -13101,6 +13124,8 @@ export function createGenerationRunner(
                 "lorebookGenerationTriggers",
                 "referencedCharacterIds",
                 "mergedRosterCharacterIds",
+                // Active Context reads the latest reply; with the last part deleted, an earlier one is it (#11136).
+                "chatSummaryScan",
               ]);
               // Every fallback-written part keeps its identity, without duplicating the turn's usage.
               if (generationProviderOrigin.fallback) everyPart.generationInfo = generationProviderOrigin;
