@@ -222,12 +222,18 @@ try {
 
   let scenario = "";
   let script: Array<ChatCompletionResult | Error> = [];
+  let duringReply: (() => Promise<void>) | undefined;
   let requests: Array<{ messages: ChatMessage[]; options: ChatOptions }> = [];
   // Sits under the real chatCompleteWorkspace, so its limit retry and learned limits run too.
   const fakeProvider = {
     chatComplete: async (messages: ChatMessage[], options: ChatOptions) => {
       requests.push({ messages: structuredClone(messages), options: { ...options } });
       const next = script.shift();
+      if (duringReply) {
+        const edit = duringReply;
+        duringReply = undefined;
+        await edit();
+      }
       if (!next) throw new Error(`The scripted provider ran out of replies on call ${requests.length} of ${scenario}.`);
       if (next instanceof Error) throw next;
       return next;
@@ -685,11 +691,35 @@ try {
         service.prompt({ ...regenerate, replacement: { editRevision, replyIds: [previous!.id] } }),
         /turn changed/,
       );
+      script = [new Error("Fixture connection lost")];
+      await assert.rejects(service.prompt(regenerate));
+      const failedRows = await chats.listMessages(editedChat.id);
+      const failedExtra = failedRows
+        .map((row) => JSON.parse(String(row.extra)))
+        .find((extra) => extra.mariFailedReplacement);
+      assert.equal(failedRows[1]?.id, priorAnswer.id);
+      assert.deepEqual(
+        failedExtra?.mariFailedReplacement.replyIds,
+        failedRows.slice(1).map((row) => row.id),
+      );
       script = [final("Revised.")];
-      await service.prompt(regenerate);
+      await service.prompt({ ...retry, replacement: failedExtra.mariFailedReplacement });
       assert.deepEqual(
         (await chats.listMessages(editedChat.id)).map((row) => row.content),
         ["Edited", "Revised."],
+      );
+      const revised = (await chats.listMessages(editedChat.id)).at(-1)!;
+      duringReply = async () => {
+        await chats.updateMessageContent(previous!.id, "Other tab", { authored: true, mariPresetId: "safari" });
+      };
+      script = [final("Obsolete.")];
+      await assert.rejects(
+        service.prompt({ ...regenerate, replacement: { editRevision, replyIds: [revised.id] } }),
+        /turn changed/,
+      );
+      assert.deepEqual(
+        (await chats.listMessages(editedChat.id)).map((row) => row.content),
+        ["Other tab", "Revised."],
       );
       const queuedChat = await chats.create({ name: "Interrupted handoff", mode: "conversation", characterIds: [] });
       await assert.rejects(

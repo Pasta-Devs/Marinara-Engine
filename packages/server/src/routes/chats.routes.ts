@@ -1809,9 +1809,17 @@ export async function chatsRoutes(app: FastifyInstance) {
     });
   });
 
+  const hasMariRunFields = (extra: Record<string, unknown>) =>
+    ["mariPresetId", "mariEditRevision", "mariFailedReplacement", "mariRunStartedAt"].some((key) =>
+      Object.hasOwn(extra, key),
+    );
+
   // Create message
-  app.post<{ Params: { id: string } }>("/:id/messages", async (req) => {
+  app.post<{ Params: { id: string } }>("/:id/messages", async (req, reply) => {
     const input = createMessageSchema.parse({ ...(req.body as Record<string, unknown>), chatId: req.params.id });
+    if (hasMariRunFields(parseExtra(input.extra))) {
+      return reply.status(400).send({ error: "Professor Mari manages her own run metadata." });
+    }
     const body = req.body as Record<string, unknown>;
     const created = await withChatMetadataPatchQueue(req.params.id, async () => {
       assertSoloGameSettled(parseChatMetadata((await storage.getById(req.params.id))?.metadata));
@@ -2097,8 +2105,8 @@ export async function chatsRoutes(app: FastifyInstance) {
         const markPatch = normalizeMessageMarkPatch({ ...(req.body as Record<string, unknown>) });
         if ("error" in markPatch) return reply.status(400).send({ error: markPatch.error });
         const partial = markPatch.patch;
-        if (Object.hasOwn(partial, "mariPresetId") || Object.hasOwn(partial, "mariEditRevision")) {
-          return reply.status(400).send({ error: "Professor Mari manages her voice and edit revision." });
+        if (hasMariRunFields(partial)) {
+          return reply.status(400).send({ error: "Professor Mari manages her own run metadata." });
         }
         if (partial.pinnedToContext === true && !isMessagePinnedToContext(message.extra)) {
           const chatRows = await storage.listMessages(req.params.chatId);

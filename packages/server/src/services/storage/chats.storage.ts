@@ -3286,7 +3286,7 @@ export function createChatsStorage(db: DB) {
         const editedExtra = (extra: Record<string, unknown>, before: string) => {
           // Save both copies together. Keep Retry available until the next run actually starts.
           if (mariEditRevision) {
-            extra = { ...extra, mariPresetId: options.mariPresetId, mariEditRevision };
+            extra = { ...extra, mariPresetId: options.mariPresetId, mariEditRevision, mariFailedReplacement: null };
           }
           const activity = getRoleplayCommandActivity(extra);
           if (!existing || before === content || !activity.some((item) => item.contentOffset !== undefined))
@@ -4067,7 +4067,12 @@ export function createChatsStorage(db: DB) {
       }
     },
 
-    async removeMessages(ids: string[], chatId?: string, beforeDelete?: (rows: MessageRow[]) => Promise<void>) {
+    async removeMessages(
+      ids: string[],
+      chatId?: string,
+      beforeDelete?: (rows: MessageRow[]) => Promise<void>,
+      relatedMessageIds: string[] = [],
+    ) {
       if (ids.length === 0) return;
       const earliestByChat = new Map<string, string>();
       const removedEntryIds: string[] = [];
@@ -4089,73 +4094,77 @@ export function createChatsStorage(db: DB) {
           // Per-chunk queue acquisition (#5599): each message's delete is
           // ordered against its in-flight edits; cross-chunk atomicity was
           // never promised by this bulk path.
-          const removed = await withInterruptionQueue(chunk, async (locked) => {
-            chunkVariables = newVariableReplay();
-            const condition = chatId
-              ? and(inArray(messages.id, chunk), eq(messages.chatId, chatId))
-              : inArray(messages.id, chunk);
-            const existingRows = await db.select().from(messages).where(condition);
-            // The reply and marker are saved together. Recheck under this deletion's
-            // transaction before any swipe, advancement or tracker changes are undone.
-            const owners = new Set(existingRows.map((row) => row.chatId));
-            for (const owner of owners)
-              assertRoomRepliesRemovable(parseMetadata((await this.getById(owner))?.metadata), ids);
-            // Recovery snapshots share the deletion's queues and transaction, so queued edits
-            // are captured and a failed delete cannot leave a second copy in the trash.
-            await beforeDelete?.(existingRows);
-            // Undo newest effects first when a whole interrupted exchange is removed. Only rows whose shown swipe
-            // changed something are read again, so a long history delete stays one scan.
-            const excludedAdvancementMessages = new Set<string>();
-            // Chat-variable records can sit on the shown swipe's row alone; one read per chunk finds those.
-            const shownIndexById = new Map(existingRows.map((row) => [row.id, row.activeSwipeIndex]));
-            const variablesOnSwipe = new Set(
-              (
-                await db
-                  .select()
-                  .from(messageSwipes)
-                  .where(inArray(messageSwipes.messageId, [...shownIndexById.keys()]))
-              )
-                .filter(
-                  (swipe) =>
-                    swipe.index === shownIndexById.get(swipe.messageId) &&
-                    parseJsonRecord(swipe.extra).macroVariableChanges,
+          const removed = await withInterruptionQueue(
+            chunk,
+            async (locked) => {
+              chunkVariables = newVariableReplay();
+              const condition = chatId
+                ? and(inArray(messages.id, chunk), eq(messages.chatId, chatId))
+                : inArray(messages.id, chunk);
+              const existingRows = await db.select().from(messages).where(condition);
+              // The reply and marker are saved together. Recheck under this deletion's
+              // transaction before any swipe, advancement or tracker changes are undone.
+              const owners = new Set(existingRows.map((row) => row.chatId));
+              for (const owner of owners)
+                assertRoomRepliesRemovable(parseMetadata((await this.getById(owner))?.metadata), ids);
+              // Recovery snapshots share the deletion's queues and transaction, so queued edits
+              // are captured and a failed delete cannot leave a second copy in the trash.
+              await beforeDelete?.(existingRows);
+              // Undo newest effects first when a whole interrupted exchange is removed. Only rows whose shown swipe
+              // changed something are read again, so a long history delete stays one scan.
+              const excludedAdvancementMessages = new Set<string>();
+              // Chat-variable records can sit on the shown swipe's row alone; one read per chunk finds those.
+              const shownIndexById = new Map(existingRows.map((row) => [row.id, row.activeSwipeIndex]));
+              const variablesOnSwipe = new Set(
+                (
+                  await db
+                    .select()
+                    .from(messageSwipes)
+                    .where(inArray(messageSwipes.messageId, [...shownIndexById.keys()]))
                 )
-                .map((swipe) => swipe.messageId),
-            );
-            for (const row of existingRows
-              .filter((row) => {
-                const extra = parseJsonRecord(row.extra);
-                return (
-                  extra.rulesetAdvancement ||
-                  extra.macroVariableChanges ||
-                  extra.lorebookTimingChanges ||
-                  variablesOnSwipe.has(row.id) ||
-                  receipts(row.extra).some((receipt) => !receipt.restored)
-                );
-              })
-              .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))) {
-              await hideShownSwipe(await readMessage(row.id), {
-                locked,
-                excluded: excludedAdvancementMessages,
-                variables: chunkVariables,
-              });
-              excludedAdvancementMessages.add(row.id);
-            }
-            await deleteGameStateForMessages(
-              existingRows.map((row) => row.id),
-              existingRows.map((row) => row.chatId),
-            );
-            await db.delete(messages).where(condition);
-            // Cascade only the ids this scoped deletion actually removed — a
-            // requested id excluded by the chatId filter (or nonexistent) keeps
-            // its message, so its lore must keep its anchors too.
-            return {
-              rows: existingRows,
-              // ponytail: one lore scan per 500-message chunk keeps deletion atomic;
-              // index source refs if large history deletions outgrow this path.
-              entryIds: await cascadeAgentLorebookEntriesForMessages(existingRows.map((row) => row.id)),
-            };
-          });
+                  .filter(
+                    (swipe) =>
+                      swipe.index === shownIndexById.get(swipe.messageId) &&
+                      parseJsonRecord(swipe.extra).macroVariableChanges,
+                  )
+                  .map((swipe) => swipe.messageId),
+              );
+              for (const row of existingRows
+                .filter((row) => {
+                  const extra = parseJsonRecord(row.extra);
+                  return (
+                    extra.rulesetAdvancement ||
+                    extra.macroVariableChanges ||
+                    extra.lorebookTimingChanges ||
+                    variablesOnSwipe.has(row.id) ||
+                    receipts(row.extra).some((receipt) => !receipt.restored)
+                  );
+                })
+                .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))) {
+                await hideShownSwipe(await readMessage(row.id), {
+                  locked,
+                  excluded: excludedAdvancementMessages,
+                  variables: chunkVariables,
+                });
+                excludedAdvancementMessages.add(row.id);
+              }
+              await deleteGameStateForMessages(
+                existingRows.map((row) => row.id),
+                existingRows.map((row) => row.chatId),
+              );
+              await db.delete(messages).where(condition);
+              // Cascade only the ids this scoped deletion actually removed — a
+              // requested id excluded by the chatId filter (or nonexistent) keeps
+              // its message, so its lore must keep its anchors too.
+              return {
+                rows: existingRows,
+                // ponytail: one lore scan per 500-message chunk keeps deletion atomic;
+                // index source refs if large history deletions outgrow this path.
+                entryIds: await cascadeAgentLorebookEntriesForMessages(existingRows.map((row) => row.id)),
+              };
+            },
+            relatedMessageIds,
+          );
           // Forget a deleted kept message now, so saves made while later chunks run are not compared against it.
           forgetDeletedLorebookScanKeep(removed.rows.map((row) => row.id));
           removedEntryIds.push(...removed.entryIds);

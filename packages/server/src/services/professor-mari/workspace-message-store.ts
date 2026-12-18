@@ -11,6 +11,7 @@ import {
 } from "@marinara-engine/shared";
 import type {
   MariComposerReference,
+  MariReplyReplacement,
   MariHeldChange,
   MariQuestion,
   MariSuggestionChip,
@@ -48,6 +49,7 @@ export function runStartExtra(run: RunStart) {
     ...(run.references.length > 0 ? { references: run.references } : {}),
     // A retry reuses this message: its earlier failure is answered now.
     mariRunError: null,
+    mariFailedReplacement: null,
     // The run's clock, on the server, so a reload mid-run resumes from the true start.
     mariRunStartedAt: run.runStartedAt,
   };
@@ -105,6 +107,7 @@ export type AssistantRunRecord = {
   /** The raw held commands the Accept action applies server-side. */
   heldCalls: WorkspaceCommandCall[];
   runError: { message: string } | null;
+  failedReplacement?: MariReplyReplacement;
   runStartedAt: number;
   /** Send now reached her before any words. False clears a placeholder after a failed delivery. */
   checkpointFiller?: boolean;
@@ -147,6 +150,7 @@ export function buildAssistantMessageExtra(run: AssistantRunRecord): Record<stri
     extraUpdate.mariWorkspaceActionResults = mergeMariActionResults(run.actionResults);
   }
   if (run.runError) extraUpdate.mariRunError = run.runError;
+  if (run.failedReplacement) extraUpdate.mariFailedReplacement = run.failedReplacement;
   if (run.checkpointFiller !== undefined) extraUpdate.mariCheckpointFiller = run.checkpointFiller;
   if (run.nothingChanged) extraUpdate.mariNothingChanged = true;
   extraUpdate.mariRunStartedAt = run.runStartedAt;

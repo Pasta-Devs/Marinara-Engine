@@ -1812,7 +1812,10 @@ export function HomeProfessorMariChat({
   // The one unresolved failure - this session's, or the one saved on the newest turn (after a reload,
   // or when the stream died before it could say so). She stays red until Retry, another model, a new
   // message or Dismiss; there is no timer.
-  const savedRunError = latestMessage ? getMessageRunError(latestMessage) : null;
+  // A replacement can fail before emitting anything. Its preserved answer then follows the failed user row.
+  const failureRow =
+    lastUserMessage && toMessageExtra(lastUserMessage)?.mariFailedReplacement ? lastUserMessage : latestMessage;
+  const savedRunError = failureRow ? getMessageRunError(failureRow) : null;
   const savedRunErrorMessage = savedRunError?.message;
   const activeRunError = useMemo(
     () =>
@@ -2607,7 +2610,7 @@ export function HomeProfessorMariChat({
     overrideText?: string,
     overrideRecovery?: Pick<
       ProfessorMariRecovery,
-      "attachments" | "context" | "localMessageId" | "references" | "pendingMessageId"
+      "attachments" | "context" | "localMessageId" | "references" | "pendingMessageId" | "replacement"
     > & {
       /** A retry: reuse your message when the server already saved it, instead of sending it twice. */
       reuseSavedMessage?: boolean;
@@ -2765,8 +2768,8 @@ export function HomeProfessorMariChat({
       setResolvedPrompts([]);
       if (!overrideRecovery && overrideText !== undefined) setAttachments([]);
       setHandoffContext(persistentResourceContext(submittedContext));
-      let existingUserMessageId: string | undefined;
-      if (overrideRecovery?.reuseSavedMessage && !queuedMessageId) {
+      let existingUserMessageId = overrideRecovery?.replacement?.userMessageId;
+      if (!existingUserMessageId && overrideRecovery?.reuseSavedMessage && !queuedMessageId) {
         const loaded = await loadMessages(chat.id, { restoreFocus: false }).catch(() => undefined);
         existingUserMessageId = findSavedUserMessage(loaded, messageText)?.id;
       }
@@ -2809,6 +2812,7 @@ export function HomeProfessorMariChat({
         submittedReferences,
         {
           retrySavedMessage: overrideRecovery?.reuseSavedMessage,
+          replacement: overrideRecovery?.replacement,
           pendingMessageId: overrideRecovery?.pendingMessageId,
           queuedSinceSendIds: queuedSinceSendRef.current,
           // She finished and took the next one on the same reply: her answer comes in, your next message follows.
@@ -2896,6 +2900,7 @@ export function HomeProfessorMariChat({
           context: runningContext,
           references: [...runningReferences],
           mariPresetId: submittedPreset,
+          replacement: overrideRecovery?.replacement,
           localMessageId,
         },
         runChatId ?? undefined,
@@ -3080,7 +3085,22 @@ export function HomeProfessorMariChat({
       void handleSubmit(undefined, undefined, target.context, false, recovery.mariPresetId);
       return;
     }
-    void handleSubmit(target.text, { ...target, reuseSavedMessage: true }, undefined, false, recovery?.mariPresetId);
+    const saved = savedRunError && failureRow && toMessageExtra(failureRow)?.mariFailedReplacement;
+    const local = recovery?.replacement;
+    // A partial reply adds its own ID to the stored confirmation. Never adopt a different tab's edit.
+    const replacement =
+      saved &&
+      lastUserMessage &&
+      (!recovery || (local?.userMessageId === lastUserMessage.id && local.editRevision === saved.editRevision))
+        ? { ...saved, userMessageId: lastUserMessage.id }
+        : local;
+    void handleSubmit(
+      target.text,
+      { ...target, replacement, reuseSavedMessage: true },
+      undefined,
+      false,
+      recovery?.mariPresetId,
+    );
   });
   const retryRunEvent = useEffectEvent(retryRun);
   // "Retry with another model" opens the composer's own connection menu. The retry waits for the menu to close,
@@ -3105,7 +3125,8 @@ export function HomeProfessorMariChat({
     const id = chatId;
     if (!id) return;
     try {
-      const saved = (await loadMessages(id, { restoreFocus: false }))?.at(-1);
+      const loaded = await loadMessages(id, { restoreFocus: false });
+      const saved = loaded?.find((row) => row.id === failureRow?.id) ?? loaded?.at(-1);
       const error = saved ? getMessageRunError(saved) : null;
       if (saved && error) {
         await api.patch(`/chats/${id}/messages/${saved.id}/extra`, { mariRunError: { ...error, dismissed: true } });

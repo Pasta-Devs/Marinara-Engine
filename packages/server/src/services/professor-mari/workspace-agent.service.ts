@@ -18,7 +18,7 @@ import { createLLMProvider } from "../llm/provider-registry.js";
 import { RateLimitAwareProvider } from "../llm/rate-limit-aware-provider.js";
 import { GeminiNoContentError } from "../llm/providers/google.provider.js";
 import { getLocalSidecarProvider, LOCAL_SIDECAR_MODEL } from "../llm/local-sidecar.js";
-import { createChatsStorage } from "../storage/chats.storage.js";
+import { createChatsStorage, withMessageExtraPatchQueue } from "../storage/chats.storage.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createPromptsStorage } from "../storage/prompts.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
@@ -3958,7 +3958,6 @@ export class ProfessorMariWorkspaceService {
     const attachments = normalizeProfessorMariAttachments(args.attachments);
     let userMessage = args.existingUserMessageId ? await chatStorage.getMessage(args.existingUserMessageId) : null;
     const replacement = args.replacement;
-    let hasReplacementText = false;
     if (replacement && !args.existingUserMessageId) throw new Error("Missing Professor Mari message to replace.");
     const runStartedAt = Date.now();
     const start = {
@@ -3995,7 +3994,7 @@ export class ProfessorMariWorkspaceService {
       const preset = original.mariPresetId;
       if (
         args.retrySavedMessage &&
-        (original.mariRunError || newerRows.length) &&
+        (original.mariRunError || newerRows.some((row) => parseExtra(row.extra).mariRunError)) &&
         typeof preset === "string" &&
         hasMariPreset(preset)
       ) {
@@ -4146,7 +4145,7 @@ export class ProfessorMariWorkspaceService {
     // Her to-do list, set once the run calls `todo` (`[]` = cleared); left undefined when it never does.
     let runTodos: MariTodoItem[] | undefined;
 
-    const persistAssistantMessage = async (): Promise<void> => {
+    const writeAssistantMessage = async (): Promise<void> => {
       const persistedText = mariSpeech(assistantText.trim(), promptText);
       if (!persistedText || assistantMessagePersisted) return;
 
@@ -4190,6 +4189,10 @@ export class ProfessorMariWorkspaceService {
         heldChanges: runHeldChanges,
         heldCalls: runHeldCalls,
         runError,
+        failedReplacement:
+          runError && replacement && replyUserMessageId === userMessage.id
+            ? { ...replacement, replyIds: [...replacement.replyIds, message.id] }
+            : undefined,
         runStartedAt: replyStartedAt,
         checkpointFiller: replyIsFiller,
         nothingChanged: replyNothingChanged,
@@ -4203,17 +4206,6 @@ export class ProfessorMariWorkspaceService {
         linkedHandbookIds,
       });
       assistantMessagePersisted = true;
-      // Until the replacement and its metadata are saved, Stop or a failed run must leave the old answer recoverable.
-      if (
-        replacement?.replyIds.length &&
-        hasReplacementText &&
-        !runError &&
-        !replyIsFiller &&
-        !controller.signal.aborted &&
-        this.abortController === controller
-      ) {
-        await chatStorage.removeMessages(replacement.replyIds, args.chatId);
-      }
       // #5740: bind the understood-request record to the message it belongs
       // to so the client can anchor the "Acting on" line to that reply. Only
       // the record this run wrote, and only while it is still the latest -
@@ -4227,6 +4219,42 @@ export class ProfessorMariWorkspaceService {
         runUnderstoodRequest = { ...runUnderstoodRequest, messageId: message.id };
         this.latestUnderstoodRequest = runUnderstoodRequest;
       }
+    };
+
+    const persistAssistantMessage = async (completed = false) => {
+      if (!replacement || replyUserMessageId !== userMessage.id) return writeAssistantMessage();
+      if (!assistantText.trim() || assistantMessagePersisted) return;
+      const publish = async () => {
+        const saved = await chatStorage.getMessage(userMessage.id);
+        const extra = parseExtra(saved?.extra);
+        if (
+          !saved ||
+          saved.content !== userMessage.content ||
+          (extra.mariEditRevision ?? null) !== replacement.editRevision ||
+          extra.mariRunStartedAt !== runStartedAt
+        ) {
+          throw new Error("This Professor Mari turn changed while she was answering.");
+        }
+        await writeAssistantMessage();
+        if (!assistantMessagePersisted) throw new Error("Professor Mari could not save her answer.");
+      };
+      if (!completed || replyIsFiller || !replacement.replyIds.length || controller.signal.aborted) {
+        return withMessageExtraPatchQueue(userMessage.id, publish);
+      }
+      // Lock the request and all confirmed answers together. The insert, its metadata and the
+      // retirement of the old answers share one transaction, including at a Send now checkpoint.
+      await chatStorage.removeMessages(
+        replacement.replyIds,
+        args.chatId,
+        async (rows) => {
+          if (rows.length !== replacement.replyIds.length || this.abortController !== controller) {
+            throw new Error("The Professor Mari reply changed before it could be replaced.");
+          }
+          await publish();
+          controller.signal.throwIfAborted();
+        },
+        [userMessage.id],
+      );
     };
 
     // Waiting wins: a question, a hold or a staged change ends the run with Send now still in the list, and a run that
@@ -4276,7 +4304,7 @@ export class ProfessorMariWorkspaceService {
           assistantText = MARI_CHECKPOINT_FILLER;
           replyIsFiller = true;
         }
-        await persistAssistantMessage();
+        await persistAssistantMessage(true);
         const startedAt = Date.now();
         for (const steer of steers) {
           controller.signal.throwIfAborted();
@@ -5079,7 +5107,7 @@ export class ProfessorMariWorkspaceService {
       // Errors and aborts skip this; the client clears her field text when the run ends.
       endFieldStream();
 
-      hasReplacementText = replyUserMessageId === userMessage.id && !!assistantText.trim();
+      const hasReplacementText = !!assistantText.trim();
       if (!assistantText.trim()) {
         const failedTool = workspaceTrace.find((item) => item.type === "tool" && item.tool.status === "error");
         const content =
@@ -5096,7 +5124,7 @@ export class ProfessorMariWorkspaceService {
         for (const chunk of chunkText(content)) args.onEvent({ type: "token", data: chunk });
       }
 
-      await persistAssistantMessage();
+      await persistAssistantMessage(hasReplacementText);
       if (runRuntime === "pi") this.piConsecutiveFailures = 0;
       args.onEvent({ type: "metadata", data: { connection: connectionSummary(connection) ?? undefined } });
       // The queue sends the next message only after a clean end: nothing held for the user, no Accept chip or
@@ -5168,7 +5196,14 @@ export class ProfessorMariWorkspaceService {
         } else {
           // Nothing of hers to save: the failure goes on your message, so a reload still shows it.
           await chatStorage
-            .updateMessageExtra(replyUserMessageId, { mariRunError: runError })
+            .updateMessageExtra(replyUserMessageId, (extra) => {
+              if (extra.mariRunStartedAt !== replyStartedAt) return null;
+              if (replacement && replyUserMessageId === userMessage.id) {
+                if ((extra.mariEditRevision ?? null) !== replacement.editRevision) return null;
+                return { mariRunError: runError, mariFailedReplacement: replacement };
+              }
+              return { mariRunError: runError };
+            })
             .catch((saveErr) => logger.error(saveErr, "[Professor Mari] Failed to save the run error"));
         }
         throw err;

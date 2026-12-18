@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { Sparkles, ClipboardList, FastForward, Hand, ShieldOff, type LucideIcon } from "lucide-react";
 import {
   type Chat,
+  type MariReplyReplacement,
   type MariWorkspaceSkillDetail,
   type MariWorkspaceStatus,
   type Message,
@@ -458,6 +459,7 @@ export function getMessageThinking(message: Message): string | null {
 
 export type ProfessorMariRecovery = {
   text: string;
+  replacement?: MariReplyReplacement & { userMessageId: string };
   /** Kept locally even when the server failed before it could save the submitted turn. */
   mariPresetId?: string;
   attachments: ProfessorMariAttachment[];

@@ -332,6 +332,8 @@ test.describe("mobile Professor Mari", () => {
       for (const data of [{ mariPresetId: "office" }, { mariEditRevision: "forged" }]) {
         const patch = await request.patch(messagesPath + "/" + saved.id + "/extra", { data });
         expect(patch.status()).toBe(400);
+        const post = await request.post(messagesPath, { data: { role: "user", content: "Forged", extra: data } });
+        expect(post.status()).toBe(400);
       }
 
       const stop = pane.getByRole("button", { name: "Stop Professor Mari", exact: true });
@@ -377,13 +379,20 @@ test.describe("mobile Professor Mari", () => {
         ((await (await request.get(messagesPath)).json()) as { role: string; content: string }[])
           .filter((message) => message.role === "assistant")
           .map((message) => message.content);
+      await page.route(
+        "**/api/professor-mari/workspace/prompt",
+        (route) => route.fulfill({ status: 403, json: { error: "Refused before saving" } }),
+        { times: 1 },
+      );
       await pane.getByRole("button", { name: "Regenerate", exact: true }).last().tap();
       await page.getByRole("button", { name: "Regenerate", exact: true }).last().tap();
+      await pane.getByRole("button", { name: "Retry", exact: true }).tap();
       await expect.poll(() => prompts.length).toBe(4);
       expect(prompts[3]).not.toContain(answer);
       expect(await answers()).toEqual([answer]);
       releaseReplacement.resolve();
       await expect.poll(answers).toEqual([replacement]);
+      expect(await userRows()).toEqual([expect.objectContaining({ id: saved.id, content: edited })]);
     } finally {
       releaseReplacement.resolve();
       interruptedReplies.resolve();

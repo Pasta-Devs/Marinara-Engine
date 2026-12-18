@@ -96,7 +96,7 @@ export function useMariWorkspaceRun({
       error: unknown,
       retry: Pick<
         ProfessorMariRecovery,
-        "text" | "attachments" | "context" | "localMessageId" | "references" | "mariPresetId"
+        "text" | "attachments" | "context" | "localMessageId" | "references" | "mariPresetId" | "replacement"
       >,
       // The chat this send created or used: the captured `chatId` is still null on a first send.
       runChatId: string | null = chatId,

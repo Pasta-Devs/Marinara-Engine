@@ -8,6 +8,7 @@ import type { GameDicePlaceholderRecord } from "../utils/dice-placeholder.js";
 import type { GenerationGuideSource } from "../utils/generation-guide.js";
 import type { ContextFitSummary, GenerationFallbackNotice } from "./generation-integration.js";
 import type { HapticFeedbackSensitivity } from "./haptic.js";
+import type { MariReplyReplacement } from "../schemas/professor-mari-workspace.schema.js";
 import type { AgentCardContextMode, AgentTrackerDataSection } from "./agent.js";
 import type { CustomEmojiSelectionPrefs } from "../schemas/custom-emoji.schema.js";
 import type { DiceRollResult, GameDicePoolConsumption, GameDicePoolMismatch } from "./game.js";
@@ -1257,6 +1258,8 @@ export interface MessageExtra {
   mariRunError?: { message: string; dismissed?: boolean } | null;
   /** Identifies the exact Mari user edit being sent, including edits that only change the voice. */
   mariEditRevision?: string;
+  /** The confirmed reply tail to retry if this replacement failed. */
+  mariFailedReplacement?: MariReplyReplacement | null;
   /** Send now reached her after steps but before any words: the text is a placeholder, shown muted. */
   mariCheckpointFiller?: boolean;
   /**

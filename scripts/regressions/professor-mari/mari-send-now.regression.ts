@@ -238,6 +238,24 @@ try {
     const asked = (messages: ChatMessage[] | undefined, text: string) => JSON.stringify(messages ?? []).includes(text);
     const shape = (rows: Array<{ role: string; content: string }>) => rows.map((row) => `${row.role}: ${row.content}`);
 
+    // A completed checkpoint can be the only answer to a regenerated request.
+    const original = await scenario("replacement at checkpoint", [{ say: "Old answer." }]);
+    const [request, prior] = await chats.listMessages(original.chatId);
+    script = [{ say: "New answer.", calls: [read], onCall: steer("Continue here") }, { say: "Continuing." }];
+    await service.prompt({
+      chatId: original.chatId,
+      text: request!.content,
+      existingUserMessageId: request!.id,
+      replacement: { editRevision: null, replyIds: [prior!.id] },
+      onEvent: () => {},
+    });
+    assert.deepEqual(shape(await chats.listMessages(original.chatId)), [
+      "user: Do the thing.",
+      "assistant: New answer.",
+      "user: Continue here",
+      "assistant: Continuing.",
+    ]);
+
     // A promotion admitted on a prior run can finish writing after a different speaker starts.
     const changedVoice = await scenario(
       "preset changed",
