@@ -220,7 +220,7 @@ test("Halloween picks Raccoon temporarily and remembers a manual switch for the 
   await expect(homePortrait("office")).toHaveCount(1);
 });
 
-for (const usual of ["raccoon", "safari"]) {
+for (const usual of ["raccoon", "safari"] as const) {
   test(`turning off Halloween in the greeting keeps the saved ${usual} preset after reload`, async ({ page }) => {
     await page.clock.install({ time: HALLOWEEN_NOON });
     const homePortrait = await openSeasonalHome(page, { mariAppearancePackId: usual });
