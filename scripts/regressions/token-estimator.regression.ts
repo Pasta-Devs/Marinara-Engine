@@ -75,7 +75,7 @@ for (const [path, expression] of [
     'estimateTextTokens((assembled.lorebookActivatedEntries ?? []).map((entry) => entry.content).join(""))',
   ],
   [
-    "packages/server/src/routes/lorebooks.routes.ts",
+    "packages/server/src/services/lorebook/lorebook-chat-scan.ts",
     'estimateTextTokens(activatedEntries.map((entry) => entry.content).join(""))',
   ],
 ]) {
