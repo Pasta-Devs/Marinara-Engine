@@ -25699,9 +25699,14 @@ function builderChoicesIssues(
       const edge = top.edges[top.at++];
       if (!edge) {
         walked.set(top.entry, "done");
+        // Every stacked ID writes a copy. Only edges that apply grants can give further copies.
+        const direct = (top.entry.grants?.entries?.add ?? []).reduce(
+          (sum, given) => sum + (given.stacks ? given.ids.length : 0),
+          0,
+        );
         const copies = Math.min(
           RULESET_BUILDER_STACKED_COPIES_MAX + 1,
-          top.edges.reduce((sum, { next }) => sum + 1 + (copiesGiven.get(next) ?? 0), 0),
+          top.edges.reduce((sum, { next }) => sum + (copiesGiven.get(next) ?? 0), direct),
         );
         copiesGiven.set(top.entry, copies);
         if (copies > RULESET_BUILDER_STACKED_COPIES_MAX) {

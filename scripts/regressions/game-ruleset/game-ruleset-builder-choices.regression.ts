@@ -9,6 +9,7 @@ import {
   rulesetBuilderAbilitySlots,
   rulesetBuilderTrainedSlots,
   rulesetBuilderEntrySlots,
+  rulesetBuilderGranting,
   rulesetBuilderOptions,
   rulesetBuilderPicks,
   rulesetBuilderPickReason,
@@ -1225,6 +1226,13 @@ fanTalents.push(...spokes.map((id) => row(id, { type: "other" })), {
   },
 });
 refuse(fanned, /more than 64 copies/);
+const fanAdds = fanTalents.at(-1).grants.entries.add;
+for (const given of fanAdds) delete given.applyGrants;
+refuse(fanned, /more than 64 copies/);
+// A copy without its grants still counts, but a reference back to the hub does not recurse.
+fanAdds.at(-1).ids.pop();
+fanAdds[0].ids[0] = "hub";
+parse(fanned);
 
 // An entry chosen through a choice that gives itself again stays chosen, and its grants apply.
 const selfGiving = chainDoc();
@@ -1317,6 +1325,79 @@ assert.equal(
   (freed.build.lists.counters ?? []).filter((one) => (one as { name: string }).name === "multilingual-use").length,
   2,
 );
+
+// The thesis grants a skill choice through a feat and raises it at the very same step.
+const sameStepRaise = chainDoc();
+sameStepRaise.catalogs.find((one: { id: string }) => one.id === "theses").entries[0].grants = {
+  entries: { add: [{ catalog: "talents", ids: ["widen-spell"], applyGrants: true }] },
+  trained: { tier: "expertise", fromChoices: ["thesis/widen_skill"] },
+};
+const sameStepDef = parse(sameStepRaise);
+const sameStepCatalogs = catalogsOf(sameStepDef);
+const sameStepBuilt = applyRulesetBuilder(
+  sameStepDef,
+  defaultRulesetSheetBuild(sameStepDef),
+  {
+    picks: { thesis: ["experimental"] },
+    trainedChoices: { "thesis/talents:widen-spell/widen_skill": ["arcana"], "skills//increase": ["arcana"] },
+  },
+  sameStepCatalogs,
+);
+assert.equal(sameStepBuilt.build.skills.arcana, "expertise");
+const sameStepIncrease = rulesetBuilderTrainedSlots(
+  sameStepDef,
+  sameStepBuilt.state,
+  sameStepCatalogs,
+  sameStepBuilt.build,
+).find((slot) => slot.key === "skills//increase")!;
+assert.ok(!sameStepIncrease.from.includes("arcana"), "the later increase cannot repeat the same-step raise");
+assert.deepEqual(sameStepIncrease.chosen, []);
+
+// A raise follows the replacement, while an exclusion still sees both the original and the replacement.
+const replacedRaise = chainDoc();
+replacedRaise.catalogs.find((one: { id: string }) => one.id === "theses").entries[0].grants.trained = {
+  tier: "expertise",
+  choose: [{ id: "study", what: "skills", count: 1, tier: "proficient", onDuplicate: "replace" }],
+  fromChoices: ["thesis/study"],
+};
+replacedRaise.sheet.builder.steps
+  .find((step: { id: string }) => step.id === "skills")
+  .choose.push({
+    id: "other",
+    what: "skills",
+    count: 1,
+    onDuplicate: "replace",
+    excludeChoices: ["thesis/study"],
+  });
+const replacedDef = parse(replacedRaise);
+const replacedCatalogs = catalogsOf(replacedDef);
+const replacedBuilt = applyRulesetBuilder(
+  replacedDef,
+  { ...defaultRulesetSheetBuild(replacedDef), skills: { insight: "proficient" } },
+  {
+    made: "builder",
+    picks: { thesis: ["experimental"] },
+    trainedChoices: {
+      "thesis/experimental/study": ["insight"],
+      "thesis/experimental/study/replacement": ["arcana"],
+    },
+  },
+  replacedCatalogs,
+);
+assert.equal(replacedBuilt.build.skills.insight, "proficient");
+assert.equal(replacedBuilt.build.skills.arcana, "expertise");
+const replacedSlots = rulesetBuilderTrainedSlots(
+  replacedDef,
+  replacedBuilt.state,
+  replacedCatalogs,
+  replacedBuilt.build,
+);
+const replacedIncrease = replacedSlots.find((slot) => slot.key === "skills//increase")!;
+assert.ok(replacedIncrease.from.includes("insight"), "a replaced answer is still eligible for an increase");
+assert.ok(!replacedIncrease.from.includes("arcana"), "only the replacement has been raised");
+const excludedAnswers = replacedSlots.find((slot) => slot.key === "skills//other")!.disabled!;
+assert.equal(excludedAnswers.insight, "excluded");
+assert.equal(excludedAnswers.arcana, "excluded");
 
 // A `held` choice a grant raises holds only what is trained to its floor without that raise.
 const heldRaise = chainDoc();
@@ -1446,6 +1527,109 @@ assert.deepEqual(
   (fleetFits.build.lists.counters ?? []).map((one) => (one as { name: string }).name),
   ["fleet-use"],
 );
+
+// The 64-copy limit applies to each source. A takesAll step can give more than 4,096 copies in total.
+const manySources = chainDoc();
+const leaves = Array.from({ length: 65 }, (_, index) => `leaf-${index}`);
+manySources.catalogs
+  .find((one: { id: string }) => one.id === "talents")
+  .entries.push(
+    ...leaves.map((id, index) => ({
+      ...row(id),
+      ...(index === 64 ? { grants: { sets: { feat_reach: 1 } } } : {}),
+    })),
+  );
+const sources = manySources.catalogs.find((one: { id: string }) => one.id === "advancement").entries;
+for (let index = 0; index < 65; index++) {
+  const ids = index === 64 ? leaves.slice(1) : leaves.slice(0, 64);
+  const add = [0, 20, 40, 60].map((start) => ({
+    catalog: "talents",
+    ids: ids.slice(start, start + 20),
+    applyGrants: true,
+    stacks: true,
+  }));
+  sources.push({
+    id: `source-${index}`,
+    label: `Source ${index}`,
+    filters: { level: 1 },
+    grants: { entries: { add } },
+  });
+}
+const manyDef = parse(manySources);
+const manyBuild = applyRulesetBuilder(manyDef, defaultRulesetSheetBuild(manyDef), {}, catalogsOf(manyDef));
+assert.equal(manyBuild.build.fields.feat_reach, 1, "the last leaf of the 65th source applies its grants");
+
+// Two choices give each other as rows. The earlier choice still applies its own grants.
+const reciprocal = chainDoc();
+const shapes = reciprocal.catalogs.find((one: { id: string }) => one.id === "talents").entries;
+shapes.find((one: { id: string }) => one.id === "reach-spell").grants = {
+  sets: { feat_reach: 1 },
+  entries: { add: [{ catalog: "talents", ids: ["widen-spell"] }] },
+};
+shapes.find((one: { id: string }) => one.id === "widen-spell").grants = {
+  sets: { feat_ancestral_paragon: 1 },
+  entries: { add: [{ catalog: "talents", ids: ["reach-spell"] }] },
+};
+const shapeSlots = reciprocal.catalogs
+  .find((one: { id: string }) => one.id === "theses")
+  .entries.find((one: { id: string }) => one.id === "experimental").grants.entries.choose;
+shapeSlots.push({ ...shapeSlots[0], id: "second" });
+const reciprocalDef = parse(reciprocal);
+const reciprocalCatalogs = catalogsOf(reciprocalDef);
+const reciprocalBuild = applyRulesetBuilder(
+  reciprocalDef,
+  defaultRulesetSheetBuild(reciprocalDef),
+  {
+    picks: { thesis: ["experimental"] },
+    entryChoices: { "thesis/experimental/spellshape": ["reach-spell"], "thesis/experimental/second": ["widen-spell"] },
+  },
+  reciprocalCatalogs,
+);
+assert.deepEqual(features(reciprocalBuild).sort(), ["reach-spell", "widen-spell"]);
+assert.equal(reciprocalBuild.build.fields.feat_reach, 1);
+assert.equal(reciprocalBuild.build.fields.feat_ancestral_paragon, 0);
+assert.deepEqual(
+  rulesetBuilderEntrySlots(reciprocalDef, reciprocalBuild.state, reciprocalCatalogs, reciprocalBuild.build).map(
+    (slot) => slot.chosen,
+  ),
+  [["reach-spell"], []],
+);
+
+// A separate pick gives Reach outright before either choice. Only Widen can now be chosen.
+reciprocal.catalogs
+  .find((one: { id: string }) => one.id === "origins2")
+  .entries.find((one: { id: string }) => one.id === "skilled").grants.entries = {
+  add: [{ catalog: "talents", ids: ["reach-spell"] }],
+};
+const independent = parse(reciprocal);
+const independentBuild = applyRulesetBuilder(
+  independent,
+  defaultRulesetSheetBuild(independent),
+  {
+    picks: { thesis: ["experimental"], heritage: ["skilled"] },
+    entryChoices: { "thesis/experimental/spellshape": ["reach-spell"], "thesis/experimental/second": ["widen-spell"] },
+  },
+  catalogsOf(independent),
+);
+assert.equal(independentBuild.build.fields.feat_reach, 0);
+assert.equal(independentBuild.build.fields.feat_ancestral_paragon, 1);
+
+// Count entry ID reads during grant resolution so the bound is independent of machine speed.
+const measuredCatalogs = catalogsOf(longChainDef);
+let linkReads = 0;
+measuredCatalogs.links = measuredCatalogs.links!.map((entry) => ({
+  ...entry,
+  get id() {
+    linkReads++;
+    return entry.id;
+  },
+}));
+const measuredChain = rulesetBuilderGranting(longChainDef, { picks: { chain: ["link-0"] } }, measuredCatalogs);
+assert.deepEqual(
+  measuredChain.filter((grant) => grant.catalog === "links").map((grant) => grant.entry.id),
+  links,
+);
+assert.ok(linkReads <= 20 * links.length, `resolving ${links.length} links read ${linkReads} IDs`);
 
 const manifest = (minor: number) => ({
   schemaVersion: 2,
