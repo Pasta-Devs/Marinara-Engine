@@ -3799,7 +3799,9 @@ export function createGenerationRunner(
                   chatSummaryScanSnapshot.entries,
                   chatSummaryEntriesById,
                   chatSummaryReaders
-                    ? characterIds.filter((id) => id !== advancedMemorySettings.narratorCharacterId)
+                    ? characterIds.filter(
+                        (id) => id !== advancedMemorySettings.narratorCharacterId && historyMacroProfilesById.has(id),
+                      )
                     : targetCharId
                       ? [targetCharId]
                       : null,
