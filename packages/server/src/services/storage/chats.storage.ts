@@ -1798,7 +1798,18 @@ export function createChatsStorage(db: DB) {
           .map((image) => galleryFileHasReferences(db, image.filePath)),
       )
     ).some(Boolean);
-    if (!hasSharedLocalFile) await gallery.remove(chatId);
+    if (!hasSharedLocalFile) await removeChatFiles(chatId, [() => gallery.remove(chatId)]);
+  }
+
+  /** Runs each removal of a deleted chat's files; a failure is logged so the rest still run. */
+  async function removeChatFiles(chatId: string, removals: Array<() => Promise<unknown>>): Promise<void> {
+    for (const remove of removals) {
+      try {
+        await remove();
+      } catch (error) {
+        logger.warn(error, "Failed to remove files after deleting chat %s", chatId);
+      }
+    }
   }
 
   async function removeChatDatabaseRecords(database: DB, chatId: string): Promise<string[]> {
@@ -1856,17 +1867,10 @@ export function createChatsStorage(db: DB) {
           }),
       )
     ).some(Boolean);
-    const removals = [
+    await removeChatFiles(chatId, [
       ...(hasSharedLocalFile ? [] : [() => gallery.remove(chatId)]),
       () => removeChatGameSceneVideos(chatId),
-    ];
-    for (const remove of removals) {
-      try {
-        await remove();
-      } catch (error) {
-        logger.warn(error, "Failed to remove files after deleting chat %s", chatId);
-      }
-    }
+    ]);
   }
 
   return {
@@ -2701,7 +2705,7 @@ export function createChatsStorage(db: DB) {
         await db.delete(gameDicePools).where(eq(gameDicePools.chatId, chat.id));
         await db.delete(gameWorldSnapshots).where(eq(gameWorldSnapshots.chatId, chat.id));
         await cleanupChatGallery(chat.id);
-        await removeChatGameSceneVideos(chat.id);
+        await removeChatFiles(chat.id, [() => removeChatGameSceneVideos(chat.id)]);
       }
 
       await db.delete(chats).where(eq(chats.groupId, groupId));
