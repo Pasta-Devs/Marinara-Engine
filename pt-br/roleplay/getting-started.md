@@ -165,7 +165,7 @@ Os agentes também podem ler sussurros:
 
 ### Notas em um grupo Merged
 
-Com a geração **Merged (Narrator)**, uma única resposta dá voz a todos os personagens, então o narrador guarda todas as notas e lembretes:
+Com a geração **Merged (Narrator)** (mesclado: narrador), uma única resposta dá voz a todos os personagens, então o narrador guarda todas as notas e lembretes:
 
 - Uma nota que não cita nenhum personagem é do próprio narrador, para fios da história que ele quer manter em mente. Se você escolheu um **Narrator character**, é a nota desse personagem.
 - O narrador também pode guardar uma nota para um personagem específico, como os segredos ou planos dele. O modelo a vê marcada como conhecida só por esse personagem.
