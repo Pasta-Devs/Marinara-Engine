@@ -1,5 +1,5 @@
 import { sha256Hex } from "../../utils/sha256.js";
-import { basename } from "node:path";
+import { basename } from "../../utils/posix-path.js";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";

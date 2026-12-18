@@ -1,6 +1,6 @@
 // Gallery picture descriptions: read, write, and have the Image reading model write them.
 // One place for all six galleries (chat, character, persona, global, custom emojis, custom stickers).
-import { extname } from "node:path";
+import { extname } from "../../utils/posix-path.js";
 
 import { normalizeGalleryDescription, type GalleryDescriptionScope, bytesToBase64 } from "@marinara-engine/shared";
 
