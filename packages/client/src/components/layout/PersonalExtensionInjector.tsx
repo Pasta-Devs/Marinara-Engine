@@ -144,7 +144,7 @@ function sizeSandboxPanel(iframe: HTMLIFrameElement, width?: number, height?: nu
     boxShadow: "0 16px 48px rgba(0,0,0,0.4)",
     background: "transparent",
     overflow: "hidden",
-    zIndex: "2147483000",
+    zIndex: "var(--mari-layer-extension)",
     colorScheme: "normal",
   });
 }

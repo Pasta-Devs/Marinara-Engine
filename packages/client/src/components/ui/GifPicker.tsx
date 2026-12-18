@@ -307,7 +307,7 @@ export function GifPicker({ open, onClose, onSelect, anchorRef, containerRef, em
       align="end"
       gap={8}
       // Below a modal (z 10000), as before.
-      zIndex={9999}
+      zIndex="var(--mari-layer-popup)"
       // The back button does not close it, as before.
       dismiss={{ back: false }}
       initialFocusRef={searchRef}

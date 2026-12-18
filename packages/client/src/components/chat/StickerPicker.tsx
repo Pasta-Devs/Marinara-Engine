@@ -418,7 +418,7 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
       align="end"
       gap={8}
       // Below a modal (z 10000), as before.
-      zIndex={9999}
+      zIndex="var(--mari-layer-popup)"
       initialFocusRef={searchRef}
       panelAttributes={{ "data-chat-floating-panel": true }}
       // Without the shared fade-in, as before.

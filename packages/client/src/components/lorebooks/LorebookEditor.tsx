@@ -4035,15 +4035,14 @@ function VectorizeSection({
               )}
             />
           </span>
-          <input
-            type="number"
+          <DraftNumberInput
             value={vectorScoreThreshold}
-            onChange={(e) =>
-              onVectorScoreThresholdChange(Math.max(0, Math.min(1, Number.parseFloat(e.target.value) || 0)))
-            }
+            allowEmpty
+            commitOnValidChange
+            integer={false}
+            onCommit={(next) => onVectorScoreThresholdChange(next ?? 0)}
             min={0}
             max={1}
-            step={0.01}
             className="mari-editor-field h-9 w-full px-2.5 py-1.5 text-xs"
           />
         </label>

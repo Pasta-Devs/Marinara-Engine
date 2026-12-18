@@ -298,7 +298,7 @@ export function PickerWindow({
           ? "z-[calc(var(--mari-layer-omnibar)+2)]"
           : hostLayer || overOmnibar
             ? "z-(--mari-layer-omnibar)"
-            : "z-[10050]",
+            : "z-(--mari-layer-picker)",
         NEUTRAL_SURFACE_VARIABLES,
         className,
       )}

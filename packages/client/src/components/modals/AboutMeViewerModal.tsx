@@ -289,12 +289,12 @@ export function AboutMeViewerModal({
 
   return createPortal(
     <div
-      // Inline z-index (Tailwind didn't emit an arbitrary z-[9990]); far above chat UI.
+      // Inline z-index on the profile card layer (globals.css); far above chat UI.
       // `mari-card-css` recreates the card-CSS scope root here (the popout portals to
       // body, outside the chat area), so a card's/persona's custom CSS can theme it.
       // Desktop: transparent (Discord-style, no dim). Mobile: dim behind the sheet.
       className={cn("mari-card-css fixed inset-0", isMobile && "bg-black/60")}
-      style={{ zIndex: 9990 }}
+      style={{ zIndex: "var(--mari-layer-profile-card)" }}
       data-component="AboutMeProfilePopout"
       // Click outside closes, but NOT while editing (protects the draft; use
       // Cancel / Save / Escape / ✕). On mobile only the strip above the sheet is

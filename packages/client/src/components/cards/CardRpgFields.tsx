@@ -270,10 +270,11 @@ export function CardRpgFields({
                 className="w-20 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
                 placeholder={labels.name}
               />
-              <input
-                type="number"
+              <DraftNumberInput
                 value={attr.value}
-                onChange={(e) => updateAttributeValue(i, parseInt(e.target.value) || 0)}
+                allowEmpty
+                commitOnValidChange
+                onCommit={(next) => updateAttributeValue(i, next ?? 0)}
                 className="w-16 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
               />
               <button

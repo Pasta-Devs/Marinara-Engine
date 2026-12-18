@@ -216,6 +216,7 @@ import { Spinner } from "../ui/Spinner";
 import { Avatar } from "../ui/Avatar";
 import { RoleplayDmContextCard } from "./RoleplayDmContextCard";
 import { Popover } from "../ui/Popover";
+import { Slider } from "../ui/Slider";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { useChatContextMenuActions } from "./ChatContextQuickPickers";
 
@@ -5904,14 +5905,14 @@ function TTSLineVolumeSlider({
       >
         <Volume2 size={MESSAGE_ACTION_ICON_SIZE} className="shrink-0" />
       </span>
-      <input
+      <Slider
         ref={inputRef}
-        type="range"
+        accent={false}
         min={0}
         max={100}
         step={1}
         value={volume}
-        onChange={(event) => onVolumeChange(Number(event.currentTarget.value))}
+        onChange={(nextVolume) => onVolumeChange(nextVolume)}
         className="mari-tts-line-volume-slider w-28"
         aria-label={localizeUi("ui.chat.ttslinevolumecontrol.lineVolume")}
         title={localizeUi("ui.chat.ttslinevolumecontrol.lineVolume")}

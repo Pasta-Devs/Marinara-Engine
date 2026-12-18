@@ -16,7 +16,7 @@ import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { cn } from "../../../lib/utils";
 import { HelpTooltip } from "../../ui/HelpTooltip";
 import { Select } from "../../ui/Select";
-import { SETTINGS_BUTTON_CLASS, SettingsSwitch, SettingsButton } from "./SettingControls";
+import { SettingsSwitch, SettingsButton } from "./SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../../ui/Spinner";
 
@@ -373,8 +373,8 @@ function PromptOverridesEditorBody({
           </span>
           <div className="flex flex-wrap gap-1.5">
             {variables.map((variable) => (
-              <button
-                type="button"
+              <SettingsButton
+                variant="chip"
                 key={variable.name}
                 onClick={() => insertVariable(variable.name)}
                 title={
@@ -384,14 +384,11 @@ function PromptOverridesEditorBody({
                     : variable.description
                 }
                 // Compact regular-weight chips keep two per row in the default panel width, as before #7174.
-                className={cn(
-                  SETTINGS_BUTTON_CLASS,
-                  "mari-chrome-control--chip mari-chrome-control--regular-label font-mono text-[0.6rem]",
-                )}
+                className="mari-chrome-control--regular-label font-mono text-[0.6rem]"
               >
                 <Code2 size="0.625rem" />
                 {"${" + variable.name + "}"}
-              </button>
+              </SettingsButton>
             ))}
           </div>
         </div>

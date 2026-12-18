@@ -1546,19 +1546,14 @@ export function GameRulesetSheet({
                       {restDicePools.map((pool) => (
                         <label key={pool.key} className="flex items-center gap-1 text-[0.6875rem]">
                           <span>{text(pool.label)}</span>
-                          <input
-                            type="number"
+                          <DraftNumberInput
                             min={0}
                             max={pool.value}
                             value={restDice[pool.key] ?? 0}
-                            onChange={(event) => {
-                              const count = Math.min(
-                                Math.max(Math.trunc(Number(event.target.value) || 0), 0),
-                                pool.value,
-                              );
-                              setRestDice((current) => ({ ...current, [pool.key]: count }));
-                            }}
-                            aria-label={localizeUi("game.ruleset.sheet.restDiceAria", {
+                            allowEmpty
+                            commitOnValidChange
+                            onCommit={(count) => setRestDice((current) => ({ ...current, [pool.key]: count ?? 0 }))}
+                            ariaLabel={localizeUi("game.ruleset.sheet.restDiceAria", {
                               name: text(pool.label),
                               who: cardName,
                             })}
@@ -1593,19 +1588,16 @@ export function GameRulesetSheet({
                                 {offer.pools.map((pool) => (
                                   <label key={pool.key} className="flex items-center gap-1">
                                     <span>{text(pool.label)}</span>
-                                    <input
-                                      type="number"
+                                    <DraftNumberInput
                                       min={0}
                                       max={pool.spent}
                                       value={chosen.counts[pool.key] ?? 0}
-                                      onChange={(event) => {
-                                        const count = Math.min(
-                                          Math.max(Math.trunc(Number(event.target.value) || 0), 0),
-                                          pool.spent,
-                                        );
-                                        set({ counts: { ...chosen.counts, [pool.key]: count } });
-                                      }}
-                                      aria-label={localizeUi("game.ruleset.sheet.restRecoverAria", {
+                                      allowEmpty
+                                      commitOnValidChange
+                                      onCommit={(count) =>
+                                        set({ counts: { ...chosen.counts, [pool.key]: count ?? 0 } })
+                                      }
+                                      ariaLabel={localizeUi("game.ruleset.sheet.restRecoverAria", {
                                         name: text(pool.label),
                                         feature: text(offer.name),
                                         who: cardName,

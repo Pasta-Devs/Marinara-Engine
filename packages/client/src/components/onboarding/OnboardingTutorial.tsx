@@ -814,7 +814,7 @@ function OnboardingTutorialInner() {
   ) : undefined;
 
   return (
-    <div className="mari-chrome-token-scope pointer-events-none fixed inset-0 z-[9999]">
+    <div className="mari-chrome-token-scope pointer-events-none fixed inset-0 z-(--mari-layer-popup)">
       {/* Pulsing highlight rings around the current target elements */}
       {!isMobileViewport &&
         spotlightRects.map((rect) => (

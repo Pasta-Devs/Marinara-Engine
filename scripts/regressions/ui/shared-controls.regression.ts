@@ -202,6 +202,82 @@ await runNamedCases([
       ),
   },
   {
+    name: "a volume slider without the accent keeps only its own classes",
+    run: () =>
+      same(
+        h(Slider, {
+          accent: false,
+          min: 0,
+          max: 100,
+          step: 1,
+          value: 40,
+          onChange: () => {},
+          className: "mari-youtube-volume-slider w-full",
+          title: "Volume",
+          style: { "--range-progress": "40%" },
+        }),
+        h("input", {
+          type: "range",
+          min: 0,
+          max: 100,
+          step: 1,
+          value: 40,
+          onChange: () => {},
+          className: "mari-youtube-volume-slider w-full",
+          title: "Volume",
+          style: { "--range-progress": "40%" },
+        }),
+      ),
+  },
+  {
+    name: "a chip is the Settings button with tighter sides and the site's own label",
+    run: () => {
+      same(
+        h(
+          settings.SettingsButton,
+          {
+            variant: "chip",
+            title: "name",
+            "aria-label": "Insert {{name}}",
+            className: "mari-chrome-control--regular-label font-mono text-[0.6rem]",
+          },
+          icon,
+        ),
+        h(
+          "button",
+          {
+            type: "button",
+            title: "name",
+            "aria-label": "Insert {{name}}",
+            className:
+              "mari-chrome-control mari-chrome-control--small mari-chrome-control--chip mari-chrome-control--regular-label font-mono text-[0.6rem]",
+          },
+          icon,
+        ),
+      );
+      same(
+        h(settings.SettingsButton, { variant: "chip", "aria-pressed": true, className: "min-h-11! px-3" }, "Warn"),
+        h(
+          "button",
+          {
+            type: "button",
+            "aria-pressed": true,
+            className: `${settings.SETTINGS_BUTTON_CLASS} min-h-11! mari-chrome-control--chip px-3`,
+          },
+          "Warn",
+        ),
+      );
+    },
+  },
+  {
+    name: "a voice card field on Input draws SETTINGS_CHROME_FIELD_CLASS once",
+    run: () =>
+      same(
+        h(Input, { type: "password", className: `${settings.SETTINGS_CHROME_INPUT_CLASS} pl-8` }),
+        h("input", { type: "password", className: `${settings.SETTINGS_CHROME_FIELD_CLASS} pl-8` }),
+      ),
+  },
+  {
     name: "a password field keeps its type and every attribute",
     run: () =>
       same(

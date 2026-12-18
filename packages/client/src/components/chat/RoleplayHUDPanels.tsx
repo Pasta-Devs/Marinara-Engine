@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { NEUTRAL_PANEL_HEADER, NEUTRAL_PANEL_TITLE } from "../ui/neutral-surface-styles";
+import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { coerceStatNumber, getStatPercent } from "../../features/tracker-panel/lib/tracker-stat-layout";
 import type {
   CharacterStat,
@@ -1427,7 +1428,7 @@ function InlinePreviewPortal({
     <span
       ref={previewRef}
       data-roleplay-inline-preview
-      className="pointer-events-none fixed z-[10000] animate-message-in whitespace-normal break-words rounded border border-[var(--border)] bg-[var(--popover)] px-1.5 py-1 text-[0.5625rem] text-[var(--foreground)]/80 shadow-xl"
+      className="pointer-events-none fixed z-(--mari-layer-dialog) animate-message-in whitespace-normal break-words rounded border border-[var(--border)] bg-[var(--popover)] px-1.5 py-1 text-[0.5625rem] text-[var(--foreground)]/80 shadow-xl"
       style={{
         top: position?.top ?? -9999,
         left: position?.left ?? -9999,
@@ -1822,10 +1823,12 @@ function StatBarEditable({
           <span className="text-[0.625rem] font-medium text-[var(--foreground)]/80">{stat.name}</span>
         )}
         <div className="group/field flex items-center gap-0.5 shrink-0 text-[0.5625rem] text-[var(--muted-foreground)]/60">
-          <input
-            type="number"
+          <DraftNumberInput
             value={value}
-            onChange={(e) => onUpdateValue(Number(e.target.value))}
+            allowEmpty
+            commitOnValidChange
+            integer={false}
+            onCommit={(next) => onUpdateValue(next ?? 0)}
             className={cn(
               "w-12 rounded bg-transparent text-right outline-none text-[var(--foreground)]/80 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
               valueLocked && HUD_LOCKED_FIELD_CLASS,
@@ -1839,10 +1842,12 @@ function StatBarEditable({
             })}
           />
           <span>/</span>
-          <input
-            type="number"
+          <DraftNumberInput
             value={max}
-            onChange={(e) => onUpdateMax(Number(e.target.value))}
+            allowEmpty
+            commitOnValidChange
+            integer={false}
+            onCommit={(next) => onUpdateMax(next ?? 0)}
             className={cn(
               "w-12 rounded bg-transparent outline-none text-[var(--foreground)]/80 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
               maxLocked && HUD_LOCKED_FIELD_CLASS,
