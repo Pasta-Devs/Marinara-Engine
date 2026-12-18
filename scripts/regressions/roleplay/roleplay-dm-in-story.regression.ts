@@ -91,6 +91,10 @@ function store(
       patchMetadata: async () => {},
       markAutonomousUnread: async () => {},
       remove: async () => {},
+      removeMessage: async (id: string) => {
+        const at = rows.findIndex((row) => row.id === id);
+        if (at >= 0) rows.splice(at, 1);
+      },
     },
   };
 }
@@ -163,6 +167,30 @@ const send = (chats: ReturnType<typeof store>["chats"], rawText = raw, storyCast
   await send(stranger.chats, raw, ["jubilee"]);
   assert.equal(stranger.rows.length, 0);
   assert.equal(stranger.activity()[1]!.error, "roleplay.commands.errors.dmFailed");
+
+  // The DM save fails in a private thread: the story line copied in for it is removed again.
+  const failed = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"], failPost: true });
+  failed.chats.list = async () =>
+    [{ id: "dm-raven", mode: "conversation", characterIds: ["raven"], metadata: { dmOriginChatId: "rp" } }] as never;
+  await handleRoleplayDmCommand({
+    command: {
+      type: "dm",
+      character: "Raven",
+      message: "Look up.",
+      raw,
+      resolvedCharacterId: "raven",
+      resolvedCharacterName: "Raven",
+      roleplayActivityTarget: { messageId: "reply", swipeIndex: 0, activityIndex: 1 },
+    },
+    chatId: "rp",
+    sourceChat: { id: "rp", name: "Train RP", connectedChatId: "convo", characterIds: ["raven"] },
+    messageId: "reply",
+    allChatMessages: [{ id: "u1", role: "user", content: "I wave at Raven." }],
+    chats: failed.chats,
+    sendAssistantAction: () => {},
+  });
+  assert.equal(failed.activity()[1]!.error, "roleplay.commands.errors.dmFailed");
+  assert.deepEqual(failed.rows, [], "no story line is left in the reused thread");
 
   // Removed from the story during the turn: the Roleplay read when it began still lists Raven, the one now does not.
   const removed = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"], storyCast: ["jubilee"] });

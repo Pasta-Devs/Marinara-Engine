@@ -929,7 +929,8 @@ async function runRoleplayDmCommand(
   const linkedRow = await linkedConversationOf(args.chats, args.chatId);
   const linkedConversationId = linkedRow?.id ?? null;
   // The Roleplay as it is now: generation read it when the turn began, and its cast or link may have changed since.
-  const roleplayNow = (await args.chats.getById(args.chatId)) ?? args.sourceChat;
+  // A failed read keeps the turn's copy rather than failing the DM.
+  const roleplayNow = (await args.chats.getById(args.chatId).catch(() => null)) ?? args.sourceChat;
   // Only the linked Conversation's own characters text there; anyone else in the story texts privately, as the
   // persona's /dm does. Posting a stranger's text in the group showed it under another member's name.
   // `to="private"` skips the linked Conversation for anyone (#10937).
@@ -1012,6 +1013,11 @@ async function runRoleplayDmCommand(
       });
     }
   } catch (dmWriteErr) {
+    // The story line this attempt copied in goes too, so a reused thread keeps no context for a DM that never came.
+    // A line written earlier (contextMessage is null then) stays.
+    if (!createdNewChat && typeof contextMessage?.id === "string") {
+      await args.chats.removeMessage(contextMessage.id).catch(() => undefined);
+    }
     if (createdNewChat) {
       try {
         await args.chats.remove(targetChat.id);
