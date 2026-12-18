@@ -416,6 +416,8 @@ import {
   roleplayHiddenWhisperMessageIds,
   latestRoleplayUserInput,
   resolveRoleplayWhisperRecipient,
+  resolveRoleplayNoteOwner,
+  activeRoleplayNoteCharacters,
   RoleplayCommandStreamFilter,
   type RoleplayCommand,
 } from "./roleplay-commands.js";
@@ -9703,6 +9705,9 @@ export function createGenerationRunner(
               : characterIds;
           const roleplayPrivateAvailable =
             Boolean(targetCharId) && (allCharacterIds.length === 1 || usesIndividualGroupGeneration);
+          // One Merged reply voices the whole cast: its narrator keeps notes for itself and for each character,
+          // marked with who knows them, so they stay private again in Individual mode. Whispers still need Individual.
+          const roleplayMergedNarrator = allCharacterIds.length > 1 && !usesIndividualGroupGeneration;
           const roleplayCallerId = roleplayPrivateAvailable && speaksOnlyTargetCharacter ? targetCharId : null;
           gameAwareMessagesForGen = filterPromptMessagesForCharacterAudience(
             gameAwareMessagesForGen,
@@ -10067,6 +10072,7 @@ export function createGenerationRunner(
               characters: personalCharacters,
               characterId: roleplayPrivateAvailable ? targetCharId : null,
               individual: usesIndividualGroupGeneration,
+              merged: roleplayMergedNarrator,
               format: wrapFormat,
             });
             appendRoleplayPromptTail(
@@ -10076,9 +10082,11 @@ export function createGenerationRunner(
                 buildRoleplayCommandsReminder({
                   metadata: chatMeta,
                   privateAvailable: roleplayPrivateAvailable,
+                  mergedNarrator: roleplayMergedNarrator,
                   availableAgentIds: new Set(resolvedAgents.map((agent) => agent.type)),
                   format: wrapFormat,
                   characterNames: charInfo.map((character) => character.name),
+                  noteCharacters: charInfo,
                   // Who is in the linked chat: anyone else's text arrives privately.
                   linkedChat: isRoleplayCommandAllowed(chatMeta, "dm", roleplayCallerId)
                     ? await linkedChatForDmPrompt(chats, chars, input.chatId)
@@ -10762,7 +10770,14 @@ export function createGenerationRunner(
                 command.type === "memory" ||
                 command.type === "dismiss_memory"
               ) {
-                if (!roleplayPrivateAvailable || !targetCharId) continue;
+                if (roleplayMergedNarrator) {
+                  const owner = resolveRoleplayNoteOwner(command, activeRoleplayNoteCharacters(charInfo, chatMeta));
+                  if (!owner) {
+                    sendSseEvent(reply, { type: "roleplay_command_error", data: { invalid: true } });
+                    continue;
+                  }
+                  activity.noteOwner = owner;
+                } else if (!roleplayPrivateAvailable || !targetCharId) continue;
               }
               if (command.type === "roll") continue; // Recorded with its actual tool result.
               if (command.type === "whisper") {

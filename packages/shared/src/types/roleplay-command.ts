@@ -21,11 +21,21 @@ export type RoleplayCommandKey = (typeof ROLEPLAY_COMMAND_KEYS)[number];
 export type RoleplayCommandToggles = Partial<Record<RoleplayCommandKey, boolean>>;
 export type RoleplayCommandAudience = "all" | "narrator";
 
+/**
+ * Personal notes and reminders. `character` is only honored for the Merged group narrator, who keeps notes for the
+ * characters it voices; the owner it names is resolved once into the activity's `noteOwner`.
+ */
 export type RoleplayPrivateCommand =
-  | { type: "notes"; content: string }
-  | { type: "dismiss_notes" }
-  | { type: "memory"; id: string; content: string }
-  | { type: "dismiss_memory"; id: string };
+  | { type: "notes"; content: string; character?: string }
+  | { type: "dismiss_notes"; character?: string }
+  | { type: "memory"; id: string; content: string; character?: string }
+  | { type: "dismiss_memory"; id: string; character?: string };
+
+/**
+ * The owner of a Merged narrator's own notes when they name no character. Read as the selected Narrator character's
+ * notes whenever one is set, so the notepad follows the narrator role rather than a card.
+ */
+export const ROLEPLAY_NARRATOR_NOTES_OWNER = "__narrator_notes__";
 
 export interface RoleplayDocument {
   type: string;
@@ -79,6 +89,11 @@ export interface RoleplayCommandActivity {
   originalContentAnchor?: string;
   /** Resolve once so a rename cannot redirect a saved secret. */
   whisperRecipient?: RoleplayWhisperRecipient;
+  /**
+   * Who a Merged narrator's notes or reminder belong to: a character id, or ROLEPLAY_NARRATOR_NOTES_OWNER. Unset means
+   * the message's own character (or the user, on a user message).
+   */
+  noteOwner?: string;
   /** What an html command made: the markup for the player, and the plain text the narrator keeps in later turns. */
   artifact?: { html: string; memory: string };
   /** Where a dm command's message landed, written once it is posted: the Conversation chat, the message, the sender. */
@@ -128,13 +143,22 @@ export function getRoleplayCommandActivity(extra: Record<string, unknown>): Role
   return activity;
 }
 
-export function getRoleplayPrivateCommands(extra: Record<string, unknown>): RoleplayPrivateCommand[] {
-  return getRoleplayCommandActivity(extra).flatMap(({ command, deleted, error }): RoleplayPrivateCommand[] => {
-    if (error) return [];
-    if (command.type === "notes") return [deleted ? { type: "dismiss_notes" } : command];
-    if (command.type === "memory") return [deleted ? { type: "dismiss_memory", id: command.id } : command];
-    return command.type === "dismiss_notes" || command.type === "dismiss_memory" ? [command] : [];
-  });
+/** A private command with the owner its activity saved, if any (see RoleplayCommandActivity.noteOwner). */
+export type OwnedRoleplayPrivateCommand = RoleplayPrivateCommand & { owner?: string };
+
+export function getRoleplayPrivateCommands(extra: Record<string, unknown>): OwnedRoleplayPrivateCommand[] {
+  return getRoleplayCommandActivity(extra).flatMap(
+    ({ command, deleted, error, noteOwner }): OwnedRoleplayPrivateCommand[] => {
+      if (error) return [];
+      const owner = typeof noteOwner === "string" && noteOwner ? { owner: noteOwner } : {};
+      let current: RoleplayPrivateCommand;
+      if (command.type === "notes") current = deleted ? { type: "dismiss_notes" } : command;
+      else if (command.type === "memory") current = deleted ? { type: "dismiss_memory", id: command.id } : command;
+      else if (command.type === "dismiss_notes" || command.type === "dismiss_memory") current = command;
+      else return [];
+      return [{ ...current, ...owner }];
+    },
+  );
 }
 
 export function getRoleplayDocuments(extra: Record<string, unknown>): RoleplayDocument[] {

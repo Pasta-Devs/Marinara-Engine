@@ -1689,15 +1689,18 @@ export async function prepareDryRun(
         characters: personalCharacters,
         characterId: target,
         individual,
+        merged: allCharacterIds.length > 1 && !individual,
         format: wrapFormat,
       }),
       buildRoleplayCommandsReminder({
         metadata: chatMeta,
         characterId: allCharacterIds.length === 1 || individual ? target : null,
         privateAvailable: Boolean(target) && (allCharacterIds.length === 1 || individual),
+        mergedNarrator: allCharacterIds.length > 1 && !individual,
         availableAgentIds,
         format: wrapFormat,
         characterNames: personalCharacters.map((character) => character.name),
+        noteCharacters: personalCharacters,
         // As in generation: who is in the linked chat, since anyone else's text arrives privately.
         linkedChat: isRoleplayCommandAllowed(chatMeta, "dm", allCharacterIds.length === 1 || individual ? target : null)
           ? await linkedChatForDmPrompt(chats, chars, chatId)

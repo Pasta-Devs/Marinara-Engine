@@ -37,6 +37,8 @@ export function RoleplayCommandsSettings({
   const soundSource = getRoleplaySoundSource(metadata);
   const individual = characters.length > 1 && metadata.groupChatMode === "individual";
   const privateAvailable = characters.length === 1 || individual;
+  // The Merged narrator keeps notes for itself and each character, marked with who knows them; whispers need Individual.
+  const notesAvailable = characters.length > 0;
   const hasNarrator = characters.some((character) => character.id === metadata.roleplayCommandNarratorId);
   return (
     <div className="mb-3" data-roleplay-commands>
@@ -109,9 +111,11 @@ export function RoleplayCommandsSettings({
                         ? installedAgentIds.has("spotify") &&
                           metadata.enableAgents === true &&
                           metadata.activeAgentIds?.includes("spotify") === true
-                        : key === "notes" || key === "memory" || key === "whisper"
+                        : key === "whisper"
                           ? privateAvailable
-                          : true;
+                          : key === "notes" || key === "memory"
+                            ? notesAvailable
+                            : true;
                 const checked = available && isRoleplayCommandEnabled(metadata, key);
                 const audienceKey =
                   key === "roll"
