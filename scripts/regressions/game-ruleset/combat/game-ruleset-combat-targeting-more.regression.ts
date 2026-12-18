@@ -442,6 +442,29 @@ const defenseOf = (state: RulesetEncounterState, id: string) =>
     ),
     /More uses go beside a "use"/,
   );
+  // An item use grows by its charges, so it takes no targets interval either.
+  refused(
+    document((doc) =>
+      doc.catalogs.push({
+        id: "gear",
+        label: "Gear",
+        holds: "items",
+        entries: [
+          {
+            id: "w",
+            label: "W",
+            item: {
+              category: "gear",
+              charges: { max: 2 },
+              stack: 1,
+              use: { ...bolt("1d6", "fire"), targetsPerCostStepsEvery: 2 },
+            },
+          },
+        ],
+      }),
+    ),
+    /targetsPerCostStepsEvery/,
+  );
   const guarded = parsed(
     document((doc) =>
       doc.catalogs.push({

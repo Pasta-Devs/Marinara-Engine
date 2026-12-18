@@ -12160,6 +12160,7 @@ export const rulesetItemUseSchema = catalogMechanicsObject
     cost: true,
     perCostStep: true,
     targetsPerCostStep: true,
+    targetsPerCostStepsEvery: true,
     check: true,
     summons: true,
     scales: true,
