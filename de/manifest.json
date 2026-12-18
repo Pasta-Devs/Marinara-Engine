@@ -449,8 +449,8 @@
     },
     {
       "path": "extending/ruleset-combat.md",
-      "sha256": "2d00e3b966868d1a2cf51cbae3357e7ae3481122a5c43d2a3cd007fae002001c",
-      "bytes": 178908
+      "sha256": "c1d7f79a3ab29e33c1be645a040ce4db74d4163e6e2ae2c5a3d4ece20624975d",
+      "bytes": 179543
     },
     {
       "path": "extending/ruleset-items.md",
@@ -464,8 +464,8 @@
     },
     {
       "path": "extending/ruleset-mechanics.md",
-      "sha256": "1ca749a6707ac76a64023ea2cc317706824a480134e380f6bbcdef2b06987c83",
-      "bytes": 565009
+      "sha256": "9b7b76aa3501f1bacea66772064cb323344384b1eebb8d2e1a4117d07eb4e50e",
+      "bytes": 565108
     },
     {
       "path": "extending/ruleset-sheets.md",

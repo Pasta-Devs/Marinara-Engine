@@ -167,7 +167,7 @@
   }
   ```
 
-- `abilities`：可选。其带目录标记的行为能力的人物卡列表，使用 `onlyWhen` 和 `alwaysWhen`，完全按 `battle.skills` 的方式筛选。每个能力的效果取自条目自己的 `mechanics`；该块指定默认消耗的 `budget`、需要攻击检定的条目所加的 `toHit`，以及条目豁免所对抗的 `saveDifficulty`。如果条目要求豁免，无论是自己的豁免，还是结束其施加状态的豁免，而落入的列表没有 `saveDifficulty`，就会被拒绝：没有难度的豁免总会成功。从 Capability API 1.108 起，`byColumn: { "column": "class", "values": { "cleric": { "toHit": { "derived": "spell_attack_cleric" }, "saveDifficulty": { "derived": "spell_dc_cleric" } }, "wizard": { "toHit": { "derived": "spell_attack_wizard" }, "saveDifficulty": { "derived": "spell_dc_wizard" } } }` 按行的职业选择引用。cleric 3 / wizard 2 可以根据熟练加值加 Wisdom 推导牧师的攻击，根据 8 加该攻击推导 DC，法师的则改用 Intelligence。该列必须存在于来源的列表中，`values` 容纳 1 到 20 项。每一项都可以替换任一引用；省略的引用、缺失的列值或未列出的值，都保留来源自身的引用。战斗、人物卡的行摘要和 Game Master 的摘要读取相同的逐行数字。`stamp` 和 `byColumn` 都需要 schemaVersion 2 和 capabilityApi 1.108 或更新版本。`actions`（Capability API 1.856）写作 `{ "column": "beats" }`：一行每使用一次要花掉多少额度，从同一列表的数字列读取。1 到 10 的整数才算数。空白、0 或其他任何内容都按 1 读取。条目自己的 `mechanics.actions` 优先。见[后续攻击和花费更多的行动](#later-attacks-and-actions-that-cost-more)。
+- `abilities`：可选。其带目录标记的行为能力的人物卡列表，使用 `onlyWhen` 和 `alwaysWhen`，完全按 `battle.skills` 的方式筛选。每个能力的效果取自条目自己的 `mechanics`；该块指定默认消耗的 `budget`、需要攻击检定的条目所加的 `toHit`，以及条目豁免所对抗的 `saveDifficulty`。如果条目要求豁免，无论是自己的豁免，还是结束其施加状态的豁免，而落入的列表没有 `saveDifficulty`，就会被拒绝：没有难度的豁免总会成功。从 Capability API 1.108 起，`byColumn: { "column": "class", "values": { "cleric": { "toHit": { "derived": "spell_attack_cleric" }, "saveDifficulty": { "derived": "spell_dc_cleric" } }, "wizard": { "toHit": { "derived": "spell_attack_wizard" }, "saveDifficulty": { "derived": "spell_dc_wizard" } } }` 按行的职业选择引用。cleric 3 / wizard 2 可以根据熟练加值加 Wisdom 推导牧师的攻击，根据 8 加该攻击推导 DC，法师的则改用 Intelligence。该列必须存在于来源的列表中，`values` 容纳 1 到 20 项。每一项都可以替换任一引用；省略的引用、缺失的列值或未列出的值，都保留来源自身的引用。战斗、人物卡的行摘要和 Game Master 的摘要读取相同的逐行数字。`stamp` 和 `byColumn` 都需要 schemaVersion 2 和 capabilityApi 1.108 或更新版本。`actions`（Capability API 1.856）写作 `{ "column": "beats" }`：一行每使用一次要花掉多少额度，从同一列表的数字列读取。1 到 10 的整数才算数。空白、0 或其他任何内容都按 1 读取。条目自己的 `mechanics.actions` 优先。见[后续攻击和花费更多的行动](#later-attacks-and-actions-that-cost-more)。`invented: false`（Capability API 1.872）：Game Master 创作的敌人无论是否为首领，都得不到这个列表的任何内容，例如 2e 包的法术。图鉴生物的人物卡仍然可以拥有，队伍的人物卡也一样。只接受 `false`；省略该键即可让创作的敌人拥有该列表。
 - `standard`：可选，取自封闭列表 `dash`、`disengage`、`dodge`、`help`、`hide`、`ready`。`dodge`(攻击闪避者时投两次取较差结果)和 `help`(受助盟友下次攻击投两次取较好结果)始终会结算。`dash`(再获得相同移动额度)和 `disengage`(本回合走开时无人能借机攻击你)在棋盘上结算，无棋盘时仅记录。`hide` 只会把使用者标为隐藏，除非 `combat.hiding` 让它成为真正的掷骰（Capability API 1.287）。`ready` 只会把使用者标为已准备，不保留任何东西，除非 `combat.readying` 让它真正生效（Capability API 1.288）；[Ready](ruleset-mechanics.md) 对两者都有说明。
 - `standardCosts`：可选（Capability API 1.856）。标准行动在第一个额度上花费超过一点时，说明它花多少：`{ "ready": 2 }` 让 Ready 花两点。每个价格是 1 到 10 的整数，列出的每个行动都必须在你的 `standard` 列表中。条目在另一个额度上授予的标准行动，仍然花该额度的一点。
 - `standardEffects`：可选，表达标准行动标记本身无法涵盖的部分。目前仅 `dodge` 有此项：`{ "dodge": { "saves": ["dex_save"] } }` 指定闪避期间哪些自定义豁免投两次取较好结果。只能指定人物卡已声明的豁免，并且 `standard` 列表必须含有 `dodge`。省略后闪避与原来完全相同：更难被命中，仅此而已。`{ "help": { "beside": true } }`(Capability API 1.771) 只在与对手相邻时提供协助，而且该协助仅对当时与协助者相邻的对手生效；`standard` 列表必须含有 `help`。
@@ -783,7 +783,9 @@ Game Master 创作敌人时，Engine 会在任何投骰发生前，将提案拉�
 
 不是首领的创作生物，只能使用规则集向它开放的内容。带 `startFrom` 的目录筛选器指定组织条目的人物卡字段(5e 包的法术列表按 `class`)；创作生物只保留筛选器匹配自身该字段值的条目，匹配方式与选择器按它打开时相同。因此 Sorcerer 永远不会获得整个法术列表，未指定职业的生物也不会从按职业组织的目录中得到任何内容。之后，无须再询问 Game Master，就会填补尚未作出的选择：对于只有选中后行才有效的每个列表(战斗能力来源带有 `onlyWhen`)，从向它开放且能用自身池支付的条目中，为每个现有池补足少量条目(能力越高的生物越多)，也补足能随意使用的条目。获得的内容受它战斗时同样使用的性情与能力影响：保护型或支援型选择支撑己方的内容，鲁莽型选择伤害，条理型或耐心型选择牵制敌人的内容；能力越高，越可能携带反应、反制或其他改变回合的效果。抽取使用战斗自身的种子，因此同一战斗总会以相同方式填充。Game Master 在这类列表中按名指定的行视为已选中。
 
-首领可能是例外，因此完全由 Game Master 编写：不会删去任何内容，也不会填补任何内容。
+战斗能力来源写有 `invented: false` 的列表，不会出现在 Game Master 为创作的人物卡看到的内容中；Game Master 写入其中的行无论是否为首领都会被丢弃，并附上一句点名这些行的说明。
+
+首领可能是例外，因此完全由 Game Master 编写：除封闭列表外不会删去任何内容，也不会填补任何内容。
 
 之后，两者都按档位约束：
 
