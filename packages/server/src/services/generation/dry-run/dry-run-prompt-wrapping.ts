@@ -17,12 +17,6 @@ export type DryRunPromptMessage = {
   providerMetadata?: Record<string, unknown>;
 };
 
-/** Puts the messages before the first user or assistant turn, or at the end when there is none. */
-export function insertBeforeFirstTurn<T extends { role: string }>(messages: T[], ...inserted: T[]): void {
-  const firstTurn = messages.findIndex((message) => message.role === "user" || message.role === "assistant");
-  messages.splice(firstTurn >= 0 ? firstTurn : messages.length, 0, ...inserted);
-}
-
 /** An extension's preset text as the dry run places it: wrapped as `<extension_preset>`, and `""` when blank. */
 export function extensionPresetBlock(text: string, wrapFormat: WrapFormat): string {
   const trimmed = text.trim();

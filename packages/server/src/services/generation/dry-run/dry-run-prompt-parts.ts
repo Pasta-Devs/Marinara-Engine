@@ -16,7 +16,8 @@ import { wrapContent } from "../../prompt/format-engine.js";
 import { createCharactersStorage } from "../../storage/characters.storage.js";
 import { isOutletConditionOperand, type deferConversationOutlets } from "../conversation-outlets.js";
 import { normalizePromptWrapFormat } from "../prompt-message-assembly.js";
-import { extensionPresetBlock, insertBeforeFirstTurn, type DryRunPromptMessage } from "./dry-run-prompt-wrapping.js";
+import { insertBeforeFirstTurn } from "../prompt-message-scope.js";
+import { extensionPresetBlock, type DryRunPromptMessage } from "./dry-run-prompt-wrapping.js";
 
 type DepthEntries = LorebookScanResult["depthEntries"];
 

@@ -7,6 +7,8 @@ import { useUIStore } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
 import { translateDraftText } from "../../lib/draft-translation";
 import { readBlobAsDataUrl } from "../../lib/read-file";
+import { pickFiles } from "../../lib/pick-files";
+import { readStoredText, removeStoredValue, writeStoredText } from "../../lib/stored-settings";
 import {
   formatTextQuotes,
   skillCheckSymbolText,
@@ -85,12 +87,12 @@ const QUICK_DICE = ["d20", "d6", "2d6", "d10", "d100", "d4", "d8", "d12"];
 
 function readGameInputDraft(storageKey: string | null): string {
   if (!storageKey) return "";
+  const stored = readStoredText(storageKey);
+  if (stored !== null) return stored;
   try {
-    const stored = localStorage.getItem(storageKey);
-    if (stored !== null) return stored;
     const legacy = sessionStorage.getItem(storageKey);
     if (legacy !== null) {
-      localStorage.setItem(storageKey, legacy);
+      writeStoredText(storageKey, legacy);
       sessionStorage.removeItem(storageKey);
       return legacy;
     }
@@ -100,24 +102,24 @@ function readGameInputDraft(storageKey: string | null): string {
   return "";
 }
 
-function writeGameInputDraft(storageKey: string | null, value: string): void {
-  if (!storageKey) return;
+function removeLegacyGameInputDraft(storageKey: string): void {
   try {
-    localStorage.setItem(storageKey, value);
     sessionStorage.removeItem(storageKey);
   } catch {
     /* ignore */
   }
 }
 
+function writeGameInputDraft(storageKey: string | null, value: string): void {
+  if (!storageKey) return;
+  writeStoredText(storageKey, value);
+  removeLegacyGameInputDraft(storageKey);
+}
+
 function clearGameInputDraft(storageKey: string | null): void {
   if (!storageKey) return;
-  try {
-    localStorage.removeItem(storageKey);
-    sessionStorage.removeItem(storageKey);
-  } catch {
-    /* ignore */
-  }
+  removeStoredValue(storageKey);
+  removeLegacyGameInputDraft(storageKey);
 }
 
 function formatDiceResultTag(result: DiceRollResult): string {
@@ -179,7 +181,6 @@ export function GameInput({
   const [addressMode, setAddressMode] = useState<AddressMode>("scene");
   const [addressMenuOpen, setAddressMenuOpen] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const emojiButtonRef = useRef<HTMLButtonElement>(null);
   const inputBarRef = useRef<HTMLDivElement>(null);
   const addressButtonRef = useRef<HTMLButtonElement>(null);
@@ -387,9 +388,7 @@ export function GameInput({
     setShowDice(false);
   };
 
-  const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files?.length) return;
+  const handleFileUpload = useCallback((files: FileList) => {
     for (const file of Array.from(files)) {
       if (file.size > 20 * 1024 * 1024) continue;
       // A file that can't be read adds no attachment.
@@ -398,7 +397,6 @@ export function GameInput({
         () => undefined,
       );
     }
-    e.target.value = "";
   }, []);
 
   const handleEmojiSelect = useCallback(
@@ -643,29 +641,25 @@ export function GameInput({
       >
         {/* Left: Attach files + address selector */}
         {!hostedRoom && (
-          <>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*,video/*,audio/*,.pdf,.txt,.md,.json,.csv"
-              multiple
-              className="hidden"
-              onChange={handleFileUpload}
-            />
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              aria-label={localizeUi("chat.input.attachFiles")}
-              className={cn(
-                "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all active:scale-90 sm:h-auto sm:w-auto sm:p-1.5",
-                attachments.length
-                  ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20 hover:bg-foreground/15"
-                  : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
-              )}
-              title={localizeUi("chat.input.attachFiles")}
-            >
-              <Paperclip size={18} />
-            </button>
-          </>
+          <button
+            onClick={() =>
+              pickFiles({
+                accept: "image/*,video/*,audio/*,.pdf,.txt,.md,.json,.csv",
+                multiple: true,
+                onSelect: handleFileUpload,
+              })
+            }
+            aria-label={localizeUi("chat.input.attachFiles")}
+            className={cn(
+              "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all active:scale-90 sm:h-auto sm:w-auto sm:p-1.5",
+              attachments.length
+                ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20 hover:bg-foreground/15"
+                : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
+            )}
+            title={localizeUi("chat.input.attachFiles")}
+          >
+            <Paperclip size={18} />
+          </button>
         )}
 
         <div className="relative shrink-0">

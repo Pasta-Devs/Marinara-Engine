@@ -836,8 +836,11 @@ function KnowledgeSourceFields({
                     onChange({ sourceFileIds: Array.from(new Set([...sourceFileIds, uploaded.id])) });
                   } catch (error) {
                     await showAlertDialog({
-                      title: "Couldn't Upload File",
-                      message: error instanceof Error ? error.message : "The file could not be uploaded.",
+                      title: localizeUi("ui.chat.knowledgesourcefields.uploadFailedTitle"),
+                      message:
+                        error instanceof Error
+                          ? error.message
+                          : localizeUi("ui.chat.knowledgesourcefields.uploadFailedMessage"),
                     });
                   }
                 },
