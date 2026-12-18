@@ -104,6 +104,8 @@
 - `native`: 기본값은 `true`입니다. `false`는 이 규칙 집합의 게임에서 Game Mode 자체의 타입 없는 아이템을 끕니다(**아이템을 읽는 곳** 참고). Game Master는 여전히 규칙 집합의 어휘로 아이템을 창작할 수 있습니다.
 - `freeform`: 플레이어가 직접 입력한 아이템을 어떻게 처리할지입니다. `"plain"`(기본값)은 지금처럼 규칙 없는 아이템으로 유지합니다. `"refuse"`는 규칙 집합의 아이템만 허용합니다.
 - `lootTables`(Capability API 1.63): 선택 사항이며 최대 24개입니다. 이긴 전투의 생물과 Game Master의 `[loot:]`가 떨어뜨리는 것입니다(아래 전리품 참고).
+- `gathering`(Capability API 1.870): 선택 사항이며 최대 40개입니다. 세계 지도의 채집 지점이 굴리는 전리품 표입니다(아래 **채집과 제작법** 참고).
+- `recipes`(Capability API 1.870): 선택 사항이며 최대 64개입니다. 파티가 야영지나 작업장에서 만들 수 있는 것입니다(아래 **채집과 제작법** 참고).
 
 <a id="an-item"></a>
 
@@ -492,6 +494,35 @@ Gravewatch의 부장품처럼 `items` 블록의 `lootTables`(Capability API 1.63
 - 도감 생물은 `loot`로 지닌 표를 지정합니다([생물](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) 참고). 이긴 규칙 집합 전투는 쓰러뜨린 각 생물의 표를 굴리며, 규칙 집합의 규칙으로 해결하지 않는 전투에는 도감 생물이 없으므로 아무것도 떨어뜨리지 않습니다.
 - 떨어진 것은 추가와 마찬가지로 공유 보기로 들어가 플레이어의 가방부터 받으며, 아무도 소지할 수 없는 것은 남겨 둡니다. Game Master가 받는 요약에는 떨어진 것과 이미 가방에 들어갔다는 사실이 나오고, 일지에도 기록되며 알림이 표시됩니다.
 - Game Master는 이야기 중에 `[loot: table="grave_goods" who="Ada"]`로 표를 굴리며(`who=`는 한 캐릭터의 가방), 인벤토리 태그와 마찬가지로 턴이 시작된 시점을 기준으로 하므로 재생성한 답변은 한 번만 떨어뜨립니다. 떨어진 각 아이템은 추가처럼 응답하며, 지시문에 전리품 표를 나열합니다.
+
+<a id="gathering-and-recipes"></a>
+
+## 채집과 제작법
+
+Game Mode의 세계 지도에는 채집 지점(약초, 광석, 목재, 잔해, 낚시 지점)과 파티가 행동할 때마다 모델에게 묻지 않고 야외의 야영지나 마을의 작업장에서 물건을 만드는 기능이 추가될 예정입니다. 이는 별도로 계획된 작업입니다. Capability API 1.870은 세계 지도가 앞으로 읽을 선언인 `items` 블록의 `gathering`과 `recipes`를 추가하여, 규칙 집합의 게임에서 그곳에 자체 아이템을 쓸 수 있게 합니다. 세계 지도가 이 선언들을 읽기 전까지는 가져올 때 검사만 하며, 그 밖에는 어디에서도 사용하지 않습니다.
+
+```json
+"gathering": [
+  { "table": "grave_herbs", "habitats": ["swamp", "forest"], "kinds": ["herb"] },
+  { "table": "grave_goods", "habitats": ["ruins", "underground"] }
+],
+"recipes": [
+  {
+    "id": "tonic",
+    "label": "Brew a warming tonic",
+    "station": "camp",
+    "inputs": [{ "item": "kit/bitter-root", "count": 2 }],
+    "output": { "item": "kit/warming-tonic" },
+    "minutes": 30
+  }
+]
+```
+
+- 채집 줄은 `lootTables` 중 하나, `habitats`로 적용할 지형(세계 지도의 지형 이름인 `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`이며 생물의 `habitats`가 쓰는 이름과 같음), 선택적으로 `kinds`로 지점의 종류(`herb`, `ore`, `timber`, `salvage`, `fish`)를 지정합니다. 세계 지도가 이 선언들을 읽게 되면, 지점은 자신에게 맞는 첫 줄을 골라 그 표를 굴리므로 가중치, 개수, 주사위는 전리품과 같은 방식으로 작동할 것이며, 맞는 줄이 없는 지점은 Game Mode 자체의 일반 물건을 줄 것입니다.
+- 제작법에는 `id`, 선택적인 `label`, `station`(`camp` 또는 `workshop`), 최대 여섯 개의 `inputs`와 하나의 `output`이 있으며, 각각은 `<catalog>/<entry>`로 지정한 규칙 집합의 아이템과 `count`(기본값 1)입니다. 선택적으로 제작에 걸리는 게임 내 시간인 `minutes`도 지정합니다.
+- 채집하거나 만든 물건이 하는 일은 그 아이템 자체의 `use`입니다(**전투 밖 아이템 사용** 참고). 먹은 사람을 아프게 하는 생뿌리와 그것을 달여 몸을 따뜻하게 하고 회복시키는 강장제는 서로 다른 두 아이템입니다. 뿌리의 `use`는 피해를 주거나 상태를 걸고, 강장제의 `use`는 회복합니다.
+
+Engine은 선언하지 않은 표를 지정한 줄, 카탈로그에 없는 아이템을 지정한 제작법, 같은 ID를 쓰는 두 제작법을 거부합니다. 다른 규칙 집합에서 빌려 오거나 별도 파일에 둔 카탈로그의 아이템은 시작 장비처럼 가져올 때 카탈로그만 검사하므로, 제작법에 따라 물건을 만드는 쪽에서는 가방을 바꾸기 전에 반드시 아이템을 찾아야 합니다. 두 키 중 하나라도 포함하는 패키지는 Capability API 1.870을 선언합니다.
 
 <a id="money"></a>
 

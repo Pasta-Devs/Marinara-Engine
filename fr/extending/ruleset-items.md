@@ -104,6 +104,8 @@ Le bloc va dans `items`, au premier niveau du fichier. Voici celui d'Ember Roads
 - `native` : `true` par défaut. `false` désactive les objets non typés propres à Game Mode dans les parties de ton ensemble (voir **Ce qui lit les objets**). Le Game Master peut toujours inventer des objets, écrits dans les mots de ton ensemble.
 - `freeform` : ce que devient un objet saisi par le joueur. `"plain"` (par défaut) le garde comme objet sans règles, comme aujourd'hui. `"refuse"` n'autorise que les objets de ton ensemble.
 - `lootTables` (Capability API 1.63) : facultatif, jusqu'à 24. Ce que lâchent les créatures d'un combat gagné et la commande `[loot:]` du Game Master (voir Butin, ci-dessous).
+- `gathering` (Capability API 1.870) : facultatif, jusqu'à 40. Quelle table de butin lance un point de récolte sur la carte du monde (voir Récolte et recettes, ci-dessous).
+- `recipes` (Capability API 1.870) : facultatif, jusqu'à 64. Ce que l'équipe peut fabriquer dans un camp ou un atelier (voir Récolte et recettes, ci-dessous).
 
 <a id="an-item"></a>
 
@@ -491,6 +493,35 @@ Un combat gagné lâche du butin dans chaque partie Game Mode, une seule fois, d
 - Une créature de bestiaire nomme la table qu'elle porte avec `loot` (voir [Créatures](ruleset-combat.md#creatures-a-bestiary-a-fight-reads)). Un combat régi par l'ensemble et gagné lance la table de chaque créature vaincue, et un combat que le moteur ne résout pas selon tes règles n'a pas de créatures de bestiaire, donc il ne lâche rien.
 - Ce qui tombe va dans la vue partagée comme un ajout, le sac du joueur étant sollicité en premier, et ce que personne ne peut porter est laissé sur place. Le récapitulatif que reçoit le Game Master indique ce qui est tombé et que c'est déjà dans les sacs, le journal de la partie le note, et une notification l'affiche.
 - Le Game Master lance une table dans l'histoire avec `[loot: table="grave_goods" who="Ada"]` (`who=` pour le sac d'un seul personnage), mesuré depuis le début du tour comme ses balises d'inventaire ; une réponse régénérée ne lâche donc le butin qu'une fois. Chaque objet tombé reçoit la même réponse qu'un ajout, et ses instructions listent tes tables.
+
+<a id="gathering-and-recipes"></a>
+
+## Récolte et recettes
+
+Il est prévu d'ajouter à la carte du monde de Game Mode des points de récolte (herbes, minerai, bois, matériaux de récupération et lieux de pêche) et un moyen pour l'équipe de fabriquer des objets dans un camp en pleine nature ou dans l'atelier d'une ville, sans solliciter le modèle à chaque action. Il s'agit d'un travail distinct, encore prévu : Capability API 1.870 ajoute les déclarations que la carte lira, `gathering` et `recipes` dans le bloc `items`, pour que les parties de ton ensemble de règles puissent y utiliser tes propres objets. Tant que la carte du monde ne les lit pas, elles sont seulement vérifiées à l'importation et rien d'autre ne les utilise :
+
+```json
+"gathering": [
+  { "table": "grave_herbs", "habitats": ["swamp", "forest"], "kinds": ["herb"] },
+  { "table": "grave_goods", "habitats": ["ruins", "underground"] }
+],
+"recipes": [
+  {
+    "id": "tonic",
+    "label": "Brew a warming tonic",
+    "station": "camp",
+    "inputs": [{ "item": "kit/bitter-root", "count": 2 }],
+    "output": { "item": "kit/warming-tonic" },
+    "minutes": 30
+  }
+]
+```
+
+- Une ligne de récolte nomme l'une de tes `lootTables`, les terrains auxquels elle s'applique avec `habitats` (les noms de terrains de la carte du monde : `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, les mêmes noms qu'utilisent les `habitats` d'une créature), et éventuellement les types de points avec `kinds` (`herb`, `ore`, `timber`, `salvage`, `fish`). Une fois que la carte du monde les lira, un point prendra la première ligne qui lui correspond et lancera cette table : les poids, les quantités et les dés fonctionneront donc comme pour le butin, et un point auquel aucune ligne ne correspond donnera les objets ordinaires propres à Game Mode.
+- Une recette a un `id`, un `label` facultatif, une `station` (`camp` ou `workshop`), jusqu'à six `inputs` et un `output`, chacun étant l'un de tes objets sous la forme `<catalog>/<entry>` avec un `count` (1 par défaut), et éventuellement le nombre de `minutes` de jeu qu'elle prend.
+- Ce que fait un objet récolté ou fabriqué est le `use` propre à cet objet (voir **Utiliser des objets hors combat**). Une racine crue qui rend malade celui qui la mange et le tonique préparé à partir de cette racine qui réchauffe et soigne sont deux objets : le `use` de la racine blesse ou inflige un état, celui du tonique soigne.
+
+Le moteur refuse une ligne dont tu ne déclares pas la table, un objet de recette absent de tes catalogues et deux recettes avec le même identifiant. Pour un objet dans un catalogue emprunté à un autre ensemble de règles ou conservé dans son propre fichier, seul le catalogue est vérifié à l'importation, comme pour l'équipement de départ : ce qui réalise la recette doit donc encore trouver l'objet avant de modifier les sacs. Un package qui fournit l'une ou l'autre de ces clés déclare Capability API 1.870.
 
 <a id="money"></a>
 

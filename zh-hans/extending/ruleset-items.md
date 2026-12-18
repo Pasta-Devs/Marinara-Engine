@@ -104,6 +104,8 @@
 - `native`：默认为 `true`。设为 `false` 时，在使用该规则集的游戏中关闭 Game Mode 自带的无类型物品（见**什么会读取物品**）。Game Master 仍可自创物品，用规则集的词汇书写。
 - `freeform`：玩家手动输入的物品会成为什么。`"plain"`(默认) 将它保留为没有规则的物品，与现在一样。`"refuse"` 只允许规则集的物品。
 - `lootTables`(Capability API 1.63)：可选，最多 24 个。打赢的战斗中的生物，以及 Game Master 的 `[loot:]` 会掉落什么（见下文“战利品”）。
+- `gathering`(Capability API 1.870)：可选，最多 40 个。世界地图上的采集点会掷哪个战利品表（见下文“采集与配方”）。
+- `recipes`(Capability API 1.870)：可选，最多 64 个。队伍可以在营地或工坊制作什么（见下文“采集与配方”）。
 
 <a id="an-item"></a>
 
@@ -512,6 +514,35 @@ Engine 自行计算每件物品的效果，因此画面发送的内容永远决�
 - 生物图鉴中的生物用 `loot` 指定它携带的表（见[生物](ruleset-combat.md#creatures-a-bestiary-a-fight-reads)）。打赢的规则集战斗会为每个被击败的生物掷其表；Engine 不按你的规则结算的战斗没有图鉴生物，因此什么也不掉落。
 - 掉落的东西像添加一样进入共享视图，先问玩家的背包，没有人能携带的东西会被留下。Game Master 收到的战后摘要会说明掉落了什么、已经放进背包，冒险日志也会记录，并显示通知。
 - Game Master 在故事中用 `[loot: table="grave_goods" who="Ada"]` 掷表（`who=` 指定某个角色的背包），与其物品栏标签一样以回合开始时为基准，因此重新生成的回复只掉落一次。每件掉落的物品都按添加来答复，它的指令会列出你的表。
+
+<a id="gathering-and-recipes"></a>
+
+## 采集与配方
+
+Game Mode 的世界地图计划加入采集点（草药、矿石、木材、可回收物资和钓鱼点），并让队伍能在野外营地或城镇工坊制作东西，不必每次行动都询问模型。这是另行计划的工作：Capability API 1.870 添加了它将来会读取的声明，即 `items` 块中的 `gathering` 和 `recipes`，让使用该规则集的游戏能在那里使用你自己的物品。世界地图目前还不会读取这些声明；在它开始读取之前，这些声明只在导入时检查，其他地方都不会使用它们：
+
+```json
+"gathering": [
+  { "table": "grave_herbs", "habitats": ["swamp", "forest"], "kinds": ["herb"] },
+  { "table": "grave_goods", "habitats": ["ruins", "underground"] }
+],
+"recipes": [
+  {
+    "id": "tonic",
+    "label": "Brew a warming tonic",
+    "station": "camp",
+    "inputs": [{ "item": "kit/bitter-root", "count": 2 }],
+    "output": { "item": "kit/warming-tonic" },
+    "minutes": 30
+  }
+]
+```
+
+- 每条采集声明指定你的一个 `lootTables`，用 `habitats` 指定适用的地形（世界地图的地形名称：`grassland`、`forest`、`desert`、`snow`、`swamp`、`mountain`、`coast`、`ruins`、`underground`、`urban`，与生物的 `habitats` 使用相同的名称），还可以用 `kinds` 指定采集点的种类（`herb`、`ore`、`timber`、`salvage`、`fish`）。等世界地图开始读取这些声明后，采集点将采用第一条匹配的声明并掷该表，因此权重、数量和骰子的作用将与战利品相同，没有任何声明匹配的采集点则会给出 Game Mode 自带的普通物品。
+- 每个配方包含 `id`、可选的 `label`、`station`（`camp` 或 `workshop`）、最多六项 `inputs` 和一项 `output`。每项输入和输出都用 `<catalog>/<entry>` 指定你的某件物品，并带有 `count`（默认为 1）；还可以用 `minutes` 指定所需的游戏内分钟数。
+- 采集或制作出来的东西有什么作用，由该物品自身的 `use` 决定（见**在战斗外使用物品**）。吃下去会让人生病的生根，与用它熬成、能暖身和治疗的补剂，是两件物品：根的 `use` 造成伤害或施加状态，补剂的 `use` 则治疗。
+
+Engine 会拒绝指定了未声明的表的采集声明、使用了目录中不存在的物品的配方，以及两个共用一个 ID 的配方。如果物品所在的目录借自另一个规则集，或保存在单独的文件中，导入时只会检查其目录，与初始装备相同，因此执行配方制作的功能仍须在更改背包之前找到该物品。提供任一键的包都要声明 Capability API 1.870。
 
 <a id="money"></a>
 

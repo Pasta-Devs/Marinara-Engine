@@ -104,6 +104,8 @@ Blok trafia do `items` na najwyższym poziomie pliku. Oto blok Ember Roads, niec
 - `native`: domyślnie `true`. `false` wyłącza własne, nietypowane przedmioty trybu Game Mode w grach z twoim zestawem zasad (zobacz **Co odczytuje przedmioty**). Mistrz Gry nadal może wymyślać przedmioty, opisane słowami twojego zestawu.
 - `freeform`: czym staje się przedmiot wpisany przez gracza. `"plain"` (domyślnie) zachowuje go jako przedmiot bez zasad, jak dotąd. `"refuse"` dopuszcza tylko przedmioty twojego zestawu zasad.
 - `lootTables` (Capability API 1.63): opcjonalne, do 24. Co zostawiają stworzenia z wygranej walki i co daje `[loot:]` Mistrza Gry (zobacz niżej Łupy).
+- `gathering` (Capability API 1.870): opcjonalne, do 40. Z której tabeli łupów losuje miejsce zbierania surowców na mapie świata (zobacz niżej Zbieranie surowców i receptury).
+- `recipes` (Capability API 1.870): opcjonalne, do 64. Co drużyna może wytworzyć w obozie lub warsztacie (zobacz niżej Zbieranie surowców i receptury).
 
 <a id="an-item"></a>
 
@@ -491,6 +493,35 @@ Wymienia je `lootTables` w bloku `items` (Capability API 1.63), tak jak dary gro
 - Stworzenie z bestiariusza wskazuje swoją tabelę przez `loot` (zobacz [Stworzenia](ruleset-combat.md#creatures-a-bestiary-a-fight-reads)). Wygrana walka według zestawu zasad losuje z tabeli każdego pokonanego stworzenia, a walka, której Engine nie rozstrzyga według twoich zasad, nie ma stworzeń z bestiariusza, więc nic nie daje.
 - Łupy trafiają do wspólnego widoku tak jak dodanie przedmiotu, najpierw do torby gracza, a to, czego nikt nie uniesie, zostaje na miejscu. Podsumowanie otrzymywane przez Mistrza Gry podaje, co wypadło i że jest już w torbach; dziennik przygody to odnotowuje, a powiadomienie to pokazuje.
 - Mistrz Gry losuje z tabeli w opowieści przez `[loot: table="grave_goods" who="Ada"]` (`who=` dla torby jednej postaci), mierzone od początku tury jak jego znaczniki ekwipunku, więc ponownie wygenerowana odpowiedź daje łupy raz. Każdy wypadający przedmiot otrzymuje odpowiedź jak przy dodaniu, a instrukcje tej komendy wymieniają twoje tabele.
+
+<a id="gathering-and-recipes"></a>
+
+## Zbieranie surowców i receptury
+
+Mapa świata w trybie Game Mode ma otrzymać miejsca zbierania surowców (ziół, rudy, drewna, materiałów z odzysku i łowienia ryb) oraz możliwość wytwarzania rzeczy przez drużynę w obozie w terenie lub w miejskim warsztacie, bez pytania modelu o każdą czynność. To osobne, planowane prace: Capability API 1.870 dodaje deklaracje, które mapa będzie odczytywać, czyli `gathering` i `recipes` w bloku `items`, aby gry z twoim zestawem zasad mogły używać tam twoich własnych przedmiotów. Dopóki mapa świata nie zacznie ich odczytywać, są sprawdzane przy imporcie i nic innego z nich nie korzysta:
+
+```json
+"gathering": [
+  { "table": "grave_herbs", "habitats": ["swamp", "forest"], "kinds": ["herb"] },
+  { "table": "grave_goods", "habitats": ["ruins", "underground"] }
+],
+"recipes": [
+  {
+    "id": "tonic",
+    "label": "Brew a warming tonic",
+    "station": "camp",
+    "inputs": [{ "item": "kit/bitter-root", "count": 2 }],
+    "output": { "item": "kit/warming-tonic" },
+    "minutes": 30
+  }
+]
+```
+
+- Pozycja zbierania surowców wskazuje jedną z twoich tabel `lootTables`, tereny, których dotyczy, przez `habitats` (nazwy terenów mapy świata: `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, te same nazwy, których używa `habitats` stworzenia), oraz opcjonalnie rodzaje miejsc przez `kinds` (`herb`, `ore`, `timber`, `salvage`, `fish`). Gdy mapa świata zacznie je odczytywać, miejsce wybierze pierwszą pasującą pozycję i wylosuje z jej tabeli, więc wagi, liczby sztuk i kości będą działać tak jak przy łupach, a miejsce, do którego nie pasuje żadna pozycja, będzie dawać własne zwykłe rzeczy trybu Game Mode.
+- Receptura ma `id`, opcjonalne `label`, `station` (`camp` lub `workshop`), do sześciu `inputs` i jeden `output`, każdy będący jednym z twoich przedmiotów jako `<catalog>/<entry>` z `count` (domyślnie 1), oraz opcjonalnie czas potrzebny w grze w minutach (`minutes`).
+- Działanie zebranej lub wytworzonej rzeczy określa `use` jej przedmiotu (zobacz **Używanie przedmiotów poza walką**). Surowy korzeń, który wywołuje chorobę u tego, kto go zje, i uwarzony z niego tonik, który rozgrzewa i leczy, to dwa przedmioty: `use` korzenia szkodzi lub nakłada stan, a toniku leczy.
+
+Engine odrzuca pozycję, której tabeli nie deklarujesz, przedmiot receptury, którego nie ma w twoich katalogach, oraz dwie receptury o jednym identyfikatorze. W przypadku przedmiotu w katalogu zapożyczonym z innego zestawu zasad lub przechowywanym we własnym pliku przy imporcie sprawdzany jest tylko jego katalog, tak jak przy początkowym sprzęcie, więc mechanizm realizujący recepturę musi jeszcze znaleźć przedmiot, zanim zmieni zawartość toreb. Pakiet zawierający którykolwiek z tych kluczy deklaruje Capability API 1.870.
 
 <a id="money"></a>
 
