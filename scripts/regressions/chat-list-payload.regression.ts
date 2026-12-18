@@ -191,6 +191,11 @@ test("the list filters by mode and the counts cover the chats it shows", async (
     400,
     "an unknown mode is refused",
   );
+  assert.equal(
+    (await app.inject({ url: "/api/chats?mode=roleplay&mode=game" })).statusCode,
+    400,
+    "a repeated mode is refused, not a server error",
+  );
 
   const counts = async (by: string) => (await app.inject({ url: `/api/chats/counts?by=${by}` })).json();
   assert.deepEqual(

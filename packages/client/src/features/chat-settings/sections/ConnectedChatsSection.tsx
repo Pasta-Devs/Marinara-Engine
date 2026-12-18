@@ -6,6 +6,7 @@ import { ArrowRightLeft, Link2, Plus, Unlink } from "lucide-react";
 import { isRoleplayCommandEnabled, type Chat, type ChatMode } from "@marinara-engine/shared";
 import { useChat, useChats, useConnectChat, useDisconnectChat, useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { getConnectedChatDisplayName } from "../../../lib/chat-display";
+import { ApiError } from "../../../lib/api-client";
 import { cn } from "../../../lib/utils";
 import { ChatModeIcon } from "../../../components/chat/ChatModeIcon";
 import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
@@ -89,8 +90,8 @@ export function ConnectedChatsSection({
   const picker = LINK_PICKERS[chatMode];
   const linkedChat = useChat(chat.connectedChatId ?? null);
   const linked = linkedChat.data;
-  // Until the linked chat has loaded, it is neither named nor marked as deleted.
-  const linkedMissing = !linked && !linkedChat.isPending;
+  // Only a chat the server no longer has is marked as deleted; one still loading or failing to load is not.
+  const linkedMissing = !linked && linkedChat.error instanceof ApiError && linkedChat.error.status === 404;
   // A Conversation may be linked to either other mode, so it names the linked chat's mode; the other modes only
   // link to a Conversation.
   const linkedMode: ChatMode = isConversation

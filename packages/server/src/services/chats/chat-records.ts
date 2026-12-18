@@ -85,7 +85,12 @@ export type ChatListQuery = { limit?: string; before?: string; view?: string; mo
 export function chatListQueryError(query: ChatListQuery): string | null {
   if (query.limit !== undefined && !/^[1-9]\d{0,5}$/.test(query.limit)) return "limit must be a whole number from 1";
   if (query.view !== undefined && query.view !== "list") return "view must be list";
-  if (query.mode !== undefined && !query.mode.split(",").every((mode) => chatModeSchema.safeParse(mode).success)) {
+  // A repeated `mode` parses as an array: one comma-separated value is the only form.
+  const { mode } = query;
+  if (
+    mode !== undefined &&
+    (typeof mode !== "string" || !mode.split(",").every((each) => chatModeSchema.safeParse(each).success))
+  ) {
     return "mode must list conversation, roleplay or game";
   }
   const { before } = query;
