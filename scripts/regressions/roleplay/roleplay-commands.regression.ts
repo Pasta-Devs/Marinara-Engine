@@ -37,7 +37,7 @@ import {
   parseHtmlArtifactOutput,
 } from "../../../packages/server/src/services/generation/html-artifact.js";
 import { conversationPromptHistoryContent } from "../../../packages/server/src/routes/generate/conversation-prompt-formatting.js";
-import { generateRoleplaySoundEffect } from "../../../packages/server/src/routes/tts.routes.js";
+import { generateRoleplaySoundEffect } from "../../../packages/server/src/services/audio/roleplay-sound-cue.js";
 import { prepareRoleplayRoll } from "../../../packages/server/src/services/generation/roleplay-rolls.js";
 import { prepareRoleplayInterruption } from "../../../packages/server/src/services/generation/roleplay-interrupt.js";
 import type { RPGStatsConfig } from "../../../packages/shared/src/types/character.js";
@@ -96,7 +96,10 @@ await assert.rejects(
 
 // Execute the production entry point with controlled configuration/provider I/O.
 // This exercises shared locks and cancellation without a database or a paid audio call.
-const soundSource = readFileSync(new URL("../../../packages/server/src/routes/tts.routes.ts", import.meta.url), "utf8");
+const soundSource = readFileSync(
+  new URL("../../../packages/server/src/services/audio/roleplay-sound-cue.ts", import.meta.url),
+  "utf8",
+);
 const soundEntry = soundSource.match(/^export async function generateRoleplaySoundEffect\([\s\S]*?^}/m)?.[0];
 assert.ok(soundEntry);
 const generationSource = readFileSync(

@@ -1,23 +1,10 @@
 import {
   discardLorebookImage,
-  embedLorebookImages,
   readLorebookImageDataUrl,
   saveLorebookImage,
   LOREBOOK_IMAGE_MAX_BYTES,
-  LOREBOOK_EXPORT_IMAGE_MAX_BYTES,
 } from "../services/lorebook/lorebook-images.js";
-import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
-import { DECISION_SETTINGS_KEYS } from "../services/decision/decision-default.js";
-import {
-  cachedPromptDecisionAnswers,
-  createLorebookDecisionResolver,
-  latestTurnDecisionId,
-  promptDecisionCacheKey,
-} from "../services/decision/prompt-decisions.js";
 import type { FastifyInstance } from "fastify";
-import type { DB } from "../db/connection.js";
-import { eq } from "../db/file-query.js";
-import { lorebookEntries } from "../db/schema/index.js";
 import { logger } from "../lib/logger.js";
 import { validationDetails } from "../middleware/error-handler.js";
 import {
@@ -30,78 +17,38 @@ import {
   lorebookBulkDeleteSchema,
   createLorebookFolderSchema,
   updateLorebookFolderSchema,
-  BUILTIN_EMBEDDING_CONNECTION_ID,
-  LOCAL_SIDECAR_CONNECTION_ID,
   canReparentFolder,
-  estimateTextTokens,
   expandLorebookIncludes,
-  exportLorebookText,
-  parseLorebookDecisionActivation,
   stripMacroComments,
-  type CreateLorebookEntryInput,
-  type LorebookEntryTimingState,
-  type Lorebook,
   type LorebookEntry,
   type LorebookFolder,
   base64ToBytes,
 } from "@marinara-engine/shared";
-import type { ExportEnvelope } from "@marinara-engine/shared";
-import { setLorebooksEnabledSchema, type SetLorebooksEnabledResult } from "@marinara-engine/shared";
+import { setLorebooksEnabledSchema } from "@marinara-engine/shared";
 import { createLorebooksStorage } from "../services/storage/lorebooks.storage.js";
-import { createChatsStorage } from "../services/storage/chats.storage.js";
-import { createCharactersStorage } from "../services/storage/characters.storage.js";
-import { personaPromptFields, resolveChatUserIdentity } from "../services/chat-user-identity.js";
-import { createGameStateStorage } from "../services/storage/game-state.storage.js";
-import { createConnectionsStorage } from "../services/storage/connections.storage.js";
-import { filterRelevantLorebooks, processLorebooks } from "../services/lorebook/index.js";
-import { runLorebookTestScan } from "../services/lorebook/test-scan.js";
 import { loadLorebookIncludesFor } from "../services/prompt/macro-context.js";
 import { listLorebookActivationStats } from "../services/lorebook/activation-stats.js";
-import {
-  buildLorebookEntryEmbeddingText,
-  buildLorebookSemanticEmbeddingsById,
-} from "../services/lorebook/embeddings.js";
-import { resolveOwnerSpatialProjection } from "../services/spatial-context/projection.js";
-import { resolveLorebookScopeExclusions } from "../services/lorebook/game-lorebook-scope.js";
-import { capabilityPromptLocation } from "../services/generation/capability-prompt-runtime.js";
-import {
-  buildPromptMacroContext,
-  resolveMacrosWithVariableSnapshot,
-  resolvePromptIdleDuration,
-  setLorebookEntryCounts,
-} from "../services/prompt/index.js";
-import { parseGameStateRow, resolveVisibleGameStateAnchor } from "./generate/generate-route-utils.js";
-import { cardPromptText } from "../services/prompt/card-text.js";
 import {
   syncCharacterBookFromLorebook,
   clearCharacterEmbeddedLorebook,
   resolveEmbeddedCharacterId,
-  stPosition,
-  stSelectiveLogic,
 } from "../services/lorebook/character-book-sync.js";
-import { getLocalSidecarProvider, LOCAL_SIDECAR_MODEL } from "../services/llm/local-sidecar.js";
-import { isEmbeddingVector } from "../services/llm/embedding-vector.js";
-import {
-  createMemoryRecallEmbeddingSpaceId,
-  formatMemoryRecallEmbeddingTexts,
-  readDefaultEmbeddingConnectionId,
-  resolveDefaultEmbeddingSource,
-  resolveMemoryRecallEmbeddingSource,
-  resolvePseudoEmbeddingSource,
-} from "../services/memory-recall-embedding.js";
-import { localModels } from "../services/sidecar/local-models.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import { openMediaStore } from "../platform/media-store.js";
 import { sendStoredPicture } from "../utils/media-file-security.js";
-import { uniqueExportName } from "../utils/export-stream.js";
-import { extensionFromImageMime, isAllowedImageBuffer, toSafeExportName } from "../utils/security.js";
+import { extensionFromImageMime, isAllowedImageBuffer } from "../utils/security.js";
 import { parseImageUpload } from "../utils/image-sniffing.js";
 import { parseLibraryPageQuery } from "../utils/list-pagination.js";
-import { createSeededRandom } from "../services/lorebook/seeded-random.js";
 import { lorebookTextRoutes } from "./lorebook-text.routes.js";
-import AdmZip from "adm-zip";
 import { notFound } from "../utils/not-found.js";
-import { parseJsonRecord } from "../utils/large-json.js";
+import { exportLorebook, exportLorebooksZip, type ExportFormat } from "../services/lorebook/lorebook-export.js";
+import {
+  setLorebooksEnabled,
+  transferLorebookEntries,
+  type EntryTransferOperation,
+} from "../services/lorebook/lorebook-bulk-actions.js";
+import { scanChatLorebooks, testLorebook } from "../services/lorebook/lorebook-chat-scan.js";
+import { readLorebookVectorStatus, vectorizeLorebook } from "../services/lorebook/lorebook-vectors.js";
 
 const lorebookImages = openMediaStore("lorebookImages");
 /** Pasted test text is capped; the scanner only looks at recent context anyway. */
@@ -117,286 +64,9 @@ function parseCsvQuery(value: unknown) {
     .filter(Boolean);
 }
 
-type ExportFormat = "native" | "compatible";
-type EntryTransferOperation = "copy" | "move";
-
 function resolveExportFormat(query: unknown, fallback: ExportFormat = "native"): ExportFormat {
   const raw = query && typeof query === "object" ? (query as Record<string, unknown>).format : undefined;
   return raw === "compatible" ? "compatible" : fallback;
-}
-
-function asStringArray(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map(String).filter(Boolean);
-  if (typeof value === "string" && value.trim()) {
-    try {
-      const parsed = JSON.parse(value);
-      if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean);
-    } catch {
-      return value
-        .split(",")
-        .map((part) => part.trim())
-        .filter(Boolean);
-    }
-  }
-  return [];
-}
-
-function stRole(value: unknown): number {
-  return value === "user" ? 1 : value === "assistant" ? 2 : 0;
-}
-
-function resolveScanGenerationTriggers(mode: unknown): string[] {
-  const modeTrigger = mode === "game" ? "game" : typeof mode === "string" && mode.trim() ? mode.trim() : "roleplay";
-  return Array.from(new Set(["test_scan", modeTrigger, "chat"]));
-}
-
-type CachedLorebookScanEntry = {
-  id: string;
-  /** Absent on scans compacted by the opt-in LOREBOOK_COMPACT_STORED_SCANS; the stored entry text is shown instead. */
-  content?: string;
-  matchedKeys: string[];
-  activationSources: string[];
-  matchType?: "keyword" | "semantic" | "constant" | "sticky";
-  semanticScore?: number;
-  /** A compacted scan drops `content` here when the entry has a stored row; that row supplies the text. */
-  providerEntry?: Pick<LorebookEntry, "id" | "lorebookId" | "name" | "order" | "keys" | "constant" | "selective"> & {
-    content?: string;
-  };
-};
-
-type CachedLorebookScan = {
-  activatedEntries: CachedLorebookScanEntry[];
-  budgetSkippedEntries: Array<Record<string, unknown>>;
-  totalTokensEstimate: number;
-  totalEntries: number;
-};
-
-function normalizeCachedLorebookScan(raw: unknown): CachedLorebookScan | null {
-  const value = parseJsonRecord(raw);
-  if (
-    !Object.prototype.hasOwnProperty.call(value, "activatedEntries") &&
-    !Object.prototype.hasOwnProperty.call(value, "budgetSkippedEntries")
-  ) {
-    return null;
-  }
-
-  const activatedEntries = Array.isArray(value.activatedEntries)
-    ? value.activatedEntries.flatMap((entry): CachedLorebookScanEntry[] => {
-        const candidate = parseJsonRecord(entry);
-        if (typeof candidate.id !== "string") return [];
-        const provider = parseJsonRecord(candidate.providerEntry);
-        const providerEntry: CachedLorebookScanEntry["providerEntry"] =
-          provider.id === candidate.id &&
-          typeof provider.lorebookId === "string" &&
-          typeof provider.name === "string" &&
-          (provider.content === undefined || typeof provider.content === "string") &&
-          typeof provider.order === "number" &&
-          Number.isFinite(provider.order) &&
-          Array.isArray(provider.keys) &&
-          provider.keys.every((key) => typeof key === "string") &&
-          typeof provider.constant === "boolean" &&
-          typeof provider.selective === "boolean"
-            ? {
-                id: candidate.id,
-                lorebookId: provider.lorebookId,
-                name: provider.name,
-                ...(typeof provider.content === "string" ? { content: provider.content } : {}),
-                order: provider.order,
-                keys: provider.keys,
-                constant: provider.constant,
-                selective: provider.selective,
-              }
-            : undefined;
-        return [
-          {
-            id: candidate.id,
-            ...(providerEntry ? { providerEntry } : {}),
-            ...(typeof candidate.content === "string" ? { content: candidate.content } : {}),
-            matchedKeys: Array.isArray(candidate.matchedKeys)
-              ? candidate.matchedKeys.filter((key): key is string => typeof key === "string")
-              : [],
-            activationSources: Array.isArray(candidate.activationSources)
-              ? candidate.activationSources.filter((source): source is string => typeof source === "string")
-              : [],
-            ...(candidate.matchType === "keyword" ||
-            candidate.matchType === "semantic" ||
-            candidate.matchType === "constant" ||
-            candidate.matchType === "sticky"
-              ? { matchType: candidate.matchType }
-              : {}),
-            ...(typeof candidate.semanticScore === "number" && Number.isFinite(candidate.semanticScore)
-              ? { semanticScore: candidate.semanticScore }
-              : {}),
-          },
-        ];
-      })
-    : [];
-
-  const budgetSkippedEntries = Array.isArray(value.budgetSkippedEntries)
-    ? value.budgetSkippedEntries.flatMap((entry): Array<Record<string, unknown>> => {
-        const candidate = parseJsonRecord(entry);
-        return typeof candidate.id === "string" ? [candidate] : [];
-      })
-    : [];
-
-  const totalTokensEstimate =
-    typeof value.totalTokensEstimate === "number" && Number.isFinite(value.totalTokensEstimate)
-      ? value.totalTokensEstimate
-      : estimateTextTokens(activatedEntries.map((entry) => entry.content).join(""));
-  const totalEntries =
-    typeof value.totalEntries === "number" && Number.isFinite(value.totalEntries)
-      ? value.totalEntries
-      : activatedEntries.length;
-
-  return {
-    activatedEntries,
-    budgetSkippedEntries,
-    totalTokensEstimate,
-    totalEntries,
-  };
-}
-
-function selectMessagesForLastGenerationScan<T extends { role: string }>(messages: T[]): T[] {
-  let lastGeneratedIndex = -1;
-  for (let index = messages.length - 1; index >= 0; index--) {
-    const message = messages[index]!;
-    if (message.role === "assistant" || message.role === "narrator") {
-      lastGeneratedIndex = index;
-      break;
-    }
-  }
-  if (lastGeneratedIndex < 0) return messages;
-  return messages.slice(0, lastGeneratedIndex);
-}
-
-function stringifyForSeed(value: unknown): string {
-  try {
-    const replacer = (_key: string, item: unknown): unknown => {
-      if (!item || typeof item !== "object" || Array.isArray(item)) return item;
-      const record = item as Record<string, unknown>;
-      return Object.keys(record)
-        .sort()
-        .reduce<Record<string, unknown>>((sorted, key) => {
-          sorted[key] = record[key];
-          return sorted;
-        }, {});
-    };
-    return JSON.stringify(value ?? null, replacer) ?? "null";
-  } catch {
-    return "null";
-  }
-}
-
-function buildCompatibleLorebookExport(lb: Record<string, unknown>, entries: Array<Record<string, unknown>>) {
-  const exportedEntries = Object.fromEntries(
-    entries.map((entry, index) => [
-      String(index),
-      {
-        uid: index,
-        key: asStringArray(entry.keys),
-        keysecondary: asStringArray(entry.secondaryKeys),
-        comment: String(entry.name ?? `Entry ${index + 1}`),
-        description: String(entry.description ?? ""),
-        content: String(entry.content ?? ""),
-        disable: entry.enabled === false,
-        constant: entry.constant === true,
-        selective: entry.selective === true,
-        selectiveLogic: stSelectiveLogic(entry.selectiveLogic),
-        order: Number(entry.order ?? 100),
-        position: stPosition(entry.position),
-        outletName: String(entry.outletName ?? ""),
-        depth: Number(entry.depth ?? 4),
-        probability: entry.probability ?? null,
-        scanDepth: entry.scanDepth ?? null,
-        matchWholeWords: entry.matchWholeWords === true,
-        caseSensitive: entry.caseSensitive === true,
-        role: stRole(entry.role),
-        group: String(entry.group ?? ""),
-        groupWeight: entry.groupWeight ?? null,
-        sticky: entry.sticky ?? null,
-        cooldown: entry.cooldown ?? null,
-        delay: entry.delay ?? null,
-        ephemeral: entry.ephemeral ?? null,
-        locked: entry.locked === true,
-        useRegex: entry.useRegex === true,
-        regex: entry.useRegex === true,
-        preventRecursion: entry.preventRecursion === true,
-        excludeRecursion: entry.excludeRecursion === true,
-        delayUntilRecursion: entry.delayUntilRecursion === true,
-        vectorized: entry.excludeFromVectorization !== true,
-        extensions: { marinaraImages: entry.images ?? [] },
-        // Marinara extension, ignored by SillyTavern and read back on import (#6570).
-        ...parseLorebookDecisionActivation(entry),
-      },
-    ]),
-  );
-
-  return {
-    name: String(lb.name ?? "Lorebook"),
-    extensions: {
-      marinara: {
-        exportedAt: new Date().toISOString(),
-        source: "Marinara Engine compatibility export",
-      },
-    },
-    entries: exportedEntries,
-  };
-}
-
-function buildTransferredEntryInput(
-  entry: LorebookEntry,
-  targetLorebookId: string,
-  order: number,
-): CreateLorebookEntryInput {
-  return {
-    lorebookId: targetLorebookId,
-    name: entry.name,
-    content: entry.content,
-    images: entry.images ?? [],
-    description: entry.description,
-    keys: entry.keys,
-    secondaryKeys: entry.secondaryKeys,
-    enabled: entry.enabled,
-    constant: entry.constant,
-    selective: entry.selective,
-    selectiveLogic: entry.selectiveLogic,
-    probability: entry.probability,
-    scanDepth: entry.scanDepth,
-    matchWholeWords: entry.matchWholeWords,
-    caseSensitive: entry.caseSensitive,
-    useRegex: entry.useRegex,
-    characterFilterMode: entry.characterFilterMode,
-    characterFilterIds: entry.characterFilterIds,
-    characterTagFilterMode: entry.characterTagFilterMode,
-    characterTagFilters: entry.characterTagFilters,
-    generationTriggerFilterMode: entry.generationTriggerFilterMode,
-    generationTriggerFilters: entry.generationTriggerFilters,
-    additionalMatchingSources: entry.additionalMatchingSources,
-    position: entry.position,
-    outletName: entry.outletName,
-    depth: entry.depth,
-    order,
-    role: entry.role,
-    sticky: entry.sticky,
-    cooldown: entry.cooldown,
-    delay: entry.delay,
-    ephemeral: entry.ephemeral,
-    group: entry.group,
-    groupWeight: entry.groupWeight,
-    folderId: null,
-    preventRecursion: entry.preventRecursion,
-    excludeRecursion: entry.excludeRecursion,
-    delayUntilRecursion: entry.delayUntilRecursion,
-    excludeFromVectorization: entry.excludeFromVectorization,
-    locked: entry.locked,
-    tag: entry.tag,
-    relationships: entry.relationships,
-    dynamicState: entry.dynamicState,
-    activationConditions: entry.activationConditions,
-    schedule: entry.schedule,
-    decisionStatement: entry.decisionStatement,
-    decisionMode: entry.decisionMode,
-  };
 }
 
 export async function lorebooksRoutes(app: FastifyInstance) {
@@ -501,29 +171,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: parsed.error.issues[0]?.message ?? "Invalid request" });
     }
     const { ids, enabled } = parsed.data;
-    return app.db.transaction(async (tx) => {
-      const storage = createLorebooksStorage(tx);
-      const result: SetLorebooksEnabledResult = { changedIds: [], unchangedIds: [], missingIds: [] };
-      for (const id of ids) {
-        const lorebook = await storage.getById(id);
-        if (!lorebook) {
-          result.missingIds.push(id);
-          continue;
-        }
-        if (lorebook.enabled === enabled) {
-          result.unchangedIds.push(id);
-          continue;
-        }
-        const updated = await storage.update(id, { enabled });
-        if (!updated) {
-          result.missingIds.push(id);
-          continue;
-        }
-        await syncCharacterBookFromLorebook(tx, id, { throwOnError: true });
-        result.changedIds.push(id);
-      }
-      return result;
-    });
+    return setLorebooksEnabled(app.db, ids, enabled);
   });
 
   app.post<{ Params: { id: string } }>("/:id/image", async (req, reply) => {
@@ -570,33 +218,14 @@ export async function lorebooksRoutes(app: FastifyInstance) {
   // Export
 
   app.get<{ Params: { id: string }; Querystring: { format?: ExportFormat } }>("/:id/export", async (req, reply) => {
-    const lb = (await storage.getById(req.params.id)) as Record<string, unknown> | null;
-    if (!lb) return notFound(reply, "Lorebook not found");
-    const entries = await embedLorebookImages(
-      (await storage.listEntries(req.params.id)) as Array<Record<string, unknown>>,
-    );
-    const folders = await storage.listFolders(req.params.id);
-    const format = resolveExportFormat(req.query);
-    if (format === "compatible") {
-      return reply
-        .header(
-          "Content-Disposition",
-          `attachment; filename="${encodeURIComponent(String(lb.name || "lorebook"))}.json"`,
-        )
-        .send(buildCompatibleLorebookExport(lb, entries));
-    }
-    const envelope: ExportEnvelope = {
-      type: "marinara_lorebook",
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      data: { lorebook: lb, entries, folders },
-    };
+    const exported = await exportLorebook(app.db, req.params.id, resolveExportFormat(req.query));
+    if (!exported) return notFound(reply, "Lorebook not found");
     return reply
       .header(
         "Content-Disposition",
-        `attachment; filename="${encodeURIComponent(String(lb.name || "lorebook"))}.marinara.json"`,
+        `attachment; filename="${encodeURIComponent(exported.name)}.${exported.extension}"`,
       )
-      .send(envelope);
+      .send(exported.body);
   });
 
   app.post("/export-bulk", async (req, reply) => {
@@ -608,53 +237,8 @@ export async function lorebooksRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "ids array is required" });
     }
 
-    const zip = new AdmZip();
-    const usedNames = new Set<string>();
-    const exportBudget = { remainingBytes: LOREBOOK_EXPORT_IMAGE_MAX_BYTES };
-    let exportedCount = 0;
-    for (const id of ids) {
-      const lb = (await storage.getById(id)) as Record<string, unknown> | null;
-      if (!lb) continue;
-      const safeStem = toSafeExportName(String(lb.name || "lorebook"), `lorebook-${exportedCount + 1}`);
-      if (format === "markdown" || format === "csv") {
-        const entries = (await storage.listEntries(id)) as LorebookEntry[];
-        const folders = (await storage.listFolders(id)) as LorebookFolder[];
-        const text = exportLorebookText(format, { name: String(lb.name ?? ""), entries, folders });
-        const content = format === "csv" ? `\uFEFF${text}` : text;
-        zip.addFile(
-          uniqueExportName(usedNames, safeStem, format === "csv" ? "csv" : "md"),
-          Buffer.from(content, "utf-8"),
-        );
-        exportedCount++;
-        continue;
-      }
-      const entries = await embedLorebookImages(
-        (await storage.listEntries(id)) as Array<Record<string, unknown>>,
-        exportBudget,
-      );
-      const folders = await storage.listFolders(id);
-      if (format === "compatible") {
-        zip.addFile(
-          uniqueExportName(usedNames, safeStem, "json"),
-          Buffer.from(JSON.stringify(buildCompatibleLorebookExport(lb, entries), null, 2), "utf-8"),
-        );
-        exportedCount++;
-        continue;
-      }
-      const envelope: ExportEnvelope = {
-        type: "marinara_lorebook",
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        data: { lorebook: lb, entries, folders },
-      };
-      zip.addFile(
-        uniqueExportName(usedNames, safeStem, "marinara.json"),
-        Buffer.from(JSON.stringify(envelope, null, 2), "utf-8"),
-      );
-      exportedCount++;
-    }
-
-    if (exportedCount === 0) {
+    const zip = await exportLorebooksZip(app.db, ids, format);
+    if (!zip) {
       return notFound(reply, "No lorebooks found for the provided ids");
     }
 
@@ -669,7 +253,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     return reply
       .header("Content-Type", "application/zip")
       .header("Content-Disposition", `attachment; filename="${zipPrefix}-lorebooks.zip"`)
-      .send(zip.toBuffer());
+      .send(zip);
   });
 
   // Entries CRUD
@@ -899,66 +483,9 @@ export async function lorebooksRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Choose a different lorebook to move entries" });
     }
 
-    const sourceLorebook = await storage.getById(req.params.id);
-    if (!sourceLorebook) return notFound(reply, "Source lorebook not found");
-    const targetLorebook = await storage.getById(targetLorebookId);
-    if (!targetLorebook) return notFound(reply, "Target lorebook not found");
-
-    const sourceEntries: LorebookEntry[] = [];
-    for (const entryId of entryIds) {
-      const entry = (await storage.getEntry(entryId)) as LorebookEntry | null;
-      if (entry?.lorebookId === req.params.id) sourceEntries.push(entry);
-    }
-    if (sourceEntries.length === 0) {
-      return notFound(reply, "No matching entries found in the source lorebook");
-    }
-
-    const created: LorebookEntry[] = [];
-    const transfer = async (tx: DB) => {
-      const transactionalStorage = createLorebooksStorage(tx);
-      // Read again after admission: queued edits must not be replaced by stale copies.
-      sourceEntries.length = 0;
-      for (const entryId of entryIds) {
-        const entry = (await transactionalStorage.getEntry(entryId)) as LorebookEntry | null;
-        if (entry?.lorebookId === req.params.id) sourceEntries.push(entry);
-      }
-      if (!sourceEntries.length || !(await transactionalStorage.getById(targetLorebookId))) {
-        throw Object.assign(new Error("Source entries or target lorebook no longer exist"), { statusCode: 409 });
-      }
-      const targetEntries = (await transactionalStorage.listEntries(targetLorebookId)) as LorebookEntry[];
-      const maxTargetOrder = targetEntries.reduce((max, entry) => Math.max(max, entry.order ?? 0), 0);
-      for (const [index, entry] of sourceEntries.entries()) {
-        const transferred = (await transactionalStorage.createEntry(
-          buildTransferredEntryInput(entry, targetLorebookId, maxTargetOrder + (index + 1) * 10),
-        )) as LorebookEntry | null;
-        if (!transferred) throw new Error("Failed to create transferred lorebook entry");
-        created.push(transferred);
-      }
-      if (operation === "move") {
-        for (const entry of sourceEntries) {
-          await tx.delete(lorebookEntries).where(eq(lorebookEntries.id, entry.id));
-        }
-        await syncCharacterBookFromLorebook(tx, req.params.id, { throwOnError: true });
-      }
-      await syncCharacterBookFromLorebook(tx, targetLorebookId, { throwOnError: true });
-      return operation === "move" ? sourceEntries.map((entry) => entry.id) : [];
-    };
-    if (operation === "move") {
-      // Acquire chat metadata queues BEFORE the transaction, matching ordinary deletion.
-      // Copies, removals and reference cleanup roll back together on any failure.
-      await createChatsStorage(app.db).pruneLorebookChatMetadata(transfer);
-    } else {
-      await app.db.transaction(transfer);
-    }
-
-    return {
-      operation,
-      sourceLorebookId: req.params.id,
-      targetLorebookId,
-      requested: entryIds.length,
-      transferred: sourceEntries.length,
-      created,
-    };
+    const outcome = await transferLorebookEntries(app.db, req.params.id, entryIds, targetLorebookId, operation);
+    if (!outcome.ok) return reply.status(outcome.status).send({ error: outcome.error });
+    return outcome.result;
   });
 
   app.put<{ Params: { id: string } }>("/:id/entries/reorder", async (req, reply) => {
@@ -1101,340 +628,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
 
   // Scan chat for activated entries
 
-  app.get<{ Params: { chatId: string } }>("/scan/:chatId", async (req) => {
-    const { chatId } = req.params;
-    const chatsStorage = createChatsStorage(app.db);
-    const chatMessages = await chatsStorage.listMessages(chatId);
-    // CONST entries activate regardless of message content, so the scan
-    // must run even when the chat has no messages.
-
-    // Load chat to get characterIds and activeLorebookIds from metadata
-    const chat = await chatsStorage.getById(chatId);
-    let characterIds: string[] = [];
-    let personaId: string | null = null;
-    let identityForScan: Awaited<ReturnType<typeof resolveChatUserIdentity>> = null;
-    let activeLorebookIds: string[] = [];
-    let chatMeta: Record<string, unknown> = {};
-    if (chat) {
-      try {
-        identityForScan = await resolveChatUserIdentity(createCharactersStorage(app.db), chat);
-        personaId = identityForScan?.source === "persona" ? identityForScan.id : null;
-        if (identityForScan?.source === "character") characterIds.push(identityForScan.id);
-      } catch {
-        /* ignore */
-      }
-      try {
-        const chatCharacterIds =
-          typeof chat.characterIds === "string"
-            ? JSON.parse(chat.characterIds)
-            : ((chat.characterIds as string[]) ?? []);
-        characterIds = [...characterIds, ...chatCharacterIds];
-      } catch {
-        /* ignore */
-      }
-      try {
-        chatMeta =
-          typeof chat.metadata === "string"
-            ? JSON.parse(chat.metadata)
-            : ((chat.metadata as Record<string, unknown>) ?? {});
-        activeLorebookIds = Array.isArray(chatMeta.activeLorebookIds) ? chatMeta.activeLorebookIds : [];
-      } catch {
-        /* ignore */
-      }
-    }
-
-    const lorebookNameById = new Map(
-      ((await storage.list()) as unknown as Array<{ id: string; name: string }>).map((book) => [book.id, book.name]),
-    );
-
-    const latestGeneratedMessage = (() => {
-      for (let index = chatMessages.length - 1; index >= 0; index--) {
-        const message = chatMessages[index]!;
-        if (message.role === "assistant" || message.role === "narrator") return message;
-      }
-      return null;
-    })();
-    if (latestGeneratedMessage) {
-      let cachedScan: CachedLorebookScan | null = null;
-      try {
-        const swipes = await chatsStorage.getSwipes(latestGeneratedMessage.id);
-        const activeSwipe = swipes.find((swipe: any) => swipe.index === latestGeneratedMessage.activeSwipeIndex);
-        cachedScan = normalizeCachedLorebookScan(parseJsonRecord(activeSwipe?.extra).lorebookScan);
-      } catch {
-        cachedScan = null;
-      }
-      cachedScan ??= normalizeCachedLorebookScan(parseJsonRecord(latestGeneratedMessage.extra).lorebookScan);
-
-      if (cachedScan) {
-        // Entries stored without text (opt-in LOREBOOK_COMPACT_STORED_SCANS) fall back to the entry's stored text.
-        const resolvedContentById = new Map<string, string>();
-        for (const entry of cachedScan.activatedEntries)
-          if (entry.content !== undefined) resolvedContentById.set(entry.id, entry.content);
-        const matchedKeysById = new Map(cachedScan.activatedEntries.map((entry) => [entry.id, entry.matchedKeys]));
-        const matchTypeById = new Map(cachedScan.activatedEntries.map((entry) => [entry.id, entry.matchType]));
-        const semanticScoreById = new Map(cachedScan.activatedEntries.map((entry) => [entry.id, entry.semanticScore]));
-        const activationSourcesById = new Map(
-          cachedScan.activatedEntries.map((entry) => [entry.id, entry.activationSources]),
-        );
-        const providerEntryById = new Map(
-          cachedScan.activatedEntries.flatMap((entry) =>
-            entry.providerEntry ? [[entry.id, entry.providerEntry] as const] : [],
-          ),
-        );
-        const activeEntries =
-          cachedScan.activatedEntries.length > 0
-            ? await Promise.all(
-                cachedScan.activatedEntries.map(async (entry) => {
-                  const provider = providerEntryById.get(entry.id);
-                  if (provider?.content !== undefined) return provider;
-                  // A compacted provider entry keeps the provider's name and order; the stored row has its text.
-                  // With no stored row there is no text left, so the entry stays out.
-                  const stored = await storage.getEntry(entry.id);
-                  return stored && provider ? { ...stored, name: provider.name, order: provider.order } : stored;
-                }),
-              ).then((entries) => entries.filter(Boolean))
-            : [];
-
-        return {
-          entries: activeEntries.map((e) => ({
-            id: (e as Record<string, unknown>).id,
-            name: (e as Record<string, unknown>).name,
-            content:
-              resolvedContentById.get(String((e as Record<string, unknown>).id)) ??
-              (e as Record<string, unknown>).content,
-            keys: (e as Record<string, unknown>).keys,
-            lorebookId: (e as Record<string, unknown>).lorebookId,
-            order: (e as Record<string, unknown>).order,
-            constant: (e as Record<string, unknown>).constant,
-            lorebookName: lorebookNameById.get(String((e as Record<string, unknown>).lorebookId)) ?? "Unknown lorebook",
-            selective: (e as Record<string, unknown>).selective === true,
-            matchedKeys: matchedKeysById.get(String((e as Record<string, unknown>).id)) ?? [],
-            matchType: matchTypeById.get(String((e as Record<string, unknown>).id)),
-            semanticScore: semanticScoreById.get(String((e as Record<string, unknown>).id)),
-            activationSources: activationSourcesById.get(String((e as Record<string, unknown>).id)) ?? [],
-          })),
-          totalTokens: cachedScan.totalTokensEstimate,
-          totalEntries: cachedScan.totalEntries,
-          budgetSkippedEntries: cachedScan.budgetSkippedEntries,
-        };
-      }
-    }
-
-    const ownerSpatialProjection = await resolveOwnerSpatialProjection(chatId, {}, chatMeta);
-    const lorebookScopeExclusions = resolveLorebookScopeExclusions(chat?.mode, chatMeta, {
-      chatId: chat?.id,
-      currentLocation: capabilityPromptLocation(ownerSpatialProjection, chat?.mode ?? ""),
-    });
-    const scanSourceMessages = selectMessagesForLastGenerationScan(chatMessages);
-    const scanMessages = scanSourceMessages.map((m) => ({
-      role: (m.role === "narrator" ? "system" : m.role) as string,
-      content: typeof m.content === "string" ? m.content : "",
-    }));
-    const lastInput = [...scanMessages].reverse().find((message) => message.role === "user")?.content;
-    const gameStateForScan =
-      chat?.mode === "game"
-        ? await (async () => {
-            try {
-              const visibleAnchor = resolveVisibleGameStateAnchor(chatMessages);
-              const row = await createGameStateStorage(app.db).getForGeneration(chatId, {
-                preferLatestVisible: true,
-                visibleAnchor,
-              });
-              return row
-                ? (parseGameStateRow(row as Record<string, unknown>) as unknown as Record<string, unknown>)
-                : null;
-            } catch {
-              return null;
-            }
-          })()
-        : null;
-
-    const lorebookMacroResolvers = await (async () => {
-      try {
-        let personaName = "User";
-        let personaDescription = "";
-        let personaFields: {
-          example?: string;
-          phoneticName?: string;
-          personality?: string;
-          scenario?: string;
-          backstory?: string;
-          appearance?: string;
-          publicFace?: string;
-          outfit?: string;
-          currentWardrobe?: string;
-          wardrobeTriggers?: string;
-        } = {};
-        if (identityForScan) {
-          personaName = identityForScan.name || personaName;
-          personaDescription = cardPromptText(identityForScan.description);
-          personaFields = personaPromptFields(identityForScan);
-        }
-        const macroContext = await buildPromptMacroContext({
-          db: app.db,
-          characterIds,
-          personaName,
-          personaDescription,
-          personaFields,
-          variables: {},
-          lastInput,
-          chatId,
-          lastGenerationType: "lorebook_scan",
-          idleDuration: resolvePromptIdleDuration(scanSourceMessages),
-        });
-        // Decision-activated entries (#6570) read the answers the scanned turn already
-        // has; this preview never asks the Decision model.
-        const decisionModelId =
-          (await createAppSettingsStorage(app.db).get(DECISION_SETTINGS_KEYS.localDefault)) ??
-          (await createConnectionsStorage(app.db).getDefaultForDecision())?.id ??
-          null;
-        return {
-          resolveContent: (value: string, lorebookEntryCounts?: Readonly<Record<string, number>>) => {
-            setLorebookEntryCounts(macroContext, lorebookEntryCounts);
-            return resolveMacrosWithVariableSnapshot(value, macroContext);
-          },
-          resolveDecisions: createLorebookDecisionResolver({
-            macroContext,
-            limit: Number.POSITIVE_INFINITY,
-            answer: async (plan) =>
-              cachedPromptDecisionAnswers(
-                plan,
-                promptDecisionCacheKey(chatId, latestTurnDecisionId(scanSourceMessages), decisionModelId),
-              ),
-          }),
-        };
-      } catch {
-        return undefined;
-      }
-    })();
-
-    const entryStateOverrides =
-      (chatMeta.entryStateOverrides ?? chatMeta.lorebookEntryStateOverrides) &&
-      typeof (chatMeta.entryStateOverrides ?? chatMeta.lorebookEntryStateOverrides) === "object"
-        ? ((chatMeta.entryStateOverrides ?? chatMeta.lorebookEntryStateOverrides) as Record<
-            string,
-            { ephemeral?: number | null; enabled?: boolean }
-          >)
-        : undefined;
-    const entryTimingStates =
-      (chatMeta.entryTimingStates ?? chatMeta.lorebookEntryTimingStates) &&
-      typeof (chatMeta.entryTimingStates ?? chatMeta.lorebookEntryTimingStates) === "object"
-        ? ((chatMeta.entryTimingStates ?? chatMeta.lorebookEntryTimingStates) as Record<
-            string,
-            LorebookEntryTimingState
-          >)
-        : undefined;
-    const scanGenerationTriggers = resolveScanGenerationTriggers(chat?.mode);
-    const previewRandom = createSeededRandom(
-      [
-        chatId,
-        personaId ?? "",
-        characterIds.join(","),
-        activeLorebookIds.join(","),
-        scanGenerationTriggers.join(","),
-        stringifyForSeed(entryStateOverrides),
-        stringifyForSeed(entryTimingStates),
-        scanMessages.map((message) => `${message.role}\u001e${message.content}`).join("\u001f"),
-      ].join("\u001d"),
-    );
-    const lorebookScopeFilters = {
-      chatId,
-      characterIds,
-      personaId,
-      activeLorebookIds,
-      excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
-      excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
-    };
-    let chatEmbedding: number[] | null = null;
-    let semanticEmbeddingsByLorebookId: Map<string, number[] | number[][] | null> | undefined;
-    let semanticSimilarityBaseline = 0;
-    let semanticEmbeddingSpaceId: string | null = null;
-    try {
-      const activeEntries = (await storage.listActiveEntries(lorebookScopeFilters)) as unknown as LorebookEntry[];
-      if (activeEntries.some((entry) => Array.isArray(entry.embedding) && entry.embedding.length > 0)) {
-        const allLorebooks = (await storage.list()) as unknown as Lorebook[];
-        const relevantLorebooks = filterRelevantLorebooks(allLorebooks, lorebookScopeFilters) as Lorebook[];
-        const embeddingSource = await resolveMemoryRecallEmbeddingSource(app.db, {
-          chatMetadata: chatMeta,
-          connectionId: typeof chat?.connectionId === "string" ? chat.connectionId : null,
-        });
-        const semanticEmbeddings = await buildLorebookSemanticEmbeddingsById({
-          lorebooks: relevantLorebooks,
-          entries: activeEntries,
-          scanMessages,
-          embeddingSource,
-        });
-        chatEmbedding = semanticEmbeddings.defaultEmbedding;
-        semanticEmbeddingsByLorebookId = semanticEmbeddings.embeddingsByLorebookId;
-        semanticSimilarityBaseline = semanticEmbeddings.similarityBaseline;
-        semanticEmbeddingSpaceId = semanticEmbeddings.embeddingSpaceId;
-      }
-    } catch (err) {
-      logger.debug(err, "[lorebooks] Semantic scan preview failed; falling back to keyword-only preview");
-    }
-
-    const result = await processLorebooks(app.db, scanMessages, gameStateForScan, {
-      chatId,
-      characterIds,
-      personaId,
-      activeLorebookIds,
-      excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
-      excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
-      capabilityProvider: lorebookScopeExclusions.capabilityProvider,
-      chatEmbedding,
-      semanticEmbeddingsByLorebookId,
-      semanticEmbeddingSpaceId,
-      semanticSimilarityBaseline,
-      forcedEntryIds: chat?.mode === "conversation" ? [] : (ownerSpatialProjection?.lorebookEntryIds ?? []),
-      tokenBudget: typeof chatMeta.lorebookTokenBudget === "number" ? chatMeta.lorebookTokenBudget : undefined,
-      entryStateOverrides,
-      entryTimingStates,
-      previewOnly: true,
-      generationTriggers: scanGenerationTriggers,
-      resolveContent: lorebookMacroResolvers?.resolveContent,
-      resolveDecisions: lorebookMacroResolvers?.resolveDecisions,
-      random: previewRandom,
-    });
-
-    const resolvedContentById = new Map(result.activatedEntries.map((entry) => [entry.id, entry.content]));
-    const matchedKeysById = new Map(result.activatedEntries.map((entry) => [entry.id, entry.matchedKeys]));
-    const matchTypeById = new Map(result.activatedEntries.map((entry) => [entry.id, entry.matchType]));
-    const semanticScoreById = new Map(result.activatedEntries.map((entry) => [entry.id, entry.semanticScore]));
-
-    // Fetch full entry data for the activated IDs
-    const activationSourcesById = new Map(result.activatedEntries.map((entry) => [entry.id, entry.activationSources]));
-    const providerEntryById = new Map(
-      result.activatedEntries.flatMap((entry) => (entry.providerEntry ? [[entry.id, entry.providerEntry]] : [])),
-    );
-    const activeEntries =
-      result.activatedEntryIds.length > 0
-        ? await Promise.all(
-            result.activatedEntryIds.map(async (id) => providerEntryById.get(id) ?? (await storage.getEntry(id))),
-          ).then((entries) => entries.filter(Boolean))
-        : [];
-
-    return {
-      entries: activeEntries.map((e) => ({
-        id: (e as Record<string, unknown>).id,
-        name: (e as Record<string, unknown>).name,
-        content:
-          resolvedContentById.get(String((e as Record<string, unknown>).id)) ?? (e as Record<string, unknown>).content,
-        keys: (e as Record<string, unknown>).keys,
-        lorebookId: (e as Record<string, unknown>).lorebookId,
-        order: (e as Record<string, unknown>).order,
-        constant: (e as Record<string, unknown>).constant,
-        selective: (e as Record<string, unknown>).selective === true,
-        matchedKeys: matchedKeysById.get(String((e as Record<string, unknown>).id)) ?? [],
-        lorebookName: lorebookNameById.get(String((e as Record<string, unknown>).lorebookId)) ?? "Unknown lorebook",
-        matchType: matchTypeById.get(String((e as Record<string, unknown>).id)),
-        semanticScore: semanticScoreById.get(String((e as Record<string, unknown>).id)),
-        activationSources: activationSourcesById.get(String((e as Record<string, unknown>).id)) ?? [],
-      })),
-      totalTokens: result.totalTokensEstimate,
-      totalEntries: result.totalEntries,
-      budgetSkippedEntries: result.budgetSkippedEntries,
-    };
-  });
+  app.get<{ Params: { chatId: string } }>("/scan/:chatId", async (req) => scanChatLorebooks(app.db, req.params.chatId));
 
   // Test tool: which entries of this lorebook would fire on some text, and why
 
@@ -1442,49 +636,11 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     "/:id/test",
     { bodyLimit: LOREBOOK_TEST_BODY_LIMIT },
     async (req, reply) => {
-      const lorebook = (await storage.getById(req.params.id)) as unknown as Lorebook | null;
-      if (!lorebook) return notFound(reply, "Lorebook not found");
       const chatId = typeof req.body?.chatId === "string" && req.body.chatId.trim() ? req.body.chatId.trim() : null;
       const text = typeof req.body?.text === "string" ? req.body.text.slice(0, LOREBOOK_TEST_MAX_TEXT) : "";
-
-      let messages: Array<{ role: string; content: string }> = [];
-      let activeCharacterIds: string[] = [];
-      let activeCharacterTags: string[] = [];
-      let generationTriggers = ["chat"];
-      if (chatId) {
-        const chatsStorage = createChatsStorage(app.db);
-        const chat = await chatsStorage.getById(chatId);
-        if (!chat) return notFound(reply, "Chat not found");
-        messages = (await chatsStorage.listMessages(chatId)).map((message) => ({
-          role: message.role === "narrator" ? "system" : String(message.role),
-          content: typeof message.content === "string" ? message.content : "",
-        }));
-        activeCharacterIds = asStringArray(chat.characterIds);
-        const characterRows = await createCharactersStorage(app.db).getByIds(activeCharacterIds);
-        activeCharacterTags = characterRows.flatMap((row) => {
-          const data = parseJsonRecord(row.data);
-          return Array.isArray(data.tags) ? data.tags.filter((tag): tag is string => typeof tag === "string") : [];
-        });
-        generationTriggers = resolveScanGenerationTriggers(chat.mode).filter((trigger) => trigger !== "test_scan");
-      } else if (text.trim()) {
-        messages = [{ role: "user", content: text }];
-      }
-
-      const [storedEntries, folders] = await Promise.all([
-        storage.listEntries(lorebook.id),
-        storage.listFolders(lorebook.id),
-      ]);
-      // #9999: against a chat, agent lore reads as that chat's swipes read it, as in generation.
-      const entries = chatId ? await storage.withActiveSwipes(storedEntries) : storedEntries;
-      return runLorebookTestScan({
-        lorebook,
-        entries: entries as unknown as LorebookEntry[],
-        folders: folders as unknown as LorebookFolder[],
-        messages,
-        activeCharacterIds,
-        activeCharacterTags,
-        generationTriggers,
-      });
+      const outcome = await testLorebook(app.db, req.params.id, chatId, text);
+      if (!outcome.ok) return reply.status(outcome.status).send({ error: outcome.error });
+      return outcome.result;
     },
   );
 
@@ -1503,26 +659,9 @@ export async function lorebooksRoutes(app: FastifyInstance) {
   // Vector status: entries whose vectors came from a model other than the Embeddings default
   // Chats that use the default skip those entries when matching by meaning, so the editor offers a re-vectorize.
   app.get<{ Params: { id: string } }>("/:id/vector-status", async (req, reply) => {
-    const lorebook = await storage.getById(req.params.id);
-    if (!lorebook) return notFound(reply, "Lorebook not found");
-    const defaultConnectionId = await readDefaultEmbeddingConnectionId(app.db);
-    const defaultSource = defaultConnectionId ? await resolveDefaultEmbeddingSource(app.db) : null;
-    if (!defaultConnectionId || !defaultSource?.spaceId) return { defaultSource: null, staleCount: 0 };
-    const entries = (await storage.listEntries(req.params.id)) as Array<Record<string, unknown>>;
-    const staleCount =
-      (lorebook as Record<string, unknown>).excludeFromVectorization === true
-        ? 0
-        : entries.filter(
-            (entry) =>
-              entry.excludeFromVectorization !== true &&
-              Array.isArray(entry.embedding) &&
-              entry.embedding.length > 0 &&
-              entry.embeddingSpaceId !== defaultSource.spaceId,
-          ).length;
-    return {
-      defaultSource: { connectionId: defaultConnectionId, model: defaultSource.model ?? defaultSource.label },
-      staleCount,
-    };
+    const status = await readLorebookVectorStatus(app.db, req.params.id);
+    if (!status) return notFound(reply, "Lorebook not found");
+    return status;
   });
 
   // Vectorize: generate embeddings for all entries in a lorebook
@@ -1533,133 +672,9 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     if (!body.connectionId) {
       return reply.status(400).send({ error: "connectionId is required" });
     }
-    const useLocalSidecar = body.connectionId === LOCAL_SIDECAR_CONNECTION_ID;
-    const useBuiltinEmbedding = body.connectionId === BUILTIN_EMBEDDING_CONNECTION_ID;
-
-    const connStorage = createConnectionsStorage(app.db);
-    const conn = useLocalSidecar || useBuiltinEmbedding ? null : await connStorage.getWithKey(body.connectionId);
-    if (!useLocalSidecar && !useBuiltinEmbedding && !conn) {
-      return notFound(reply, "Connection not found");
-    }
-    // Resolve the source the way chat-time semantic matching does (Embedding Connection override
-    // included), so stored entry vectors and query vectors land in the same embedding space.
-    const remoteSource = useBuiltinEmbedding
-      ? (resolvePseudoEmbeddingSource(BUILTIN_EMBEDDING_CONNECTION_ID, true) ?? null)
-      : conn
-        ? await resolveMemoryRecallEmbeddingSource(app.db, { activeConnection: conn }, true)
-        : null;
-    if (!useLocalSidecar && !remoteSource?.spaceId) {
-      return reply.status(400).send({
-        error: useBuiltinEmbedding
-          ? "Download the built-in embedding model first (Connections, On this device)."
-          : "No usable embedding source for this connection. Set an embedding model, or check its Embedding Connection.",
-      });
-    }
-
-    const allEntries = await storage.listEntries(req.params.id);
-    if (!allEntries.length) return { vectorized: 0, total: 0, skipped: 0 };
-    const lorebook = (await storage.getById(req.params.id)) as Record<string, unknown> | null;
-    if (lorebook?.excludeFromVectorization === true) {
-      return reply.status(409).send({
-        error: "Enable Lorebook vectors and save the Lorebook before vectorizing its entries.",
-      });
-    }
-    const vectorizableEntries = allEntries.filter(
-      (entry) => !(entry as Record<string, unknown>).excludeFromVectorization,
-    );
-    if (vectorizableEntries.length === 0) {
-      return reply.status(409).send({
-        error: "Every entry is excluded from vectorization. Include at least one entry before vectorizing.",
-      });
-    }
-    // #9960: a stored vector that is not a flat list of numbers (an earlier [[...]] from a URL without /v1) counts
-    // as missing, so Vectorize missing entries replaces it.
-    const entries = body.onlyMissing
-      ? vectorizableEntries.filter((entry) => !isEmbeddingVector((entry as Record<string, unknown>).embedding))
-      : vectorizableEntries;
-    if (!entries.length) return { vectorized: 0, total: allEntries.length, skipped: allEntries.length };
-
-    const sidecarProfileModel = localModels.chat.getConfiguredModelRef() ?? LOCAL_SIDECAR_MODEL;
-    const embeddingSpaceId =
-      remoteSource?.spaceId ??
-      createMemoryRecallEmbeddingSpaceId("sidecar", sidecarProfileModel, localModels.chat.getResolvedBackend());
-    const embedDocuments = async (batchTexts: string[]): Promise<number[][]> => {
-      if (!remoteSource) {
-        return getLocalSidecarProvider().embed(
-          formatMemoryRecallEmbeddingTexts(batchTexts, sidecarProfileModel, "document"),
-          LOCAL_SIDECAR_MODEL,
-        );
-      }
-      // The shared source formats the input profile itself, and throws the provider's error for the reply below.
-      const embeddings = await remoteSource.embed(batchTexts, undefined, "document");
-      if (!embeddings) {
-        throw new Error(`Embedding request through ${remoteSource.label} failed. Check the server log for details.`);
-      }
-      return embeddings;
-    };
-
-    const texts = (entries as LorebookEntry[]).map(buildLorebookEntryEmbeddingText);
-    const existingVectorEntries = body.onlyMissing
-      ? (vectorizableEntries as Array<Record<string, unknown>>).filter((entry) => isEmbeddingVector(entry.embedding))
-      : [];
-    const existingEmbeddingDimension = Array.isArray(existingVectorEntries[0]?.embedding)
-      ? existingVectorEntries[0].embedding.length
-      : null;
-    const hasUnknownEmbeddingSpace = existingVectorEntries.some(
-      (entry) => typeof entry.embeddingSpaceId !== "string" || !entry.embeddingSpaceId.trim(),
-    );
-    const hasDifferentEmbeddingSpace = existingVectorEntries.some(
-      (entry) => entry.embeddingSpaceId !== embeddingSpaceId,
-    );
-    if (hasUnknownEmbeddingSpace || hasDifferentEmbeddingSpace) {
-      return reply.status(409).send({
-        error:
-          "The existing vectors use an unknown or different embedding provider, model, or input profile. Use Re-vectorize all entries before switching embedding sources.",
-      });
-    }
-
-    // Keep requests small enough for local embedding providers.
-    const BATCH_SIZE = 10;
-    let vectorized = 0;
-    for (let i = 0; i < texts.length; i += BATCH_SIZE) {
-      const batchTexts = texts.slice(i, i + BATCH_SIZE);
-      const batchEntries = entries.slice(i, i + BATCH_SIZE);
-      let embeddings: number[][];
-      try {
-        embeddings = await embedDocuments(batchTexts);
-      } catch (error) {
-        logger.warn(error, "[lorebooks] Embedding batch failed");
-        return reply.status(502).send({
-          error: error instanceof Error ? error.message : "Lorebook embedding request failed",
-        });
-      }
-      const usableEmbeddingCount = embeddings.filter(isEmbeddingVector).length;
-      if (embeddings.length !== batchTexts.length || usableEmbeddingCount !== batchTexts.length) {
-        return reply.status(502).send({
-          error: `Lorebook embedding request returned ${usableEmbeddingCount}/${batchTexts.length} usable vectors.`,
-        });
-      }
-      const batchEmbeddingDimension = embeddings.find((embedding) => embedding.length > 0)?.length ?? null;
-      if (
-        existingEmbeddingDimension &&
-        batchEmbeddingDimension &&
-        existingEmbeddingDimension !== batchEmbeddingDimension
-      ) {
-        return reply.status(409).send({
-          error:
-            "Embedding dimensions changed. Use Re-vectorize all entries instead of only missing entries before switching embedding models.",
-        });
-      }
-      for (let j = 0; j < batchEntries.length; j++) {
-        const entry = batchEntries[j] as Record<string, unknown>;
-        if (embeddings[j]) {
-          await storage.updateEntryEmbedding(entry.id as string, embeddings[j]!, embeddingSpaceId);
-          vectorized++;
-        }
-      }
-    }
-
-    return { vectorized, total: allEntries.length, skipped: allEntries.length - entries.length };
+    const outcome = await vectorizeLorebook(app.db, req.params.id, body);
+    if (!outcome.ok) return reply.status(outcome.status).send({ error: outcome.error });
+    return outcome.result;
   });
 
   app.delete<{ Params: { id: string } }>("/:id/vectors", async (req, reply) => {

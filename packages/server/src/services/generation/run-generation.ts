@@ -15114,7 +15114,7 @@ export function createGenerationRunner(
               pendingRoleplayMedia.push(
                 (async () => {
                   try {
-                    const { resolveRoleplaySoundCue } = await import("../../routes/tts.routes.js");
+                    const { resolveRoleplaySoundCue } = await import("../audio/roleplay-sound-cue.js");
                     const audio = await resolveRoleplaySoundCue(db, command.description, {
                       source: getRoleplaySoundSource(chatMeta),
                       connectionId:

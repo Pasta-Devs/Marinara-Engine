@@ -33,16 +33,20 @@ import { normalizeTTSPlaybackDelayMs, ttsService } from "../../../packages/clien
 import {
   buildOfficialPocketTtsForm,
   buildElevenLabsTextInput,
-  buildRoleplaySpeakerExtractorPrompt,
-  buildRoleplaySpeakerExtractorUserPrompt,
-  maskTTSConfigForResponse,
   fetchAllElevenLabsVoiceOptions,
   fetchElevenLabsVoiceOptions,
   parseElevenLabsModelOptions,
-  parseRoleplaySpeakerExtractorOutput,
-  prepareTTSConfigForStorage,
   resolvePocketTtsApiMode,
-} from "../../../packages/server/src/routes/tts.routes.ts";
+} from "../../../packages/server/src/services/audio/tts-provider.ts";
+import {
+  buildRoleplaySpeakerExtractorPrompt,
+  buildRoleplaySpeakerExtractorUserPrompt,
+  parseRoleplaySpeakerExtractorOutput,
+} from "../../../packages/server/src/services/audio/tts-speaker-extractor.ts";
+import {
+  maskTTSConfigForResponse,
+  prepareTTSConfigForStorage,
+} from "../../../packages/server/src/services/audio/tts-settings.ts";
 
 const encryptForTest = (value: string) => (value ? `encrypted:${value}` : "");
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -53,7 +57,9 @@ assert.deepEqual(Object.fromEntries(buildOfficialPocketTtsForm("Hello from Marin
   text: "Hello from Marinara.",
   voice_url: "alba",
 });
-const ttsRouteSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/tts.routes.ts"), "utf8");
+const ttsRouteSource = ["tts-provider.ts", "tts-settings.ts", "tts-speaker-extractor.ts"]
+  .map((file) => readFileSync(join(repositoryRoot, "packages/server/src/services/audio", file), "utf8"))
+  .join("\n");
 assert.match(
   ttsRouteSource,
   /if \(!response\.ok\) \{[\s\S]{0,120}pocketTtsApiModeCache\.delete\(base\)[\s\S]{0,180}catch \{[\s\S]{0,120}pocketTtsApiModeCache\.delete\(base\)/u,
