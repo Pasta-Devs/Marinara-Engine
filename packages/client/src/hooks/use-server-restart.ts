@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { api, ApiError, getPrivilegedActionErrorMessage, requestTimeoutSignal } from "../lib/api-client";
 import { dismissAppUpdatePrompt } from "../lib/app-update-prompt";
 import { useUIStore } from "../stores/ui.store";
+import { healthKeys } from "../lib/query-keys";
 
 /** One /api/health probe for the restart sheet; a frozen server counts as down after 5 s. */
 export async function probeServerHealth(): Promise<boolean> {
@@ -38,7 +39,7 @@ export function useRestartSheetFromOtherTabs() {
 export function useCanRestartServer(enabled = true): boolean {
   const { data } = useQuery({
     enabled,
-    queryKey: ["health"],
+    queryKey: healthKeys.all,
     queryFn: ({ signal }) =>
       api.get<{ canRestart?: boolean }>("/health", { signal: requestTimeoutSignal(10_000, signal) }),
     staleTime: 60_000,

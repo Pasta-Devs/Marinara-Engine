@@ -26,6 +26,7 @@ import {
 } from "./MultiplayerFields";
 import { multiplayerGuestErrorLabelKey } from "./multiplayer-guest-labels";
 import { Checkbox } from "../../components/ui/Checkbox";
+import { uiLocale } from "../../lib/format";
 
 export function MultiplayerSettings() {
   const { t } = useTranslation();
@@ -232,7 +233,11 @@ function MultiplayerJoin() {
             <p className="font-semibold">
               {preview.data.name} · {t(`multiplayer.guest.modes.${preview.data.mode}`)}
             </p>
-            <p>{t("multiplayer.host.inviteExpires", { time: new Date(preview.data.expiresAt).toLocaleString() })}</p>
+            <p>
+              {t("multiplayer.host.inviteExpires", {
+                time: new Date(preview.data.expiresAt).toLocaleString(uiLocale()),
+              })}
+            </p>
             <p>{t("multiplayer.fingerprint")}</p>
             <p className="break-all font-mono">{preview.data.fingerprint}</p>
             <p>{t("multiplayer.verifyHost")}</p>

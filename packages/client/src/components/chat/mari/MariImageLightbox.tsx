@@ -12,6 +12,7 @@ import type { ChatImage } from "../../../hooks/use-gallery";
 import { ChatImageLightbox } from "../ChatImageLightbox";
 import type { ImageRegenerator } from "../ImageRegeneratePanel";
 import type { ImagePromptDraft } from "../../../hooks/use-regenerate-chat-image";
+import { professorMariKeys } from "../../../lib/query-keys";
 
 /** The manifest record the server keeps for one of her images (`MariImageAsset` in mari-images.service.ts). */
 export interface MariImageAsset {
@@ -124,7 +125,7 @@ function MariImageLightbox({
   const assetId = mariImageAssetId(src);
   // A pruned or unknown asset (the manifest keeps the newest 200) opens without the prompt panel.
   const record = useQuery({
-    queryKey: ["mari-image-asset", assetId],
+    queryKey: professorMariKeys.imageAsset(assetId),
     queryFn: () => api.get<MariImageRecord>(assetPath(assetId!)),
     enabled: !!assetId,
     retry: false,
@@ -168,7 +169,7 @@ function MariImageLightbox({
             ...(reuseSeed ? { reuseSeed } : {}),
           },
         );
-        qc.setQueryData(["mari-image-asset", result.asset.id], {
+        qc.setQueryData(professorMariKeys.imageAsset(result.asset.id), {
           asset: result.asset,
           regenerable: result.regenerable,
         });

@@ -15,7 +15,7 @@ export interface CustomEmoji {
   url: string;
 }
 
-const customEmojiKeys = {
+export const customEmojiKeys = {
   all: ["custom-emojis"] as const,
 };
 

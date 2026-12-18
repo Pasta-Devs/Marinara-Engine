@@ -64,6 +64,7 @@ import { Spinner } from "../ui/Spinner";
 import { CardProseSectionHeader as SectionHeader } from "./CardProse";
 import { useCardGallerySelection } from "./use-card-gallery-selection";
 import { pickFiles } from "../../lib/pick-files";
+import { uiLocale } from "../../lib/format";
 
 type CardGalleryMediaTab = "images" | "clips";
 
@@ -97,7 +98,7 @@ function cardGalleryClipSourceLabel(source: CharacterGalleryClip["source"], loca
 
 function formatClipDate(value: string | null, localizeUi: TFunction) {
   if (!value) return localizeUi("ui.characters.characterclipcard.notGenerated");
-  return new Date(value).toLocaleDateString();
+  return new Date(value).toLocaleDateString(uiLocale());
 }
 
 function canDeleteCardGalleryClip(clip: CharacterGalleryClip) {
@@ -610,7 +611,7 @@ export function CardGalleryTab({
                     )}
                   >
                     <span className="max-w-[8rem] truncate text-[0.6875rem] font-medium text-white/85 max-md:hidden">
-                      {new Date(image.createdAt).toLocaleDateString()}
+                      {new Date(image.createdAt).toLocaleDateString(uiLocale())}
                     </span>
                     <div className="ml-auto flex gap-1">
                       {!selectingImages ? (

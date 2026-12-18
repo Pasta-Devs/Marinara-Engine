@@ -76,6 +76,7 @@ import {
 import { useUIStore } from "../../stores/ui.store";
 import { Checkbox } from "../ui/Checkbox";
 import { matchesMediaQuery } from "../../hooks/use-match-media";
+import { backgroundKeys } from "../../lib/query-keys";
 
 type SlotKey = "conn" | "preset" | "agent" | "tool" | "persona" | "bg" | "lore" | "img" | "params" | "mem" | "lang";
 type Item = { id: string; name: string; image?: string | null };
@@ -272,7 +273,7 @@ function ChatProfileBuilderBody({
   const { data: customTools } = useCustomTools();
   const { data: customToolCapabilities } = useCustomToolCapabilities();
   const { data: backgrounds } = useQuery({
-    queryKey: ["backgrounds"],
+    queryKey: backgroundKeys.all,
     queryFn: () => api.get<Array<{ filename: string; url: string }>>("/backgrounds"),
   });
   const { data: chats } = useChats();

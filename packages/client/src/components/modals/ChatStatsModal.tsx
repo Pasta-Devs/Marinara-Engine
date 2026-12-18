@@ -6,6 +6,7 @@ import { useChatStats } from "../../hooks/use-chat-insights";
 import { openChatAtMessage } from "../../lib/chat-insights";
 import { formatPlayDuration } from "../../lib/chat-insights-display";
 import { Spinner } from "../ui/Spinner";
+import { formatNumber, uiLocale } from "../../lib/format";
 
 const DAY_CHART_LIMIT = 60;
 
@@ -30,12 +31,11 @@ export function SectionTitle({ children }: { children: string }) {
 function formatDay(value: string | null, options: Intl.DateTimeFormatOptions): string {
   if (!value) return "";
   const date = new Date(value.length === 10 ? `${value}T00:00:00` : value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, options);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(uiLocale(), options);
 }
 
 function ChatStatsBody({ stats, onJump }: { stats: ChatStats; onJump: (messageNumber: number) => void }) {
   const { t } = useTranslation();
-  const number = (value: number) => value.toLocaleString();
   const maxSpeakerWords = Math.max(1, ...stats.speakers.map((speaker) => speaker.words));
   const recentDays = stats.messagesPerDay.slice(-DAY_CHART_LIMIT);
   const maxDay = Math.max(1, ...recentDays.map((day) => day.count));
@@ -64,19 +64,19 @@ function ChatStatsBody({ stats, onJump }: { stats: ChatStats; onJump: (messageNu
       {range ? <p className="-mt-1 text-xs text-[var(--muted-foreground)]">{range}</p> : null}
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <StatTile label={t("chatInsights.stats.messages")} value={number(stats.totalMessages)} />
-        <StatTile label={t("chatInsights.stats.words")} value={number(stats.totalWords)} />
+        <StatTile label={t("chatInsights.stats.messages")} value={formatNumber(stats.totalMessages)} />
+        <StatTile label={t("chatInsights.stats.words")} value={formatNumber(stats.totalWords)} />
         <StatTile
           label={t("chatInsights.stats.playTime")}
           value={formatPlayDuration(stats.playTime.totalMs)}
           hint={t("chatInsights.stats.sittings", {
             count: stats.playTime.sittings,
-            value: stats.playTime.sittings.toLocaleString(),
+            value: formatNumber(stats.playTime.sittings),
           })}
         />
         <StatTile
           label={t("chatInsights.stats.activeDays")}
-          value={number(stats.activeDays)}
+          value={formatNumber(stats.activeDays)}
           hint={
             busiest
               ? t("chatInsights.stats.busiest", { date: formatDay(busiest.date, { month: "short", day: "numeric" }) })
@@ -87,14 +87,14 @@ function ChatStatsBody({ stats, onJump }: { stats: ChatStats; onJump: (messageNu
           label={t("chatInsights.stats.averageReply")}
           value={t("chatInsights.stats.wordsValue", {
             count: stats.averageReplyWords,
-            value: stats.averageReplyWords.toLocaleString(),
+            value: formatNumber(stats.averageReplyWords),
           })}
         />
         <StatTile
           label={t("chatInsights.stats.averageUser")}
           value={t("chatInsights.stats.wordsValue", {
             count: stats.averageUserWords,
-            value: stats.averageUserWords.toLocaleString(),
+            value: formatNumber(stats.averageUserWords),
           })}
         />
         <StatTile
@@ -103,12 +103,12 @@ function ChatStatsBody({ stats, onJump }: { stats: ChatStats; onJump: (messageNu
         />
         <StatTile
           label={t("chatInsights.stats.tokens")}
-          value={stats.tokens.messagesWithUsage > 0 ? number(stats.tokens.total) : "-"}
+          value={stats.tokens.messagesWithUsage > 0 ? formatNumber(stats.tokens.total) : "-"}
           hint={
             stats.tokens.messagesWithUsage > 0
               ? t("chatInsights.stats.tokenSplit", {
-                  prompt: number(stats.tokens.prompt),
-                  completion: number(stats.tokens.completion),
+                  prompt: formatNumber(stats.tokens.prompt),
+                  completion: formatNumber(stats.tokens.completion),
                 })
               : t("chatInsights.stats.noTokens")
           }
@@ -124,9 +124,9 @@ function ChatStatsBody({ stats, onJump }: { stats: ChatStats; onJump: (messageNu
                 <span className="truncate font-medium text-[var(--foreground)]">{speaker.name}</span>
                 <span className="ml-auto shrink-0 tabular-nums text-[var(--muted-foreground)]">
                   {t("chatInsights.stats.speakerLine", {
-                    words: number(speaker.words),
-                    messages: number(speaker.messages),
-                    average: number(speaker.averageWords),
+                    words: formatNumber(speaker.words),
+                    messages: formatNumber(speaker.messages),
+                    average: formatNumber(speaker.averageWords),
                   })}
                 </span>
               </div>
@@ -175,7 +175,7 @@ function ChatStatsBody({ stats, onJump }: { stats: ChatStats; onJump: (messageNu
               <span className="shrink-0 text-[var(--muted-foreground)]">
                 {t("chatInsights.stats.wordsValue", {
                   count: stats.longestMessage.words,
-                  value: stats.longestMessage.words.toLocaleString(),
+                  value: formatNumber(stats.longestMessage.words),
                 })}
               </span>
               <button

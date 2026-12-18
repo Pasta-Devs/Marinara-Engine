@@ -93,6 +93,7 @@ import {
 } from "../characters/CardUpdateChoices";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
+import { formatNumber } from "../../lib/format";
 
 // Types
 
@@ -2704,7 +2705,7 @@ export function BotBrowserView() {
                       browserKind === "lorebooks"
                         ? "ui.botBrowser.botbrowserview.value1LorebooksFromValue2"
                         : "ui.botBrowser.botbrowserview.value1CardsFromValue2",
-                      { value1: totalCount.toLocaleString(), value2: activeProviderName },
+                      { value1: formatNumber(totalCount), value2: activeProviderName },
                     )
                   : localizeUi("ui.botBrowser.botbrowserview.browsingValue1", { value1: activeProviderName })}
             </p>

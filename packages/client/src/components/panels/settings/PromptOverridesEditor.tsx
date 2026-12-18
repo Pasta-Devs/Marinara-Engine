@@ -19,6 +19,7 @@ import { Select } from "../../ui/Select";
 import { SettingsSwitch, SettingsButton } from "./SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../../ui/Spinner";
+import { uiLocale } from "../../../lib/format";
 
 const PREFERRED_PROMPT_KEY = "conversation.selfie";
 const ROLEPLAY_GALLERY_VIDEO_DIRECTOR_PROMPT_KEY = "roleplay.galleryVideoDirector";
@@ -475,7 +476,8 @@ function PromptOverridesEditorBody({
       {detail?.override && !isDirty && (
         <div className="flex items-center gap-1.5 text-[0.625rem] text-[var(--muted-foreground)]">
           <Check size="0.6875rem" className="text-green-500" />
-          {localizeUi("chat.settings.inlineEditor.saved")} {new Date(detail.override.updatedAt).toLocaleString()}
+          {localizeUi("chat.settings.inlineEditor.saved")}{" "}
+          {new Date(detail.override.updatedAt).toLocaleString(uiLocale())}
         </div>
       )}
     </div>

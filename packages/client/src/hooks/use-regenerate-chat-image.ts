@@ -6,6 +6,7 @@ import { api } from "../lib/api-client";
 import { chatKeys } from "./use-chats";
 import { galleryKeys, type ChatImage, type RegenerateChatImageInput } from "./use-gallery";
 import { gameStoryboardKeys } from "./use-game-storyboards";
+import { cardGalleryKeys } from "../lib/query-keys";
 
 export function useChatImageEditConnection(chatId: string, imageId: string, enabled: boolean) {
   return useQuery({
@@ -89,8 +90,8 @@ export function useDeleteChatImageVersions() {
       qc.invalidateQueries({ queryKey: galleryKeys.all });
       qc.invalidateQueries({ queryKey: chatKeys.all });
       qc.invalidateQueries({ queryKey: gameStoryboardKeys.chat(image.chatId) });
-      qc.invalidateQueries({ queryKey: ["characters", "gallery"] });
-      qc.invalidateQueries({ queryKey: ["persona-gallery"] });
+      qc.invalidateQueries({ queryKey: cardGalleryKeys.characterRoot });
+      qc.invalidateQueries({ queryKey: cardGalleryKeys.personaRoot });
     },
     onError: () => qc.invalidateQueries({ queryKey: galleryKeys.all }),
   });

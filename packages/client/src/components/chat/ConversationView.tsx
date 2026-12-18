@@ -71,6 +71,7 @@ import {
 } from "../../hooks/use-visual-viewport-chat-bottom";
 import { Spinner } from "../ui/Spinner";
 import { PHONE_LAYOUT_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
+import { uiLocale } from "../../lib/format";
 
 const ConversationAutonomousEffects = lazy(async () => {
   const module = await import("./ConversationAutonomousEffects");
@@ -127,7 +128,7 @@ interface ConversationViewProps {
 }
 
 /** Return a display label for a day separator */
-function formatDaySeparator(dateStr: string): string {
+function formatDaySeparator(dateStr: string, locale: string | undefined): string {
   const date = new Date(dateStr);
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -136,7 +137,7 @@ function formatDaySeparator(dateStr: string): string {
 
   if (diffDays === 0) return "Today";
   if (diffDays === 1) return "Yesterday";
-  return date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  return date.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
 }
 
 /** Group messages by day for day separators */
@@ -404,6 +405,8 @@ export function ConversationView({
 }: ConversationViewProps) {
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
+  // Day separators are stored in renderedItems, so the memo below re-runs when the UI language changes.
+  const locale = uiLocale();
   useRenderTimer("convo-messages"); // [#3104 diagnostic]
   const streamingChatId = useChatStore((s) => s.streamingChatId);
   const isStreaming = useChatStore((s) => s.isStreaming) && streamingChatId === chatId;
@@ -860,7 +863,7 @@ export function ConversationView({
       if (isHiddenFromUser(msg)) continue;
       const day = getDayKey(msg.createdAt);
       if (day !== lastDay) {
-        items.push({ type: "separator", key: `sep-${day}`, label: formatDaySeparator(msg.createdAt) });
+        items.push({ type: "separator", key: `sep-${day}`, label: formatDaySeparator(msg.createdAt, locale) });
         lastDay = day;
       }
       const prev = i > 0 ? visibleMessages[i - 1]! : null;
@@ -948,6 +951,7 @@ export function ConversationView({
     totalMessageCount,
     conversationMessageStyle,
     stripTimestamps,
+    locale,
   ]);
 
   const liveStreamCharacterId = streamingCharacterId ?? (chatCharIds.length === 1 ? chatCharIds[0]! : null);

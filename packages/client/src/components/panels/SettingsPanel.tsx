@@ -248,6 +248,15 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { REDUCED_MOTION_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 import { Input } from "../ui/Input";
 import { Button, IconButton } from "../ui/Button";
+import {
+  accessKeys,
+  appUpdateKeys,
+  backupKeys,
+  customFontKeys,
+  healthKeys,
+  professorMariKeys,
+} from "../../lib/query-keys";
+import { formatNumber, uiLocale } from "../../lib/format";
 
 type CustomFontFace = {
   filename: string;
@@ -505,10 +514,10 @@ const EXPUNGE_SCOPE_OPTIONS: Array<{ id: ExpungeScope; label: string; descriptio
 function formatStorageBytes(bytes: number): string {
   const safeBytes = Math.max(0, Number.isFinite(bytes) ? bytes : 0);
   if (safeBytes < 1_000) {
-    return new Intl.NumberFormat(undefined, { style: "unit", unit: "byte", unitDisplay: "short" }).format(safeBytes);
+    return new Intl.NumberFormat(uiLocale(), { style: "unit", unit: "byte", unitDisplay: "short" }).format(safeBytes);
   }
   if (safeBytes < 1_000_000) {
-    return new Intl.NumberFormat(undefined, {
+    return new Intl.NumberFormat(uiLocale(), {
       style: "unit",
       unit: "kilobyte",
       unitDisplay: "short",
@@ -516,14 +525,14 @@ function formatStorageBytes(bytes: number): string {
     }).format(safeBytes / 1_000);
   }
   if (safeBytes < 1_000_000_000) {
-    return new Intl.NumberFormat(undefined, {
+    return new Intl.NumberFormat(uiLocale(), {
       style: "unit",
       unit: "megabyte",
       unitDisplay: "short",
       maximumFractionDigits: 1,
     }).format(safeBytes / 1_000_000);
   }
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat(uiLocale(), {
     style: "unit",
     unit: "gigabyte",
     unitDisplay: "short",
@@ -3596,7 +3605,7 @@ function AppearanceSettings() {
   const textStrokeColor = useUIStore((s) => s.textStrokeColor);
   const setTextStrokeColor = useUIStore((s) => s.setTextStrokeColor);
   const { data: customFonts } = useQuery<CustomFontFace[]>({
-    queryKey: ["custom-fonts"],
+    queryKey: customFontKeys.all,
     queryFn: () => api.get("/fonts"),
     staleTime: Infinity,
   });
@@ -3624,7 +3633,7 @@ function AppearanceSettings() {
     onSuccess: (data) => {
       toast.success(localizeUi("ui.panels.appearancesettings.installedValue1", { value1: data.family }));
       setGoogleFontName("");
-      queryClient.invalidateQueries({ queryKey: ["custom-fonts"] });
+      queryClient.invalidateQueries({ queryKey: customFontKeys.all });
     },
     onError: (err: Error) => {
       toast.error(err.message || localizeUi("ui.panels.appearancesettings.failedToDownloadFont"));
@@ -6313,7 +6322,7 @@ function ProfileImportSettings() {
       });
       toast.error(message);
       // A failed import can still have replaced or cleared the safety copy.
-      void qc.invalidateQueries({ queryKey: ["backups", "import-profile-undo"] });
+      void qc.invalidateQueries({ queryKey: backupKeys.importProfileUndo() });
     }
   };
 
@@ -6405,7 +6414,7 @@ function ProfileImportSettings() {
   };
 
   const undoProfileImportQuery = useQuery<{ available: boolean; savedAt?: string }>({
-    queryKey: ["backups", "import-profile-undo"],
+    queryKey: backupKeys.importProfileUndo(),
     queryFn: () => api.get("/backup/import-profile/undo"),
     retry: false,
   });
@@ -6417,7 +6426,7 @@ function ProfileImportSettings() {
     const confirmed = await showConfirmDialog({
       title: localizeUi("ui.panels.importsettings.undoLastImport"),
       message: localizeUi("ui.panels.importsettings.undoLastImportConfirm", {
-        savedAt: new Date(undoSavedAt).toLocaleString(),
+        savedAt: new Date(undoSavedAt).toLocaleString(uiLocale()),
       }),
       confirmLabel: localizeUi("ui.panels.importsettings.undoLastImport"),
       cancelLabel: localizeUi("ui.panels.importsettings.cancel"),
@@ -6456,7 +6465,7 @@ function ProfileImportSettings() {
         error: message,
       });
       toast.error(localizeUi("ui.panels.importsettings.undoLastImportFailedValue", { value: message }));
-      void qc.invalidateQueries({ queryKey: ["backups", "import-profile-undo"] });
+      void qc.invalidateQueries({ queryKey: backupKeys.importProfileUndo() });
     } finally {
       setProfileUndoRunning(false);
     }
@@ -6466,7 +6475,7 @@ function ProfileImportSettings() {
     const confirmed = await showConfirmDialog({
       title: localizeUi("ui.panels.importsettings.deleteSafetyCopy"),
       message: localizeUi("ui.panels.importsettings.deleteSafetyCopyConfirm", {
-        savedAt: new Date(safetyCopySavedAt).toLocaleString(),
+        savedAt: new Date(safetyCopySavedAt).toLocaleString(uiLocale()),
       }),
       confirmLabel: localizeUi("ui.panels.importsettings.deleteSafetyCopy"),
       cancelLabel: localizeUi("ui.panels.importsettings.cancel"),
@@ -6480,7 +6489,7 @@ function ProfileImportSettings() {
       const message = err instanceof Error ? err.message : "network/server error";
       toast.error(localizeUi("ui.panels.importsettings.deleteSafetyCopyFailedValue", { value: message }));
     } finally {
-      void qc.invalidateQueries({ queryKey: ["backups", "import-profile-undo"] });
+      void qc.invalidateQueries({ queryKey: backupKeys.importProfileUndo() });
     }
   };
 
@@ -6535,7 +6544,7 @@ function ProfileImportSettings() {
           </SettingsButton>
           <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
             {localizeUi("ui.panels.importsettings.undoLastImportSavedAt", {
-              savedAt: new Date(safetyCopySavedAt).toLocaleString(),
+              savedAt: new Date(safetyCopySavedAt).toLocaleString(uiLocale()),
             })}
           </span>
         </div>
@@ -6855,7 +6864,7 @@ function BackupRestoreSettings() {
       }
       window.location.assign(status.downloadUrl);
       toast.success(localizeUi("ui.panels.advancedsettings.backupDownloadStarted"));
-      qc.invalidateQueries({ queryKey: ["backups"] });
+      qc.invalidateQueries({ queryKey: backupKeys.all });
     } catch (err) {
       toastError(err, localizeUi("ui.panels.advancedsettings.failedToCreateBackup"));
     } finally {
@@ -6863,7 +6872,7 @@ function BackupRestoreSettings() {
     }
   };
   const { data: backups } = useQuery<{ name: string; createdAt: string; path: string }[]>({
-    queryKey: ["backups"],
+    queryKey: backupKeys.all,
     queryFn: () => api.get("/backup"),
   });
   type AutomaticBackupFrequency = "daily" | "weekly" | "monthly";
@@ -6877,7 +6886,7 @@ function BackupRestoreSettings() {
     backupExists: boolean;
   };
   const automaticBackupQuery = useQuery<AutomaticBackupSettings>({
-    queryKey: ["backups", "automatic"],
+    queryKey: backupKeys.automatic(),
     queryFn: () => api.get("/backup/automatic"),
     refetchInterval: (query) => (query.state.data?.enabled ? 30_000 : false),
   });
@@ -6885,7 +6894,7 @@ function BackupRestoreSettings() {
     mutationFn: (settings: Pick<AutomaticBackupSettings, "enabled" | "frequency" | "retentionCount">) =>
       api.put<AutomaticBackupSettings>("/backup/automatic", settings),
     onSuccess: (settings) => {
-      qc.setQueryData(["backups", "automatic"], settings);
+      qc.setQueryData(backupKeys.automatic(), settings);
       toast.success(localizeUi("ui.panels.advancedsettings.automaticBackupSettingsSaved"));
     },
     onError: (error) => {
@@ -6907,7 +6916,7 @@ function BackupRestoreSettings() {
     mutationFn: (name: string) => api.delete(`/backup/${name}`),
     onSuccess: () => {
       toast.success(localizeUi("ui.panels.advancedsettings.backupDeleted"));
-      qc.invalidateQueries({ queryKey: ["backups"] });
+      qc.invalidateQueries({ queryKey: backupKeys.all });
     },
   });
   return (
@@ -7014,7 +7023,7 @@ function BackupRestoreSettings() {
                       })
                     : automaticBackupQuery.data.lastBackupAt
                       ? localizeUi("ui.panels.advancedsettings.lastAutomaticBackupValue1", {
-                          value1: new Date(automaticBackupQuery.data.lastBackupAt).toLocaleString(),
+                          value1: new Date(automaticBackupQuery.data.lastBackupAt).toLocaleString(uiLocale()),
                         })
                       : localizeUi("ui.panels.advancedsettings.automaticBackupWillBeCreatedShortly")}
                 </p>
@@ -7038,7 +7047,7 @@ function BackupRestoreSettings() {
                   <div className="flex flex-col min-w-0">
                     <span className="text-[0.6875rem] font-medium truncate">{b.name}</span>
                     <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
-                      {new Date(b.createdAt).toLocaleString()}
+                      {new Date(b.createdAt).toLocaleString(uiLocale())}
                     </span>
                   </div>
                   <IconButton
@@ -7316,7 +7325,7 @@ function AdvancedSettings() {
     uncleanExitCount?: number;
     sidecars?: SidecarHealthSection;
   }>({
-    queryKey: ["health"],
+    queryKey: healthKeys.all,
     // Against a frozen host this fetch would otherwise pend forever, leaving
     // supportDiagnosticsPending true and the copy button disabled with no
     // explanation (#5657). A deadline turns that into a distinguishable error.
@@ -7332,7 +7341,7 @@ function AdvancedSettings() {
   // deadline keeps a frozen host from disabling the copy button (#5657).
   const settingsOpen = useUIStore(selectSettingsShown);
   const mariStatus = useQuery<{ latestUnderstoodRequest?: SupportDiagnostics["mariActingOn"] }>({
-    queryKey: ["professor-mari", "workspace-status"],
+    queryKey: professorMariKeys.settingsStatus,
     queryFn: ({ signal }) =>
       api.get("/professor-mari/workspace/status", { signal: requestTimeoutSignal(5_000, signal) }),
     enabled: settingsOpen,
@@ -7402,7 +7411,7 @@ function AdvancedSettings() {
       } else {
         toast.info(localizeUi("ui.panels.advancedsettings.adminSecretCleared"));
       }
-      void qc.invalidateQueries({ queryKey: ["access-status"] });
+      void qc.invalidateQueries({ queryKey: accessKeys.status });
     },
   });
 
@@ -7419,7 +7428,7 @@ function AdvancedSettings() {
   type UpdateChannelId = "stable" | "staging";
   const [updateChannel, setUpdateChannel] = useState<UpdateChannelId | null>(null);
   const installedChannel = useQuery<{ channel: UpdateChannelId }>({
-    queryKey: ["update-channel"],
+    queryKey: appUpdateKeys.channel,
     queryFn: () => api.get("/updates/channel"),
     staleTime: 30_000,
   });
@@ -7461,7 +7470,7 @@ function AdvancedSettings() {
     manualUpdateCommand?: string | null;
     manualUpdateHint?: string | null;
   }>({
-    queryKey: ["update-check", updateChannel ?? "current"],
+    queryKey: appUpdateKeys.check(updateChannel ?? "current"),
     queryFn: () =>
       api.get(updateChannel ? `/updates/check?channel=${encodeURIComponent(updateChannel)}` : "/updates/check"),
     enabled: false,
@@ -8157,8 +8166,8 @@ function AdvancedSettings() {
                     : expungeJob.total > 0
                       ? localizeUi("ui.panels.advancedsettings.expungeProgressCounted", {
                           step: expungeStepLabel(expungeJob.step),
-                          done: expungeJob.done.toLocaleString(),
-                          total: expungeJob.total.toLocaleString(),
+                          done: formatNumber(expungeJob.done),
+                          total: formatNumber(expungeJob.total),
                         })
                       : localizeUi("ui.panels.advancedsettings.expungeProgress", {
                           step: expungeStepLabel(expungeJob.step),

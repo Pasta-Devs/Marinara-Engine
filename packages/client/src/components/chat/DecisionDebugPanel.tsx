@@ -5,6 +5,7 @@ import { readableJson, type DecisionDebugPreview } from "@marinara-engine/shared
 import { useDecisionDebug } from "../../hooks/use-decision-debug";
 import { reasonKeys } from "./AdvancedMemoryInspector";
 import { Spinner } from "../ui/Spinner";
+import { uiLocale } from "../../lib/format";
 
 export function DecisionDebugPanel({
   chatId,
@@ -116,7 +117,9 @@ export function DecisionDebugPanel({
                             {t("decisionDebug.model", { model: saved.model ?? t("decisionDebug.noModel") })}
                           </p>
                           <p className="text-[var(--muted-foreground)]">
-                            {t("decisionDebug.memory.recordedAt", { time: new Date(saved.createdAt).toLocaleString() })}
+                            {t("decisionDebug.memory.recordedAt", {
+                              time: new Date(saved.createdAt).toLocaleString(uiLocale()),
+                            })}
                           </p>
                           <p className="py-1">
                             {t(saved.fallback ? "decisionDebug.memory.fallback" : "decisionDebug.memory.completed")}
@@ -151,7 +154,7 @@ export function DecisionDebugPanel({
                                   ) : (
                                     <>
                                       {t("decisionDebug.score")}{" "}
-                                      {row.score.toLocaleString(undefined, { maximumSignificantDigits: 6 })}
+                                      {row.score.toLocaleString(uiLocale(), { maximumSignificantDigits: 6 })}
                                     </>
                                   )}
                                 </p>
@@ -178,7 +181,7 @@ export function DecisionDebugPanel({
                   </p>
                   <p className="text-[var(--muted-foreground)]">
                     {t(report.mode === "run" ? "decisionDebug.ranAt" : "decisionDebug.preparedAt", {
-                      time: new Date(report.createdAt).toLocaleString(),
+                      time: new Date(report.createdAt).toLocaleString(uiLocale()),
                     })}
                   </p>
                 </>
@@ -193,7 +196,7 @@ export function DecisionDebugPanel({
                       {row.probability !== undefined && (
                         <div className="flex gap-1">
                           <dt>{t("decisionDebug.score")}</dt>
-                          <dd>{row.probability.toLocaleString(undefined, { maximumSignificantDigits: 6 })}</dd>
+                          <dd>{row.probability.toLocaleString(uiLocale(), { maximumSignificantDigits: 6 })}</dd>
                         </div>
                       )}
                       {row.threshold !== undefined && (

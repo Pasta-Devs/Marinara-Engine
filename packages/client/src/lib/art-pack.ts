@@ -12,6 +12,7 @@ import {
   type BoardPackSlice,
 } from "@marinara-engine/shared";
 import { api } from "./api-client";
+import { gamePackKeys } from "./query-keys";
 
 /** Stands in where nothing provides a client (a sheet drawn on its own); it never asks. */
 const idleClient = new QueryClient();
@@ -21,7 +22,7 @@ export function useArtPack(kind: ArtPackKind): BoardPack | null {
   const client = useContext(QueryClientContext);
   const { data } = useQuery(
     {
-      queryKey: ["game", "art-pack", kind],
+      queryKey: gamePackKeys.art(kind),
       queryFn: async (): Promise<BoardPack | null> => {
         try {
           const answer = await api.get<{ pack: unknown }>(`/game-tile-packs/boards/art?kind=${kind}`);

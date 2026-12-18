@@ -6,7 +6,9 @@ import type { ChatMode } from "@marinara-engine/shared";
 export const chatKeys = {
   all: ["chats"] as const,
   list: () => [...chatKeys.all, "list"] as const,
-  detail: (id: string) => [...chatKeys.all, "detail", id] as const,
+  /** Every chat's `detail`. */
+  details: () => [...chatKeys.all, "detail"] as const,
+  detail: (id: string) => [...chatKeys.details(), id] as const,
   /** Under `detail`, so a chat refetch also refreshes which lorebooks packages handle. */
   lorebookClaims: (id: string) => [...chatKeys.detail(id), "lorebookClaims"] as const,
   messages: (chatId: string) => [...chatKeys.all, "messages", chatId] as const,
@@ -17,6 +19,7 @@ export const chatKeys = {
   summaryStale: (chatId: string, entriesKey: string) =>
     [...chatKeys.messages(chatId), "summaryStale", entriesKey] as const,
   messageCount: (chatId: string) => [...chatKeys.all, "messageCount", chatId] as const,
+  swipes: (messageId: string) => [...chatKeys.all, "swipes", messageId] as const,
   trash: (chatId: string) => [...chatKeys.all, "trash", chatId] as const,
   messagePeek: (chatId: string) => [...chatKeys.all, "messagePeek", chatId] as const,
   messageSearch: (chatId: string) => [...chatKeys.all, "messageSearch", chatId] as const,
@@ -25,9 +28,25 @@ export const chatKeys = {
   memories: (chatId: string) => [...chatKeys.all, "memories", chatId] as const,
   notes: (chatId: string) => [...chatKeys.all, "notes", chatId] as const,
   influences: (chatId: string) => [...chatKeys.all, "influences", chatId] as const,
-  group: (groupId: string) => [...chatKeys.all, "group", groupId] as const,
+  /** Every chat group's `group`. */
+  groups: () => [...chatKeys.all, "group"] as const,
+  group: (groupId: string) => [...chatKeys.groups(), groupId] as const,
   /** Under `group`, so anything that invalidates a group (branching, deleting) redraws its graph too. */
   branchGraph: (groupId: string) => [...chatKeys.group(groupId), "branchGraph"] as const,
+};
+
+/** Chat Settings' message search. Its own family: `chatKeys.messageSearch` caches the same messages apart. */
+export const chatMessageSearchKeys = {
+  chat: (chatId: string) => ["chat-message-search", chatId] as const,
+};
+
+export const advancedMemoryKeys = {
+  status: (chatId: string) => ["advanced-memory", chatId] as const,
+  /** Every record's sources in one chat. */
+  sourcesRoot: (chatId: string) => ["advanced-memory-sources", chatId] as const,
+  sources: (chatId: string, recordId: string) => [...advancedMemoryKeys.sourcesRoot(chatId), recordId] as const,
+  knowledgeMessages: (chatId: string, before: string | undefined) =>
+    ["advanced-memory-knowledge-messages", chatId, before] as const,
 };
 
 /** Chat settings profiles (legacy hook/route names retain "ChatPreset"). */
