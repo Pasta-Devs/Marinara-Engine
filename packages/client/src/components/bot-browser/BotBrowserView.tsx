@@ -2803,7 +2803,12 @@ export function BotBrowserView() {
                   {localizeUi("lorebook.editor.batch.clear")}
                 </Button>
               )}
-              <Button onClick={() => setShowTagPanel(false)} size="small" className="min-h-0 p-0.5">
+              <Button
+                onClick={() => setShowTagPanel(false)}
+                aria-label={localizeUi("common.close")}
+                size="small"
+                className="min-h-0 p-0.5"
+              >
                 <X size="0.75rem" />
               </Button>
             </div>
@@ -2827,22 +2832,24 @@ export function BotBrowserView() {
           {(includeTags.length > 0 || excludeTags.length > 0) && (
             <div className="flex flex-wrap gap-1 border-b border-[var(--marinara-chat-chrome-panel-divider)] px-3 pb-2">
               {includeTags.map((tag) => (
-                <span
+                <button
+                  type="button"
                   key={`inc-${tag}`}
                   onClick={() => toggleIncludeTag(tag)}
                   className="cursor-pointer rounded-full bg-emerald-500/20 px-2 py-0.5 text-[0.6rem] font-medium text-emerald-400 ring-1 ring-emerald-500/30 transition-colors hover:bg-emerald-500/30"
                 >
                   + {tag}
-                </span>
+                </button>
               ))}
               {excludeTags.map((tag) => (
-                <span
+                <button
+                  type="button"
                   key={`exc-${tag}`}
                   onClick={() => toggleExcludeTag(tag)}
                   className="cursor-pointer rounded-full bg-red-500/20 px-2 py-0.5 text-[0.6rem] font-medium text-red-400 ring-1 ring-red-500/30 transition-colors hover:bg-red-500/30"
                 >
                   − {tag}
-                </span>
+                </button>
               ))}
             </div>
           )}
@@ -2961,6 +2968,7 @@ export function BotBrowserView() {
                   {query && (
                     <Button
                       onClick={() => setQuery("")}
+                      aria-label={localizeUi("ui.botBrowser.botbrowserview.clearSearch")}
                       size="small"
                       className="absolute right-1.5 top-1/2 h-7 min-h-0 w-7 -translate-y-1/2 p-0"
                     >
@@ -3555,7 +3563,12 @@ export function BotBrowserView() {
                 <span className="text-amber-400">⚠️</span>{" "}
                 {localizeUi("ui.botBrowser.botbrowserview.datacatIsNsfwOnly")}
               </h3>
-              <Button onClick={() => setPendingDatacatSwitch(false)} size="small" className="p-1">
+              <Button
+                onClick={() => setPendingDatacatSwitch(false)}
+                aria-label={localizeUi("common.close")}
+                size="small"
+                className="p-1"
+              >
                 <X size="1rem" />
               </Button>
             </div>
@@ -3632,7 +3645,7 @@ function LoginModal({
               </>
             )}
           </h3>
-          <Button onClick={onClose} size="small" className="p-1">
+          <Button onClick={onClose} aria-label={localizeUi("common.close")} size="small" className="p-1">
             <X size="1rem" />
           </Button>
         </div>

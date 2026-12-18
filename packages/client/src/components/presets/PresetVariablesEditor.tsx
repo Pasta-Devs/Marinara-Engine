@@ -615,7 +615,13 @@ function VariableCard({
             <ArrowDown size="0.75rem" />
           </button>
         </div>
-        <button onClick={onToggle} className="shrink-0 rounded p-0.5 hover:bg-[var(--accent)]">
+        <button
+          type="button"
+          aria-label={varName || localizeUi("ui.presets.variablecard.variable")}
+          aria-expanded={isExpanded}
+          onClick={onToggle}
+          className="shrink-0 rounded p-0.5 hover:bg-[var(--accent)]"
+        >
           {isExpanded ? (
             <ChevronDown size="0.875rem" className="text-[var(--muted-foreground)]" />
           ) : (

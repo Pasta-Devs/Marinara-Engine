@@ -4,6 +4,7 @@ import { AlertTriangle, ChevronDown, ChevronRight, MapPin, Sparkles } from "luci
 import { useUpdateChatMetadata } from "../../hooks/use-chats";
 import { type BudgetSkippedLorebookEntry, useActiveLorebookEntries } from "../../hooks/use-lorebooks";
 import { cn } from "../../lib/utils";
+import { activateRowFromKey } from "../../lib/activate-row-from-key";
 import { useUIStore } from "../../stores/ui.store";
 import { NEUTRAL_PANEL_SUBTITLE } from "../ui/neutral-surface-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -98,7 +99,11 @@ function ActiveLorebookEntryRow({
         "cursor-pointer rounded-lg p-2 text-xs transition-colors",
         isSemanticMatch ? "border border-cyan-300/25 bg-cyan-400/10 hover:bg-cyan-400/15" : statusStyle.row,
       )}
+      role="button"
+      tabIndex={0}
+      aria-expanded={expanded}
       onClick={() => setExpanded((prev) => !prev)}
+      onKeyDown={(event) => activateRowFromKey(event, () => setExpanded((prev) => !prev))}
     >
       <div className="flex items-center gap-2">
         <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", isSemanticMatch ? "bg-cyan-300" : statusStyle.dot)} />

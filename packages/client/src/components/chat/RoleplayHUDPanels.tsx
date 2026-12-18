@@ -463,6 +463,7 @@ export function CombinedPlayerPanel({
         <span className="flex items-center gap-1">
           <HudLockModeToggle />
           <button
+            aria-label={localizeUi("common.close")}
             onClick={onClose}
             className="text-[var(--muted-foreground)]/50 transition-colors hover:text-[var(--foreground)]"
           >
@@ -1251,6 +1252,7 @@ export function CombinedWorldPanel({
           />
           <HudLockModeToggle />
           <button
+            aria-label={localizeUi("common.close")}
             onClick={onClose}
             className="text-[var(--muted-foreground)]/50 hover:text-[var(--foreground)] transition-colors"
           >

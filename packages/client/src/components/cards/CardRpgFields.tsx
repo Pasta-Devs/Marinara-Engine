@@ -31,6 +31,7 @@ export interface CardRpgFieldsLabels {
   name: string;
   poolFallback: string;
   removePoolFallback: string;
+  removeAttributeFallback: string;
   poolAria: {
     color: (name: string) => string;
     value: (name: string) => string;
@@ -279,6 +280,7 @@ export function CardRpgFields({
               />
               <button
                 type="button"
+                aria-label={labels.poolAria.remove(attr.name || labels.removeAttributeFallback)}
                 onClick={() => removeAttribute(i)}
                 className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
               >

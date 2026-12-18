@@ -33,6 +33,7 @@ import { requestMariDescriptionSplit } from "../../lib/description-split-mari";
 import { Spinner } from "../ui/Spinner";
 import { Checkbox } from "../ui/Checkbox";
 import { pickFiles } from "../../lib/pick-files";
+import { activateRowFromKey } from "../../lib/activate-row-from-key";
 
 interface Props {
   open: boolean;
@@ -574,6 +575,13 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
     handleFiles(Array.from(e.dataTransfer.files));
   };
 
+  const openFilePicker = () =>
+    pickFiles({
+      accept: ".json,.png,.marinara,.charx,.zip",
+      multiple: true,
+      onSelect: (files) => handleFiles(Array.from(files)),
+    });
+
   const describeSplit = (split: DescriptionSplitResult) => {
     if (split.status === "skipped") {
       return localizeUi("ui.modals.importcharactermodal.descriptionNotSplit", { reason: split.reason });
@@ -846,13 +854,10 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
             setDragOver(true);
           }}
           onDragLeave={() => setDragOver(false)}
-          onClick={() =>
-            pickFiles({
-              accept: ".json,.png,.marinara,.charx,.zip",
-              multiple: true,
-              onSelect: (files) => handleFiles(Array.from(files)),
-            })
-          }
+          role="button"
+          tabIndex={0}
+          onClick={openFilePicker}
+          onKeyDown={(event) => activateRowFromKey(event, openFilePicker)}
           className={`flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-8 transition-all ${
             dragOver
               ? "border-[var(--primary)] bg-[var(--primary)]/10"
