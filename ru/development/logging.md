@@ -83,7 +83,7 @@ const db = await startup.phase("storage.open", () => getDB());
 - **Где пишется строка:**
   - неизвестные 500: `middleware/error-handler.ts`
   - ошибки агентов: `executeAgent` (warn, некритический сбой)
-  - неудачная генерация чата: основной catch в `generate.routes.ts`
+  - неудачная генерация чата: основной catch в `services/generation/run-generation.ts`
   - Соответствующий провайдер бросает ошибку без записи. Максимум добавляет debug с моделью и сырой ошибкой, как Grok CLI и Claude (Subscription). Claude (Subscription) бросает понятное сообщение, уже содержащее ошибку SDK, поэтому не присоединяет ее также как `cause`. Ошибка SSE чата и текст ошибки агента дописывают сообщение причины и иначе показали бы его дважды.
 - **Отмены имеют уровень info.** Остановка пользователем, закрытая вкладка или отмененный сигнал ожидаемы. Используйте `failureLevel(err)` либо `failureLevel(err, "warn")` из `lib/log-context.ts`. При истинном `isCancellation(err)` возвращается `"info"`. `TimeoutError` является настоящим сбоем, а не отменой.
 

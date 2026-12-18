@@ -83,7 +83,7 @@ Cada fallo debe producir exactamente una línea, escrita por el código que deci
 - **Dónde se escribe la línea:**
   - errores 500 desconocidos: `middleware/error-handler.ts`
   - fallos de agentes: `executeAgent` (warn, fallo no crítico)
-  - generación de chat fallida: catch principal de `generate.routes.ts`
+  - generación de chat fallida: catch principal de `services/generation/run-generation.ts`
   - El proveedor correspondiente lanza y no registra. Como máximo añade una línea debug con modelo y error original, como Grok CLI y Claude (Subscription). Claude (Subscription) lanza un mensaje comprensible que ya contiene el error del SDK, por lo que no lo adjunta también como `cause`: el error SSE del chat y el texto de error del agente añaden el mensaje de la causa y duplicarían el texto.
 - **Las cancelaciones son info.** Detener, cerrar una pestaña o abortar una señal son resultados esperados. Usa `failureLevel(err)` o `failureLevel(err, "warn")` de `lib/log-context.ts`. Devuelve `"info"` cuando `isCancellation(err)` es true. Un `TimeoutError` es un fallo real, no una cancelación.
 

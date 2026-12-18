@@ -83,7 +83,7 @@ Błąd powinien dać dokładnie jeden wpis, zapisany przez kod decydujący, co d
 - **Gdzie powstaje wpis:**
   - nieznane 500: `middleware/error-handler.ts`
   - błędy agentów: `executeAgent` (warn, błąd niekrytyczny)
-  - nieudane generowanie czatu: główny catch w `generate.routes.ts`
+  - nieudane generowanie czatu: główny catch w `services/generation/run-generation.ts`
   - Odpowiedni kod dostawcy rzuca, ale nie loguje. Najwyżej dodaje debug z nazwą modelu i surowym błędem, jak Grok CLI i Claude (Subscription). Claude (Subscription) rzuca przyjazny komunikat zawierający już błąd SDK, więc nie dołącza go drugi raz jako `cause`. Błąd SSE czatu i tekst błędu agenta dopisują komunikat przyczyny, co powieliłoby tekst.
 - **Anulowanie to info.** Zatrzymanie przez użytkownika, zamknięcie karty lub anulowany sygnał są oczekiwane. Użyj `failureLevel(err)` lub `failureLevel(err, "warn")` z `lib/log-context.ts`. Zwraca `"info"`, gdy `isCancellation(err)` jest true. `TimeoutError` to rzeczywisty błąd, nie anulowanie.
 

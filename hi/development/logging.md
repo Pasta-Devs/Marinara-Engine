@@ -83,7 +83,7 @@ const db = await startup.phase("storage.open", () => getDB());
 - **वह पंक्ति कहाँ हो:**
   - अनजान 500: `middleware/error-handler.ts`
   - एजेंट विफलता: `executeAgent` (गैर-गंभीर विफलता, warn)
-  - चैट जनरेशन विफलता: `generate.routes.ts` का मुख्य catch
+  - चैट जनरेशन विफलता: `services/generation/run-generation.ts` का मुख्य catch
   - संबंधित प्रोवाइडर कोड फेंकता है, लॉग नहीं करता। अधिकतम मॉडल नाम और कच्ची त्रुटि वाली debug पंक्ति जोड़ता है, जैसे Grok CLI और Claude (Subscription)। Claude (Subscription) का आसान संदेश SDK त्रुटि टेक्स्ट पहले से रखता है, इसलिए SDK त्रुटि फिर `cause` में नहीं जोड़ता। चैट का SSE और एजेंट त्रुटि टेक्स्ट कारण का संदेश जोड़ते हैं, इसलिए वरना उपयोगकर्ता वही टेक्स्ट दो बार देखेगा।
 - **रद्द होना info है।** उपयोगकर्ता का स्टॉप, टैब बंद होना या सिग्नल रद्द होना अपेक्षित हैं। `lib/log-context.ts` से `failureLevel(err)` या `failureLevel(err, "warn")` लें। `isCancellation(err)` true हो तो `"info"` लौटता है। `TimeoutError` वास्तविक विफलता है, रद्द होना नहीं।
 
