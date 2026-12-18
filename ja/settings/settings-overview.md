@@ -40,15 +40,15 @@
 - **Roleplay**: **Tracker Panel**、**Roleplay Presentation**
 - **Game**: **Game Presentation**
 
-**Generations**には、**Overall Generations**、**Image Generation**、**Video Generation**、**Prompt Overrides**があります。Illustratorエージェントをインストールするまで、このタブにはダウンロードを促す表示だけが出ます。[スタイルプロファイル](../media/style-profiles.md)と[シーン動画](../media/scene-video.md)を参照してください。
+**Images & Video**(画像と動画)には、**Overall Generations**(生成全般)、**Image Generation**(画像生成)、**Video Generation**(動画生成)、**Prompt Overrides**(プロンプトの上書き)があります。Illustratorをインストールしなくても使えます。
 
-**Addons**には、拡張機能の変更履歴、**Personal Extensions**、**External Extensions**(解放した場合のみ)、**Theme Library**があります。[個人用拡張機能](../extending/personal-extensions.md)と[カスタムCSSテーマ](../appearance/custom-css-themes.md)を参照してください。
+**Addons**(アドオン)には、**Revision history**(変更履歴)と**Personal Extensions**(個人用拡張機能)があります。ロックを解除すると**External Extensions**(外部拡張機能)も表示されます。[個人用拡張機能](../extending/personal-extensions.md)を参照してください。
 
-**Imports**には、**Profile & Marinara**、**SillyTavern Import**、**Game Assets**があります。[Marinaraのバックアップと復元](../data/backup-and-restore.md)と[SillyTavernからのインポート](../data/importing-from-sillytavern.md)を参照してください。
+**Data**(データ)には、**Backup & Restore**(バックアップと復元)、**Game Assets**(ゲームアセット)、**SillyTavern Import**(SillyTavernからのインポート)、**Storage Optimization**(保存領域の最適化)があります。[Marinaraのバックアップと復元](../data/backup-and-restore.md)を参照してください。
 
 **Advanced**には、次のセクションが、この順序で並びます。[Advancedタブ](#the-advanced-tab)を参照してください。
 
-- **Multiplayer WIP**
+- **Multiplayer**(マルチプレイヤー)
 - **Access**
 - **Admin Access**
 - **Features**
@@ -113,7 +113,7 @@ Settingsをサイドバーから直接引き出すこともできます。ヘッ
 | **Responses** | ストリーミング、トリミング、**Messages per page**。[メッセージの送信とストリーミング](../chats/sending-and-streaming.md)を参照してください。 |
 | **Input & Editing** | **Send on Enter**、**Quick replies**、スワイプと編集のショートカット。[Input and Editing](#input-and-editing)を参照してください。 |
 | **Text Rules** | チャットの文章の整形方法。[Text Rules](#text-rules)を参照してください。 |
-| **Game Playback** | Game Modeでの読み進め方と画面移動。[Game Mode: はじめに](../game/getting-started.md)を参照してください。 |
+| **Game Playback** | Game Modeでの読み進め方と画面移動。 |
 
 ### App Behavior
 

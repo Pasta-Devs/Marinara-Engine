@@ -7028,7 +7028,7 @@
   "multiplayer.requestJoin": "참가 요청",
   "multiplayer.reviewInvite": "초대 검토",
   "multiplayer.settingDisabled": "이 공유 채팅을 열려면 설정 → 고급 → 멀티플레이어에서 멀티플레이어를 켜세요.",
-  "multiplayer.settingsTitle": "멀티플레이어 WIP",
+  "multiplayer.settingsTitle": "멀티플레이어",
   "multiplayer.sidebar.disconnected": "연결 끊김",
   "multiplayer.sidebar.hosting": "호스팅 중",
   "multiplayer.sidebar.joined": "참가함",

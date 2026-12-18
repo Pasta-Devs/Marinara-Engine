@@ -40,15 +40,15 @@ Panel ma sześć zakładek. Każda zakładka ma własne sekcje.
 - **Roleplay**: **Tracker Panel**, **Roleplay Presentation**
 - **Game**: **Game Presentation**
 
-Zakładka **Generations** (generowanie) zawiera **Overall Generations**, **Image Generation**, **Video Generation** i **Prompt Overrides**. Dopóki nie zainstalujesz agenta Illustrator, ta zakładka pokazuje tylko zachętę do jego pobrania. Zobacz [Profile stylu obrazów](../media/style-profiles.md) i [Generowanie wideo sceny](../media/scene-video.md).
+Zakładka **Images & Video** (obrazy i wideo) zawiera **Overall Generations**, **Image Generation**, **Video Generation** i **Prompt Overrides**. Możesz korzystać z tych ustawień bez instalowania agenta Illustrator.
 
-Zakładka **Addons** (dodatki) zawiera historię wersji rozszerzeń, **Personal Extensions**, **External Extensions** (tylko po ich odblokowaniu) i **Theme Library**. Zobacz [Rozszerzenia osobiste](../extending/personal-extensions.md) i [Własne motywy CSS (Theme Library)](../appearance/custom-css-themes.md).
+W zakładce **Addons** (dodatki) znajdziesz **Revision history** (historię wersji), **Personal Extensions** i po odblokowaniu także **External Extensions**. Zobacz [Rozszerzenia osobiste](../extending/personal-extensions.md).
 
-Zakładka **Imports** (import) zawiera **Profile & Marinara**, **SillyTavern Import** i **Game Assets**. Zobacz [Kopia zapasowa i przywracanie danych aplikacji Marinara](../data/backup-and-restore.md) i [Importowanie z SillyTavern](../data/importing-from-sillytavern.md).
+Zakładka **Data** (dane) zawiera **Backup & Restore**, **Game Assets**, **SillyTavern Import** i **Storage Optimization**. Zobacz [Kopia zapasowa i przywracanie danych aplikacji Marinara](../data/backup-and-restore.md).
 
 Zakładka **Advanced** (zaawansowane) zawiera te sekcje, w tej kolejności. Zobacz [Zakładka Advanced](#the-advanced-tab).
 
-- **Multiplayer WIP**
+- **Multiplayer** (tryb wieloosobowy)
 - **Access**
 - **Admin Access**
 - **Features**
@@ -113,7 +113,7 @@ Każda sekcja zakładki **General** leży w **Settings → General**.
 | **Responses** | Streaming, przycinanie i **Messages per page**. Zobacz [Wysyłanie wiadomości i streaming](../chats/sending-and-streaming.md). |
 | **Input & Editing** | **Send on Enter**, **Quick replies**, skróty swipe'ów i edycji. Zobacz [Input and Editing](#input-and-editing). |
 | **Text Rules** | Sposób formatowania tekstu czatu. Zobacz [Text Rules](#text-rules). |
-| **Game Playback** | Czytanie i nawigacja w trybie Game Mode. Zobacz [Game Mode: pierwsze kroki](../game/getting-started.md). |
+| **Game Playback** | Czytanie i nawigacja w trybie Game Mode. |
 
 ### App Behavior
 

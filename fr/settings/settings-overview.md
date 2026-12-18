@@ -40,15 +40,15 @@ Le panneau a six onglets. Chaque onglet a ses propres sections.
 - **Roleplay** : **Tracker Panel**, **Roleplay Presentation**
 - **Game** : **Game Presentation**
 
-**Generations** (Générations) a **Overall Generations**, **Image Generation**, **Video Generation** et **Prompt Overrides**. Tant que tu n'as pas installé l'agent Illustrator, cet onglet affiche seulement une invite à le télécharger. Voir [Profils de style](../media/style-profiles.md) et [Vidéo de scène](../media/scene-video.md).
+L'onglet **Images & Video** (Images et vidéo) regroupe **Overall Generations**, **Image Generation**, **Video Generation** et **Prompt Overrides**. Tu peux utiliser ces réglages sans installer Illustrator.
 
-**Addons** (Modules complémentaires) a l'historique des révisions des extensions, **Personal Extensions**, **External Extensions** (seulement quand tu les as déverrouillées) et **Theme Library**. Voir [Extensions personnelles](../extending/personal-extensions.md) et [Thèmes CSS personnalisés](../appearance/custom-css-themes.md).
+L'onglet **Addons** (Modules complémentaires) contient **Revision history** (Historique des révisions) et **Personal Extensions**. Tu y trouves aussi **External Extensions** après les avoir déverrouillées. Voir [Extensions personnelles](../extending/personal-extensions.md).
 
-**Imports** a **Profile & Marinara**, **SillyTavern Import** et **Game Assets**. Voir [Sauvegarder et restaurer Marinara](../data/backup-and-restore.md) et [Importer depuis SillyTavern](../data/importing-from-sillytavern.md).
+L'onglet **Data** (Données) regroupe **Backup & Restore**, **Game Assets**, **SillyTavern Import** et **Storage Optimization**. Voir [Sauvegarder et restaurer Marinara](../data/backup-and-restore.md).
 
 **Advanced** (Avancé) a ces sections, dans cet ordre. Voir [L'onglet Advanced](#the-advanced-tab).
 
-- **Multiplayer WIP**
+- **Multiplayer** (Multijoueur)
 - **Access**
 - **Admin Access**
 - **Features**
@@ -113,7 +113,7 @@ Chaque section de l'onglet **General** est dans **Settings → General**.
 | **Responses** | Le streaming, la coupe des phrases et **Messages per page**. Voir [Envoyer des messages et le streaming](../chats/sending-and-streaming.md). |
 | **Input & Editing** | **Send on Enter**, **Quick replies**, les raccourcis de swipe et d'édition. Voir [Saisie et édition](#input-and-editing). |
 | **Text Rules** | La mise en forme du texte du chat. Voir [Text Rules](#text-rules). |
-| **Game Playback** | La lecture et la navigation en Game Mode. Voir [Game Mode : premiers pas](../game/getting-started.md). |
+| **Game Playback** | La lecture et la navigation en Game Mode. |
 
 ### App Behavior
 

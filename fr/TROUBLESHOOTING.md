@@ -527,13 +527,18 @@ Après avoir désactivé une extension à accès complet à la page, recharge Ma
 
 | Symptôme | Solution |
 | --- | --- |
-| Commandes indisponibles | Mets `MULTIPLAYER_ENABLED=true` dans le `.env` du bon Marinara, redémarre-le, puis active le réglage séparément. L'enveloppe Android native ne peut pas rejoindre de salon. |
-| Hôte indisponible | Utilise un port HTTPS de salon distinct et joignable, une chaîne de certificat et un nom d'hôte valides, et l'empreinte correspondante de l'invitation. Ne désactive pas les vérifications TLS, n'ajoute pas `null` aux origines de confiance, n'expose pas l'API normale et n'ouvre pas de client fourni par l'hôte. |
-| En attente d'approbation | L'hôte doit t'approuver dans Players. Tu ne vois aucun historique avant l'approbation. Demande une nouvelle invitation si elle a expiré. |
-| Déconnecté | Garde ton propre Marinara en marche. Il se reconnecte au même hôte tant que la session est active, et les brouillons non envoyés restent. Après un redémarrage, rejoins de nouveau le salon. Pour garder le même nom de persona, demande d'abord à l'hôte de retirer ton ancienne place. |
-| Game en attente | Ouvre Players. Les joueurs déconnectés ne sont pas passés automatiquement. L'hôte peut choisir **Pass** (passer), **Kick** (expulser) ou **Pause** (mettre en pause). |
-| Génération interrompue | Ne soumets pas de nouveau le tour. L'hôte doit vérifier la narration et l'état enregistrés, puis reprendre ou arrêter le salon. Le multijoueur ne rejoue jamais une requête au résultat incertain et n'applique jamais deux fois ses effets sur le monde. |
-| Commande restreinte ou média absent | Les salons ne transportent que du texte. Voir la [matrice de compatibilité](development/multiplayer.md#command-and-feature-compatibility). N'installe pas de fichier ou d'extension fourni par un pair. |
+| Commandes indisponibles | Définis `MULTIPLAYER_ENABLED=true` dans le fichier `.env` de chaque joueur, redémarre Marinara et choisis **Enable multiplayer** (activer le multijoueur). L'application Android native ne permet pas de rejoindre un salon en tant qu'invité. |
+| Impossible d'héberger un salon | Vérifie les chemins du certificat et de la clé dans le fichier `.env` de l'hôte. Utilise un port libre pour le salon, par exemple `7861`. Voir [Préparer l'adresse HTTPS de l'hôte](CONFIGURATION.md#prepare-the-hosts-https-address). |
+| Échec de l'invitation | Vérifie que l'Engine de l'invité peut joindre le port du salon et reconnaît le certificat pour ce nom d'hôte exact. Sur Tailscale, connecte les deux Engines au même réseau et utilise le nom complet en `.ts.net`. Garde la vérification des certificats activée et le port habituel de Marinara privé. |
+| Certificat modifié | Demande un nouveau code. Avant de saisir un mot de passe, compare **Host fingerprint** (empreinte de l'hôte) avec l'empreinte que l'hôte te communique. |
+| En attente d'approbation | Demande à l'hôte d'ouvrir **Players** (joueurs) et de choisir **Approve** (approuver). Tu ne vois l'historique qu'après l'approbation. |
+| Connexion perdue | Laisse ton installation de Marinara en marche pendant qu'elle se reconnecte. Après un redémarrage, rejoins le salon à nouveau. Pour réutiliser le nom de ton persona, demande d'abord à l'hôte de retirer ton ancienne place. |
+| Partie en attente | Vérifie **Players**. Si quelqu'un est hors ligne, l'hôte peut choisir **Record pass** (enregistrer un passage), **Remove player** (retirer le joueur) ou **Pause session** (mettre la session en pause). |
+| Game Master (maître du jeu) indisponible | Vérifie la connexion à l'IA et la limite de génération de l'hôte. Si la configuration a échoué, choisis à nouveau **Start game** (démarrer la partie). Si **Try the round again** (réessayer le tour) apparaît, utilise cette option pour conserver les actions de tous les joueurs. |
+| Tour interrompu | Vérifie d'abord la narration et l'état de la partie enregistrés. Si le GM a répondu mais que l'enregistrement des modifications des personnages a échoué, **Try the round again** termine cet enregistrement. **Resume session** (reprendre la session) enregistre les changements en attente et passe au tour suivant. |
+| Commande restreinte ou média absent | Demande à l'hôte d'autoriser les invités à [partager une scène](CONFIGURATION.md#share-a-scene). Pour les commandes, consulte la [compatibilité du multijoueur](development/multiplayer.md#command-and-feature-compatibility). N'installe jamais de fichier ou d'extension fourni par un autre joueur. |
+
+Si ta fiche a changé pendant que tu la modifiais, copie les changements à conserver. Choisis **Discard edits** (abandonner les modifications) pour charger la dernière version de la fiche, puis réapplique tes changements. Si **Character** (personnage) manque, vérifie que les deux joueurs ont mis Marinara à jour et que l'hôte a démarré la partie.
 
 Pour signaler une erreur de connexion, indique le mode, la plateforme, l'erreur visible et si l'approbation a fonctionné. Ne publie pas d'invitations, de mots de passe de salon, de jetons de session, d'historiques privés ni de clés API.
 

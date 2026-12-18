@@ -527,13 +527,18 @@ Po wyłączeniu rozszerzenia z pełnym dostępem do strony odśwież aplikację 
 
 | Objaw | Rozwiązanie |
 | --- | --- |
-| Niedostępne kontrolki | Wpisz `MULTIPLAYER_ENABLED=true` do pliku `.env` właściwej instalacji aplikacji Marinara, uruchom ją ponownie, a potem osobno włącz ustawienie. Natywna aplikacja opakowująca na system Android nie może dołączać. |
-| Gospodarz niedostępny | Użyj osobnego, osiągalnego portu HTTPS pokoju, ważnego łańcucha certyfikatów i nazwy hosta oraz zgodnego odcisku zaproszenia. Nie wyłączaj kontroli TLS, nie dodawaj `null` do zaufanych źródeł, nie wystawiaj zwykłego API ani nie otwieraj klienta dostarczonego przez gospodarza. |
-| Oczekiwanie na zatwierdzenie | Gospodarz musi cię zatwierdzić w panelu Players. Przed zatwierdzeniem nie widzisz historii. Jeśli zaproszenie wygasło, poproś o nowe. |
-| Rozłączenie | Nie zamykaj swojej aplikacji Marinara. Łączy się ona ponownie z tym samym gospodarzem, dopóki sesja trwa, a niewysłane szkice zostają. Po restarcie dołącz ponownie. Aby zachować tę samą nazwę persony, poproś najpierw gospodarza o usunięcie twojego dawnego miejsca. |
-| Gra czeka | Otwórz panel Players. Rozłączeni gracze nie są automatycznie pomijani. Gospodarz może użyć **Pass** (pominięcie), **Kick** (wyrzucenie) albo **Pause** (wstrzymanie). |
-| Przerwane generowanie | Nie przesyłaj rundy ponownie. Gospodarz powinien sprawdzić zapisaną narrację i stan, a potem wznowić albo zatrzymać pokój. Gra wieloosobowa nigdy nie powtarza niejasnego żądania ani nie stosuje dwukrotnie jego skutków w świecie gry. |
-| Zablokowana komenda lub brak multimediów | Pokoje przenoszą tylko tekst. Zobacz [tabelę zgodności](development/multiplayer.md#command-and-feature-compatibility). Nie instaluj plików ani rozszerzeń od innych uczestników. |
+| Opcje są niedostępne | Ustaw `MULTIPLAYER_ENABLED=true` w pliku `.env` u każdego gracza, uruchom ponownie aplikację Marinara i wybierz **Enable multiplayer** (włącz tryb wieloosobowy). Natywna aplikacja na Androida nie może dołączyć jako gość. |
+| Nie można utworzyć pokoju | Sprawdź obie ścieżki do plików certyfikatu i klucza w pliku `.env` gospodarza. Wybierz wolny port pokoju, np. `7861`. Zobacz, [jak przygotować adres HTTPS gospodarza](CONFIGURATION.md#prepare-the-hosts-https-address). |
+| Zaproszenie nie działa | Sprawdź, czy aplikacja gościa ma dostęp do portu pokoju i ufa certyfikatowi dla dokładnie tej nazwy hosta. W sieci Tailscale połącz obie aplikacje z tą samą siecią i użyj pełnej nazwy `.ts.net`. Pozostaw włączoną weryfikację certyfikatu. Nie udostępniaj zwykłego portu aplikacji Marinara. |
+| Certyfikat się zmienił | Poproś o nowy kod. Przed wpisaniem hasła porównaj **Host fingerprint** (odcisk hosta) z wartością podaną przez gospodarza. |
+| Oczekiwanie na zatwierdzenie | Poproś gospodarza, żeby otworzył **Players** (gracze) i wybrał **Approve** (zatwierdź). Historię zobaczysz dopiero po zatwierdzeniu. |
+| Połączenie przerwane | Nie zamykaj aplikacji Marinara, gdy próbuje się ponownie połączyć. Po restarcie dołącz od nowa. Żeby użyć tej samej nazwy persony, poproś gospodarza o usunięcie starego miejsca. |
+| Gra czeka | Sprawdź **Players**. Jeśli ktoś jest offline, gospodarz może wybrać **Record pass** (odnotuj pas), **Remove player** (usuń gracza) lub **Pause session** (wstrzymaj sesję). |
+| Mistrz gry nie odpowiada | Sprawdź połączenie gospodarza z AI i limit generowania. Jeśli przygotowanie gry się nie udało, ponownie wybierz **Start game** (rozpocznij grę). Jeśli widzisz **Try the round again** (ponów rundę), użyj tej opcji, żeby zachować akcje wszystkich graczy. |
+| Runda przerwana | Sprawdź zapisaną narrację i stan gry. Jeśli mistrz gry odpowiedział, ale nie udało się zapisać zmian postaci, **Try the round again** dokończy zapis. **Resume session** (wznów sesję) zapisze oczekujące zmiany i przejdzie dalej. |
+| Niedostępne polecenie lub brak multimediów | Poproś gospodarza o pozwolenie na [udostępnianie sceny](CONFIGURATION.md#share-a-scene). Sprawdź [zgodność poleceń](development/multiplayer.md#command-and-feature-compatibility). Nie instaluj plików ani rozszerzeń od innych graczy. |
+
+Jeśli karta zmieniła się podczas edycji, skopiuj zmiany, które chcesz zachować. Wybierz **Discard edits** (odrzuć zmiany), żeby wczytać najnowszą kartę, i ponownie wprowadź zmiany. Jeśli brakuje opcji **Character** (postać), sprawdź, czy obie osoby mają aktualną wersję aplikacji Marinara i czy gospodarz rozpoczął grę.
 
 Zgłaszając błąd połączenia, podaj tryb, platformę, widoczny błąd i informację, czy zatwierdzenie zadziałało. Nie publikuj zaproszeń, haseł pokoju, tokenów sesji, prywatnych historii ani kluczy API.
 

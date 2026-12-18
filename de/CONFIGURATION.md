@@ -228,28 +228,110 @@ Um den Server der Hinweise zu finden, und ebenso den Proxy, wenn ein [ausgehende
 
 ## Optionaler Mehrspielermodus
 
-Der Mehrspielermodus ist standardmäßig aus. Mit ihm teilen sich mehrere Personen einen privaten Conversation-, Roleplay- oder Game-Raum, ohne feste Obergrenze für die Teilnehmerzahl. Jeder Gast nutzt sein eigenes vertrauenswürdiges Marinara. Gäste brauchen kein KI-Konto. Der Host stellt die KI-Konten bereit und kann geteilte Inhalte lesen und aufbewahren. Solange eine der beiden Sicherheitssperren geschlossen ist, führt Marinara keine Sitzungs-, Zertifikats- oder Gegenstellenprüfungen im Hintergrund durch.
+Starte mit Freunden eine neue Sitzung in Conversation, Roleplay oder Game Mode. Jeder nutzt sein eigenes Marinara. Nur der Host braucht ein KI-Konto für die Antworten. Du kannst die Einstellungen eines bestehenden Chats übernehmen. Seine Nachrichten, Notizen und Erinnerungen bleiben privat.
 
-1. Setze `MULTIPLAYER_ENABLED=true` in der `.env` jedes teilnehmenden Marinara und starte es neu. Nur der exakte Wert `true` wirkt, und Hot Reload übernimmt ihn nicht.
-2. Öffne **Settings → Advanced → Multiplayer** (Einstellungen → Erweitert → Mehrspieler), lies die Warnung und schalte die Einstellung ein. Das startet weder einen Listener noch einen Raumbeitritt.
-3. Zum Hosten nutzt du **Create shared session** (geteilte Sitzung erstellen) oder **Play together** (zusammen spielen) im Modus- oder Einrichtungsablauf. Prüfe die Einrichtung, deinen Anzeigenamen und den Persona-Text, den du teilst. Ein bestehender Chat teilt nur seine Einrichtungsauswahlen, nie seinen Verlauf, seine Notizen oder Erinnerungen.
-4. Setze auf dem Host `SSL_CERT` und `SSL_KEY` für ein Zertifikat, das für den Raum-Hostnamen gültig ist und dem die Gäste vertrauen. Wähle eine eigene HTTPS-Raumadresse mit eigenem Port, etwa `https://room.example.org:7861`. Die Host-Aktion öffnet diesen Port. Leite nur den Raum-Port durch Firewall oder Router. Veröffentliche nicht die normale Marinara-API. Portweiterleitung, Relay oder eine Umgehung der Zertifikatsprüfung werden nicht für dich eingerichtet.
-5. Lege ein Raumpasswort mit mindestens 12 Zeichen fest, das sich von deinen Admin-Zugangsdaten unterscheidet. Schick die ablaufende Einladung und das Passwort getrennt an Personen, denen du vertraust. Der Gast prüft Hostnamen-Fingerabdruck, Raumnamen und Persona-Text und bittet dann um Aufnahme. Der Host bestätigt jede Anfrage unter **Players** (Spieler), bevor Verlauf gesendet wird.
+> **Warnung:** Spiel nur mit Menschen, denen du vertraust. Der Host sieht deine Netzwerkadresse, kann geteilte Inhalte speichern und an seine KI-Dienste senden. Teile keine Zugangsdaten, API-Keys oder persönlichen Informationen. Installiere keine Dateien, Erweiterungen oder Clients vom Host.
 
-Grenzen und Verhalten:
+### Mehrspielermodus einschalten
 
-- TLS prüft Zertifikatskette und Hostnamen sowie den Zertifikatsfingerabdruck der Einladung, bevor ein Passwort gesendet wird. Selbst signierte Zertifikate werden nicht stillschweigend akzeptiert. Ein erneuertes Zertifikat braucht eine neue Einladung.
-- Einladungen verfallen nach 30 Minuten. Zugelassene Sitzungen dauern höchstens 12 Stunden. Ersetzen oder Widerrufen stoppt unbenutzte Einladungen. **Kick** (hinauswerfen) entfernt einen aufgenommenen Gast.
-- Der Host steuert automatische oder manuelle Antworten, **Pause**/**Resume** (pausieren/fortsetzen) und **Stop** (stoppen). Standardmäßig gibt es 100 koordinierte Generierungszüge pro Host-Sitzung. Ein Gruppenzug oder eine Game-Einrichtung kann mehr als einen Modellaufruf auslösen. Das ist ein Zuglimit, keine Preisschätzung.
-- Prüfe in Game vor **Start Game** (Spiel starten) die Gruppe. Jeder erforderliche Spieler reicht eine Aktion ein oder passt, und der GM wertet aus, wenn alle bereit sind. Ein getrennter Spieler bleibt erforderlich, bis er zurückkehrt oder der Host für ihn passt oder ihn entfernt. Pausierte oder unterbrochene Runden wiederholen nie von selbst eine kostenpflichtige Anfrage oder bereits gespeicherte Welteffekte.
-- **Stop**, **Leave** (verlassen), das Ausschalten der Einstellung und ein Serverneustart beenden die laufende Sitzung. Ein Neustart hostet nie von selbst und tritt keinem Raum von selbst bei.
-- Eigene Tools, Paket-Tools und unsichere Befehle bleiben in Räumen gesperrt. Gäste führen nie einen Scheduler oder lokale Befehle aus empfangenem Text aus. Conversation-Zeitpläne nutzen den Scheduler des Hosts.
-- Neue Spieler und Persona-Änderungen gelten ab der nächsten Runde.
-- Räume übertragen nur begrenzten Text. Es gibt keine Übertragung von Dateien, Medien, Erweiterungen oder Paketen. Der native Android-Wrapper kann nicht beitreten.
+1. Trag bei jedem Spieler `MULTIPLAYER_ENABLED=true` in die `.env`-Datei von Marinara ein. Nur der genaue Wert `true` funktioniert.
+2. Starte jede Marinara-Installation neu.
+3. Öffne **Settings → Advanced → Multiplayer** (Einstellungen → Erweitert → Mehrspieler). Lies die Warnung und wähle **Enable multiplayer** (Mehrspielermodus aktivieren).
 
-> **Warnung:** Verbinde dich nur mit Personen, denen du vertraust, und nutze deinen eigenen Marinara-Client. Installiere nie einen vom Host gelieferten Client, eine Erweiterung oder Datei. Der Host kann lesen, was du teilst, und geteilte Inhalte können an seine KI-Dienste gehen. Direkte Verbindungen legen Netzwerkadressen offen. Teile keine Passwörter, API-Keys oder persönlichen Daten. Verlasse den Raum sofort, wenn dir etwas seltsam vorkommt.
+Der Mehrspielermodus ist standardmäßig aus. Nach diesen Schritten siehst du die Bedienelemente. Eine Verbindung entsteht erst, wenn du einen Raum öffnest oder ihm beitrittst.
 
-Genaue Einschränkungen und getestete Plattformen nennt der [Kompatibilitäts- und Prüfbericht](development/multiplayer.md). Bei Problemen hilft [Fehlerbehebung](TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems) weiter.
+<a id="prepare-the-hosts-https-address"></a>
+
+### HTTPS-Adresse des Hosts vorbereiten
+
+Wähle einen Hostnamen, unter dem die Engines deiner Gäste den Host erreichen, und einen eigenen Port für den Raum, etwa `7861`. Gib diesen Port in deiner Firewall für die Spieler frei. Halte den normalen Marinara-Port privat. Marinara richtet keine Portweiterleitung für dich ein.
+
+Der Host braucht für diesen Namen ein Zertifikat von einer Stelle, der die Engines der Gäste vertrauen. Erfüllen `SSL_CERT` und `SSL_KEY` bereits beide Voraussetzungen, geh weiter zu [Einen Raum hosten](#host-a-room).
+
+Wenn du zum Beispiel Tailscale nutzt, verbinde alle Rechner, auf denen Marinara läuft, mit demselben privaten Tailscale-Netz. Aktiviere MagicDNS und HTTPS in den [DNS-Einstellungen von Tailscale](https://tailscale.com/docs/how-to/set-up-https-certificates). Beim Ausstellen des Zertifikats erscheint der vollständige Gerätename des Hosts in einem öffentlichen Protokoll.
+
+1. Öffne auf dem Host ein Terminal in einem privaten Ordner. Ersetze `host.example.ts.net` durch den vollständigen Tailscale-Namen des Hosts und führe den [Befehl für das Zertifikat](https://tailscale.com/docs/reference/tailscale-cli#cert) aus.
+
+   ```bash
+   tailscale cert --cert-file=room.crt --key-file=room.key host.example.ts.net
+   ```
+
+2. Trag beide Pfade in die `.env`-Datei des Hosts ein. Ersetze die Beispiele durch die vollständigen Pfade zu deinen Dateien. Lass den privaten Schlüssel auf dem Host.
+
+   ```text
+   MULTIPLAYER_SSL_CERT=/path/to/room.crt
+   MULTIPLAYER_SSL_KEY=/path/to/room.key
+   ```
+
+3. Starte Marinara auf dem Host neu. Verwende denselben vollständigen Namen in der Raumadresse, etwa `https://host.example.ts.net:7861`.
+
+Diese beiden Einstellungen gelten nur für den Raum. Erneuere das Zertifikat, bevor es abläuft. Wenn sich das Zertifikat ändert, starte Marinara neu und schick eine neue Einladung.
+
+<a id="host-a-room"></a>
+
+### Einen Raum hosten
+
+1. Wähle **Create shared session** (gemeinsame Sitzung erstellen) oder **Play together** (gemeinsam spielen). Prüfe die Einstellungen, deinen Anzeigenamen und den Persona-Text, den du teilst.
+2. Gib unter **Your multiplayer HTTPS address** (deine Mehrspieler-HTTPS-Adresse) die Adresse ein und leg ein eigenes Raumpasswort fest. Verwende mindestens 12 Zeichen. Leerzeichen am Anfang und Ende zählen nicht.
+3. Wähle **Start hosting** (Hosten starten). Damit öffnest du den Port für den Raum.
+4. Öffne **Players** (Spieler) und wähle **Copy invite code** (Einladungscode kopieren). Schick den Code an deine Gäste. Schick das Passwort getrennt davon.
+5. Prüfe jede Anfrage unter **Players**. Sieh dir den Charakter des Spielers an und wähle **Approve** (freigeben), um den Raumverlauf mit ihm zu teilen.
+
+Einladungen verfallen nach 30 Minuten. Mit **Replace invitation** (Einladung ersetzen) und **Revoke invitation** (Einladung widerrufen) sperrst du den alten Code für neue Gäste. Um die Verbindung eines aufgenommenen Gasts zu trennen, wähle **Remove player** (Spieler entfernen). Eine Gastsitzung dauert höchstens 12 Stunden.
+
+### Einem Raum beitreten
+
+1. Öffne **Join session** (Sitzung beitreten) in deinem eigenen Marinara. Füge den Code unter **Invite code** (Einladungscode) ein und wähle **Review invitation** (Einladung prüfen).
+2. Prüfe den Raumnamen. Vergleiche **Host fingerprint** (Host-Fingerabdruck) über einen vertrauenswürdigen Kanal mit der Angabe des Hosts. Marinara prüft Zertifikatskette, Hostnamen und Fingerabdruck, bevor es dein Passwort sendet.
+3. Gib das Raumpasswort ein und prüfe den Anzeigenamen und den Persona-Text, den du teilst.
+4. Wähle **Request to join** (Beitritt anfragen). Sobald der Host dich zulässt, öffnet sich der Raum.
+
+Funktioniert die Einladung nicht, prüfe [Raumadresse und Zertifikat](TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). Mit der nativen Android-App kannst du keinem Raum als Gast beitreten.
+
+### Game Mode als Gruppe spielen
+
+1. Prüfe als Host unter **Players** die Gruppe und wähle **Start game** (Spiel starten). KI-Begleiter sind optional.
+2. Öffne als Gast **Game status** (Spielstatus). Dort siehst du deinen Charakter, deine Tasche, die Gruppenquests und entdeckte Orte. Wähle einen Gegenstand, eine Fähigkeit, ein Ziel oder einen Aktionsvorschlag. Die Auswahl erscheint in deinem Entwurf. Mit **Roll dice** (würfeln) fügst du einen bearbeitbaren Wurf in einen leeren Entwurf ein.
+3. Öffne vor dem Absenden **Character** (Charakter), um unter **Character sheet** (Charakterbogen) deinen Bogen zu bearbeiten oder unter **Your bag** (deine Tasche) deine Gegenstände zu verwalten. Siehe [Deinen Charakter verwalten](#manage-your-character).
+4. Wähle **Submit action** (Aktion übermitteln) oder **Pass** (passen). Als Host kannst du auch über **Game screen** (Game-Bildschirm) spielen. Solange die Gruppe noch überlegt, kannst du deinen Zug mit **Edit action** (Aktion bearbeiten) ändern.
+
+Der Game Master wertet die Runde aus, sobald alle bereit sind. Neue Spieler und Persona-Änderungen kommen ab der nächsten Runde ins Spiel. Verliert jemand die Verbindung, kann der Host warten, für den Spieler **Record pass** (Passen festhalten) wählen oder ihn mit **Remove player** entfernen.
+
+Der Host steuert die automatischen Antworten und kann mit **Pause session** (Sitzung pausieren) und **Resume session** (Sitzung fortsetzen) das Spiel unterbrechen und fortsetzen. Standardmäßig gibt es pro Host-Sitzung 100 Züge mit KI-Generierung. Ein Gruppenzug oder die Spieleinrichtung kann mehrere Modellaufrufe auslösen.
+
+Wähle als Gast **Leave** (verlassen), um die Verbindung zu trennen. Als Host schließt du mit **Stop hosting** (Hosten beenden) den Raum für alle. Wenn du den Mehrspielermodus ausschaltest oder deine Engine neu startest, endet die laufende Verbindung. Nach einem Neustart verbindet sich Marinara nie von selbst.
+
+Die Conversation-Zeitpläne laufen beim Host. Manche Befehle und Tools sind nur lokal verfügbar. Die vollständige Liste findest du unter [Kompatibilität im Mehrspielermodus](development/multiplayer.md#command-and-feature-compatibility).
+
+<a id="manage-your-character"></a>
+
+#### Deinen Charakter verwalten
+
+Als Gast kannst du zwischen den Zügen Änderungen vornehmen, solange die Gruppe noch überlegt. Sobald du deinen Zug abschickst oder passt, musst du bis zur nächsten Runde warten. Im Kampf nutzt du die Kampfsteuerung.
+
+- Bearbeite unter **Character sheet** deine Beschreibung, Klasse, Fähigkeiten, Stärken oder Schwächen. Wähle **Save sheet** (Bogen speichern). Das ändert deinen Charakter in diesem Spiel.
+- Wähle unter **Character progression** (Charakterentwicklung) ein Feld und einen Wert und dann **Apply change** (Änderung übernehmen). Welche Optionen du hast, hängt vom Regelwerk und der Stufe deines Charakters ab.
+- Wähle unter **Your bag** einen Gegenstand. Du kannst ihn umbenennen oder einen Stapel aufteilen. Um einen gewöhnlichen Gegenstand weiterzugeben, leg unter **Quantity** (Menge) die Anzahl fest, wähle einen Spieler und dann **Give** (geben). Leg Ausrüstung vor der Weitergabe ab und löse ihre Bindung. Wähle einen Spieler und dann **Offer** (anbieten).
+- Bietet dir jemand Ausrüstung an, wähle **Accept gear** (Ausrüstung annehmen) oder **Decline** (ablehnen). Auch ein harmlos aussehender Gegenstand kann dir beim Annehmen Schaden zufügen. Das Angebot verfällt, sobald einer von euch seinen Zug abschickt oder passt.
+- Die Spielregeln legen fest, welche Gegenstände du anlegen, binden oder aktivieren kannst. Dein Zug bleibt dabei offen.
+- **Use and submit turn** (verwenden und Zug abschicken) verbraucht den Gegenstand oder eine Ladung sofort und teilt dem Game Master mit, was passiert ist. Danach kannst du diesen Zug nicht mehr bearbeiten. Willst du den Zug erst beschreiben, wähle den Gegenstand unter **Game status**.
+
+#### Gemeinsam reisen und kämpfen
+
+- Öffne unter **Game status** die **Party map** (Gruppenkarte) und wähle einen entdeckten Ort. Damit fügst du deinem Entwurf einen Reisevorschlag hinzu. Am Rundenende entscheidet der Game Master, wohin die Gruppe reist.
+- Warte im Kampf, bis dein Charakter am Zug ist. Wähle eine Aktion und folge den Hinweisen, um ein Ziel oder Feld auszuwählen. Verlierst du die Verbindung, kann der Host übernehmen. Prüfe nach dem Wiederbeitritt, wer am Zug ist, bevor du handelst.
+- Öffne **Party minigames** (Minispiele für die Gruppe), um **Match the runes** (Runen zuordnen) oder **Pick the lock** (Schloss knacken) zu spielen. Alle bekommen in dieser Runde dieselbe Aufgabe. Bei einem **Quick-time event** (Reaktionsaufgabe) startest du den Timer, wenn du bereit bist. Mit **Submit result as my action** (Ergebnis als meine Aktion senden) schickst du dem Game Master dein Ergebnis. Das verbraucht deinen Zug.
+
+<a id="share-a-scene"></a>
+
+### Eine Szene teilen
+
+1. Öffne im Raum **Shared scene** (geteilte Szene). Damit Gäste Vorschauen teilen können, wählt der Host **Allow guests to replace the shared scene** (Gästen erlauben, die geteilte Szene zu ersetzen).
+2. Wähle ein Bild oder eine Audiodatei mit höchstens 24 MB. Der Host kann auch ein Video wählen. Prüfe vor dem Teilen die Vorschau. Die Tonvorschau dauert höchstens 5 Sekunden. Beim Video laufen die ersten 3 Sekunden als stumme Schleife.
+3. Wähle **Share with everyone** (mit allen teilen). Alle im Raum können die Vorschau öffnen, auch wer später dazukommt. Mit **Play** (abspielen) hörst du den Ton oder startest die Schleife.
+4. Um die Vorschau zu entfernen, wählt der Absender oder der Host **Clear for everyone** (für alle entfernen).
+
+Die Originaldatei bleibt auf deinem Gerät. Die Engine des Hosts hält eine Vorschau bereit, bis jemand sie ersetzt, entfernt oder den Raum schließt. Marinara nimmt Vorschauen weder in den Chatverlauf noch in KI-Anfragen auf.
 
 ## Agenten und Erweiterungen
 

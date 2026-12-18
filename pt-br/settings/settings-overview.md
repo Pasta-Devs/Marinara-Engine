@@ -40,15 +40,15 @@ O painel tem seis abas. Cada aba tem as suas próprias seções.
 - **Roleplay**: **Tracker Panel**, **Roleplay Presentation**
 - **Game**: **Game Presentation**
 
-**Generations** tem **Overall Generations**, **Image Generation**, **Video Generation** e **Prompt Overrides**. Até você instalar o agente Illustrator, essa aba só mostra um convite para baixá-lo. Veja [Perfis de estilo](../media/style-profiles.md) e [Vídeo de cena](../media/scene-video.md).
+**Images & Video** (Imagens e vídeo) contém **Overall Generations** (Gerações em geral), **Image Generation** (Geração de imagens), **Video Generation** (Geração de vídeos) e **Prompt Overrides** (Substituições de prompt). Você pode usar esses controles sem instalar o Illustrator.
 
-**Addons** tem o histórico de revisões das extensões, **Personal Extensions**, **External Extensions** (só quando você as liberou) e **Theme Library**. Veja [Extensões pessoais](../extending/personal-extensions.md) e [Temas de CSS personalizados](../appearance/custom-css-themes.md).
+**Addons** (Complementos) contém **Revision history** (Histórico de revisões de extensões) e **Personal Extensions** (Extensões pessoais). Quando você libera as **External Extensions** (Extensões externas), elas também aparecem nessa aba. Veja [Extensões pessoais](../extending/personal-extensions.md).
 
-**Imports** tem **Profile & Marinara**, **SillyTavern Import** e **Game Assets**. Veja [Fazer backup e restaurar o Marinara](../data/backup-and-restore.md) e [Importar do SillyTavern](../data/importing-from-sillytavern.md).
+**Data** (Dados) contém **Backup & Restore** (Backup e restauração), **Game Assets** (Recursos do jogo), **SillyTavern Import** (Importação do SillyTavern) e **Storage Optimization** (Otimização do armazenamento). Veja [Fazer backup e restaurar o Marinara](../data/backup-and-restore.md).
 
 **Advanced** tem estas seções, nesta ordem. Veja [A aba Advanced](#the-advanced-tab).
 
-- **Multiplayer WIP**
+- **Multiplayer**
 - **Access**
 - **Admin Access**
 - **Features**
@@ -113,7 +113,7 @@ Cada seção da aba **General** fica em **Settings → General**.
 | **Responses** | Streaming, corte de texto e **Messages per page**. Veja [Enviar mensagens e streaming](../chats/sending-and-streaming.md). |
 | **Input & Editing** | **Send on Enter**, **Quick replies** e atalhos de swipe e de edição. Veja [Input & Editing](#input-and-editing). |
 | **Text Rules** | Como o texto do chat é formatado. Veja [Text Rules](#text-rules). |
-| **Game Playback** | Leitura e navegação no Game Mode. Veja [Game Mode: primeiros passos](../game/getting-started.md). |
+| **Game Playback** | Leitura e navegação no Game Mode. |
 
 ### App Behavior
 

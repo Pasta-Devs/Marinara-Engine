@@ -6863,7 +6863,7 @@
   "multiplayer.requestJoin": "Solicitar unirse",
   "multiplayer.reviewInvite": "Revisar la invitación",
   "multiplayer.settingDisabled": "Activa el multijugador en Configuración → Avanzado → Multijugador para abrir este chat compartido.",
-  "multiplayer.settingsTitle": "Multijugador (en desarrollo)",
+  "multiplayer.settingsTitle": "Multijugador",
   "multiplayer.sidebar.disconnected": "Desconectado",
   "multiplayer.sidebar.hosting": "Alojando",
   "multiplayer.sidebar.joined": "Unido",

@@ -4,8 +4,8 @@
   "files": [
     {
       "path": "CONFIGURATION.md",
-      "sha256": "77455bbe9f643f6701eb05d6da2f305017ab3a3ef089850b9bc182527b6c210b",
-      "bytes": 79815
+      "sha256": "b0681ea11f67490bb2e8b2378240705a3b088362deebb16b91d1749fbf1a9dc8",
+      "bytes": 88516
     },
     {
       "path": "FAQ.md",
@@ -24,8 +24,8 @@
     },
     {
       "path": "TROUBLESHOOTING.md",
-      "sha256": "d87b47ac79eca746860c32d9efa2fd3abffd2b4056d72ba5ee02e3fdae1d81ba",
-      "bytes": 83442
+      "sha256": "6c4413a6dc87d8d0cca1c2e00b4696d2acc6492a2bf33e93a710961213d5ce7d",
+      "bytes": 84880
     },
     {
       "path": "UPGRADING.md",
@@ -384,8 +384,8 @@
     },
     {
       "path": "development/multiplayer.md",
-      "sha256": "3be9274a059607ca700d172ae068c5e8787b0bc18f170c17c0450d42eaa14b6e",
-      "bytes": 29829
+      "sha256": "e2f1673e4bfe0763d1e2442906954fb3d7bb1ecf08b3ce64b1cad3140062216c",
+      "bytes": 35790
     },
     {
       "path": "development/noodle-internals.md",
@@ -759,8 +759,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "41d01cedddc0aea9540699e6f6c4f084c8ac65a607f3dd32b935d31ec4c175a5",
-      "bytes": 45301
+      "sha256": "07ec0677b4bef4a685b56b0c6c51f9f41aca3565f74d1da73adedfaa5e636549",
+      "bytes": 44895
     }
   ]
 }

@@ -228,28 +228,118 @@ Forki mogą skierować `MARINARA_NOTICES_URL` na własny plik.
 
 ## Opcjonalna gra wieloosobowa
 
-Gra wieloosobowa jest domyślnie wyłączona. Pozwala wspólnie korzystać z prywatnego pokoju w trybie Conversation, Roleplay albo Game bez stałego limitu uczestników. Każdy gość używa własnej, zaufanej instalacji Marinara. Goście nie potrzebują konta AI. Konta AI zapewnia gospodarz, który może czytać i zachowywać udostępniane treści. Dopóki którakolwiek z bram jest wyłączona, Marinara nie wykonuje w tle żadnych kontroli sesji, certyfikatów ani innych uczestników.
+Rozpocznij ze znajomymi nową sesję w trybie Conversation, Roleplay lub Game Mode. Każdy uruchamia własną aplikację Marinara. Tylko gospodarz potrzebuje konta u dostawcy AI, żeby generować odpowiedzi. Możesz użyć ustawień istniejącego czatu. Jego wiadomości, notatki i wspomnienia pozostaną prywatne.
 
-1. Ustaw `MULTIPLAYER_ENABLED=true` w pliku `.env` każdej uczestniczącej instalacji Marinara i uruchom ją ponownie. Działa tylko dokładna wartość `true`, a przeładowanie w locie jej nie stosuje.
-2. Otwórz **Settings → Advanced → Multiplayer** (ustawienia, zaawansowane, gra wieloosobowa), przeczytaj ostrzeżenie i włącz to ustawienie. Nie uruchamia to nasłuchu ani nie dołącza do pokoju.
-3. Żeby hostować, użyj **Create shared session** (utwórz wspólną sesję) albo **Play together** (graj razem) przy wyborze trybu lub konfiguracji. Sprawdź konfigurację, swoją nazwę wyświetlaną i udostępniany tekst persony. Istniejący czat udostępnia tylko swoje wybory konfiguracji, nigdy zapis rozmowy, notatki ani wspomnienia.
-4. U gospodarza ustaw `SSL_CERT` i `SSL_KEY` dla certyfikatu ważnego dla nazwy hosta pokoju i zaufanego przez gości. Wybierz osobny adres HTTPS pokoju i port, na przykład `https://room.example.org:7861`. Ten port otwiera działanie Host. Przez zaporę lub router przekieruj tylko port pokoju. Nie wystawiaj zwykłego API aplikacji Marinara Engine. Przekierowanie portów, przekaźnik ani obejście certyfikatu nie są ustawiane za ciebie.
-5. Ustaw hasło pokoju mające co najmniej 12 znaków, inne niż twoje dane logowania administratora. Wygasające zaproszenie i hasło wyślij osobno osobom, którym ufasz. Gość sprawdza odcisk przypisany do nazwy hosta, nazwę pokoju i tekst persony, a potem prosi o wejście. Gospodarz zatwierdza każdą prośbę w **Players** (gracze), zanim zostanie wysłana jakakolwiek historia.
+> **Ostrzeżenie:** Graj tylko z osobami, którym ufasz. Gospodarz widzi twój adres sieciowy. Może zachować to, co udostępniasz, i wysłać te dane do swoich usług AI. Nigdy nie podawaj danych logowania, kluczy API ani danych osobowych. Nie instaluj plików, rozszerzeń ani klientów od gospodarza.
 
-Ograniczenia i działanie:
+<a id="turn-on-multiplayer"></a>
 
-- Zanim hasło zostanie wysłane, TLS sprawdza łańcuch certyfikatu i nazwę hosta, a także odcisk certyfikatu z zaproszenia. Certyfikaty samopodpisane nie są przyjmowane po cichu. Odnowiony certyfikat wymaga nowego zaproszenia.
-- Zaproszenia wygasają po 30 minutach. Zatwierdzone sesje trwają najwyżej 12 godzin. Zastąpienie lub cofnięcie zaproszenia unieważnia niewykorzystane zaproszenia. **Kick** (wyrzuć) usuwa przyjętego gościa.
-- Gospodarz steruje odpowiedziami automatycznymi lub ręcznymi oraz kontrolkami **Pause** (wstrzymaj)/**Resume** (wznów) i **Stop** (zatrzymaj). Domyślny limit to 100 skoordynowanych tur generowania na sesję hostowania. Tura grupowa albo konfiguracja gry w trybie Game może wykonać więcej niż jedno wywołanie modelu. To limit tur, a nie szacunek kosztów.
-- W trybie Game sprawdź drużynę przed **Start Game** (rozpoczęcie gry). Każdy wymagany gracz przesyła akcję albo pasuje, a GM rozstrzyga, gdy wszyscy są gotowi. Rozłączony gracz pozostaje wymagany, dopóki nie wróci albo gospodarz nie spasuje za niego lub go nie usunie. Wstrzymane lub przerwane rundy nigdy same nie powtarzają płatnego żądania ani zatwierdzonych skutków w świecie.
-- **Stop**, **Leave** (wyjście), wyłączenie ustawienia i restart serwera kończą aktywną sesję. Restart nigdy sam nie hostuje ani nie dołącza.
-- Własne narzędzia, narzędzia z pakietów i niebezpieczne polecenia pozostają w pokojach niedostępne. Goście nigdy nie uruchamiają harmonogramu ani lokalnych poleceń z otrzymanego tekstu. Harmonogramy w trybie Conversation korzystają z harmonogramu gospodarza.
-- Nowi gracze i zmiany person obowiązują od następnej rundy.
-- Pokoje przenoszą wyłącznie tekst o ograniczonym rozmiarze. Nie ma przesyłania plików, multimediów, rozszerzeń ani pakietów. Natywna aplikacja opakowująca na system Android nie może dołączać.
+### Włącz tryb wieloosobowy
 
-> **Ostrzeżenie:** Łącz się tylko z osobami, którym ufasz, i używaj własnego klienta Marinara. Nigdy nie instaluj klienta, rozszerzenia ani pliku dostarczonego przez gospodarza. Gospodarz może czytać to, co udostępniasz, a udostępniane treści mogą trafić do jego usług AI. Połączenia bezpośrednie ujawniają adresy sieciowe. Nie udostępniaj haseł, kluczy API ani danych osobowych. Jeśli coś wydaje się nie tak, od razu opuść pokój.
+1. W pliku `.env` aplikacji Marinara u każdego gracza ustaw `MULTIPLAYER_ENABLED=true`. Działa tylko dokładna wartość `true`.
+2. Uruchom ponownie każdą z tych aplikacji.
+3. Otwórz **Settings → Advanced → Multiplayer** (ustawienia → zaawansowane → tryb wieloosobowy). Przeczytaj ostrzeżenie i wybierz **Enable multiplayer** (włącz tryb wieloosobowy).
 
-Dokładne ograniczenia i przetestowane platformy opisuje [rejestr zgodności i weryfikacji](development/multiplayer.md). Przy problemach zajrzyj do przewodnika [Rozwiązywanie problemów](TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems).
+Domyślnie tryb wieloosobowy jest wyłączony. Te kroki udostępniają opcje gry. Połączenie nawiążesz dopiero po utworzeniu pokoju lub dołączeniu do niego.
+
+<a id="prepare-the-hosts-https-address"></a>
+
+### Przygotuj adres HTTPS gospodarza
+
+Wybierz nazwę hosta, pod którą aplikacje gości mogą się z nim połączyć, i osobny port pokoju, np. `7861`. Zezwól graczom na dostęp do tego portu w zaporze. Zwykły port aplikacji Marinara zachowaj dla siebie. Marinara nie konfiguruje przekierowania portów.
+
+Gospodarz potrzebuje certyfikatu dla tej nazwy wystawionego przez urząd, któremu ufają aplikacje gości. Jeśli obecna para `SSL_CERT` i `SSL_KEY` spełnia oba warunki, przejdź do [tworzenia pokoju](#host-a-room).
+
+Jeśli używasz Tailscale, połącz wszystkie komputery z aplikacją Marinara z tą samą prywatną siecią Tailscale. Włącz MagicDNS i HTTPS w [ustawieniach DNS usługi Tailscale](https://tailscale.com/docs/how-to/set-up-https-certificates). Po wystawieniu certyfikatu pełna nazwa urządzenia gospodarza trafi do publicznego rejestru.
+
+1. Na komputerze gospodarza otwórz terminal w prywatnym folderze. Zastąp `host.example.ts.net` pełną nazwą urządzenia w sieci Tailscale i uruchom [polecenie wystawienia certyfikatu](https://tailscale.com/docs/reference/tailscale-cli#cert).
+
+   ```bash
+   tailscale cert --cert-file=room.crt --key-file=room.key host.example.ts.net
+   ```
+
+2. W pliku `.env` gospodarza wpisz pełne ścieżki do obu plików zamiast przykładowych. Klucz prywatny zostaw na komputerze gospodarza.
+
+   ```text
+   MULTIPLAYER_SSL_CERT=/path/to/room.crt
+   MULTIPLAYER_SSL_KEY=/path/to/room.key
+   ```
+
+3. Uruchom ponownie aplikację Marinara u gospodarza. W adresie pokoju użyj tej samej pełnej nazwy, np. `https://host.example.ts.net:7861`.
+
+Te dwa ustawienia dotyczą tylko pokoju. Odnów certyfikat, zanim wygaśnie. Po zmianie certyfikatu uruchom ponownie aplikację Marinara i wyślij nowe zaproszenie.
+
+<a id="host-a-room"></a>
+
+### Utwórz pokój
+
+1. Wybierz **Create shared session** (utwórz wspólną sesję) lub **Play together** (grajcie razem). Sprawdź ustawienia, wyświetlaną nazwę i udostępniany opis persony.
+2. Wypełnij pole **Your multiplayer HTTPS address** (twój adres HTTPS trybu wieloosobowego) i ustaw osobne hasło pokoju. Użyj co najmniej 12 znaków. Spacje na początku i końcu się nie liczą.
+3. Wybierz **Start hosting** (rozpocznij hostowanie), żeby otworzyć port pokoju.
+4. Otwórz **Players** (gracze) i wybierz **Copy invite code** (kopiuj kod zaproszenia). Wyślij gościom kod, a hasło przekaż osobno.
+5. Sprawdź każde zgłoszenie w **Players**. Obejrzyj postać gracza i wybierz **Approve** (zatwierdź), żeby udostępnić mu historię pokoju.
+
+Zaproszenia wygasają po 30 minutach. **Replace invitation** (zastąp zaproszenie) i **Revoke invitation** (odwołaj zaproszenie) unieważniają stary kod dla nowych gości. Żeby rozłączyć osobę, która już dołączyła, wybierz **Remove player** (usuń gracza). Sesja gościa trwa do 12 godzin.
+
+<a id="join-a-room"></a>
+
+### Dołącz do pokoju
+
+1. W swojej aplikacji Marinara otwórz **Join session** (dołącz do sesji). Wklej kod w polu **Invite code** (kod zaproszenia) i wybierz **Review invitation** (przejrzyj zaproszenie).
+2. Sprawdź nazwę pokoju. Porównaj **Host fingerprint** (odcisk hosta) z wartością podaną przez gospodarza zaufanym kanałem. Przed wysłaniem hasła Marinara sprawdza łańcuch certyfikatów, nazwę hosta i odcisk certyfikatu.
+3. Wpisz hasło pokoju. Sprawdź wyświetlaną nazwę i opis persony, który udostępniasz.
+4. Wybierz **Request to join** (poproś o dołączenie). Pokój otworzy się po zatwierdzeniu zgłoszenia przez gospodarza.
+
+Jeśli zaproszenie nie działa, sprawdź [adres pokoju i certyfikat](TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). Natywna aplikacja na Androida nie może dołączyć jako gość.
+
+<a id="play-game-mode-as-a-party"></a>
+
+### Graj drużynowo w trybie Game Mode
+
+1. Jako gospodarz sprawdź skład drużyny w **Players** i wybierz **Start game** (rozpocznij grę). Towarzysze AI są opcjonalni.
+2. Jako gość otwórz **Game status** (stan gry), żeby sprawdzić postać, torbę, zadania drużyny i odkryte miejsca. Wybierz przedmiot, zdolność, cel podróży lub proponowaną akcję, żeby dodać ją do szkicu. W pustym szkicu **Roll dice** (rzuć kośćmi) wstawia rzut, który możesz zmienić.
+3. Przed wysłaniem akcji otwórz **Character** (postać), żeby edytować **Character sheet** (karta postaci) lub uporządkować **Your bag** (twoja torba). Zobacz, [jak zarządzać postacią](#manage-your-character).
+4. Wybierz **Submit action** (wyślij akcję) lub **Pass** (pas). Gospodarz może też grać z poziomu **Game screen** (ekran Game). Dopóki drużyna podejmuje decyzje, możesz zmienić swój ruch przez **Edit action** (edytuj akcję).
+
+Mistrz gry rozstrzyga rundę, gdy wszyscy są gotowi. Nowi gracze i zmiany person wchodzą do gry od następnej rundy. Po rozłączeniu gracza gospodarz może zaczekać, wybrać dla niego **Record pass** (odnotuj pas) albo użyć **Remove player**.
+
+Gospodarz steruje automatycznymi odpowiedziami i ma do dyspozycji **Pause session** (wstrzymaj sesję) i **Resume session** (wznów sesję). Domyślny limit wynosi 100 tur generowania na sesję gospodarza. Tura grupowa lub przygotowanie gry może wymagać kilku wywołań modelu.
+
+Jako gość wybierz **Leave** (wyjdź), żeby wyjść. Jako gospodarz wybierz **Stop hosting** (zakończ hostowanie), żeby zamknąć pokój dla wszystkich. Wyłączenie trybu wieloosobowego lub ponowne uruchomienie aplikacji kończy bieżące połączenie. Po restarcie Marinara nie połączy się automatycznie.
+
+Harmonogramy trybu Conversation działają u gospodarza. Część poleceń i narzędzi działa tylko lokalnie. Pełną listę znajdziesz w [tabeli zgodności](development/multiplayer.md#command-and-feature-compatibility).
+
+<a id="manage-your-character"></a>
+
+#### Zarządzaj postacią
+
+Jako gość możesz wprowadzać zmiany między turami, gdy drużyna planuje ruchy. Po wysłaniu akcji lub spasowaniu zaczekaj na następną rundę. Podczas walki korzystaj z jej własnych opcji.
+
+- W **Character sheet** zmień opis, klasę, zdolności, mocne lub słabe strony. Wybierz **Save sheet** (zapisz kartę). Zmiany dotyczą postaci w tej grze.
+- W **Character progression** (rozwój postaci) wybierz pole i wartość, a następnie **Apply change** (zastosuj zmianę). Opcje zależą od zestawu reguł i poziomu postaci.
+- W **Your bag** wybierz przedmiot. Możesz zmienić jego nazwę lub podzielić stos. Żeby przekazać zwykły przedmiot, ustaw **Quantity** (liczba sztuk), wskaż gracza i wybierz **Give** (przekaż). Żeby przekazać wyposażenie, najpierw je zdejmij i usuń powiązanie. Wskaż gracza i wybierz **Offer** (zaproponuj).
+- Gdy ktoś proponuje ci wyposażenie, wybierz **Accept gear** (przyjmij wyposażenie) lub **Decline** (odrzuć). Nawet przedmiot, który wygląda niegroźnie, może zadać obrażenia przy odbiorze. Oferta wygasa, gdy któreś z was wyśle akcję lub spasuje.
+- Reguły gry określają, które przedmioty możesz założyć, powiązać lub włączyć. Te zmiany nie kończą tury.
+- **Use and submit turn** (użyj i zakończ turę) od razu zużywa przedmiot lub ładunek i informuje mistrza gry o wyniku. Tego ruchu nie można później zmienić. Jeśli najpierw chcesz go opisać, wybierz przedmiot w **Game status**.
+
+<a id="move-and-fight-together"></a>
+
+#### Podróżuj i walcz z drużyną
+
+- W **Game status** otwórz **Party map** (mapa drużyny) i wybierz odkryte miejsce. Propozycja podróży trafi do szkicu. Na koniec rundy mistrz gry zdecyduje, dokąd wyrusza drużyna.
+- W walce zaczekaj na turę swojej postaci. Wybierz akcję i zgodnie ze wskazówkami wskaż cel lub pole. Jeśli stracisz połączenie, gospodarz może cię zastąpić. Po powrocie sprawdź, czyja jest tura.
+- Otwórz **Party minigames** (minigry drużynowe), żeby zagrać w **Match the runes** (dopasuj runy) lub **Pick the lock** (otwórz zamek wytrychem). W danej rundzie wszyscy dostają to samo wyzwanie. W **Quick-time event** (próba na czas) uruchom zegar, gdy chcesz zacząć. Wybierz **Submit result as my action** (wyślij wynik jako moją akcję), żeby wysłać wynik mistrzowi gry. To zużywa twoją turę.
+
+<a id="share-a-scene"></a>
+
+### Udostępnij scenę
+
+1. W pokoju otwórz **Shared scene** (wspólna scena). Żeby gracze mogli udostępniać podglądy, gospodarz wybiera **Allow guests to replace the shared scene** (pozwól gościom zmieniać wspólną scenę).
+2. Wybierz obraz lub plik dźwiękowy do 24 MB. Gospodarz może też wybrać film. Przed udostępnieniem sprawdź podgląd. Dźwięk trwa do 5 sekund, a niema pętla wideo obejmuje pierwsze 3 sekundy.
+3. Wybierz **Share with everyone** (udostępnij wszystkim). Każdy uczestnik pokoju, także osoba, która dołączy później, może otworzyć podgląd. Wybierz **Play** (odtwórz), żeby odtworzyć dźwięk lub pętlę.
+4. Żeby usunąć podgląd, nadawca lub gospodarz wybiera **Clear for everyone** (usuń u wszystkich).
+
+Oryginał pozostaje na twoim urządzeniu. Aplikacja gospodarza przechowuje jeden podgląd do jego zastąpienia, usunięcia lub zamknięcia pokoju. Marinara pomija podglądy w historii czatu i zapytaniach do AI.
 
 ## Agenci i rozszerzenia
 
