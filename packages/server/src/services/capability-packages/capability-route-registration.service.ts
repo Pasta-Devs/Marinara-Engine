@@ -38,6 +38,13 @@ const INTERNAL_ROUTE_HEADER = "x-marinara-internal-route";
 const webRouteHandlers = new WeakSet<RouteHandlerMethod>();
 /** Requests whose body acceptAnyBodyOnWebRoutes let through, unread, for a web route. */
 const anyBodyRequests = new WeakSet<FastifyRequest>();
+/**
+ * The handlers of live GET web routes marked `media`, which take the access the Engine's own media file routes take.
+ * A registration's cleanup takes its handlers out, even when the route keeps one of them.
+ */
+const mediaRouteHandlers = new WeakSet<RouteHandlerMethod>();
+/** Requests that skipped the package gate because their route was a media route when they arrived. */
+const mediaRequests = new WeakSet<FastifyRequest>();
 // Fastify's hasContentTypeParser("*") never finds the catch-all, so the apps that have it are kept here.
 const appsTakingAnyBody = new WeakSet<FastifyInstance>();
 
@@ -199,18 +206,26 @@ export async function registerCapabilityPrivilegedRoutes(
       };
       slots.set(definition.key, slot);
       ownedSlots.push(slot);
+      // Fastify keeps a route's first options, so a route a Fastify plugin made keeps that plugin's hooks and never skips
+      // the gate as a media route, until the Engine restarts. A web route's first options hold only its bodyLimit.
+      const madeByWebRoute = webRouteHandlers.has(definition.handler);
+      // Installing a package needs admin rights, so its routes are trusted code:
+      // a browser signed in with the login may use them without the admin secret.
+      const passesGate = (request: FastifyRequest, reply: FastifyReply) =>
+        requirePrivilegedAccess(request, reply, {
+          feature: `${installed.manifest.name} package routes`,
+          signedIn: true,
+        });
       const onRequest = async (request: FastifyRequest, reply: FastifyReply) => {
         if (!slot.active) return notFound(reply, "Capability routes are not active");
         if (carriesInternalRouteToken(request, slot.internalRouteState)) return;
-        // Installing a package needs admin rights, so its routes are trusted code:
-        // a browser signed in with the login may use them without the admin secret.
-        if (
-          !requirePrivilegedAccess(request, reply, {
-            feature: `${installed.manifest.name} package routes`,
-            signedIn: true,
-          })
-        )
-          return reply;
+        // Capability API 1.869: <video>, <audio> and <img> send neither the admin secret nor the CSRF header, so a
+        // media file route gets only the checks every request passes in app.ts, as /api/avatars/file does.
+        if (madeByWebRoute && mediaRouteHandlers.has(slot.handler)) {
+          mediaRequests.add(request);
+          return;
+        }
+        if (!passesGate(request, reply)) return reply;
       };
       app.route({
         ...definition.options,
@@ -220,6 +235,10 @@ export async function registerCapabilityPrivilegedRoutes(
         handler: (request, reply) => {
           // A Fastify route that replaced the web route after the body was let through never gets that body.
           if (anyBodyRequests.has(request) && !webRouteHandlers.has(slot.handler)) throw unsupportedMediaType();
+          // A route that stopped being a media route after the request skipped the gate gets the gate now.
+          if (mediaRequests.has(request) && !mediaRouteHandlers.has(slot.handler) && !passesGate(request, reply)) {
+            return reply;
+          }
           return slot.handler.call(app, request, reply);
         },
       } as RouteOptions);
@@ -264,6 +283,12 @@ export type CapabilityWebRoute = {
   path: string;
   /** The largest request body in bytes; the Engine's own limit when left out. */
   bodyLimit?: number;
+  /**
+   * Capability API 1.869. A GET route that sends a file a page loads with <video>, <audio> or <img>: it takes the access
+   * the Engine's own media file routes take, so any device that may open the app may load it, instead of the package
+   * routes' admin check. Only `true` turns it on; any other method with it is refused.
+   */
+  media?: boolean;
   /** Returns a Response, or since 1.868 any other value, which the Engine sends as JSON (`undefined` as an empty 200). */
   handler(
     request: Request,
@@ -382,8 +407,9 @@ function toWebRequest(request: FastifyRequest, reply: FastifyReply, bodyLimit: n
 
 /**
  * Registers routes written on standard Request and Response through registerCapabilityPrivilegedRoutes, so they get
- * the same `routes` permission, /api/<package id> prefix, sign-in and admin checks, CSRF check, body limits and error
- * handling. A JSON answer is sent as bytes so the Engine compresses it; any other body streams.
+ * the same `routes` permission, /api/<package id> prefix, sign-in and admin checks (a media route takes the Engine's
+ * media file access instead), CSRF check, body limits and error handling. A JSON answer is sent as bytes so the Engine
+ * compresses it; any other body streams.
  */
 export async function registerCapabilityWebRoutes(
   app: FastifyInstance,
@@ -401,13 +427,22 @@ export async function registerCapabilityWebRoutes(
       );
     }
   }
-  return registerCapabilityPrivilegedRoutes(
+  const mediaHandlers: RouteHandlerMethod[] = [];
+  const endMedia = () => {
+    for (const handler of mediaHandlers) mediaRouteHandlers.delete(handler);
+  };
+  const cleanup = await registerCapabilityPrivilegedRoutes(
     app,
     installed,
     async (collector) => {
       for (const route of routes) {
         if (!ROUTE_METHODS.includes(route.method) || typeof route.handler !== "function") {
           throw new Error(`Capability package ${installed.id} route ${route.method} ${route.path} is not a route`);
+        }
+        if (route.media === true && route.method !== "GET") {
+          throw new Error(
+            `Capability package ${installed.id} route ${route.method} ${route.path} cannot be a media route`,
+          );
         }
         const register = collector[route.method.toLowerCase() as Lowercase<RouteMethod>] as unknown as (
           path: string,
@@ -432,11 +467,22 @@ export async function registerCapabilityWebRoutes(
           return reply.send(new Uint8Array(await response.arrayBuffer()));
         };
         webRouteHandlers.add(handler);
+        if (route.media === true) {
+          mediaRouteHandlers.add(handler);
+          mediaHandlers.push(handler);
+        }
         register(route.path, route.bodyLimit === undefined ? {} : { bodyLimit: route.bodyLimit }, handler);
       }
     },
     options,
-  );
+  ).catch((error: unknown) => {
+    endMedia();
+    throw error;
+  });
+  return () => {
+    endMedia();
+    cleanup();
+  };
 }
 
 export async function runCapabilityInternalRoute(

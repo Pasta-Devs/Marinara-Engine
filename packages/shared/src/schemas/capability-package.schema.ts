@@ -1787,7 +1787,12 @@ const capabilityPackageManifestBaseSchema = z
 //        for (such as application/zip) reaches the handler unread, held to the route's `bodyLimit`, instead of a 415.
 //        Not a soft seam: an older Engine passes no `query` or `body`, fails a handler that returns anything but a
 //        Response, and answers 415 for other types, so a package that relies on them declares 1.868. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 868 } as const);
+// 1.869: `media: true` on an `api.registerRoutes` GET route (#10605): the route takes the access the Engine's own media
+//        file routes take (such as /api/avatars/file), instead of the package routes' admin check, because <video>,
+//        <audio> and <img> send neither the admin secret nor the CSRF header. Another method with it is refused, and a
+//        path first served through registerPrivilegedRoutes keeps the check until a restart. A soft seam: an older
+//        Engine ignores the field and keeps the admin check. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 869 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

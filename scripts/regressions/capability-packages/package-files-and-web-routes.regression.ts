@@ -896,6 +896,137 @@ try {
       },
     },
     {
+      // 1.869: Calls' clips and soundboard sounds play in <video> and Audio, which send no admin secret.
+      name: "a media route skips the package gate for GET and HEAD, only on GET, and only while it stays one",
+      async run() {
+        const app = Fastify();
+        try {
+          const pkg = installed("media-pack");
+          const prefix = { prefix: "/api/media-pack" };
+          const served: string[] = [];
+          const clip = (request: Request) => {
+            served.push(request.method);
+            return new Response("clip", { headers: { "content-type": "video/mp4" } });
+          };
+          const list = () => ({ clips: ["clip"] });
+          await assert.rejects(
+            () =>
+              registerCapabilityWebRoutes(
+                app,
+                pkg,
+                [{ method: "POST", path: "/up", media: true, handler: clip }],
+                prefix,
+              ),
+            /cannot be a media route/u,
+          );
+          // An Engine-wide preHandler, like the ones in app.ts, holds a request between the gate and the handler.
+          const holds = new Map<string, { arrive: () => void; gate: Promise<void> }>();
+          const hold = (id: string) => {
+            let arrive!: () => void;
+            let release!: () => void;
+            const arrived = new Promise<void>((resolve) => (arrive = resolve));
+            holds.set(id, { arrive, gate: new Promise<void>((resolve) => (release = resolve)) });
+            return { arrived, release };
+          };
+          app.addHook("preHandler", async (request) => {
+            const held = holds.get(String(request.headers["x-hold"]));
+            if (held) {
+              held.arrive();
+              await held.gate;
+            }
+          });
+          // Fastify keeps the hooks of a route's first registration, so a path first served the older way keeps the gate.
+          const stopOlder = await registerCapabilityPrivilegedRoutes(
+            app,
+            pkg,
+            async (routes) => {
+              const preHandler = async (_request: unknown, reply: import("fastify").FastifyReply) =>
+                reply.send({ secret: "private" });
+              routes.get("/older", { preHandler }, async () => "older");
+            },
+            prefix,
+          );
+          await stopOlder();
+          const stopGated = await registerCapabilityWebRoutes(
+            app,
+            pkg,
+            [{ method: "GET", path: "/shared", handler: list }],
+            prefix,
+          );
+          const stopMedia = await registerCapabilityWebRoutes(
+            app,
+            pkg,
+            [
+              { method: "GET", path: "/clip", media: true, handler: clip },
+              { method: "GET", path: "/list", handler: list },
+              { method: "GET", path: "/held", media: true, handler: clip },
+              { method: "GET", path: "/older", media: true, handler: clip },
+            ],
+            prefix,
+          );
+          const stopSharedMedia = await registerCapabilityWebRoutes(
+            app,
+            pkg,
+            [{ method: "GET", path: "/shared", media: true, handler: clip }],
+            prefix,
+          );
+          await app.ready();
+          // No admin secret, as a <video> element sends; loopback needs it here (MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK).
+          const get = (path: string, headers: Record<string, string> = {}) =>
+            app.inject({ method: "GET", url: `/api/media-pack${path}`, headers });
+          const media = await get("/clip");
+          assert.equal(media.statusCode, 200, media.body);
+          assert.equal(media.body, "clip");
+          // HEAD shares the GET route's gate. Fastify's HEAD route cannot send a Response yet (an older, separate
+          // problem), so this checks that the request reaches the handler.
+          await app.inject({ method: "HEAD", url: "/api/media-pack/clip" });
+          assert.deepEqual(served, ["GET", "HEAD"]);
+          assert.equal((await app.inject({ method: "HEAD", url: "/api/media-pack/list" })).statusCode, 403);
+          assert.equal((await get("/list")).statusCode, 403);
+          const older = await get("/older");
+          assert.equal(older.statusCode, 403, "the first registration's preHandler stays behind the gate");
+          assert.doesNotMatch(older.body, /private/u);
+          assert.equal((await get("/shared")).statusCode, 200);
+          await stopSharedMedia();
+          assert.equal(
+            (await get("/shared")).statusCode,
+            403,
+            "a released media registration leaves no way around the gate",
+          );
+          const ending = hold("ended");
+          const ended = get("/held", { "x-hold": "ended" });
+          await ending.arrived;
+          await stopMedia();
+          ending.release();
+          const endedAnswer = await ended;
+          assert.equal(endedAnswer.statusCode, 403, "the media registration ended, so the gate runs at dispatch");
+          assert.equal(endedAnswer.body.includes("clip"), false);
+          const stopHeldMedia = await registerCapabilityWebRoutes(
+            app,
+            pkg,
+            [{ method: "GET", path: "/held", media: true, handler: clip }],
+            prefix,
+          );
+          const takeover = hold("taken");
+          const taken = get("/held", { "x-hold": "taken" });
+          await takeover.arrived;
+          await stopHeldMedia();
+          await registerCapabilityWebRoutes(app, pkg, [{ method: "GET", path: "/held", handler: clip }], prefix);
+          takeover.release();
+          const takenOver = await taken;
+          assert.equal(
+            takenOver.statusCode,
+            403,
+            "an ordinary handler took the path over, so the gate runs at dispatch",
+          );
+          assert.equal(takenOver.body.includes("clip"), false);
+          await stopGated();
+        } finally {
+          await app.close();
+        }
+      },
+    },
+    {
       name: "a package that kept its activation context cannot turn its routes back on after it stopped",
       async run() {
         const id = "stopped-routes";
