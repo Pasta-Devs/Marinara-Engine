@@ -36,7 +36,7 @@ const { createCapabilityPackageFiles } =
   await import("../../../packages/server/src/services/capability-packages/capability-package-files.js");
 const { createCapabilityMedia } =
   await import("../../../packages/server/src/services/capability-packages/capability-media.service.js");
-const { registerCapabilityWebRoutes } =
+const { registerCapabilityPrivilegedRoutes, registerCapabilityWebRoutes } =
   await import("../../../packages/server/src/services/capability-packages/capability-route-registration.service.js");
 const { capabilityModuleRuntime } =
   await import("../../../packages/server/src/services/capability-packages/capability-module-runtime.service.js");
@@ -694,6 +694,96 @@ try {
           const streamed = await app.inject({ method: "GET", url: "/api/web-pack/stream", headers });
           assert.equal(streamed.statusCode, 200);
           assert.equal(streamed.body, "part one, part two");
+        } finally {
+          await app.close();
+        }
+      },
+    },
+    {
+      // 1.868: what Gacha Forge's and Slurp's Fastify routes still needed.
+      name: "a route reads the parsed body and query, may return a plain value, and takes any other body within its limit",
+      async run() {
+        const app = Fastify();
+        try {
+          await registerCapabilityWebRoutes(
+            app,
+            installed("moved-pack"),
+            [
+              {
+                method: "POST",
+                path: "/state",
+                handler: (_request, { params, query, body }) => ({ params, query, body }),
+              },
+              { method: "POST", path: "/nothing", handler: () => undefined },
+              {
+                method: "POST",
+                path: "/restore",
+                bodyLimit: 16,
+                handler: async (request, { body }) => ({
+                  type: request.headers.get("content-type"),
+                  bytes: [...new Uint8Array(await request.arrayBuffer())],
+                  body: body ?? null,
+                }),
+              },
+            ],
+            { prefix: "/api/moved-pack" },
+          );
+          await registerCapabilityPrivilegedRoutes(
+            app,
+            installed("older-pack"),
+            async (routes) => {
+              routes.post("/restore", async () => ({ ok: true }));
+            },
+            { prefix: "/api/older-pack" },
+          );
+          await app.ready();
+          const headers = { "x-admin-secret": "package-web-route-secret" };
+          const state = await app.inject({
+            method: "POST",
+            url: "/api/moved-pack/state?day=1&tag=a&tag=b",
+            headers,
+            payload: { runId: "r1" },
+          });
+          assert.equal(state.statusCode, 200, state.body);
+          assert.match(String(state.headers["content-type"]), /^application\/json/u);
+          assert.deepEqual(state.json(), { params: {}, query: { day: "1", tag: ["a", "b"] }, body: { runId: "r1" } });
+          const text = await app.inject({
+            method: "POST",
+            url: "/api/moved-pack/state",
+            headers: { ...headers, "content-type": "text/plain" },
+            payload: "hello",
+          });
+          assert.equal(text.json().body, "hello");
+          const nothing = await app.inject({ method: "POST", url: "/api/moved-pack/nothing", headers });
+          assert.equal(nothing.statusCode, 200);
+          assert.equal(nothing.body, "");
+          const zip = { ...headers, "content-type": "application/zip" };
+          const upload = await app.inject({
+            method: "POST",
+            url: "/api/moved-pack/restore",
+            headers: zip,
+            payload: Buffer.from([80, 75, 3, 4]),
+          });
+          assert.equal(upload.statusCode, 200, upload.body);
+          assert.deepEqual(upload.json(), { type: "application/zip", bytes: [80, 75, 3, 4], body: null });
+          const tooLarge = await app.inject({
+            method: "POST",
+            url: "/api/moved-pack/restore",
+            headers: zip,
+            payload: Buffer.alloc(17),
+          });
+          assert.equal(tooLarge.statusCode, 413, "the route's body limit holds for a streamed body");
+          // A Fastify route and a request no route matches answer as they did.
+          const older = await app.inject({
+            method: "POST",
+            url: "/api/older-pack/restore",
+            headers: zip,
+            payload: Buffer.from([1]),
+          });
+          assert.equal(older.statusCode, 415);
+          assert.equal(older.json().code, "FST_ERR_CTP_INVALID_MEDIA_TYPE");
+          const missing = await app.inject({ method: "POST", url: "/api/nowhere", headers: zip, payload: "x" });
+          assert.equal(missing.statusCode, 404);
         } finally {
           await app.close();
         }
