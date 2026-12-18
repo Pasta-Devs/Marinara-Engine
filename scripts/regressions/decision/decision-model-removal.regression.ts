@@ -14,7 +14,7 @@ mkdirSync(process.env.DATA_DIR, { recursive: true });
 
 const { SIDECAR_DECISION_MODELS } = await import("../../../packages/shared/src/index.js");
 const { artifactSnapshotPath, decisionRuntimeService } =
-  await import("../../../packages/server/src/services/sidecar/decision-runtime.service.js");
+  await import("../../../packages/server/src/platform/local-models/decision-runtime.service.js");
 
 type Model = (typeof SIDECAR_DECISION_MODELS)[number];
 const entry = (id: string) => SIDECAR_DECISION_MODELS.find((model) => model.id === id)!;

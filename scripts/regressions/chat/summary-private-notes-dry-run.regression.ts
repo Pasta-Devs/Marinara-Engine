@@ -120,8 +120,10 @@ try {
   }
   await chats.patchMetadata(chat.id, { groupChatMode: "merged" });
 
+  // The overhaul's Inspect shows a Roleplay reply without a preset as the send builds it, and the send always adds
+  // the Chat Summary there, so leaving out injectChatSummary still shows it, once.
   const withoutSummary = await preview(false);
-  assert.doesNotMatch(withoutSummary, /harbor|key|cellar/iu, "no summary when the dry run leaves it out");
+  assert.equal(withoutSummary.match(/They reached the harbor\./gu)?.length, 1, "the summary shows once, as a send");
 
   console.log("summary private notes dry run regression passed");
 } finally {

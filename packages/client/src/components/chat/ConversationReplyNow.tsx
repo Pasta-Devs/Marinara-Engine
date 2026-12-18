@@ -32,7 +32,7 @@ export function ConversationReplyNowRow({
         type="button"
         disabled={pending}
         onClick={onReplyNow}
-        className="inline-flex min-w-[7.5rem] shrink-0 items-center justify-center rounded-md bg-[var(--foreground)]/8 px-2.5 py-1 font-medium text-[var(--foreground)]/78 ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--foreground)]/12 hover:text-[var(--foreground)] disabled:cursor-wait disabled:opacity-60 [@media(pointer:coarse)]:min-h-11"
+        className="inline-flex min-w-[7.5rem] shrink-0 items-center justify-center rounded-md bg-[var(--foreground)]/8 px-2.5 py-1 font-medium text-[var(--foreground)]/78 ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--foreground)]/12 hover:text-[var(--foreground)] disabled:cursor-wait disabled:opacity-60 touch:min-h-11"
       >
         {pending
           ? localizeUi("ui.chat.conversationreplynow.gettingReply")

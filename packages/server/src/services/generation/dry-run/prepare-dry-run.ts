@@ -1699,15 +1699,30 @@ export async function prepareDryRun(
     });
     // Same condition as the real send, which appends the summary here whether or not the request asks to inject it.
     if (chatMode === "roleplay" && !effectivePreset && !advancedMemoryEnabled) {
-      finalMessages = appendFallbackChatSummaryToSystemPrompt(
-        finalMessages as GenerationPromptMessage[],
-        activeChatSummary ?? null,
-        wrapFormat,
-        promptMacroContext,
-        deferCharacterMacros ? { deferCharacterMacros: "all" } : undefined,
-        chatSummaryReaders,
-        activeChatSummarySource.layout,
-        conn.enableCaching === "true",
+      // A one-by-one group preview for a character shows the summary as that character's reply gets it, with the
+      // conditions resolved for them, as the preview without a preset below does.
+      finalMessages = (
+        deferredSummaryReader
+          ? appendFallbackChatSummaryToSystemPrompt(
+              finalMessages as GenerationPromptMessage[],
+              renderPreviewChatSummary(wrapFormat),
+              wrapFormat,
+              promptMacroContext,
+              undefined,
+              undefined,
+              null,
+              conn.enableCaching === "true",
+            )
+          : appendFallbackChatSummaryToSystemPrompt(
+              finalMessages as GenerationPromptMessage[],
+              activeChatSummary ?? null,
+              wrapFormat,
+              promptMacroContext,
+              deferCharacterMacros ? { deferCharacterMacros: "all" } : undefined,
+              chatSummaryReaders,
+              activeChatSummarySource.layout,
+              conn.enableCaching === "true",
+            )
       ) as DryRunPromptMessage[];
     }
   }

@@ -18,7 +18,7 @@ import {
 } from "../../../packages/server/src/services/import/st-prompt.importer.js";
 import { runSTBulkImport } from "../../../packages/server/src/services/import/st-bulk.importer.js";
 import { linkSTBookToCards, stLinkedBookName } from "../../../packages/server/src/services/import/st-world-links.js";
-import { buildCompatibleCharacterExport } from "../../../packages/server/src/routes/characters.routes.js";
+import { buildCompatibleCharacterExport } from "../../../packages/server/src/services/characters/card-export.js";
 import { createChatsStorage } from "../../../packages/server/src/services/storage/chats.storage.js";
 import { createCharactersStorage } from "../../../packages/server/src/services/storage/characters.storage.js";
 import { createPromptsStorage } from "../../../packages/server/src/services/storage/prompts.storage.js";
