@@ -432,6 +432,8 @@ try {
   await fs.rm(join(root, "long-term-memory"), { recursive: true, force: true });
   await fs.mkdir(clip("char-1"), { recursive: true });
   await fs.writeFile(clip("char-1", "clip.mp4"), mp4("mine"));
+  await fs.mkdir(clip("char-3"), { recursive: true });
+  await fs.writeFile(clip("char-3", "clip.mp4"), mp4("mine"));
   const keptOlder = await importProfile(
     profileWith({
       "long-term-memory/vault/c.json": "not in my vault",
@@ -445,6 +447,36 @@ try {
   assert.equal(await readOrNull(oldVault("c.json")), null, "nothing is added to the old folder either");
   assert.equal(await readOrNull(clip("char-1", "clip.mp4")), mp4("mine").toString(), "a clip already here is kept");
   assert.equal(await readOrNull(clip("char-2", "clip.mp4")), mp4("missing clip").toString(), "a missing clip is added");
+  // The preview leaves out the package's clip that is already here, but the import still sees the profile was made
+  // after the copy, so the old folder's clip restores where it was instead of being taken for the package's.
+  const keptAfter = await importProfile(
+    profileWith({
+      "conversation-call-character-videos/char-3/clip.mp4": mp4("old folder as left"),
+      "package-data/conversation-calls/character-videos/char-3/clip.mp4": mp4("profile clip"),
+    }),
+    true,
+  );
+  assert.equal(keptAfter.statusCode, 200, keptAfter.body);
+  assert.equal(await readOrNull(clip("char-3", "clip.mp4")), mp4("mine").toString());
+  assert.equal(
+    await readOrNull(join(root, "conversation-call-character-videos", "char-3", "clip.mp4")),
+    mp4("old folder as left").toString(),
+    "the old folder's clip is added where it was",
+  );
+  // With Long-Term Memory uninstalled its folder stays, and still counts as the current vault.
+  await fs.writeFile(
+    join(root, "capability-packages", "installed.json"),
+    JSON.stringify({
+      schemaVersion: 1,
+      packages: [packageRecord("conversation-calls", ["conversation-call-character-videos"])],
+    }),
+  );
+  const keptUninstalled = await importProfile(
+    profileWith({ "package-data/long-term-memory/long-term-memory/vault/d.json": "not in my vault" }),
+    true,
+  );
+  assert.equal(keptUninstalled.statusCode, 200, keptUninstalled.body);
+  assert.equal(await readOrNull(vault("d.json")), null, "the package's folder is checked without the package");
   // A package that copied an empty folder into its store's root holds only the store's records: that is no vault.
   const { dataFolderHasFiles } = await import("../../../packages/server/src/platform/backup/safety-copy-files.js");
   await fs.mkdir(join(root, "package-data", "records-only", ".marinara"), { recursive: true });

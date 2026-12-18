@@ -17,7 +17,7 @@ import { profileTableObjects, PROFILE_IMPORT_UNDO_SETTING, schemaPrimaryKeyColum
 import type { ProfileTableSnapshots } from "./profile-rows.js";
 import {
   isLongTermMemoryAssetPath,
-  longTermMemoryVaultFolders,
+  LONG_TERM_MEMORY_FOLDERS,
   movedProfileAssetPaths,
   type MovedPackageFolder,
 } from "./moved-package-folders.js";
@@ -106,7 +106,7 @@ export async function withoutWhatAlreadyExists(
   const restoreAt = movedProfileAssetPaths(snapshot, moved);
   // The long-term memory vault is one set of files: keep the current one whole, or add the file's whole. Since
   // Long-Term Memory 1.8.0 it may be in the old folder or in the package's own, so both count.
-  const hasMemoryVault = longTermMemoryVaultFolders(moved).some((folder) => dataFolderHasFiles(dataDir, folder));
+  const hasMemoryVault = LONG_TERM_MEMORY_FOLDERS.some((folder) => dataFolderHasFiles(dataDir, folder));
   const files = (Array.isArray(snapshot.files) ? snapshot.files : []).filter((file) => {
     const path = normalizeProfileAssetPath(file?.path);
     if (!path) return true;

@@ -651,7 +651,9 @@ export async function planProfileImport(
   options: { keepExisting: boolean; previewOnly: boolean },
 ): Promise<PlannedProfileImport> {
   const { keepExisting, previewOnly } = options;
-  const data = envelope.data as Record<string, any>;
+  // A copy: the profile a preview keeps for its import must still list every file, since which ones move depends on
+  // all of them, not only on those "Keep my current versions" leaves in.
+  const data = { ...(envelope.data as Record<string, any>) };
   const warnings = importInput.warnings ?? [];
   // Settings that belong to this install, the Undo record among them, and rows not keyed by text: a profile can't
   // bring or replace them.

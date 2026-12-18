@@ -11,24 +11,12 @@ import { normalizeProfileAssetPath, type ProfileStorageSnapshot } from "./profil
 /** An old folder an installed package has copied, and where the copy is; both relative to the data folder. */
 export type MovedPackageFolder = { packageId: string; folder: string; to: string };
 
-const LONG_TERM_MEMORY_PACKAGE = "long-term-memory";
+/** Long-Term Memory's vault: its old folder, and the package's own folder since Long-Term Memory 1.8.0. */
+export const LONG_TERM_MEMORY_FOLDERS = [DATA_FOLDERS.longTermMemory, `${DATA_FOLDERS.packageData}/long-term-memory`];
 
 /** Whether a profile path is part of Long-Term Memory's vault, in its old folder or in the package's own. */
 export function isLongTermMemoryAssetPath(path: string): boolean {
-  return (
-    path.startsWith(`${DATA_FOLDERS.longTermMemory}/`) ||
-    path.startsWith(`${DATA_FOLDERS.packageData}/${LONG_TERM_MEMORY_PACKAGE}/`)
-  );
-}
-
-/** Where Long-Term Memory's vault may be in this install: its old folder and the copy the package reads now. */
-export function longTermMemoryVaultFolders(moved: readonly MovedPackageFolder[]): string[] {
-  return [
-    DATA_FOLDERS.longTermMemory,
-    ...moved
-      .filter((move) => move.packageId === LONG_TERM_MEMORY_PACKAGE && move.folder === DATA_FOLDERS.longTermMemory)
-      .map((move) => move.to),
-  ];
+  return LONG_TERM_MEMORY_FOLDERS.some((folder) => path.startsWith(`${folder}/`));
 }
 
 /**
