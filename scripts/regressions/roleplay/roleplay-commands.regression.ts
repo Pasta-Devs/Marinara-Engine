@@ -730,8 +730,8 @@ const mergedReminder = buildRoleplayCommandsReminder({
   format: "none",
   characterNames: ["Alice", "Bob"],
 });
-assert.match(mergedReminder, /\[notes: content=[^\n]*Add character="name"/u);
-assert.match(mergedReminder, /\[memory: id=[^\n]*add character="name"/u);
+assert.match(mergedReminder, /\[notes: content=[^\n]*Add character="Alice \| Bob"/u);
+assert.match(mergedReminder, /\[memory: id=[^\n]*add character="Alice \| Bob"/u);
 assert.doesNotMatch(mergedReminder, /\[whisper:/u, "whispers still need Individual generation");
 assert.doesNotMatch(mergedReminder, /available to you and the narrator alone/u);
 const publicMessage = { id: "public", role: "assistant", extra: { thinking: "Public reasoning" } };

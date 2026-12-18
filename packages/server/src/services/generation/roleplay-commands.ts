@@ -992,9 +992,11 @@ export function buildRoleplayCommandsReminder(args: {
     lines.push(
       '- [music: mood="scene mood and musical direction"] asks Music DJ to change the soundtrack when the scene calls for it.',
     );
+  // The exact names, as [dm] lists them: a title ("Captain Mara") names no one, and the note is dropped.
+  const noteNames = args.characterNames.map((name) => name.replace(/"/g, "'")).join(" | ");
   if (args.mergedNarrator && !args.privateAvailable && enabled("notes"))
     lines.push(
-      '- [notes: content="brief private state and plans"] keeps your own narrator notes that guide future turns: open threads, planned twists, pacing, things to bring back later. Add character="name" to keep one character\'s private state instead: their unspoken thoughts, changed attitudes, secrets, and pending plans, known only to that character. Do not recap scenes or repeat chat history. Each owner has one set of notes; to edit them, send their full updated contents (with the same character, if any) to replace the previous ones. Keep only still-relevant details in 1–3 short bullets, under 80 words per set. [dismiss_notes] clears your own notes, [dismiss_notes: character="name"] a character\'s, when no longer needed.',
+      `- [notes: content="brief private state and plans"] keeps your own narrator notes that guide future turns: open threads, planned twists, pacing, things to bring back later. Add character="${noteNames}" (one exact name) to keep one character's private state instead: their unspoken thoughts, changed attitudes, secrets, and pending plans, known only to that character. Do not recap scenes or repeat chat history. Each owner has one set of notes; to edit them, send their full updated contents (with the same character, if any) to replace the previous ones. Keep only still-relevant details in 1–3 short bullets, under 80 words per set. [dismiss_notes] clears your own notes, [dismiss_notes: character="name"] a character's, when no longer needed.`,
     );
   if (args.privateAvailable && enabled("notes"))
     lines.push(
@@ -1002,7 +1004,7 @@ export function buildRoleplayCommandsReminder(args: {
     );
   if (args.mergedNarrator && !args.privateAvailable && enabled("memory"))
     lines.push(
-      '- [memory: id="short-stable-id" content="what to revisit and when"] adds or updates one of your own reminders; add character="name" for a reminder that only that character knows about. Keep it short; each owner can have up to three reminders at the same time; if you create more, their oldest one will be removed. [dismiss_memory: id="id"] (with the same character, if any) removes it when fulfilled or no longer relevant.',
+      `- [memory: id="short-stable-id" content="what to revisit and when"] adds or updates one of your own reminders; add character="${noteNames}" (one exact name) for a reminder that only that character knows about. Keep it short; each owner can have up to three reminders at the same time; if you create more, their oldest one will be removed. [dismiss_memory: id="id"] (with the same character, if any) removes it when fulfilled or no longer relevant.`,
     );
   if (args.privateAvailable && enabled("memory"))
     lines.push(
