@@ -40,15 +40,15 @@ Das Panel hat sechs Tabs. Jeder Tab hat eigene Abschnitte.
 - **Roleplay**: **Tracker Panel**, **Roleplay Presentation**
 - **Game**: **Game Presentation**
 
-**Generations** hat **Overall Generations**, **Image Generation**, **Video Generation** und **Prompt Overrides**. Bis du den Agenten Illustrator installierst, zeigt dieser Tab nur eine Aufforderung zum Herunterladen. Siehe [Stilprofile](../media/style-profiles.md) und [Szenenvideo](../media/scene-video.md).
+**Images & Video** (Bilder und Videos) enthält **Overall Generations**, **Image Generation**, **Video Generation** und **Prompt Overrides**. Diese Einstellungen kannst du auch ohne Illustrator nutzen.
 
-**Addons** enthält die Versionshistorie der Erweiterungen, **Personal Extensions**, **External Extensions** (nur nach der Freischaltung) und die **Theme Library**. Siehe [Personal Extensions](../extending/personal-extensions.md) und [Eigene CSS-Themes](../appearance/custom-css-themes.md).
+**Addons** enthält **Revision history** (Versionsverlauf) und **Personal Extensions**. Nach der Freischaltung findest du dort auch **External Extensions**. Siehe [Personal Extensions](../extending/personal-extensions.md).
 
-**Imports** enthält **Profile & Marinara**, **SillyTavern Import** und **Game Assets**. Siehe [Marinara sichern und wiederherstellen](../data/backup-and-restore.md) und [Aus SillyTavern importieren](../data/importing-from-sillytavern.md).
+Unter **Data** (Daten) findest du **Backup & Restore**, **Game Assets**, **SillyTavern Import** und **Storage Optimization**. Siehe [Marinara sichern und wiederherstellen](../data/backup-and-restore.md).
 
 **Advanced** hat diese Abschnitte in dieser Reihenfolge. Siehe [Der Tab Advanced](#the-advanced-tab).
 
-- **Multiplayer WIP**
+- **Multiplayer** (Mehrspieler)
 - **Access**
 - **Admin Access**
 - **Features**
@@ -113,7 +113,7 @@ Jeder Abschnitt des Tabs **General** liegt unter **Settings → General**.
 | **Responses** | Streaming, Kürzen und **Messages per page**. Siehe [Nachrichten senden und streamen](../chats/sending-and-streaming.md). |
 | **Input & Editing** | **Send on Enter**, **Quick replies**, Tastenkürzel für Swipes und Bearbeiten. Siehe [Input & Editing](#input-and-editing). |
 | **Text Rules** | Wie Chat-Text formatiert wird. Siehe [Text Rules](#text-rules). |
-| **Game Playback** | Lesen und Navigieren im Game Mode. Siehe [Game Mode: Erste Schritte](../game/getting-started.md). |
+| **Game Playback** | Lesen und Navigieren im Game Mode. |
 
 ### App Behavior
 

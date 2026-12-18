@@ -527,13 +527,18 @@ Bleibt nach dem Deaktivieren einer Erweiterung mit Zugriff auf die gesamte Seite
 
 | Symptom | Lösung |
 | --- | --- |
-| Bedienelemente nicht verfügbar | Trag `MULTIPLAYER_ENABLED=true` in die `.env` der richtigen Marinara-Installation ein, starte sie neu und schalte die Einstellung dann separat ein. Der native Android-Wrapper kann nicht beitreten. |
-| Host nicht erreichbar | Nutz einen separaten, erreichbaren HTTPS-Raumport, eine gültige Zertifikatskette mit passendem Hostnamen und den passenden Einladungsfingerabdruck. Schalte die TLS-Prüfung nicht ab, füg vertrauenswürdigen Origins kein `null` hinzu, veröffentliche nicht die normale API und öffne keinen vom Host gelieferten Client. |
-| Wartet auf Freigabe | Der Host muss dich unter Players freigeben. Vor der Freigabe siehst du keinen Verlauf. Ist die Einladung abgelaufen, bitte um eine neue. |
-| Verbindung getrennt | Lass deine eigene Marinara-Installation laufen. Sie verbindet sich wieder mit demselben Host, solange die Sitzung besteht, und ungesendete Entwürfe bleiben erhalten. Nach einem Neustart trittst du erneut bei. Willst du denselben Persona-Namen behalten, bitte den Host, zuerst deinen alten Platz zu entfernen. |
-| Game wartet | Öffne Players. Getrennte Spieler passen nicht automatisch. Der Host kann **Pass**, **Kick** oder **Pause** wählen. |
-| Generierung unterbrochen | Reich die Runde nicht erneut ein. Der Host soll die gespeicherte Erzählung und den Zustand prüfen und den Raum dann fortsetzen oder stoppen. Der Mehrspielermodus wiederholt nie eine unklare Anfrage und wendet ihre Welteffekte nie doppelt an. |
-| Befehl gesperrt oder Medien fehlen | Räume übertragen nur Text. Siehe die [Kompatibilitätstabelle](development/multiplayer.md#command-and-feature-compatibility). Installier keine Datei oder Erweiterung, die ein anderer Teilnehmer bereitstellt. |
+| Bedienelemente nicht verfügbar | Trag `MULTIPLAYER_ENABLED=true` in die `.env`-Datei jedes Spielers ein, starte Marinara neu und wähle **Enable multiplayer** (Mehrspielermodus aktivieren). Mit der nativen Android-App kannst du keinem Raum als Gast beitreten. |
+| Hosten lässt sich nicht starten | Prüfe in der `.env`-Datei des Hosts die beiden Pfade für Zertifikat und Schlüssel. Nutze einen freien Port für den Raum, etwa `7861`. Siehe [HTTPS-Adresse des Hosts vorbereiten](CONFIGURATION.md#prepare-the-hosts-https-address). |
+| Einladung funktioniert nicht | Prüfe, ob die Engine des Gasts den Raumport erreicht und dem Zertifikat für genau diesen Hostnamen vertraut. Verbinde bei Tailscale beide Engines mit demselben Netz und verwende den vollständigen Namen mit `.ts.net`. Lass die Zertifikatsprüfung eingeschaltet und halte den normalen Marinara-Port privat. |
+| Zertifikat geändert | Bitte um einen neuen Code. Vergleiche **Host fingerprint** (Host-Fingerabdruck) mit der Angabe des Hosts, bevor du ein Passwort eingibst. |
+| Wartet auf Freigabe | Bitte den Host, **Players** (Spieler) zu öffnen und **Approve** (freigeben) zu wählen. Den Verlauf siehst du erst nach der Freigabe. |
+| Verbindung getrennt | Lass deine eigene Marinara-Installation laufen, während sie die Verbindung wiederherstellt. Tritt nach einem Neustart erneut bei. Willst du denselben Persona-Namen verwenden, bitte den Host, zuerst deinen alten Platz zu entfernen. |
+| Spiel wartet | Prüfe **Players**. Ist jemand offline, kann der Host **Record pass** (Passen festhalten), **Remove player** (Spieler entfernen) oder **Pause session** (Sitzung pausieren) wählen. |
+| Game Master nicht verfügbar | Prüfe die KI-Verbindung und das Generierungslimit des Hosts. Ist die Einrichtung fehlgeschlagen, wähle erneut **Start game** (Spiel starten). Wenn du **Try the round again** (Runde erneut versuchen) siehst, nutze diese Option, damit alle Aktionen erhalten bleiben. |
+| Runde unterbrochen | Prüfe zuerst die gespeicherte Erzählung und den Spielstand. Hat der Game Master geantwortet, aber das Speichern der Charakteränderungen ist fehlgeschlagen, schließt **Try the round again** das Speichern ab. **Resume session** (Sitzung fortsetzen) speichert ausstehende Änderungen und geht zur nächsten Runde über. |
+| Befehl gesperrt oder Medien fehlen | Bitte den Host, Gästen zu erlauben, [eine Szene zu teilen](CONFIGURATION.md#share-a-scene). Für Befehle siehe [Kompatibilität im Mehrspielermodus](development/multiplayer.md#command-and-feature-compatibility). Installiere nie eine Datei oder Erweiterung von einem anderen Spieler. |
+
+Hat sich dein Bogen während der Bearbeitung geändert, kopiere die Änderungen, die du behalten willst. Wähle **Discard edits** (Änderungen verwerfen), um den aktuellen Bogen zu laden, und trag deine Änderungen erneut ein. Fehlt **Character** (Charakter), prüfe, ob beide Spieler Marinara aktualisiert haben und der Host das Spiel gestartet hat.
 
 Nenn bei der Meldung eines Verbindungsfehlers den Modus, die Plattform, die sichtbare Fehlermeldung und ob die Freigabe geklappt hat. Veröffentliche keine Einladungen, Raumpasswörter, Sitzungstokens, privaten Verläufe oder API-Keys.
 

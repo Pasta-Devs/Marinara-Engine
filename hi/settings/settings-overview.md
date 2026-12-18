@@ -40,15 +40,15 @@
 - **Roleplay**: **ट्रैकर पैनल**, **Roleplay प्रस्तुति**
 - **Game**: **Game प्रस्तुति**
 
-**जेनरेशन** में **सभी जेनरेशन**, **इमेज जेनरेशन**, **वीडियो जेनरेशन** और **प्रॉम्प्ट ओवरराइड** हैं। Illustrator एजेंट इंस्टॉल करने तक यह टैब सिर्फ़ उसे डाउनलोड करने का संदेश दिखाता है। [स्टाइल प्रोफ़ाइल](../media/style-profiles.md) और [सीन वीडियो](../media/scene-video.md) देखें।
+**Images & Video** (इमेज और वीडियो) में **Overall Generations** (सभी जेनरेशन), **Image Generation** (इमेज जेनरेशन), **Video Generation** (वीडियो जेनरेशन) और **Prompt Overrides** (प्रॉम्प्ट ओवरराइड) हैं। आप Illustrator इंस्टॉल किए बिना भी ये कंट्रोल इस्तेमाल कर सकते हैं।
 
-**ऐडऑन** में एक्सटेंशन के बदलावों की हिस्ट्री, **पर्सनल एक्सटेंशन**, **बाहरी एक्सटेंशन** (सिर्फ़ उन्हें अनलॉक करने पर) और **थीम लाइब्रेरी** हैं। [पर्सनल एक्सटेंशन](../extending/personal-extensions.md) और [कस्टम CSS थीम](../appearance/custom-css-themes.md) देखें।
+**Addons** (ऐडऑन) में **Revision history** (एक्सटेंशन के बदलावों की हिस्ट्री) और **Personal Extensions** (पर्सनल एक्सटेंशन) हैं। अनलॉक करने पर **External Extensions** (बाहरी एक्सटेंशन) भी दिखते हैं। [पर्सनल एक्सटेंशन](../extending/personal-extensions.md) देखें।
 
-**इंपोर्ट** में **प्रोफ़ाइल और Marinara**, **SillyTavern इंपोर्ट** और **गेम एसेट** हैं। [Marinara का बैकअप और रिस्टोर](../data/backup-and-restore.md) और [SillyTavern से इंपोर्ट करना](../data/importing-from-sillytavern.md) देखें।
+**Data** (डेटा) में **Backup & Restore** (बैकअप और रिस्टोर), **Game Assets** (गेम एसेट), **SillyTavern Import** (SillyTavern इंपोर्ट) और **Storage Optimization** (स्टोरेज ऑप्टिमाइज़ेशन) हैं। [Marinara का बैकअप और रिस्टोर](../data/backup-and-restore.md) देखें।
 
 **एडवांस्ड** में इस क्रम में ये सेक्शन हैं। [Advanced टैब](#the-advanced-tab) देखें।
 
-- **मल्टीप्लेयर (WIP)**
+- **Multiplayer** (मल्टीप्लेयर)
 - **Access**
 - **एडमिन एक्सेस**
 - **फ़ीचर**
@@ -113,7 +113,7 @@ Settings साइडबार में खुलती है। उसे ज
 | **Responses** | स्ट्रीमिंग, ट्रिमिंग और **Messages per page**। [संदेश भेजना और स्ट्रीमिंग](../chats/sending-and-streaming.md) देखें। |
 | **Input & Editing** | **Send on Enter**, **Quick replies**, स्वाइप और एडिट के शॉर्टकट। [Input and Editing](#input-and-editing) देखें। |
 | **Text Rules** | चैट का टेक्स्ट कैसे फ़ॉर्मैट हो। [Text Rules](#text-rules) देखें। |
-| **Game Playback** | Game Mode में पढ़ना और आगे-पीछे जाना। [Game Mode: शुरुआत](../game/getting-started.md) देखें। |
+| **Game Playback** | Game Mode में पढ़ना और आगे-पीछे जाना। |
 
 ### App Behavior
 

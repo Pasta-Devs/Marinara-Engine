@@ -40,15 +40,15 @@
 - **Roleplay**: **Tracker Panel**, **Roleplay Presentation**
 - **Game**: **Game Presentation**
 
-**Generations** (генерации) содержит **Overall Generations**, **Image Generation**, **Video Generation** и **Prompt Overrides**. Пока вы не установите агент Illustrator, эта вкладка показывает только предложение скачать его. См. [Профили стиля](../media/style-profiles.md) и [Генерация видео сцены](../media/scene-video.md).
+На вкладке **Images & Video** (изображения и видео) находятся **Overall Generations**, **Image Generation**, **Video Generation** и **Prompt Overrides**. Эти настройки доступны и без агента Illustrator.
 
-**Addons** (дополнения) содержит историю ревизий расширений, **Personal Extensions**, **External Extensions** (только когда вы их разблокировали) и **Theme Library**. См. [Личные расширения](../extending/personal-extensions.md) и [Собственные темы оформления на CSS (Theme Library)](../appearance/custom-css-themes.md).
+На вкладке **Addons** (дополнения) доступны **Revision history** (история версий) и **Personal Extensions**, а после разблокировки также **External Extensions**. См. [Личные расширения](../extending/personal-extensions.md).
 
-**Imports** (импорт) содержит **Profile & Marinara**, **SillyTavern Import** и **Game Assets**. См. [Резервное копирование и восстановление Marinara](../data/backup-and-restore.md) и [Импорт данных из SillyTavern](../data/importing-from-sillytavern.md).
+На вкладке **Data** (данные) находятся **Backup & Restore**, **Game Assets**, **SillyTavern Import** и **Storage Optimization**. См. [Резервное копирование и восстановление Marinara](../data/backup-and-restore.md).
 
 **Advanced** (расширенные) содержит эти разделы в таком порядке. См. [Вкладка Advanced](#the-advanced-tab).
 
-- **Multiplayer WIP**
+- **Multiplayer** (мультиплеер)
 - **Access**
 - **Admin Access**
 - **Features**
@@ -112,7 +112,7 @@ Settings можно вытащить и прямо из боковой пане�
 | **Responses** | Стриминг, обрезка и **Messages per page**. См. [Отправка сообщений и стриминг](../chats/sending-and-streaming.md). |
 | **Input & Editing** | **Send on Enter**, **Quick replies**, быстрые действия для свайпов и правки. См. [Input and Editing](#input-and-editing). |
 | **Text Rules** | Как оформляется текст чата. См. [Text Rules](#text-rules). |
-| **Game Playback** | Чтение и переходы в режиме Game Mode. См. [Game Mode: начало работы](../game/getting-started.md). |
+| **Game Playback** | Чтение и переходы в режиме Game Mode. |
 
 <a id="app-behavior"></a>
 

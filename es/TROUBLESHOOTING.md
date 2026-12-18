@@ -527,13 +527,18 @@ Después de desactivar una extensión con acceso a toda la página, recarga Mari
 
 | Síntoma | Solución |
 | --- | --- |
-| Controles no disponibles | Pon `MULTIPLAYER_ENABLED=true` en el `.env` de la instancia de Marinara correcta, reiníciala y luego activa el ajuste por separado. La carcasa nativa de Android no puede unirse. |
-| Anfitrión no disponible | Usa un puerto HTTPS de sala independiente y accesible, una cadena de certificados y un nombre de host válidos, y la huella correspondiente de la invitación. No desactives las comprobaciones TLS, no añadas `null` a los orígenes de confianza, no expongas la API normal ni abras un cliente proporcionado por el anfitrión. |
-| Esperando aprobación | El anfitrión debe aprobarte en Players. No ves ningún historial antes de la aprobación. Pide una nueva invitación si caducó. |
-| Desconectado | Mantén en ejecución tu propio Marinara. Se reconecta al mismo anfitrión mientras la sesión siga activa, y los borradores sin enviar se conservan. Después de un reinicio, vuelve a unirte. Para conservar el mismo nombre de persona, pide antes al anfitrión que elimine tu asiento anterior. |
-| Juego en espera | Abre Players. A los jugadores desconectados no se les pasa el turno automáticamente. El anfitrión puede usar **Pass**, **Kick** o **Pause**. |
-| Generación interrumpida | No reenvíes la ronda. El anfitrión debe revisar la narración y el estado guardados, y luego reanudar o detener la sala. El multijugador nunca repite una solicitud de resultado dudoso ni aplica dos veces sus efectos en el mundo. |
-| Comando restringido o medios ausentes | Las salas solo transmiten texto. Consulta la [tabla de compatibilidad](development/multiplayer.md#command-and-feature-compatibility). No instales un archivo ni una extensión que te pase otro participante. |
+| Controles no disponibles | Establece `MULTIPLAYER_ENABLED=true` en el `.env` de cada jugador, reinicia Marinara y selecciona **Enable multiplayer** (Activar el multijugador). La aplicación nativa de Android no puede unirse como invitada. |
+| No puedes alojar la sala | Comprueba las rutas del certificado y de la clave en el `.env` del anfitrión. Usa un puerto libre para la sala, como `7861`. Consulta [Preparar la dirección HTTPS del anfitrión](CONFIGURATION.md#prepare-the-hosts-https-address). |
+| La invitación falla | Comprueba que el Engine del invitado pueda acceder al puerto de la sala y confíe en el certificado de ese nombre de host exacto. En Tailscale, conecta ambos Engine a la misma red y usa el nombre completo que termina en `.ts.net`. Mantén activa la verificación de certificados y privado el puerto habitual de Marinara. |
+| Cambió el certificado | Pide un código nuevo. Compara el valor de **Host fingerprint** (Huella digital del anfitrión) con el anfitrión antes de escribir la contraseña. |
+| Esperando aprobación | Pide al anfitrión que abra **Players** (Jugadores) y seleccione **Approve** (Aprobar). Solo podrás ver el historial después de la aprobación. |
+| Se perdió la conexión | Mantén tu Marinara en ejecución mientras intenta reconectarse. Si lo reinicias, vuelve a unirte. Para seguir usando el nombre de tu persona, pide al anfitrión que primero libere tu lugar anterior. |
+| La partida sigue en espera | Revisa **Players**. Si alguien está desconectado, el anfitrión puede elegir **Record pass** (Registrar pase), **Remove player** (Quitar jugador) o **Pause session** (Pausar la sesión). |
+| Game Master no disponible | Revisa la conexión de IA del anfitrión y el límite de generación. Si falló la configuración, selecciona **Start game** (Empezar la partida) de nuevo. Si aparece **Try the round again** (Reintentar la ronda), úsalo para conservar las acciones de todos. |
+| Ronda interrumpida | Revisa primero la narración y el estado de la partida que se guardaron. Si el GM respondió pero no se guardaron los cambios de los personajes, **Try the round again** termina de guardarlos. **Resume session** (Reanudar la sesión) guarda los cambios pendientes y continúa. |
+| Comando restringido o falta contenido multimedia | Pide al anfitrión que permita a los invitados [compartir una escena](CONFIGURATION.md#share-a-scene). Para los comandos, consulta la [compatibilidad del multijugador](development/multiplayer.md#command-and-feature-compatibility). Nunca instales archivos ni extensiones que te envíe otro jugador. |
+
+Si la ficha cambió mientras la editabas, copia los cambios que quieras conservar. Elige **Discard edits** (Descartar cambios) para cargar la ficha más reciente y vuelve a aplicar los cambios. Si falta **Character** (Personaje), comprueba que ambos jugadores hayan actualizado Marinara y que el anfitrión haya iniciado la partida.
 
 Al reportar un error de conexión, incluye el modo, la plataforma, el error visible y si la aprobación funcionó. No publiques invitaciones, contraseñas de sala, tokens de sesión, historiales privados ni API keys.
 

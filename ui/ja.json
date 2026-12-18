@@ -6863,7 +6863,7 @@
   "multiplayer.requestJoin": "参加をリクエスト",
   "multiplayer.reviewInvite": "招待を確認",
   "multiplayer.settingDisabled": "この共有チャットを開くには、設定 → 詳細設定 → マルチプレイヤーでマルチプレイヤーをオンにしてください。",
-  "multiplayer.settingsTitle": "マルチプレイヤー(開発中)",
+  "multiplayer.settingsTitle": "マルチプレイヤー",
   "multiplayer.sidebar.disconnected": "切断済み",
   "multiplayer.sidebar.hosting": "ホスト中",
   "multiplayer.sidebar.joined": "参加中",

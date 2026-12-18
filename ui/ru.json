@@ -6863,7 +6863,7 @@
   "multiplayer.requestJoin": "Запросить вход",
   "multiplayer.reviewInvite": "Проверить приглашение",
   "multiplayer.settingDisabled": "Включите мультиплеер в разделе \"Настройки → Дополнительно → Мультиплеер\", чтобы открыть этот общий чат.",
-  "multiplayer.settingsTitle": "Мультиплеер (в разработке)",
+  "multiplayer.settingsTitle": "Мультиплеер",
   "multiplayer.sidebar.disconnected": "Отключено",
   "multiplayer.sidebar.hosting": "Хостинг",
   "multiplayer.sidebar.joined": "Подключено",

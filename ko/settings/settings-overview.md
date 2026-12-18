@@ -40,15 +40,15 @@
 - **Roleplay**(롤플레이): **Tracker Panel**(트래커 패널), **Roleplay Presentation**(롤플레이 표시 방식)
 - **Game**(게임): **Game Presentation**(게임 연출)
 
-**Generations**(생성)에는 **Overall Generations**(전체 생성), **Image Generation**(이미지 생성), **Video Generation**(동영상 생성), **Prompt Overrides**(프롬프트 재정의)가 있습니다. Illustrator 에이전트를 설치하기 전까지 이 탭에는 에이전트를 다운로드하라는 안내만 표시됩니다. [이미지 스타일 프로필](../media/style-profiles.md)과 [장면 동영상 생성](../media/scene-video.md)을 참고하세요.
+**Images & Video**(이미지 및 동영상)에는 **Overall Generations**(전체 생성), **Image Generation**(이미지 생성), **Video Generation**(동영상 생성), **Prompt Overrides**(프롬프트 재정의)가 있습니다. Illustrator를 설치하지 않아도 이 설정을 사용할 수 있습니다.
 
-**Addons**(애드온)에는 확장 수정 기록, **Personal Extensions**(개인 확장), **External Extensions**(외부 확장)(잠금을 푼 경우에만 표시), **Theme Library**(테마 라이브러리)가 있습니다. [개인 확장](../extending/personal-extensions.md)과 [사용자 지정 CSS 테마](../appearance/custom-css-themes.md)를 참고하세요.
+**Addons**(애드온)에는 **Revision history**(확장 수정 기록)와 **Personal Extensions**(개인 확장)가 있습니다. 잠금을 풀면 **External Extensions**(외부 확장)도 표시됩니다. [개인 확장](../extending/personal-extensions.md)을 참고하세요.
 
-**Imports**(가져오기)에는 **Profile & Marinara**(프로필 및 Marinara), **SillyTavern Import**(SillyTavern 가져오기), **Game Assets**(게임 에셋)가 있습니다. [Marinara 백업과 복원](../data/backup-and-restore.md)과 [SillyTavern에서 가져오기](../data/importing-from-sillytavern.md)를 참고하세요.
+**Data**(데이터)에는 **Backup & Restore**(백업 및 복원), **Game Assets**(게임 에셋), **SillyTavern Import**(SillyTavern 가져오기), **Storage Optimization**(저장 공간 최적화)이 있습니다. [Marinara 백업과 복원](../data/backup-and-restore.md)을 참고하세요.
 
 **Advanced**(고급)에는 다음 섹션이 이 순서로 있습니다. [Advanced 탭](#the-advanced-tab)을 참고하세요.
 
-- **Multiplayer WIP**(멀티플레이어 WIP)
+- **Multiplayer**(멀티플레이어)
 - **Access**(접근)
 - **Admin Access**(관리자 접근)
 - **Features**(기능)
@@ -113,7 +113,7 @@ Settings는 사이드바에서 열립니다. 더 넓게 쓰려면 머리글의 *
 | **Responses** | 스트리밍, 다듬기, **Messages per page**(한 번에 표시할 메시지 수). [메시지 보내기와 스트리밍](../chats/sending-and-streaming.md)을 참고하세요. |
 | **Input & Editing** | **Send on Enter**(엔터 키로 전송), **Quick replies**(퀵 리플라이), 스와이프와 편집 단축키. [Input and Editing](#input-and-editing)을 참고하세요. |
 | **Text Rules** | 채팅 글의 서식 방식. [Text Rules](#text-rules)를 참고하세요. |
-| **Game Playback** | Game Mode의 읽기와 이동. [Game Mode: 시작하기](../game/getting-started.md)를 참고하세요. |
+| **Game Playback** | Game Mode의 읽기와 이동. |
 
 <a id="app-behavior"></a>
 

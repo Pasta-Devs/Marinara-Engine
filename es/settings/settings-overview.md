@@ -40,15 +40,15 @@ El panel tiene seis pestañas. Cada pestaña tiene sus propias secciones.
 - **Roleplay**: **Tracker Panel**, **Roleplay Presentation**
 - **Game**: **Game Presentation**
 
-**Generations** tiene **Overall Generations**, **Image Generation**, **Video Generation** y **Prompt Overrides**. Hasta que instales el agente Illustrator, esta pestaña solo muestra una invitación a descargarlo. Mira [Perfiles de estilo](../media/style-profiles.md) y [Video de escena](../media/scene-video.md).
+**Images & Video** (Imágenes y video) incluye **Overall Generations** (Generaciones generales), **Image Generation** (Generación de imágenes), **Video Generation** (Generación de video) y **Prompt Overrides** (Anulaciones de prompts). Puedes usar estos controles sin instalar Illustrator.
 
-**Addons** tiene el historial de revisiones de extensiones, **Personal Extensions**, **External Extensions** (solo cuando las has desbloqueado) y **Theme Library**. Mira [Extensiones personales](../extending/personal-extensions.md) y [Temas CSS personalizados](../appearance/custom-css-themes.md).
+**Addons** (Complementos) incluye **Revision history** (Historial de revisiones de extensiones) y **Personal Extensions** (Extensiones personales). Al desbloquearlas, también aparecen las **External Extensions** (Extensiones externas). Consulta [Extensiones personales](../extending/personal-extensions.md).
 
-**Imports** tiene **Profile & Marinara**, **SillyTavern Import** y **Game Assets**. Mira [Copia de seguridad y restauración](../data/backup-and-restore.md) e [Importar desde SillyTavern](../data/importing-from-sillytavern.md).
+**Data** (Datos) incluye **Backup & Restore** (Copia de seguridad y restauración), **Game Assets** (Recursos del juego), **SillyTavern Import** (Importación de SillyTavern) y **Storage Optimization** (Optimización del almacenamiento). Consulta [Copia de seguridad y restauración](../data/backup-and-restore.md).
 
 **Advanced** tiene estas secciones, en este orden. Mira [La pestaña Advanced](#the-advanced-tab).
 
-- **Multiplayer WIP**
+- **Multiplayer** (Multijugador)
 - **Access**
 - **Admin Access**
 - **Features**
@@ -116,7 +116,7 @@ Cada sección de la pestaña **General** está en **Settings → General**.
 | **Responses** | Streaming, recorte y **Messages per page**. Mira [Enviar y transmitir mensajes](../chats/sending-and-streaming.md). |
 | **Input & Editing** | **Send on Enter**, **Quick replies**, atajos de swipe y de edición. Mira [Input and Editing](#input-and-editing). |
 | **Text Rules** | Cómo se da formato al texto del chat. Mira [Text Rules](#text-rules). |
-| **Game Playback** | Lectura y navegación del modo Game. Mira [Game Mode: primeros pasos](../game/getting-started.md). |
+| **Game Playback** | Lectura y navegación del modo Game. |
 
 ### App Behavior
 

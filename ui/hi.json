@@ -6863,7 +6863,7 @@
   "multiplayer.requestJoin": "जुड़ने की रिक्वेस्ट भेजें",
   "multiplayer.reviewInvite": "न्योता रिव्यू करें",
   "multiplayer.settingDisabled": "यह साझा चैट खोलने के लिए Settings → Advanced → Multiplayer में मल्टीप्लेयर चालू करें।",
-  "multiplayer.settingsTitle": "मल्टीप्लेयर (WIP)",
+  "multiplayer.settingsTitle": "मल्टीप्लेयर",
   "multiplayer.sidebar.disconnected": "डिस्कनेक्ट",
   "multiplayer.sidebar.hosting": "होस्ट कर रहे हैं",
   "multiplayer.sidebar.joined": "जुड़ गए",

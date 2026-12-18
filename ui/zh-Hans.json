@@ -6879,7 +6879,7 @@
   "multiplayer.requestJoin": "请求加入",
   "multiplayer.reviewInvite": "查看邀请",
   "multiplayer.settingDisabled": "请在“设置 → 高级 → 多人模式”中开启多人模式，才能打开此共享聊天。",
-  "multiplayer.settingsTitle": "多人模式（开发中）",
+  "multiplayer.settingsTitle": "多人模式",
   "multiplayer.sidebar.disconnected": "已断开",
   "multiplayer.sidebar.hosting": "主持中",
   "multiplayer.sidebar.joined": "已加入",

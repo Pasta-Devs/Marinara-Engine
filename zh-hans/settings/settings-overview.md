@@ -40,15 +40,15 @@
 - **Roleplay**(角色扮演)：**Tracker Panel**(追踪器面板)、**Roleplay Presentation**(Roleplay 呈现方式)
 - **Game**(游戏)：**Game Presentation**(游戏呈现方式)
 
-**Generations**(生成) 包含 **Overall Generations**(整体生成)、**Image Generation**(图像生成)、**Video Generation**(视频生成) 和 **Prompt Overrides**(提示词覆盖)。在你安装 Illustrator 智能体之前，这个选项卡只会显示一个下载它的提示。参见[风格方案](../media/style-profiles.md)和[场景视频](../media/scene-video.md)。
+**Images & Video**(图像与视频) 包含 **Overall Generations**(通用生成设置)、**Image Generation**(图像生成)、**Video Generation**(视频生成) 和 **Prompt Overrides**(提示词覆盖)。不安装 Illustrator 也能使用这些控件。
 
-**Addons**(插件) 包含扩展修订历史、**Personal Extensions**(个人扩展)、**External Extensions**（仅在你解锁后出现）和 **Theme Library**(主题库)。参见[个人扩展](../extending/personal-extensions.md)和[自定义 CSS 主题](../appearance/custom-css-themes.md)。
+**Addons**(附加组件) 包含 **Revision history**(扩展版本历史) 和 **Personal Extensions**(个人扩展)。解锁后还会显示 **External Extensions**(外部扩展)。参见[个人扩展](../extending/personal-extensions.md)。
 
-**Imports**(导入) 包含 **Profile & Marinara**(档案与 Marinara)、**SillyTavern Import**(SillyTavern 导入) 和 **Game Assets**(游戏素材)。参见[备份与恢复 Marinara](../data/backup-and-restore.md)和[从 SillyTavern 导入](../data/importing-from-sillytavern.md)。
+**Data**(数据) 包含 **Backup & Restore**(备份与恢复)、**Game Assets**(游戏素材)、**SillyTavern Import**(SillyTavern 导入) 和 **Storage Optimization**(存储优化)。参见[备份与恢复 Marinara](../data/backup-and-restore.md)。
 
 **Advanced**(高级) 包含以下部分，顺序如下。参见[高级选项卡](#the-advanced-tab)。
 
-- **Multiplayer WIP**(多人功能开发中)
+- **Multiplayer**(多人模式)
 - **Access**(访问)
 - **Admin Access**(管理员访问)
 - **Features**(功能)
@@ -113,7 +113,7 @@ Settings 在侧边栏里打开。想给它更多空间，点击它标题栏里�
 | **Responses** | 流式输出、裁剪和 **Messages per page**(每页消息数)。参见[发送消息与流式输出](../chats/sending-and-streaming.md)。 |
 | **Input & Editing** | **Send on Enter**(按 Enter 发送)、**Quick replies**(快捷回复)，以及滑动和编辑快捷操作。参见[输入与编辑](#input-and-editing)。 |
 | **Text Rules** | 聊天文字的排版规则。参见[文本规则](#text-rules)。 |
-| **Game Playback** | Game Mode 的阅读和导航。参见[Game Mode：入门](../game/getting-started.md)。 |
+| **Game Playback** | Game Mode 的阅读和导航。 |
 
 ### 应用行为
 
