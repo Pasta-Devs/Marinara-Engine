@@ -167,7 +167,7 @@ Szepty mogą czytać też agenci:
 
 ### Notatki w grupie Merged
 
-Przy generowaniu **Merged (Narrator)** jedna odpowiedź mówi głosem wszystkich postaci, więc narrator trzyma wszystkie notatki i przypomnienia:
+Przy generowaniu **Merged (Narrator)** (odpowiedź scalona z narracją) jedna odpowiedź mówi głosem wszystkich postaci, więc narrator trzyma wszystkie notatki i przypomnienia:
 
 - Notatka, która nie wskazuje żadnej postaci, należy do samego narratora, do wątków fabuły, które chce mieć na uwadze. Jeśli wybrano **Narrator character**, jest to notatka tej postaci.
 - Narrator może też zachować notatkę dla jednej postaci, na przykład jej sekrety albo plany. Model widzi ją oznaczoną jako znaną tylko tej postaci.
