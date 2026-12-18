@@ -135,8 +135,15 @@ export function rulesetProposedSheetWithEntries(
     Object.entries(proposed.lists ?? {}).map(([id, rows]) => [id, Array.isArray(rows) ? [...rows] : []]),
   );
   const missing: string[] = [];
+  // Every caller writes an invented opponent's sheet, so a list closed to one is tried last: a name an
+  // open list holds as well goes there, not onto a list that drops it.
+  const closed = rulesetUninventedLists(definition);
+  const order = [
+    ...definition.sheet.lists.filter((list) => !closed.has(list.id)),
+    ...definition.sheet.lists.filter((list) => closed.has(list.id)),
+  ];
   for (const name of names) {
-    const placed = definition.sheet.lists.some((list) => {
+    const placed = order.some((list) => {
       const nameColumn = nameColumnOf(list);
       if (!nameColumn || !(definition.catalogs ?? []).some((catalog) => catalog.feeds?.includes(list.id))) return false;
       const found = entryFor(definition, list, { [nameColumn.id]: name }, catalogs);
@@ -165,10 +172,12 @@ function addCompanionRows(
   catalogId: string,
   entry: RulesetCatalogEntry,
   listId: string,
+  /** Lists it never writes to: the ones closed to the invented opponent it is filling in. */
+  skip?: ReadonlySet<string>,
 ): void {
   const mark = `${catalogId}/${entry.id}`;
   for (const row of entry.rows ?? []) {
-    if (row.list === listId) continue;
+    if (row.list === listId || skip?.has(row.list)) continue;
     const list = definition.sheet.lists.find((candidate) => candidate.id === row.list);
     if (!list) continue;
     const rows = (sheet.lists[row.list] ??= []);
@@ -608,7 +617,7 @@ export function fillRulesetSheetChoices(
           [RULESET_CATALOG_ROW_KEY]: `${catalogId}/${entry.id}`,
           ...(own?.standsFor ? { [RULESET_STANDS_FOR_ROW_KEY]: own.standsFor } : {}),
         });
-        addCompanionRows(definition, sheet, catalogId, entry, list.id);
+        addCompanionRows(definition, sheet, catalogId, entry, list.id, closed);
         filled.push(entry.label);
       }
     }

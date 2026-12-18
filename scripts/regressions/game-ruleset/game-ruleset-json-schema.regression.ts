@@ -492,4 +492,19 @@ console.info("game ruleset JSON Schema regression passed.");
     }
   }
   assert.ok(results.accepted > 0 && results.refused > 0, JSON.stringify(results));
+
+  // And every entry the Engine imports is one the published schema accepts as written: a rider or
+  // a plain attack is not a contest's result, which alone must do something.
+  const mechanicsOf = new Ajv({ strict: false, allErrors: true }).compile({
+    ...part(published, "catalogs/items/properties/entries/items/properties/mechanics"),
+    definitions: published.definitions,
+  });
+  const written = entries.filter((entry: any) => entry.mechanics);
+  assert.ok(
+    written.some((entry: any) => entry.mechanics.kind === "rider"),
+    "an example writes a rider",
+  );
+  for (const entry of written) {
+    assert.ok(mechanicsOf(structuredClone(entry.mechanics)), `${entry.id}: ${errors(mechanicsOf).join("; ")}`);
+  }
 }

@@ -86,7 +86,11 @@ import {
   type RulesetFightOpponent,
 } from "../../../../packages/server/src/services/game/ruleset-combat-director.service.js";
 import type { Combatant } from "../../../../packages/shared/src/types/game.js";
-import { fiveEText as fiveEBaseText, getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
+import {
+  fiveEText as fiveEBaseText,
+  getCapabilityPackageInstallIssue,
+  manifest,
+} from "../../fixtures/ruleset-harness.js";
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 /** The reference less 1.43's contests and the checks they read, which every gate this lane proves
@@ -1805,22 +1809,12 @@ const spellbook = parsedOrThrow(
   assert.match(issuesOf(withInvented(true)), /invented/, "and only false: true is what it already is");
 
   // An Engine before 1.872 would refuse the key, so a ruleset that writes it declares 1.872.
-  const gateManifest = (minor: number) =>
-    ({
-      schemaVersion: 2,
-      capabilityApi: { major: 1, minor },
-      id: "ruleset-fivee",
-      kind: ["ruleset"],
-      permissions: [],
-      restartRequired: false,
-      contributions: { assets: { paths: ["ruleset.json"] } },
-    }) as any;
-  assert.equal(getCapabilityPackageInstallIssue(gateManifest(871), variant(fiveEText)), null);
+  assert.equal(getCapabilityPackageInstallIssue(manifest(871), variant(fiveEText)), null);
   assert.match(
-    getCapabilityPackageInstallIssue(gateManifest(871), withInvented(false)) ?? "",
+    getCapabilityPackageInstallIssue(manifest(871), withInvented(false)) ?? "",
     /requires schemaVersion 2 and capabilityApi 1\.872 or newer/,
   );
-  assert.equal(getCapabilityPackageInstallIssue(gateManifest(872), withInvented(false)), null);
+  assert.equal(getCapabilityPackageInstallIssue(manifest(872), withInvented(false)), null);
 
   // Extra targets spaced out alone (`perCostStepsEvery` with `targetsPerCostStep`): the same minor.
   const withTargetsEvery = variant(fiveEText, (doc) => {
@@ -1846,10 +1840,10 @@ const spellbook = parsedOrThrow(
   });
   assert.equal(issuesOf(withTargetsEvery), "", "targets alone may be spaced out");
   assert.match(
-    getCapabilityPackageInstallIssue(gateManifest(871), withTargetsEvery) ?? "",
+    getCapabilityPackageInstallIssue(manifest(871), withTargetsEvery) ?? "",
     /requires schemaVersion 2 and capabilityApi 1\.872 or newer/,
   );
-  assert.equal(getCapabilityPackageInstallIssue(gateManifest(872), withTargetsEvery), null);
+  assert.equal(getCapabilityPackageInstallIssue(manifest(872), withTargetsEvery), null);
 
   const closed = structuredClone(spellbook);
   closed.combat!.abilities!.find((source) => source.list === "spells")!.invented = false;
@@ -1993,6 +1987,60 @@ const spellbook = parsedOrThrow(
       twice.adjustments.some((line) => /given a sheet for Spark Lash, Spark Lash \(Lesser\)/.test(line)),
       twice.adjustments.join("; "),
     );
+  }
+
+  // A name an open list holds as well as the closed one goes on the open list, whichever comes first.
+  {
+    const both = structuredClone(closed);
+    both.catalogs!.push({
+      id: "gifts",
+      label: "Gifts",
+      feeds: ["spells", "features"],
+      entries: [
+        {
+          id: "ember-gift",
+          label: "Ember Gift",
+          rows: [
+            { list: "spells", values: { name: "Ember Gift", level: 0, prepared: true } },
+            { list: "features", values: { name: "Ember Gift" } },
+          ],
+          mechanics: { kind: "attack", attackRoll: true, amount: { dice: "1d6" }, damageType: "fire" },
+        },
+      ],
+    } as never);
+    const gifted = sheetless(both, [{ name: "Jab" }, { name: "Ember Gift", spell: true }]);
+    const mage = who(gifted.encounter, "mage");
+    assert.ok(
+      mage.sheet?.build.lists.features?.some((row) => row.name === "Ember Gift"),
+      gifted.adjustments.join("; "),
+    );
+    assert.ok(
+      gifted.adjustments.some((line) => /given a sheet for Ember Gift/.test(line)),
+      gifted.adjustments.join("; "),
+    );
+    assert.ok(
+      mage.actions.some((action) => action.label === "Ember Gift"),
+      "and it is used from there",
+    );
+  }
+
+  // Filling in an open list never writes an entry's companion rows onto a closed one.
+  {
+    const counted = structuredClone(spellbook);
+    counted.combat!.abilities!.push({ list: "counters", budget: "action", invented: false } as never);
+    const lash = counted
+      .catalogs!.find((catalog) => catalog.id === "spells")!
+      .entries!.find((entry) => entry.id === "spark-lash")!;
+    lash.filters = { classes: ["Sorcerer", "Sparker"] };
+    lash.rows = [...lash.rows!, { list: "counters", values: { name: "Spark charge", max: 1 } }];
+    const counters = Object.fromEntries((counted.catalogs ?? []).map((catalog) => [catalog.id, catalog.entries ?? []]));
+    const sparker = build({ fields: { class: "Sparker", level: 3, slots_max_1: 2, spellcasting_ability: "cha" } });
+    const filledIn = fillRulesetSheetChoices(counted, sparker, counters, veteran, "choices:7:sparker");
+    assert.ok(
+      filledIn.sheet.lists.spells?.some((row) => row.name === "Spark Lash"),
+      `the open list is filled: ${filledIn.adjusted.join("; ")}`,
+    );
+    assert.deepEqual(filledIn.sheet.lists.counters ?? [], [], "and the closed list gets no companion row");
   }
 
   // A bestiary creature written with a sheet keeps the list, and so does a party member.
