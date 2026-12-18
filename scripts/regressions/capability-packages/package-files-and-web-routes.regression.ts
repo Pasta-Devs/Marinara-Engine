@@ -998,7 +998,9 @@ try {
           await ending.arrived;
           await stopMedia();
           ending.release();
-          assert.equal((await ended).statusCode, 403, "the media registration ended, so the gate runs at dispatch");
+          const endedAnswer = await ended;
+          assert.equal(endedAnswer.statusCode, 403, "the media registration ended, so the gate runs at dispatch");
+          assert.equal(endedAnswer.body.includes("clip"), false);
           const stopHeldMedia = await registerCapabilityWebRoutes(
             app,
             pkg,
