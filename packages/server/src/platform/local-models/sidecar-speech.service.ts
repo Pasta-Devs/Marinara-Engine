@@ -18,7 +18,7 @@ import {
   resampleLinear,
 } from "../../services/sidecar/sidecar-speech-audio.js";
 import { logger } from "../../lib/logger.js";
-import { writeFileAtomicSync } from "../../utils/atomic-write.js";
+import { writeFileAtomicSync } from "../atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../data-layout.js";
 import { isLiteBuild } from "../../config/runtime-config.js";

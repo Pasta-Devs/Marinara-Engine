@@ -8,7 +8,7 @@
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
+import { writeFileAtomic } from "../../platform/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
 import { fileInfoSync, linkInfoSync, readTextFileSync } from "../../platform/files.js";

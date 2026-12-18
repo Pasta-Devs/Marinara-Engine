@@ -69,7 +69,7 @@ import type { ImageGenerationSize } from "../image/image-generation-settings.js"
 import { compileImagePrompt } from "../image/image-prompt-compiler.js";
 import { loadGameStoryboardImagePrompt } from "../image/game-storyboard-image-prompt.js";
 import { SPATIAL_LOCATION_REFERENCE_PROMPT_LINE } from "../image/spatial-location-reference.js";
-import { writeFileAtomicSync } from "../../utils/atomic-write.js";
+import { writeFileAtomicSync } from "../../platform/atomic-write.js";
 import { getSharp, type SharpFn } from "../../utils/sharp.js";
 
 const NPC_AVATAR_DIR = dataPath(DATA_DIR, "npcAvatars");
