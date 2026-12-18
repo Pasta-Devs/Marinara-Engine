@@ -151,14 +151,20 @@ async function openSeasonalHome(page: Page, state: Parameters<typeof seedUIState
 const storedUI = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem("marinara-engine-ui")!).state as Record<string, unknown>);
 
+// A local day can run 25 hours when daylight saving time ends during Halloween.
+async function advanceToLocalTime(page: Page, time: string) {
+  const remaining = await page.evaluate((target) => new Date(target).getTime() - Date.now(), time);
+  await page.clock.fastForward(remaining);
+}
+
 // Noon keeps the browser on October 31, inside Halloween, in any CI time zone up to ±11 hours.
 const HALLOWEEN_NOON = new Date(2026, 9, 31, 12, 0);
 
-test("the seasonal settings toggle changes Halloween decorations independently of Raccoon Mari", async ({ page }) => {
+test("Halloween picks Raccoon temporarily and remembers a manual switch for the event", async ({ page }) => {
   await page.clock.install({ time: HALLOWEEN_NOON });
   const homePortrait = await openSeasonalHome(page, {
     seasonalGreetingYears: { halloween: 2026 },
-    mariAppearancePackId: "raccoon",
+    mariAppearancePackId: "office",
   });
   const root = page.locator("html");
   const trim = page.locator('[data-guide-holiday="halloween"] .mari-home-professor-greeting');
@@ -179,7 +185,7 @@ test("the seasonal settings toggle changes Halloween decorations independently o
   await seasonalToggle.click();
   await expect(root).not.toHaveAttribute("data-seasonal-theme");
   await expect(trim).toHaveCount(0);
-  await expect(homePortrait("raccoon")).toHaveCount(1);
+  await expect(homePortrait("office")).toHaveCount(1);
   await seasonalToggle.click();
   await expect(root).toHaveAttribute("data-seasonal-theme", "halloween");
   await expect(homePortrait("raccoon")).toHaveCount(1);
@@ -202,22 +208,31 @@ test("the seasonal settings toggle changes Halloween decorations independently o
   await expect(root).toHaveAttribute("data-seasonal-theme", "halloween");
   await expect(trim).toHaveCount(0);
   await page.clock.fastForward(1_500);
-  await expect.poll(async () => (await storedUI(page)).mariAppearancePackId).toBe("safari");
+  await expect
+    .poll(async () => (await storedUI(page)).mariSeasonChoices)
+    .toEqual({
+      halloween: { year: 2026, packId: "safari" },
+    });
+  expect((await storedUI(page)).mariAppearancePackId).toBe("office");
+  await page.reload();
+  await expect(homePortrait("safari")).toHaveCount(1);
+  await advanceToLocalTime(page, "2026-11-01T12:00:00");
+  await expect(homePortrait("office")).toHaveCount(1);
 });
 
-test("turning off Halloween in the greeting keeps the selected Mari after reload", async ({ page }) => {
+test("turning off Halloween in the greeting restores the usual Mari through reload", async ({ page }) => {
   await page.clock.install({ time: HALLOWEEN_NOON });
-  const homePortrait = await openSeasonalHome(page, { mariAppearancePackId: "raccoon" });
+  const homePortrait = await openSeasonalHome(page, { mariAppearancePackId: "safari" });
   const greeting = page.getByRole("dialog", { name: "Happy Halloween!" });
   await expect(greeting).toBeVisible();
   await expect(homePortrait("raccoon")).toHaveJSProperty("naturalWidth", 128);
   await greeting.getByRole("button", { name: "Turn off seasonal themes" }).click();
   await expect(page.locator("html")).not.toHaveAttribute("data-seasonal-theme");
-  await expect(homePortrait("raccoon")).toHaveCount(1);
+  await expect(homePortrait("safari")).toHaveCount(1);
   await page.clock.fastForward(1_500);
   await expect.poll(async () => (await storedUI(page)).seasonalThemeOffYears).toEqual({ halloween: 2026 });
   await page.reload();
-  await expect(homePortrait("raccoon")).toHaveCount(1);
+  await expect(homePortrait("safari")).toHaveCount(1);
   await expect(greeting).toHaveCount(0);
 });
 
@@ -263,6 +278,36 @@ test("Raccoon Mari is selectable in June when seasonal Engine themes are off", a
   await page.reload();
   await expect(homePortrait("raccoon")).toHaveJSProperty("naturalWidth", 128);
   await expect(page.locator("html")).not.toHaveAttribute("data-seasonal-theme");
+});
+
+test("a Party switch survives midnight and reload, then After-Party takes over at 4 AM", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-31T23:55:00") });
+  const portrait = await openSeasonalHome(page, {
+    mariAppearancePackId: "office",
+    seasonalGreetingYears: { newyearseve: 2026, newyearsday: 2027 },
+  });
+  await expect(portrait("party")).toHaveJSProperty("naturalWidth", 128);
+  await expect(page.locator('[data-guide-holiday="newyearseve"]')).toBeVisible();
+  await openOmnibar(page);
+  const omnibar = page.locator('[data-component="GlobalOmnibar"]');
+  await omnibar.getByRole("button", { name: "Search and Professor Mari settings", exact: true }).click();
+  const packs = omnibar.getByRole("radiogroup", { name: "Professor Mari presets" });
+  await expect(packs.getByRole("radio", { name: "Party Mari", exact: true })).toBeChecked();
+  await packs.locator('label[data-pack="safari"]').click();
+  await expect(packs.getByRole("radio", { name: "Safari Mari" })).toBeChecked();
+  await advanceToLocalTime(page, "2027-01-01T00:00:00");
+  await expect(portrait("safari")).toHaveCount(1);
+  await page.reload();
+  await expect(portrait("safari")).toHaveCount(1);
+  await advanceToLocalTime(page, "2027-01-01T03:59:00");
+  await expect(portrait("safari")).toHaveCount(1);
+  await expect(page.locator("html")).toHaveAttribute("data-seasonal-theme", "newyearseve");
+  await advanceToLocalTime(page, "2027-01-01T04:00:00");
+  await expect(portrait("hungover")).toHaveJSProperty("naturalWidth", 128);
+  await expect(page.locator('[data-guide-holiday="newyearsday"]')).toBeVisible();
+  await advanceToLocalTime(page, "2027-01-04T00:00:00");
+  await expect(portrait("office")).toHaveCount(1);
+  await expect(page.locator("[data-guide-holiday]")).toHaveCount(0);
 });
 
 test("the Party presets appear at their local debuts even with themes off and old unlocks", async ({ page }) => {

@@ -136,9 +136,37 @@ try {
   assert.deepEqual(initial.seasonalThemeOffYears, {});
 
   const store = useUIStore.getState();
+  const shown = (date: Date) => shownMariAppearancePack(useUIStore.getState(), null, date).id;
+  useUIStore.setState({ mariAppearancePackId: "office" });
+  assert.equal(shown(local(10, 30, 0, 0)), "raccoon");
+  assert.equal(shown(local(11, 1, 12, 0)), "office");
+  assert.equal(shown(local(12, 29, 0, 0, 2025)), "office", "no automatic selection before a debut");
+  assert.equal(shown(local(1, 1, 4, 0, 2026)), "office");
+  assert.equal(shown(local(12, 29, 0, 0)), "party");
+  assert.equal(shown(local(1, 1, 3, 59, 2027)), "party");
+  assert.equal(shown(local(1, 1, 4, 0, 2027)), "hungover");
+  assert.equal(shown(local(1, 4, 0, 0, 2027)), "office");
+  const choices = {
+    newyearseve: { year: 2026, packId: "safari" },
+    newyearsday: { year: 2027, packId: "raccoon" },
+  };
+  useUIStore.setState({ mariSeasonChoices: choices });
+  for (const pick of [pickPersistedUIState, pickSyncedSettings]) {
+    assert.deepEqual(pick(useUIStore.getState()).mariSeasonChoices, choices);
+  }
+  assert.equal(shown(local(1, 1, 3, 59, 2027)), "safari");
+  assert.equal(shown(local(1, 1, 4, 0, 2027)), "raccoon");
+  assert.equal(shown(local(1, 4, 0, 0, 2027)), "office");
+  assert.equal(shown(local(12, 29, 0, 0, 2027)), "party", "last year's choice expires");
+  assert.equal(shown(local(1, 1, 4, 0, 2028)), "hungover");
   store.markSeasonalGreetingShown("halloween", 2026);
+  assert.equal(shown(local(10, 31, 9, 0)), "raccoon");
   store.turnOffSeasonalTheme("halloween", 2026);
+  assert.equal(shown(local(10, 31, 9, 0)), "office");
   store.setSeasonalThemesDisabled(true);
+  assert.equal(shown(local(12, 29, 0, 0)), "office");
+  assert.equal(shown(local(1, 1, 4, 0, 2027)), "office");
+  useUIStore.setState({ mariAppearancePackId: "basic", mariSeasonChoices: {} });
   for (const pick of [pickPersistedUIState, pickSyncedSettings]) {
     const picked = pick(useUIStore.getState());
     assert.equal(picked.seasonalThemesDisabled, true);
