@@ -33,7 +33,10 @@ export function rulesetRecipesAt(definition: RulesetDefinition, station: Station
   return (definition.items?.recipes ?? []).filter((recipe) => recipe.station === station);
 }
 
-/** Whether the party holds every input of a recipe, by item ref and how many it holds of it. */
+/** Whether the party holds every input of a recipe, by item ref and how many it holds of it. An item named
+ *  on two input lines needs both counts together. */
 export function rulesetRecipeReady(recipe: RulesetRecipe, held: (item: string) => number): boolean {
-  return recipe.inputs.every((part) => held(part.item) >= part.count);
+  const needs = new Map<string, number>();
+  for (const part of recipe.inputs) needs.set(part.item, (needs.get(part.item) ?? 0) + part.count);
+  return [...needs].every(([item, count]) => held(item) >= count);
 }

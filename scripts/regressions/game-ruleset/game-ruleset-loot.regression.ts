@@ -719,6 +719,13 @@ try {
       rulesetRecipeReady(tonic, (item) => (item === "kit/litany-page" ? 2 : 0)),
       true,
     );
+    assert.equal(
+      rulesetRecipeReady({ ...tonic, inputs: [...tonic.inputs, ...tonic.inputs] }, (item) =>
+        item === "kit/litany-page" ? 2 : 0,
+      ),
+      false,
+      "an item on two input lines needs both counts",
+    );
     refused(
       (doc) => {
         crafted(doc);

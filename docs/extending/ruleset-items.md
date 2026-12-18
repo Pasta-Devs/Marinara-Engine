@@ -490,7 +490,7 @@ A won fight drops loot in every Game Mode game, once, into the party's bags. Wit
 
 ## Gathering and recipes
 
-A game's world map has gathering spots (herbs, ore, timber, salvage and fishing spots) and lets the party make things at a camp out on the land or at a town's workshop, without asking the model for each action. In your ruleset's games, `gathering` and `recipes` in the `items` block (Capability API 1.870) make those your own items:
+Game Mode's world map is getting gathering spots (herbs, ore, timber, salvage and fishing spots) and a way for the party to make things at a camp out on the land or at a town's workshop, without asking the model for each action. That is planned, separate work: Capability API 1.870 adds the declarations it will read, `gathering` and `recipes` in the `items` block, so your ruleset's games can use your own items there. Until the world map reads them, they are checked on import and nothing else uses them:
 
 ```json
 "gathering": [
@@ -509,11 +509,11 @@ A game's world map has gathering spots (herbs, ore, timber, salvage and fishing 
 ]
 ```
 
-- A gathering line names one of your `lootTables`, the lands it applies to with `habitats` (the world map's land names: `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, the same names a creature's `habitats` use), and optionally the kinds of spot with `kinds` (`herb`, `ore`, `timber`, `salvage`, `fish`). A spot takes the first line that fits it and rolls that table, so weights, counts and dice work as they do for loot. A spot no line fits gives Game Mode's own plain things.
+- A gathering line names one of your `lootTables`, the lands it applies to with `habitats` (the world map's land names: `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, the same names a creature's `habitats` use), and optionally the kinds of spot with `kinds` (`herb`, `ore`, `timber`, `salvage`, `fish`). Once the world map reads them, a spot takes the first line that fits it and rolls that table, so weights, counts and dice will work as they do for loot, and a spot no line fits will give Game Mode's own plain things.
 - A recipe has an `id`, an optional `label`, a `station` (`camp` or `workshop`), up to six `inputs` and one `output`, each one of your items as `<catalog>/<entry>` with a `count` (1 by default), and optionally the game `minutes` it takes.
 - What a gathered or made thing does is its item's own `use` (see Using items outside a fight). A raw root that sickens whoever eats it and the tonic brewed from it that warms and heals are two items: the root's `use` harms or puts on a condition, the tonic's heals.
 
-The Engine refuses a line whose table you do not declare, a recipe item your catalogs do not have, and two recipes with one id. A package that ships either key declares Capability API 1.870.
+The Engine refuses a line whose table you do not declare, a recipe item your catalogs do not have, and two recipes with one id. An item in a catalog that is borrowed from another ruleset or kept in its own file is checked only for its catalog on import, as starting gear is, so whatever makes the recipe must still find the item before it changes the bags. A package that ships either key declares Capability API 1.870.
 
 ## Money
 
