@@ -838,41 +838,10 @@ async function importSTChatInto(
       true,
       characterLinks,
     );
-    const messageIndexes = new Map(importedMessageIds.map((id, index) => [id, index + 1]));
-    const entries = normalizeChatSummaryEntries(metadata.summaryEntries, {
-      legacySummary: typeof metadata.summary === "string" ? metadata.summary : null,
-    }).flatMap((entry) => {
-      if (!entry.messageIds?.length) return [entry];
-      if (!entry.messageIds.every((id) => sourceToImportedMessageId.has(id))) {
-        return entry.origin === "automated"
-          ? []
-          : [
-              {
-                ...entry,
-                enabled: false,
-                messageIds: undefined,
-                hiddenMessageIds: undefined,
-                rangeStartIndex: undefined,
-                rangeEndIndex: undefined,
-              },
-            ];
-      }
-      const ids = entry.messageIds.map((id) => sourceToImportedMessageId.get(id)!);
-      return [
-        {
-          ...entry,
-          messageIds: ids,
-          hiddenMessageIds: entry.hiddenMessageIds?.flatMap((id) => sourceToImportedMessageId.get(id) ?? []),
-          rangeStartIndex: Math.min(...ids.map((id) => messageIndexes.get(id)!)),
-          rangeEndIndex: Math.max(...ids.map((id) => messageIndexes.get(id)!)),
-        },
-      ];
-    });
-    remappedMetadata.summaryEntries = entries;
-    remappedMetadata.summary = compileChatSummaryEntries(entries);
-    const previousSummaryAnchor = metadata.lastAutomaticSummaryMessageId;
-    remappedMetadata.lastAutomaticSummaryMessageId =
-      typeof previousSummaryAnchor === "string" ? (sourceToImportedMessageId.get(previousSummaryAnchor) ?? null) : null;
+    Object.assign(
+      remappedMetadata,
+      remapImportedChatSummary(metadata, sourceToImportedMessageId, importedMessageIds, { advancedMemory: true }),
+    );
     await storage.patchMetadata(chat.id, remappedMetadata, { touchUpdatedAt: false });
     const sourceMessages = parsedMsgInputs.flatMap((message) =>
       message.sourceMessageId ? [{ ...message, id: message.sourceMessageId }] : [],
@@ -904,6 +873,23 @@ async function importSTChatInto(
       characterLinks,
     );
     indexImportedMemory = ready && recordIds.size > 0;
+  } else if (importedMode === "roleplay" && namesSummaryMessages(marinaraMetadata)) {
+    // Without Advanced Memory the Chat Summary still follows its messages to their new ids (#11135). Read and written
+    // in one turn of the chat's metadata queue, so an edit made in the new chat meanwhile isn't overwritten.
+    await storage.patchMetadata(
+      chat.id,
+      (current) => {
+        const remapped = remapImportedChatSummary(current, sourceToImportedMessageId, importedMessageIds, {
+          advancedMemory: false,
+        });
+        return {
+          summaryEntries: remapped.summaryEntries,
+          summary: remapped.summary,
+          lastAutomaticSummaryMessageId: remapped.lastAutomaticSummaryMessageId,
+        };
+      },
+      { touchUpdatedAt: false, withSummaryEntries: true },
+    );
   }
   const spatialStorage = createSpatialContextStorage();
   for (const candidate of importedSpatialHistory) {
@@ -972,6 +958,77 @@ async function importSTChatInto(
     userName,
     messagesImported: msgInputs.length,
     importNotes,
+  };
+}
+
+/** Whether an export's metadata names messages for its Chat Summary: an entry's, or the automatic summary's last one. */
+function namesSummaryMessages(metadata: Record<string, unknown>): boolean {
+  return (
+    typeof metadata.lastAutomaticSummaryMessageId === "string" ||
+    (Array.isArray(metadata.summaryEntries) &&
+      metadata.summaryEntries.some(
+        (entry) => isRecord(entry) && Array.isArray(entry.messageIds) && entry.messageIds.length > 0,
+      ))
+  );
+}
+
+/**
+ * A Marinara export's Chat Summary, moved onto the imported messages: each entry's messages, the ones it hid and its
+ * range, and the automatic summary's last message. Only the ids change, so an entry's `sourceFingerprint`, a hash of
+ * its messages' text, still matches. When an entry's messages didn't all come along, Advanced Memory, which writes its
+ * own summaries again, drops an automatic entry and turns a manual one off. Without it the entry keeps its text and
+ * on/off state and covers the messages that came along. When none did (exports from before September 2026 name no
+ * message ids), it keeps only its range (#11135).
+ */
+export function remapImportedChatSummary(
+  metadata: Record<string, unknown>,
+  sourceToImportedMessageId: ReadonlyMap<string, string>,
+  importedMessageIds: readonly string[],
+  options: { advancedMemory: boolean },
+) {
+  const messageIndexes = new Map(importedMessageIds.map((id, index) => [id, index + 1]));
+  // Without Advanced Memory the new chat is open while this runs, so an id that already names one of its messages (a
+  // summary written there meanwhile) stays as it is.
+  const toImported = (id: string) =>
+    sourceToImportedMessageId.get(id) ?? (!options.advancedMemory && messageIndexes.has(id) ? id : undefined);
+  const entries = normalizeChatSummaryEntries(metadata.summaryEntries, {
+    legacySummary: typeof metadata.summary === "string" ? metadata.summary : null,
+  }).flatMap((entry) => {
+    if (!entry.messageIds?.length) return [entry];
+    const ids = entry.messageIds.flatMap((id) => toImported(id) ?? []);
+    if (options.advancedMemory && ids.length < entry.messageIds.length) {
+      return entry.origin === "automated"
+        ? []
+        : [
+            {
+              ...entry,
+              enabled: false,
+              messageIds: undefined,
+              hiddenMessageIds: undefined,
+              rangeStartIndex: undefined,
+              rangeEndIndex: undefined,
+            },
+          ];
+    }
+    // The whole chat came in order, so the saved range still counts the same messages.
+    if (ids.length === 0) return [{ ...entry, messageIds: undefined, hiddenMessageIds: undefined }];
+    // One pass, not a spread: an entry can cover more messages than a call takes arguments.
+    const positions = ids.map((id) => messageIndexes.get(id)!);
+    return [
+      {
+        ...entry,
+        messageIds: ids,
+        hiddenMessageIds: entry.hiddenMessageIds?.flatMap((id) => toImported(id) ?? []),
+        rangeStartIndex: positions.reduce((low, position) => Math.min(low, position)),
+        rangeEndIndex: positions.reduce((high, position) => Math.max(high, position)),
+      },
+    ];
+  });
+  const anchor = metadata.lastAutomaticSummaryMessageId;
+  return {
+    summaryEntries: entries,
+    summary: compileChatSummaryEntries(entries),
+    lastAutomaticSummaryMessageId: typeof anchor === "string" ? (toImported(anchor) ?? null) : null,
   };
 }
 
