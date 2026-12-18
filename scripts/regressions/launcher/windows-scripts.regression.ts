@@ -17,7 +17,7 @@ for (const workspace of ["shared", "server", "client"]) {
 for (const relativePath of [
   "packages/client/scripts/build.mjs",
   "packages/server/src/config/build-info.ts",
-  "packages/server/src/routes/updates.routes.ts",
+  "packages/server/src/platform/update-checkout.ts",
   "packages/server/src/services/mari-db/mari-db.service.ts",
   "scripts/check-tracked-installers.mjs",
   "scripts/ensure-native-deps.mjs",
