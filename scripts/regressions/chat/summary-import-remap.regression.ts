@@ -13,7 +13,8 @@ const { default: Fastify } = await import("../../../packages/server/node_modules
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { importSTChat } = await import("../../../packages/server/src/services/import/st-chat.importer.js");
+const { importSTChat, remapImportedChatSummary } =
+  await import("../../../packages/server/src/services/import/st-chat.importer.js");
 const { fingerprintSummaryMessages } =
   await import("../../../packages/server/src/services/generation/summary-source-fingerprint.js");
 
@@ -149,6 +150,26 @@ try {
     await staleIds(plainId),
     [ending.id],
     "unchanged messages stay current; the entry that lost one shows as changed, as in the source chat",
+  );
+
+  // The new chat is open while the remap waits for its turn, so a summary saved there meanwhile already names the
+  // chat's own messages: without Advanced Memory those references stay. Running the remap again shows it.
+  const plainMetadata = {
+    ...(await metadataOf(plainId)),
+    summaryEntries: await chats.getSummaryEntries(plainId, (await chats.getById(plainId))!.metadata),
+  };
+  const again = remapImportedChatSummary(plainMetadata, new Map(), plainIds, { advancedMemory: false });
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(again.summaryEntries)),
+    plainMetadata.summaryEntries,
+    "entries written in the new chat keep their links",
+  );
+  assert.equal(again.lastAutomaticSummaryMessageId, plainIds[5], "and so does the automatic summary's last message");
+  const againWithMemory = remapImportedChatSummary(plainMetadata, new Map(), plainIds, { advancedMemory: true });
+  assert.deepEqual(
+    againWithMemory.summaryEntries.map((entry) => [entry.title, entry.enabled, entry.messageIds]),
+    [["Opening", false, undefined]],
+    "Advanced Memory keeps its own rule, which looks ids up in the export only",
   );
 
   // --- An export from before messages carried their ids -----------------------------------------------------------

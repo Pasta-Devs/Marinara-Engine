@@ -980,18 +980,22 @@ function namesSummaryMessages(metadata: Record<string, unknown>): boolean {
  * on/off state and covers the messages that came along. When none did (exports from before September 2026 name no
  * message ids), it keeps only its range (#11135).
  */
-function remapImportedChatSummary(
+export function remapImportedChatSummary(
   metadata: Record<string, unknown>,
   sourceToImportedMessageId: ReadonlyMap<string, string>,
   importedMessageIds: readonly string[],
   options: { advancedMemory: boolean },
 ) {
   const messageIndexes = new Map(importedMessageIds.map((id, index) => [id, index + 1]));
+  // Without Advanced Memory the new chat is open while this runs, so an id that already names one of its messages (a
+  // summary written there meanwhile) stays as it is.
+  const toImported = (id: string) =>
+    sourceToImportedMessageId.get(id) ?? (!options.advancedMemory && messageIndexes.has(id) ? id : undefined);
   const entries = normalizeChatSummaryEntries(metadata.summaryEntries, {
     legacySummary: typeof metadata.summary === "string" ? metadata.summary : null,
   }).flatMap((entry) => {
     if (!entry.messageIds?.length) return [entry];
-    const ids = entry.messageIds.flatMap((id) => sourceToImportedMessageId.get(id) ?? []);
+    const ids = entry.messageIds.flatMap((id) => toImported(id) ?? []);
     if (options.advancedMemory && ids.length < entry.messageIds.length) {
       return entry.origin === "automated"
         ? []
@@ -1014,7 +1018,7 @@ function remapImportedChatSummary(
       {
         ...entry,
         messageIds: ids,
-        hiddenMessageIds: entry.hiddenMessageIds?.flatMap((id) => sourceToImportedMessageId.get(id) ?? []),
+        hiddenMessageIds: entry.hiddenMessageIds?.flatMap((id) => toImported(id) ?? []),
         rangeStartIndex: positions.reduce((low, position) => Math.min(low, position)),
         rangeEndIndex: positions.reduce((high, position) => Math.max(high, position)),
       },
@@ -1024,7 +1028,7 @@ function remapImportedChatSummary(
   return {
     summaryEntries: entries,
     summary: compileChatSummaryEntries(entries),
-    lastAutomaticSummaryMessageId: typeof anchor === "string" ? (sourceToImportedMessageId.get(anchor) ?? null) : null,
+    lastAutomaticSummaryMessageId: typeof anchor === "string" ? (toImported(anchor) ?? null) : null,
   };
 }
 
