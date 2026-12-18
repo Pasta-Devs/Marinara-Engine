@@ -170,7 +170,7 @@ Chat Summary는 오래된 메시지를 요약 항목이라고 부르는 짧은 �
 
 항목을 결합하면 요약 텍스트만 짧아집니다. 노트는 그대로 이어지며, 각 노트에는 그 노트가 온 항목을 나타내는 라벨이 붙습니다. 예를 들면 `Messages #12–#20 — The harbor`입니다. 노트가 합쳐서 50개를 넘는 항목들은 결합할 수 없으니, 먼저 노트를 일부 삭제하세요.
 
-**Private notes**를 끄면 새 노트는 더 이상 만들어지지 않습니다. 이미 저장된 노트는 항목에 남아 계속 해당 캐릭터에게 전달됩니다. 없애려면 **Edit**에서 삭제하세요. Advanced Memory가 켜져 있으면 Chat Summary 항목이 응답에 들어가지 않으므로 비공개 노트는 누구에게도 전달되지 않습니다.
+**Private notes**를 끄면 새 노트는 더 이상 만들어지지 않습니다. 이미 저장된 노트는 항목에 남아 계속 해당 캐릭터에게 전달됩니다. 없애려면 **Edit**에서 삭제하세요. Advanced Memory가 켜져 있으면 응답이 Advanced Memory를 거쳐 요약을 받는데 Advanced Memory는 요약의 공유 텍스트만 쓰므로, 비공개 노트는 누구에게도 전달되지 않습니다.
 
 ### Semantic retrieval
 
@@ -184,6 +184,20 @@ Chat Summary는 오래된 메시지를 요약 항목이라고 부르는 짧은 �
 
 - **Vectorize N missing**(누락된 N개 벡터화)은 빠진 벡터를 지금 만듭니다. 요약이 이미 있는 채팅에서 Semantic retrieval을 켠 뒤에 쓰세요.
 - **Re-vectorize all**(모두 재벡터화)은 모든 벡터를 다시 만듭니다. 임베딩 모델을 바꾼 뒤에 쓰세요.
+
+<a id="see-which-summaries-a-reply-used"></a>
+
+### 응답에 쓰인 요약 확인하기
+
+**Chat Settings**의 **Active Context**(활성 컨텍스트)는 최신 응답이 받은 요약을, 로어북 항목을 보여 줄 때와 같은 방식으로 **Chat Summary** 아래에 나열합니다. 개수 줄에는 요약이 몇 개이고 대략 몇 토큰을 차지하는지 표시됩니다. 맨 위 목록에서 **Chat Summary**를 선택하면 Chat Summary 패널이 열립니다.
+
+- **RECALLED**(회상됨)는 Semantic retrieval이 회상한 오래된 요약이며, 일치 점수가 함께 표시됩니다. 예: `Vector 0.312`.
+- **RECENT**(최근)는 가장 최근 요약 중 하나로, Semantic retrieval이 항상 유지합니다.
+- **ALWAYS**(항상)는 Semantic retrieval이 꺼져 있거나, 켜져 있어도 고르지 못해서(예: 임베딩 소스가 없을 때) 보낸 요약입니다.
+
+회상된 요약이 먼저 나오고, 그다음에 최근 요약이 프롬프트와 같은 순서로 나옵니다. 각 행에는 그 요약이 다루는 메시지 범위(예: `#12–#40`)와, 비공개 노트가 지정한 캐릭터 조합마다 `Known only to …` 줄이 표시됩니다. 행을 선택하면 요약 텍스트와 노트를 읽을 수 있습니다. **Open**(열기)을 선택하면 Chat Summary 패널의 해당 항목으로 이동합니다.
+
+Marinara의 이전 버전이 작성한 응답에는 이런 기록이 없습니다. 다음 응답이 나올 때까지 Active Context는 모든 응답이 받는 요약을 보여 주고 목록을 추정치로 표시합니다. 회상된 요약은 그 응답 이후에 나타납니다. Advanced Memory가 켜져 있으면 응답마다 무엇을 받을지 Advanced Memory가 정하므로, Active Context는 행 대신 한 줄만 보여 줍니다.
 
 <a id="when-messages-change"></a>
 

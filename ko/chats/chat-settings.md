@@ -58,7 +58,7 @@ Chat Settings 맨 위의 검색창은 섹션과 그 안의 설정을 찾아 줍�
 - **Connected Chats**(연결된 채팅): 채팅을 다른 채팅과 연결합니다. [Conversation을 Roleplay나 Game에 연결하기](connected-chats.md)를 참고하세요.
 - **Lorebooks**(로어북): 세계 설정을 붙입니다. [로어북 개요](../lorebooks/overview.md)를 참고하세요.
 - **Chat Summary**(채팅 요약): 요약을 검토하고 만듭니다. [Memory Recall과 채팅 요약](../agents/memory.md#chat-summary-roleplay)을 참고하세요. 요약이 적용되는 채팅에 있습니다.
-- **Active Context**(활성 컨텍스트): 이 채팅에서 활성화된 로어북과 컨텍스트를 보여 줍니다. [토큰 예산과 재귀](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context)를 참고하세요.
+- **Active Context**(활성 컨텍스트): 이 채팅에서 활성화된 로어북, Chat Summary 항목, 그 밖의 컨텍스트를 보여 줍니다. [토큰 예산과 재귀](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context)와 [응답에 쓰인 요약 확인하기](../agents/memory.md#see-which-summaries-a-reply-used)를 참고하세요.
 - **Agents**(에이전트): 도우미를 켭니다. [에이전트: 채팅을 도와주는 AI](../agents/agents-overview.md)를 참고하세요.
 - **Agent activity**(에이전트 활동): 에이전트가 한 일을 보여 줍니다. 트래커를 다시 실행하고, 에이전트를 재시도하거나 중지하고, 트래커를 비울 수 있습니다. [에이전트 활동](../roleplay/getting-started.md#agent-activity)을 참고하세요. 에이전트나 Advanced Memory를 켠 Roleplay 채팅에 있습니다.
 - **Author's Notes**(작가노트): 모델이 매 턴 읽는 노트입니다. [Author's Notes](../roleplay/getting-started.md#authors-notes)를 참고하세요. Roleplay에 있습니다.
