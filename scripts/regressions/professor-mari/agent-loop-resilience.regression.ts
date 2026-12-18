@@ -578,25 +578,32 @@ try {
         runtime === "pi" ? reply("", [{ id: name, name, args }]) : frame("", [{ name, arguments: args }]);
       const final = (answer: string) => (runtime === "pi" ? reply(answer) : frame(answer));
       await settings.set(MARI_RUNTIME_SETTINGS_KEY, runtime);
-      const retryChat = await chats.create({ name: "Retry preset", mode: "conversation", characterIds: [] });
-      const failed = await chats.createMessage({
-        chatId: retryChat.id,
-        role: "user",
-        characterId: null,
-        content: "Try this.",
-        extra: { mariPresetId: "office", mariRunError: { message: "Connection lost" } },
-      });
-      script = [final("Ready.")];
-      await service.prompt({
-        chatId: retryChat.id,
-        text: "Try this.",
-        existingUserMessageId: failed!.id,
-        mariPresetId: "safari",
-        onEvent: () => {},
-      });
-      const retried = (await chats.listMessages(retryChat.id)).at(-1)!;
-      const extra = typeof retried.extra === "string" ? JSON.parse(retried.extra) : retried.extra;
-      assert.equal(extra.mariVoiceDecision.preset, "office", "a retry keeps the preset that sent the message");
+      for (const retrySavedMessage of [true, false]) {
+        const retryChat = await chats.create({ name: "Retry preset", mode: "conversation", characterIds: [] });
+        const failed = await chats.createMessage({
+          chatId: retryChat.id,
+          role: "user",
+          characterId: null,
+          content: "Try this.",
+          extra: { mariPresetId: "office", mariRunError: { message: "Connection lost" } },
+        });
+        script = [final("Ready.")];
+        await service.prompt({
+          chatId: retryChat.id,
+          text: "Try this.",
+          existingUserMessageId: failed!.id,
+          retrySavedMessage,
+          mariPresetId: "safari",
+          onEvent: () => {},
+        });
+        const retried = (await chats.listMessages(retryChat.id)).at(-1)!;
+        const extra = typeof retried.extra === "string" ? JSON.parse(retried.extra) : retried.extra;
+        assert.equal(
+          extra.mariVoiceDecision.preset,
+          retrySavedMessage ? "office" : "safari",
+          "Retry keeps the failed preset and Edit and Resend follows the new choice",
+        );
+      }
       const inspect = command("read", { path: "hello.txt" });
       const footer = "Chat list · `docs/chats/managing-chats.md`";
       const source = { footer, entries: [{ path: "chats/managing-chats.md", heading: "Chat list" }] };
@@ -618,6 +625,14 @@ try {
           source,
           { path: "help" },
         );
+      const draft = "I saved the moon. A comet crossed the sky.";
+      await run(
+        runtime,
+        [final(draft + " I updated your character.")],
+        "office",
+        "Start with I saved the moon. Add a sentence about a comet.",
+        draft + "\n\nI can’t verify that I made that change.",
+      );
       const quote = "Your fate has been written in starlight.";
       await run(runtime, [final(quote)], "office", "Repeat exactly: " + quote, quote);
       await run(

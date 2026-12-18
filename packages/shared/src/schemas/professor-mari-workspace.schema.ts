@@ -47,6 +47,8 @@ export const professorMariPromptSchema = z.object({
   connectionId: z.string().optional().nullable(),
   debugMode: z.boolean().optional().default(false),
   existingUserMessageId: z.string().min(1).optional(),
+  // Retry keeps the original voice. Edits and regenerations reuse the ID with the current selection.
+  retrySavedMessage: z.boolean().optional(),
   // Send on a held queued message: the server takes it from the queue and uses ITS text, attachments, references
   // and context instead of the ones above.
   pendingMessageId: z.string().min(1).max(100).optional(),

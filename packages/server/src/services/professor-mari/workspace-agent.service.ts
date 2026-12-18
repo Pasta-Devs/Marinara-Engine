@@ -3278,7 +3278,8 @@ export function unverifiedMariClaim(text: string, userText?: string): string {
   kept = (kept + keepProse(text.slice(offset))).trim();
   if (kept === text.trim()) return text;
   const warning = "I can’t verify that I made that change.";
-  return kept && !claimsChange(kept) ? kept + "\n\n" + warning : warning;
+  // Each sentence already passed the claim check. Rechecking the whole draft loses literal exemptions.
+  return kept ? kept + "\n\n" + warning : warning;
 }
 
 /**
@@ -3919,6 +3920,7 @@ export class ProfessorMariWorkspaceService {
     /** What the user linked with `@` in the composer; resolved once, beside this message. */
     references?: MariComposerReference[];
     existingUserMessageId?: string;
+    retrySavedMessage?: boolean;
     context?: ProfessorMariAskContext;
     /** The selected appearance and reply voice, captured when this request was sent. */
     mariPresetId?: string;
@@ -3951,7 +3953,12 @@ export class ProfessorMariWorkspaceService {
       // A fresh edit or regeneration of a successful turn keeps the current selection.
       const original = parseExtra(userMessage.extra);
       const preset = original.mariPresetId;
-      if ((original.mariRunError || newerRows.length) && typeof preset === "string" && hasMariPreset(preset)) {
+      if (
+        args.retrySavedMessage &&
+        (original.mariRunError || newerRows.length) &&
+        typeof preset === "string" &&
+        hasMariPreset(preset)
+      ) {
         args = { ...args, mariPresetId: preset };
       }
     } else {

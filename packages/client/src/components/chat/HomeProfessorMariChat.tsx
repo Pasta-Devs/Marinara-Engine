@@ -2819,6 +2819,7 @@ export function HomeProfessorMariChat({
         submittedContext,
         submittedReferences,
         {
+          retrySavedMessage: overrideRecovery?.reuseSavedMessage,
           pendingMessageId: overrideRecovery?.pendingMessageId,
           queuedSinceSendIds: queuedSinceSendRef.current,
           // She finished and took the next one on the same reply: her answer comes in, your next message follows.
