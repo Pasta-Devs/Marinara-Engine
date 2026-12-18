@@ -217,7 +217,7 @@ const MATCHING_SOURCE_OPTIONS: Array<{ value: LorebookMatchingSource; label: str
   { value: "persona_tags", label: "Persona tags" },
 ];
 
-// The triggers the server sends (lorebook-generation-runtime.ts, dry-run-route.ts, lorebooks.routes.ts test
+// The triggers the server sends (lorebook-generation-runtime.ts, prepare-dry-run.ts, lorebooks.routes.ts test
 // scan, game.routes.ts setup). `key` names `ui.lorebooks.contextfilters.trigger<Key>` and its `…Help` line.
 // "lorebook_assistant" was listed here but is never sent; a saved one still shows so it can be removed.
 const GENERATION_TRIGGER_OPTIONS: Array<{ value: string; key: string }> = [
