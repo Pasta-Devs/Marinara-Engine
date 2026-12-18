@@ -154,7 +154,28 @@ function formatInventoryTrackerLine(item: any): string | null {
   return `- ${name}${quantity && Number(quantity) > 1 ? ` x${quantity}` : ""}${details.length ? ` (${details.join("; ")})` : ""}`;
 }
 
-export function buildCommittedTrackerContextBlock(args: {
+/** The `<context>` block before the newest message: the trackers' saved state and the present message range. */
+export function buildCommittedTrackerContextBlock(
+  args: Parameters<typeof committedTrackerParts>[0] & {
+    /** Leave out the Markdown line telling the narrator not to re-describe this state. */
+    omitNarratorNote?: boolean;
+    /** The sentence naming the messages the prompt sends word for word, when Chat Summary headers are on. */
+    presentRange?: string | null;
+  },
+): string | null {
+  const trackerParts = committedTrackerParts(args);
+  const parts = args.presentRange ? [args.presentRange, ...trackerParts] : trackerParts;
+  if (parts.length === 0) return null;
+  const note = !args.omitNarratorNote && trackerParts.length > 0;
+
+  return args.wrapFormat === "none"
+    ? `Context:\n${parts.join("\n\n")}`
+    : args.wrapFormat === "xml"
+      ? `<context>\n${parts.map((part) => "    " + part.replace(/\n/g, "\n    ")).join("\n")}\n</context>`
+      : `# Context\n${note ? "*(Established state as of the last message. Do not re-describe — advance from here.)*\n" : ""}${parts.join("\n")}`;
+}
+
+function committedTrackerParts(args: {
   chatEnableAgents: boolean;
   activeAgentIds: string[];
   latestGameState: GameStateSnapshotLike | null | undefined;
@@ -162,16 +183,14 @@ export function buildCommittedTrackerContextBlock(args: {
   chatMetadata: Record<string, unknown>;
   wrapFormat: WrapFormat;
   excludeAgentIds?: ReadonlySet<string>;
-  /** Leave out the Markdown line telling the narrator not to re-describe this state. */
-  omitNarratorNote?: boolean;
   /** Character Tracker fields switched off in its settings (#10266): left out of the Present Characters lines. */
   characterFieldsOff?: readonly CharacterTrackerField[];
   personaFieldSettings?: PersonaStatsFieldSettings;
-}): string | null {
-  if (!args.chatEnableAgents || args.activeAgentIds.length === 0) return null;
+}): string[] {
+  if (!args.chatEnableAgents || args.activeAgentIds.length === 0) return [];
 
   const active = new Set(args.activeAgentIds);
-  if (!args.activeAgentIds.some((id) => COMMITTED_TRACKER_AGENT_TYPES.has(id))) return null;
+  if (!args.activeAgentIds.some((id) => COMMITTED_TRACKER_AGENT_TYPES.has(id))) return [];
   for (const id of args.excludeAgentIds ?? []) active.delete(id);
   const hasWorldState = active.has("world-state");
   const hasCharTracker = active.has("character-tracker");
@@ -320,13 +339,7 @@ export function buildCommittedTrackerContextBlock(args: {
     );
   }
 
-  if (trackerParts.length === 0) return null;
-
-  return args.wrapFormat === "none"
-    ? `Context:\n${trackerParts.join("\n\n")}`
-    : args.wrapFormat === "xml"
-      ? `<context>\n${trackerParts.map((part) => "    " + part.replace(/\n/g, "\n    ")).join("\n")}\n</context>`
-      : `# Context\n${args.omitNarratorNote ? "" : "*(Established state as of the last message. Do not re-describe — advance from here.)*\n"}${trackerParts.join("\n")}`;
+  return trackerParts;
 }
 
 /**
@@ -351,6 +364,8 @@ export function buildCommittedTrackerSections(args: {
       // Player notes belong to the shared context, never to an individual tracker.
       chatMetadata: {},
       omitNarratorNote: args.omitNarratorNote ?? true,
+      // The range belongs to the shared context as well.
+      presentRange: null,
     });
     if (content) sections[agentType] = content;
   }
@@ -367,6 +382,8 @@ export function injectCommittedTrackerContext(args: {
   wrapFormat: WrapFormat;
   characterFieldsOff?: readonly CharacterTrackerField[];
   personaFieldSettings?: PersonaStatsFieldSettings;
+  /** The sentence naming the messages the prompt sends word for word; it goes in even without trackers. */
+  presentRange?: string | null;
   /** Return true only when an enabled preset section consumed this saved state. */
   placeSection?(agentType: string, content: string): boolean;
   dedupeLastMessageWrappers(messages: PromptMessage[]): void;
@@ -389,6 +406,7 @@ export function injectCommittedTrackerContext(args: {
     excludeAgentIds: placedAgentIds,
     characterFieldsOff: args.characterFieldsOff,
     personaFieldSettings: args.personaFieldSettings,
+    presentRange: args.presentRange,
   });
 
   if (!contextBlock) return;

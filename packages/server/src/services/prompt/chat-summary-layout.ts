@@ -25,9 +25,18 @@ export type ChatSummaryPromptLayout = {
     /** Set only when semantic retrieval recalled older summaries next to the recent ones. */
     bucket: "older" | "recent" | null;
   }>;
-  /** The sentence naming the messages the prompt sends word for word, or null. */
+  /**
+   * The sentence naming the messages the prompt sends word for word, or null. It changes every turn, so it goes in
+   * the prompt's context block after the history (injectCommittedTrackerContext), never in the rendered summary.
+   */
   presentRange: string | null;
 };
+
+/**
+ * The summaries of a reply that recalled older ones, as two layouts, for a preset with an Older Summaries marker.
+ * `recent` is null when nothing but recalled summaries went in.
+ */
+export type RecalledSummaryLayouts = { older: ChatSummaryPromptLayout; recent: ChatSummaryPromptLayout | null };
 
 const KNOWN_ONLY_PREFIX = "[Known only to ";
 
@@ -99,7 +108,7 @@ export function renderChatSummaryLayout(
   }
   const join = (blocks: string[]) => blocks.join("\n\n");
   const split = buckets.older.length > 0 && buckets.recent.length > 0;
-  const text = split
+  return split
     ? [
         join(buckets.none),
         wrapContent(join(buckets.older), "Older Summaries", wrapFormat).trim(),
@@ -108,7 +117,4 @@ export function renderChatSummaryLayout(
         .filter(Boolean)
         .join("\n\n")
     : join(inOrder);
-  if (!text) return "";
-  // Last, so the line that changes every turn leaves the summaries above it in the prompt cache.
-  return layout.presentRange ? `${text}\n\n${layout.presentRange}` : text;
 }

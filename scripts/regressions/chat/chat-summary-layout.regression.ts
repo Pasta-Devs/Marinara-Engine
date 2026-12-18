@@ -3,7 +3,8 @@
  * the one compiled summary text. On, each entry gets its `Messages #X–#Y · timeframe — title` header, resolved
  * with its own body: an entry a reader may not see drops its header too, and a merged turn marks a header only
  * some readers may know. Semantic retrieval's recalled older summaries sit apart from the recent ones. The
- * chat_summary marker and the preset-less fallback render the same text.
+ * chat_summary marker and the preset-less fallback render the same text. The range line changes every turn, so it
+ * never sits in the summary: it goes into the context block after the history (#11149).
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -136,14 +137,10 @@ try {
     ["Messages #1–#2 · Day 1 — Harbor", "Messages #3–#4 — Debt"],
   );
 
-  // One reader: the entry Maukie may not see leaves no header behind, and the range line comes last, after
-  // the summaries, so the part that changes every turn doesn’t break the prompt cache for them.
+  // One reader: the entry Maukie may not see leaves no header behind. The range line is carried, not rendered.
+  assert.equal(headed.presentRange, RANGE);
   const single = await summaryBlock([maukie.id], true, { chatSummaryLayout: headed });
-  assert.ok(single.includes(RANGE), single);
-  assert.ok(
-    single.indexOf(RANGE) > single.indexOf("Mari reached the harbor."),
-    `the range line comes last:\n${single}`,
-  );
+  assert.ok(!single.includes("Present message range"), single);
   assert.ok(single.includes("Messages #1–#2 · Day 1 — Harbor:\n    Mari reached the harbor."), single);
   assert.ok(!single.includes("Debt") && !single.includes("#3–#4"), `no trace of the hidden entry:\n${single}`);
   assert.equal(
@@ -179,7 +176,7 @@ try {
     .content;
   assert.match(splitText, /<older_summaries>\s*Mari reached the harbor\.\s*<\/older_summaries>/u, splitText);
   assert.match(splitText, /<recent_summaries>\s*Pantalone owes Cara a debt\.\s*<\/recent_summaries>/u, splitText);
-  assert.ok(!splitText.includes(RANGE), "the range line comes only with headers");
+  assert.equal(split.presentRange, null, "the range line comes only with headers");
 } finally {
   closeDB();
   rmSync(dir, { recursive: true, force: true });

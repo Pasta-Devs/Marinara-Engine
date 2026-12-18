@@ -79,7 +79,12 @@ export async function assembleDryRunPromptParts(
     /** Runs the preview's lorebook scan and returns the Lore block's text and its @depth entries. */
     scanLorebooks: (wrapFormat: WrapFormat) => Promise<{ loreContent: string; depthEntries: DepthEntries }>;
     historyMessages: DryRunPromptMessage[];
-    trackersBlock: (wrapFormat: WrapFormat) => Promise<string | null>;
+    /** The sentence naming the messages sent word for word, when the chat summary has headers. */
+    presentRange: string | null;
+    contextBlock: (
+      wrapFormat: WrapFormat,
+      parts: { includeTrackers: boolean; presentRange: string | null },
+    ) => Promise<string | null>;
     advancedMemoryEnabled: boolean;
     noteDepthEntries: (entries: DepthEntries) => void;
   },
@@ -289,7 +294,11 @@ export async function assembleDryRunPromptParts(
   const historyWithoutLast = lastConvIdx >= 0 ? historyMessages.slice(0, lastConvIdx) : historyMessages;
   const lastMessage = lastConvIdx >= 0 ? historyMessages[lastConvIdx] : null;
 
-  const trackersBlock = includeTrackers ? await args.trackersBlock(wrapFormat) : null;
+  // The trackers, and the present message range that goes with the chat summary.
+  const contextBlock = await args.contextBlock(wrapFormat, {
+    includeTrackers,
+    presentRange: chatSummaryBlock ? args.presentRange : null,
+  });
 
   // Assemble finalMessages in the requested order.
   for (const key of order) {
@@ -372,10 +381,10 @@ export async function assembleDryRunPromptParts(
       continue;
     }
     if (key === "trackers") {
-      if (!trackersBlock) continue;
+      if (!contextBlock) continue;
       // Trackers already come out wrapped as `<context> ... </context>` when using XML.
       // In promptParts mode, honor `promptParts.order` strictly.
-      finalMessages.push({ role: "user", content: trackersBlock, contextKind: "injection" });
+      finalMessages.push({ role: "user", content: contextBlock, contextKind: "injection" });
       continue;
     }
   }

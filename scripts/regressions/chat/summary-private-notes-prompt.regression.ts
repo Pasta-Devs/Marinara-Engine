@@ -286,7 +286,7 @@ try {
     vectorizerAvailable: false,
     characterNames: names,
   });
-  assert.deepEqual(conversation, { text: null, layout: null, picks: [] });
+  assert.deepEqual(conversation, { text: null, layout: null, recalledSummaries: null, picks: [] });
 } finally {
   await store.remove();
 }

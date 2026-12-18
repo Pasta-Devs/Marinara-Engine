@@ -115,6 +115,7 @@ A **Prompt Block** is text you write: system instructions, tone rules, anything 
 | **Chat History** | The chat messages. |
 | **Recent History** | The newest chat messages, taken from **Chat History**. See [Split the history with Recent History](#split-the-history-with-recent-history). |
 | **Chat Summary** | The compiled chat summary. |
+| **Older Summaries** | The older summaries that **Semantic retrieval** recalls for a reply, taken from **Chat Summary**. See [Move recalled summaries with Older Summaries](#move-recalled-summaries-with-older-summaries). |
 | **Dialogue Examples** | The character's example dialogue. |
 | **Lorebook Marker (All)** | All active lorebook entries. |
 | **Lorebook Marker (Before)** | Lorebook entries set to go before. |
@@ -204,6 +205,8 @@ Prompt caching lets a service reuse the start of a prompt it has already read, s
 
 To place them yourself, add a **Memory Recall** marker to the preset. Drag it below **Chat History**, or set its **Position** to **Depth (from end of chat)** to put it inside the history. Memories read before the story keep replies closer to them, so the default stays before the history.
 
+Summaries that **Semantic retrieval** recalls change in the same way. An **Older Summaries** marker moves them below the history. See [Move recalled summaries with Older Summaries](#move-recalled-summaries-with-older-summaries).
+
 ## Split the history with Recent History
 
 **Recent History** sends the newest chat messages where it sits, and **Chat History** sends the older ones. Sections you place between the two markers go between older and newer messages. Use it for details that change during the story, such as where the scene takes place or who is present. Details that never change stay above **Chat History**.
@@ -221,6 +224,30 @@ This helps in two ways. The model reads the changing details close to the newest
 - Without **Chat History**, **Recent History** sends the whole history. A **Recent History** above **Chat History**, or a second one, sends nothing. The row shows a warning in each case.
 - With **XML**, the older messages are wrapped in `<chat_history>`, the newer ones in `<recent_history>`, and the newest message in `<last_message>`.
 - Older Marinara versions do not know **Recent History** and may refuse a preset that has it when you import it.
+
+## Move recalled summaries with Older Summaries
+
+In a long Roleplay chat with **Semantic retrieval** on, a reply gets the newest summaries plus the older ones that match what is happening now. Without this marker, **Chat Summary** holds both. With it, **Chat Summary** keeps the recent summaries and **Older Summaries** sends the recalled ones where it sits. See [Semantic retrieval](../agents/memory.md#semantic-retrieval).
+
+This order gives each part its own place:
+
+1. **Chat Summary**: the recent summaries, right before the messages they lead up to.
+2. **Chat History**: the older messages.
+3. **Older Summaries**: what the story calls back to now.
+4. Lorebook markers and other sections that change.
+5. **Recent History**: the newest messages.
+
+The recalled summaries can change with every message. Below **Chat History**, they no longer keep the history out of the prompt cache.
+
+To add it, click **Add Section**, then **Older Summaries**. It is placed right before **Recent History**. Without **Recent History**, it goes right after **Chat Summary**, and you can drag it lower.
+
+- The number of recent and recalled summaries comes from the sliders under **Semantic retrieval** in the chat's **Chat Summary** panel.
+- With **Semantic retrieval** off, or when it has no embedding source, every summary stays in **Chat Summary** and the marker sends nothing.
+- With the marker hidden, the recalled summaries go back into **Chat Summary**.
+- With Advanced Memory on, the marker sends nothing, because Advanced Memory places the summaries itself.
+- Only the first **Older Summaries** in a preset is used.
+- **Peek Prompt** shows where each summary went under the badge **Exact Text Model Request**. Its **Live Preview** recalls nothing, so every summary is in **Chat Summary** there.
+- Older Marinara versions do not know **Older Summaries** and may refuse a preset that has it when you import it.
 
 ## Decision blocks and prompt caching
 

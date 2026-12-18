@@ -3557,7 +3557,7 @@ export function createGenerationRunner(
           contextBudgetTokens: summaryHistoryBudgetTokens,
         });
         const activeChatSummarySource = advancedMemoryEnabled
-          ? { text: null, layout: null, picks: [] }
+          ? { text: null, layout: null, recalledSummaries: null, picks: [] }
           : await resolveRoleplayChatSummaryPromptSource({
               includeHeaders: resolveEffectiveChatSummaryIncludeHeaders(
                 chatMeta,
@@ -4381,6 +4381,7 @@ export function createGenerationRunner(
             chatSummary: activeChatSummary,
             chatSummaryReaders,
             chatSummaryLayout: activeChatSummarySource.layout,
+            recalledSummaries: activeChatSummarySource.recalledSummaries,
             ...(advancedMemoryEnabled ? { advancedMemory: {}, deferAdvancedMemory: true } : {}),
             enableAgents: chatEnableAgents,
             activeAgentIds: chatActiveAgentIds,
@@ -7883,6 +7884,7 @@ export function createGenerationRunner(
           wrapFormat,
           characterFieldsOff,
           personaFieldSettings,
+          presentRange: activeChatSummarySource.layout?.presentRange,
           placeSection: (agentType, content) => {
             const tokens = runtimeAgentSectionTokens.get(agentType);
             return !!tokens && replaceRuntimeAgentSection(finalMessages, tokens, content);
