@@ -4,7 +4,7 @@
 import { createHash } from "node:crypto";
 import { createReadStream, type Stats } from "node:fs";
 import { link, mkdir, readdir, rm, utimes, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { safeRelativeAssetParts } from "../services/import/profile-import-assets.js";
 import { ProfileImportRequestError } from "../services/import/profile-import-errors.js";
 import { writeFileAtomic } from "./atomic-write.js";
@@ -28,7 +28,7 @@ export type LegacyFolderAdoption = {
   status: "copied" | "nothing-to-copy" | "already-done";
   files: number;
   bytes: number;
-  /** Links and other entries that are not plain files or folders. They are never copied or followed. */
+  /** Source paths not copied, including links, restored name collisions and unchanged files left by the exporter. */
   skipped: string[];
 };
 
@@ -48,12 +48,28 @@ const SEGMENT = /^[^/\\:\0]+$/u;
 
 type AdoptionRecord =
   | { state: "copying"; into: string }
-  | { state: "done"; into: string; files: number; bytes: number; at: string }
+  | { state: "done"; into: string; files: number; bytes: number; at: string; skipped?: string[] }
   // An older package can still edit an imported file before it updates. Skip only unchanged, abandoned copies.
   | { state: "restored"; into: string; abandoned: Record<string, string> };
 
-/** One adoption at a time per store: two at once would each take the other's copy for a leftover. */
-const adoptionQueues = new Map<string, Promise<unknown>>();
+// A profile can replace any package's files. Keep the copy record and its files together while
+// either operation decides where to write, publishes the files and rolls back a failed write.
+const migrationQueues = new Map<string, Promise<void>>();
+
+export async function acquirePackageMigrationLock(dataDir: string): Promise<() => void> {
+  const key = resolve(dataDir);
+  const previous = migrationQueues.get(key);
+  let release!: () => void;
+  const current = new Promise<void>((done) => {
+    release = done;
+  });
+  migrationQueues.set(key, current);
+  await previous;
+  return () => {
+    if (migrationQueues.get(key) === current) migrationQueues.delete(key);
+    release();
+  };
+}
 
 function invalidPath(path: string, reason: string): Error {
   return new Error(`Package file path ${JSON.stringify(path)} ${reason}`);
@@ -116,6 +132,7 @@ async function assertNoLinks(base: string, segments: readonly string[], shown: s
 export async function prepareImportedAdoptions(
   dataDir: string,
   assets: readonly { path: string; stagedPath: string }[],
+  undo: boolean,
 ) {
   // Index only the folders named by a copy record. The archive can contain many unrelated files.
   const imports = new Map<string, Map<string, AdoptionRecord>>();
@@ -143,6 +160,16 @@ export async function prepareImportedAdoptions(
       continue;
     const records = new Map(Object.entries(localRecords));
     const imported = await readAdoptionRecords(asset.stagedPath);
+    if (undo) {
+      // The safety copy belongs to this install. Restore its exact set of pending folders, retaining
+      // any local copies the package has completed since the import.
+      const saved = new Map(Object.entries(imported));
+      for (const [folder, record] of records) {
+        if (record?.state === "done" && saved.get(folder)?.state !== "done") saved.set(folder, record);
+      }
+      imports.set(asset.stagedPath, saved);
+      continue;
+    }
     for (const [folder, record] of Object.entries(imported ?? {})) {
       if (!record || typeof record.into !== "string" || !["done", "copying", "restored"].includes(record.state))
         continue;
@@ -254,15 +281,22 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
     const records = await readAdoptionRecords(adoptionsPath);
     const record = records[folder];
     if (record?.state === "done") {
-      return { status: "already-done", files: record.files, bytes: record.bytes, skipped: [] };
+      return { status: "already-done", files: record.files, bytes: record.bytes, skipped: record.skipped ?? [] };
     }
     const restored = record?.state === "restored" && record.into === into ? record : null;
     // A record left at "copying" means the Engine stopped mid-copy: what that destination holds is that copy.
     if (record?.state === "copying" && record.into === into) await clear(destination);
     const remaining = { ...records };
     delete remaining[folder];
-    const finish = async (files: number, bytes: number) => {
-      const done: AdoptionRecord = { state: "done", into, files, bytes, at: new Date().toISOString() };
+    const finish = async (files: number, bytes: number, skipped: string[] = []) => {
+      const done: AdoptionRecord = {
+        state: "done",
+        into,
+        files,
+        bytes,
+        at: new Date().toISOString(),
+        ...(skipped.length ? { skipped } : {}),
+      };
       await writeAdoptions({ ...remaining, [folder]: done });
     };
     const sourceStats = await assertNoLinks(dataDir, sourceSegments, folder);
@@ -289,18 +323,24 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
       let bytes = 0;
       for (const source of sources) {
         const parts = source.path.split("/");
-        if (restored && (await assertNoLinks(destination, parts, source.path))) continue;
+        if (restored && (await assertNoLinks(destination, parts, source.path))) {
+          skipped.push(source.path);
+          continue;
+        }
         const data = await readFileBytes(source.absolute);
         if (data.byteLength !== source.stats.size) throw new Error(`${folder}/${source.path} changed while copying`);
         const hash = sha256Hex(data);
-        if (restored?.abandoned[source.path] === hash) continue;
+        if (restored?.abandoned[source.path] === hash) {
+          skipped.push(source.path);
+          continue;
+        }
         const target = join(destination, ...parts);
         await mkdir(dirname(target), { recursive: true });
         // On restart a merge skips existing files. Publish only verified bytes and never replace a file
         // another writer created in the meantime. An interrupted write stays in the Engine's hidden folder.
         const staged = restored ? join(dirname(adoptionsPath), `${crypto.randomUUID()}.tmp`) : target;
-        await writeFile(staged, data, { flag: "wx" });
         try {
+          await writeFile(staged, data, { flag: "wx" });
           await utimes(staged, source.stats.atime, source.stats.mtime);
           const copy = await readFileBytes(staged);
           if (copy.byteLength !== data.byteLength || sha256Hex(copy) !== hash) {
@@ -313,7 +353,7 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
         }
         bytes += data.byteLength;
       }
-      await finish(added.length, bytes);
+      await finish(added.length, bytes, skipped);
       return { status: "copied", files: added.length, bytes, skipped };
     } catch (error) {
       if (restored) {
@@ -337,16 +377,13 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
       hiddenFolder: ENGINE_FOLDER,
       invalidPath,
     }),
-    adoptLegacyFolder(folder, into = "") {
-      const previous = adoptionQueues.get(root) ?? Promise.resolve();
-      const next = previous.catch(() => undefined).then(() => adopt(folder, into));
-      adoptionQueues.set(root, next);
-      void next
-        .finally(() => {
-          if (adoptionQueues.get(root) === next) adoptionQueues.delete(root);
-        })
-        .catch(() => undefined);
-      return next;
+    async adoptLegacyFolder(folder, into = "") {
+      const release = await acquirePackageMigrationLock(dataDir);
+      try {
+        return await adopt(folder, into);
+      } finally {
+        release();
+      }
     },
   };
 }

@@ -386,6 +386,14 @@ try {
     assert.equal(await readOrNull(join(root, callsRecordPath)), interruptedCalls);
   }
   await fs.rm(join(root, "package-data", "conversation-calls"), { recursive: true });
+  // Undo must put back an existing record file even when it had no entry for the imported folder.
+  const recordsDir = join(root, "package-data", "long-term-memory", ".marinara");
+  await fs.mkdir(recordsDir, { recursive: true });
+  await fs.writeFile(join(root, recordPath), "{}");
+  assert.equal((await importProfile(profileWith({ [recordPath]: record }))).statusCode, 200);
+  assert.equal(JSON.parse(await fs.readFile(join(root, recordPath), "utf8"))["long-term-memory"].state, "restored");
+  assert.equal((await undo()).statusCode, 200);
+  assert.equal(await readOrNull(join(root, recordPath)), "{}", "undo removes the imported copy decision");
   const restored = await importProfile(fromNewerPackage);
   assert.equal(restored.statusCode, 200, restored.body);
   // A second export while migration is pending can include current local files in the old folder.
@@ -412,6 +420,22 @@ try {
   );
   const memoryStore = openPackageFileStore(root, "long-term-memory");
   const adoptVault = () => memoryStore.adoptLegacyFolder("long-term-memory", "long-term-memory");
+  const originalWriteFile = fs.writeFile;
+  Object.assign(fs, {
+    writeFile: async (path: string) => {
+      assert.match(path, /\.tmp$/u);
+      await originalWriteFile(path, "partial", { flag: "wx" });
+      throw new Error("failed during copy");
+    },
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(adoptVault, /failed during copy/u);
+  } finally {
+    Object.assign(fs, { writeFile: originalWriteFile });
+    syncBuiltinESMExports();
+  }
+  assert.deepEqual(await fs.readdir(recordsDir), ["legacy-folders.json"], "a partial temporary file is removed");
   const originalUtimes = fs.utimes;
   Object.assign(fs, {
     utimes: async () => {
@@ -429,7 +453,11 @@ try {
   assert.equal(await readOrNull(vault("shared.json")), "from the profile", "rollback keeps the restored files");
   assert.equal(await readOrNull(vault("a.json")), null);
   assert.equal(await readOrNull(vault("later.json")), null);
-  assert.equal((await adoptVault()).files, 3, "a retry copies the local files");
+  const copiedVault = await adoptVault();
+  assert.equal(copiedVault.status, "copied");
+  assert.equal(copiedVault.files, 3, "a retry copies the local files");
+  const skippedVaultFiles = ["vault/deleted.json", "vault/shared.json"];
+  assert.deepEqual(copiedVault.skipped.sort(), skippedVaultFiles);
   assert.equal(await readOrNull(vault("edited.json")), "edited after import");
   assert.equal(await readOrNull(vault("a.json")), "before the update", "the local memory survives the package update");
   assert.equal(await readOrNull(vault("later.json")), "created after import");
@@ -438,7 +466,9 @@ try {
   assert.equal(await readOrNull(oldVault("shared.json")), "older version", "the local old folder stays intact");
   await fs.writeFile(oldVault("once.json"), "old files after the copy");
   assert.equal((await importProfile(fromNewerPackage)).statusCode, 200);
-  assert.equal((await adoptVault()).status, "already-done", "a second import preserves this install's own completion");
+  const completedVault = await adoptVault();
+  assert.equal(completedVault.status, "already-done", "a second import preserves this install's own completion");
+  assert.deepEqual(completedVault.skipped.sort(), skippedVaultFiles);
   assert.equal(await readOrNull(vault("once.json")), null);
   await openPackageFileStore(root, "conversation-calls").adoptLegacyFolder(
     "conversation-call-character-videos",

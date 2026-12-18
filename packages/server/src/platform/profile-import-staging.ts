@@ -208,8 +208,8 @@ export async function stageProfileImportAssets(
   }
 }
 
-export async function promoteStagedProfileAssets(stage: StagedProfileImportAssets): Promise<void> {
-  await prepareImportedAdoptions(dirname(stage.rootDir), stage.assets);
+export async function promoteStagedProfileAssets(stage: StagedProfileImportAssets, undo = false): Promise<void> {
+  await prepareImportedAdoptions(dirname(stage.rootDir), stage.assets, undo);
   for (const asset of stage.assets) {
     await mkdir(dirname(asset.outputPath), { recursive: true });
     asset.hadExistingOutput = existsSync(asset.outputPath);
