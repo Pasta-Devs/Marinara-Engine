@@ -1,6 +1,6 @@
 {
   "language": "zh-hans",
-  "sourceCommit": "b8c48ec98bd332c36fea91ee480d0fef344db6ba",
+  "sourceCommit": "bfa57593394df2fdd1f4bd726cced834274f355a",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -559,8 +559,8 @@
     },
     {
       "path": "home/professor-mari.md",
-      "sha256": "13fe7488007940c4a5f4715da97de4aef5772bdb8b2b47cfd8f0ed2e44fec4a5",
-      "bytes": 30268
+      "sha256": "1759c53cd4f40852e89e4bdc62d1198427e67f6acb58cb02de6a53e8d3763ca0",
+      "bytes": 30941
     },
     {
       "path": "home/tutorial.md",

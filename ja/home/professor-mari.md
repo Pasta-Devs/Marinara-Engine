@@ -220,7 +220,19 @@ Professor Mariの作業中にウィンドウを閉じても構いません。上
 
 どの Mari も使えるツールと権限は同じです。Mari がガイドを参照した場合は、回答の下にある **Sources**（参照元）のリンクから、参照した箇所を開けます。
 
-**Golden Chad Mari** はプレイ時間が 100 時間に達すると選べます。**Feral Raccoon Mari** は一年中選べます。**Party Mari** は 2026 年 12 月 29 日に、**After-Party Mari** は現地時間の 2027 年 1 月 1 日午前 4 時に初登場します。どちらもイベント終了後も選べます。**Settings → Appearance**（設定 → 外観）で **Disable seasonal Engine themes**（季節のテーマを無効にする）をオンにすると、選んだ Mari はそのままで飾りが消えます。
+**Golden Chad Mari**はプレイ時間が100時間に達すると選べます。**Feral Raccoon Mari**は一年中選べます。**Party Mari**は2026年12月29日に、**After-Party Mari**は現地時間の2027年1月1日午前4時に初登場します。季節のテーマがオフでも、イベントのMariは初登場後いつでも選べます。
+
+季節のテーマがオンのときは、毎年、端末の現地時間に合わせてMarinaraが自動でMariを切り替えます。
+
+| Mari | 開始 | 終了 |
+| --- | --- | --- |
+| **Feral Raccoon Mari** | 10月30日0時 | 11月1日正午 |
+| **Party Mari** | 12月29日0時 | 1月1日午前4時 |
+| **After-Party Mari** | 1月1日午前4時 | 1月4日0時 |
+
+イベント中に別のMariを選ぶと、そのイベントが終わるまで選択が続きます。**Party Mari**から別のMariに切り替えても、午前4時には**After-Party Mari**に切り替わります。ハロウィンの終了時と1月4日には、いつものMariに戻ります。
+
+いつものMariのままで飾りを非表示にするには、**Settings → Appearance**（設定 → 外観）で**Disable seasonal Engine themes**（季節のテーマを無効にする）をオンにします。
 
 ### Skills
 
