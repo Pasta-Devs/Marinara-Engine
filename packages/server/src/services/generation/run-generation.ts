@@ -934,7 +934,11 @@ import { handleConversationCallCommand } from "./conversation-call-command-runti
 import { handleConversationMusicCommand } from "./conversation-music-command-runtime.js";
 import { handleConversationReactCommand } from "./conversation-react-command-runtime.js";
 import { withLatestMessageReply } from "./message-reply.js";
-import { handleRoleplayDmCommand, syncPersonaDmReplyCard } from "./roleplay-dm-command-runtime.js";
+import {
+  handleRoleplayDmCommand,
+  linkedChatForDmPrompt,
+  syncPersonaDmReplyCard,
+} from "./roleplay-dm-command-runtime.js";
 import { handleConversationScheduleCommand } from "./conversation-schedule-command-runtime.js";
 import { handleConversationCrossPostCommand } from "./conversation-cross-post-command-runtime.js";
 import { handleHapticCommand } from "./haptic-command-runtime.js";
@@ -10078,6 +10082,10 @@ export function createGenerationRunner(
                   availableAgentIds: new Set(resolvedAgents.map((agent) => agent.type)),
                   format: wrapFormat,
                   characterNames: charInfo.map((character) => character.name),
+                  // Who is in the linked chat: anyone else's text arrives privately.
+                  linkedChat: isRoleplayCommandAllowed(chatMeta, "dm", roleplayCallerId)
+                    ? await linkedChatForDmPrompt(chats, chars, input.chatId)
+                    : null,
                   characterId: roleplayCallerId,
                   interruptAvailable: Boolean(roleplayInterruptionTarget),
                   video: roleplayVideoOffer,

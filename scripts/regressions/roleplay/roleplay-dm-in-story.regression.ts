@@ -38,7 +38,7 @@ const { getRoleplayDirectMessages } = await import("../../../packages/shared/src
 
 // --- Delivery: written onto the record at the saved place, and only while it is still this DM.
 type Swipe = { index: number; extra: Record<string, unknown> };
-function store(activity: RoleplayCommandActivity[], options: { failPost?: boolean } = {}) {
+function store(activity: RoleplayCommandActivity[], options: { failPost?: boolean; linkedCast?: string[] } = {}) {
   const swipes = new Map<string, Swipe[]>([["reply", [{ index: 0, extra: { roleplayCommandActivity: activity } }]]]);
   const rows: Array<Record<string, unknown>> = [];
   let nextId = 0;
@@ -50,11 +50,17 @@ function store(activity: RoleplayCommandActivity[], options: { failPost?: boolea
         (id === "rp"
           ? { id: "rp", name: "Train RP", mode: "roleplay", connectedChatId: "convo" }
           : id === "convo"
-            ? { id: "convo", name: "Texts", mode: "conversation", connectedChatId: "rp" }
+            ? {
+                id: "convo",
+                name: "Texts",
+                mode: "conversation",
+                connectedChatId: "rp",
+                characterIds: options.linkedCast ?? ["raven"],
+              }
             : null) as never,
       list: async () => [],
       listMessages: async () => [],
-      create: async () => null,
+      create: async (input: Record<string, unknown>) => ({ id: "private", ...input }) as never,
       createMessage: async (input: Record<string, unknown>) => {
         if (options.failPost && input.role === "assistant") throw new Error("disk full");
         const row = { id: `m${++nextId}`, ...input, createdAt: new Date().toISOString() };
@@ -88,7 +94,7 @@ const whisperRecord: RoleplayCommandActivity = {
   command: { type: "whisper", character: "Fel", text: "psst" },
   raw: '[whisper: character="Fel" text="psst"]',
 };
-const send = (chats: ReturnType<typeof store>["chats"], rawText = raw) =>
+const send = (chats: ReturnType<typeof store>["chats"], rawText = raw, storyCast: string[] = ["raven"]) =>
   handleRoleplayDmCommand({
     command: {
       type: "dm",
@@ -100,7 +106,7 @@ const send = (chats: ReturnType<typeof store>["chats"], rawText = raw) =>
       roleplayActivityTarget: { messageId: "reply", swipeIndex: 0, activityIndex: 1 },
     },
     chatId: "rp",
-    sourceChat: { id: "rp", name: "Train RP" },
+    sourceChat: { id: "rp", name: "Train RP", connectedChatId: "convo", characterIds: storyCast },
     messageId: "reply",
     allChatMessages: [],
     chats,
@@ -133,6 +139,42 @@ const send = (chats: ReturnType<typeof store>["chats"], rawText = raw) =>
   await send(broken.chats);
   assert.equal(broken.activity()[1]!.error, "roleplay.commands.errors.dmFailed");
   assert.deepEqual(getRoleplayDirectMessages({ roleplayCommandActivity: broken.activity() }), []);
+}
+
+// --- Only the linked chat's own characters text there. Raven is in the story but not the group chat: her text opens a
+// private chat, instead of showing up in the group under another member's name. A stranger to both is refused.
+{
+  const outsider = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"] });
+  await send(outsider.chats, raw, ["raven", "jubilee"]);
+  const dmRow = outsider.rows.find((row) => row.role === "assistant")!;
+  assert.equal(dmRow.chatId, "private");
+  assert.equal(outsider.activity()[1]!.dm?.chatId, "private");
+
+  const stranger = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"] });
+  await send(stranger.chats, raw, ["jubilee"]);
+  assert.equal(stranger.rows.length, 0);
+  assert.equal(stranger.activity()[1]!.error, "roleplay.commands.errors.dmFailed");
+}
+
+// --- The dm command tells the narrator who is in the linked chat, and where everyone else's text goes.
+{
+  const { buildRoleplayCommandsReminder } =
+    await import("../../../packages/server/src/services/generation/roleplay-commands.js");
+  const reminder = (linkedChat?: { name: string; characterNames: string[] } | null) =>
+    buildRoleplayCommandsReminder({
+      metadata: { roleplayCommandsEnabled: true, roleplayCommandToggles: { dm: true } },
+      privateAvailable: false,
+      availableAgentIds: new Set(),
+      format: "none",
+      characterNames: ["Jubilee", "Bobby Drake"],
+      linkedChat,
+    });
+  const linked = reminder({ name: 'The "Group" Chat', characterNames: ["Jubilee", "Kitty"] });
+  assert.match(linked, /\[dm: character="Jubilee \| Bobby Drake"/u);
+  assert.match(linked, /shared chat "The 'Group' Chat" if the character is in it \(Jubilee, Kitty\)/u);
+  assert.match(linked, /a text from anyone else arrives in a private 1:1 chat/u);
+  assert.match(reminder(null), /It arrives in a private 1:1 chat with that character\./u);
+  assert.doesNotMatch(reminder(null), /shared chat/u);
 }
 
 // --- The narrator's history keeps a sent DM where its card is, marked so the seeded Clean HTML regex (which strips every

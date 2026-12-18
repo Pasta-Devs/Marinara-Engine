@@ -14,7 +14,7 @@ import { recordAssistantActivity, recordUserActivity } from "../conversation/aut
 import type { CharacterCommand, DirectMessageCommand } from "../conversation/character-commands.js";
 import { stripConversationPromptTimestamps } from "../conversation/transcript-sanitize.js";
 import { storyChatIdOf } from "../conversation/story-link.js";
-import { parseChatCharacterIdsForDm } from "./roleplay-dm-utils.js";
+import { parseChatCharacterIdsForDm, readCharacterNameFromRow } from "./roleplay-dm-utils.js";
 
 type ChatRow = {
   id: string;
@@ -196,6 +196,24 @@ async function linkedConversationOf(chats: ChatsStore, roleplayChatId: string): 
   const connected = connectedId ? await chats.getById(connectedId) : null;
   // A stale pointer: the Conversation was relinked to another Roleplay since, so it isn't this story's chat anymore.
   return connected?.mode === "conversation" && connected.connectedChatId === roleplayChatId ? connected : null;
+}
+
+/**
+ * The linked Conversation's name and the names of its characters, for the narrator's dm command: a text from anyone
+ * else goes to a private chat, so the narrator should know who is there. Null with no link or a stale one.
+ */
+export async function linkedChatForDmPrompt(
+  chats: Pick<ChatsStore, "getById">,
+  characters: { getByIds(ids: string[]): Promise<Array<{ id: string; data?: unknown }>> },
+  roleplayChatId: string,
+): Promise<{ name: string; characterNames: string[] } | null> {
+  const linked = await linkedConversationOf(chats as ChatsStore, roleplayChatId);
+  if (!linked) return null;
+  const rows = await characters.getByIds(parseChatCharacterIdsForDm(linked.characterIds));
+  return {
+    name: typeof linked.name === "string" && linked.name.trim() ? linked.name.trim() : "Conversation",
+    characterNames: rows.map(readCharacterNameFromRow).filter((name) => name.trim().length > 0),
+  };
 }
 
 /** The 1:1 "DM with <name>" chat this Roleplay already opened with the character, or a new one. */
@@ -896,20 +914,20 @@ async function runRoleplayDmCommand(
 
   const linkedRow = await linkedConversationOf(args.chats, args.chatId);
   const linkedConversationId = linkedRow?.id ?? null;
-  // `to="private"` skips the linked Conversation for a 1:1 chat with the character (#10937), for the story's people
-  // only: a private text to a library character outside both casts fails (the activity says so), and is not sent to
-  // the shared chat instead.
-  const inStoryCast =
-    parseChatCharacterIdsForDm(args.sourceChat.characterIds).includes(targetCharId) ||
-    (linkedRow ? parseChatCharacterIdsForDm(linkedRow.characterIds).includes(targetCharId) : false);
-  // `to` is new with #10937, so it refuses a stranger with or without a (possibly stale) link: no legacy to keep.
-  // A stale link (the Conversation was relinked elsewhere) is no licence for a stranger's private thread either.
+  // Only the linked Conversation's own characters text there; anyone else in the story texts privately, as the
+  // persona's /dm does. Posting a stranger's text in the group showed it under another member's name.
+  // `to="private"` skips the linked Conversation for anyone (#10937).
+  const inLinkedCast = !!linkedRow && parseChatCharacterIdsForDm(linkedRow.characterIds).includes(targetCharId);
+  const inStoryCast = inLinkedCast || parseChatCharacterIdsForDm(args.sourceChat.characterIds).includes(targetCharId);
+  // A private chat is for the story's people only: a library character outside both casts fails (the activity says
+  // so). `to` is new with #10937, so it refuses a stranger with or without a link; so does a linked Roleplay and a
+  // stale link (the Conversation was relinked elsewhere). Only an unlinked Roleplay keeps the old open DM.
   const staleLink =
     !linkedRow && typeof args.sourceChat.connectedChatId === "string" && !!args.sourceChat.connectedChatId;
-  if ((command.to === "private" || staleLink) && !inStoryCast) {
+  if ((command.to === "private" || staleLink || linkedRow) && !inStoryCast) {
     throw new PersonaDmError("private DM target is not in the story or its linked chat");
   }
-  if (linkedConversationId && command.to !== "private") {
+  if (linkedConversationId && command.to !== "private" && inLinkedCast) {
     const contextMessage = await ensureSourceContextMessage(linkedConversationId, false);
     const dmMessage = await args.chats.createMessage({
       chatId: linkedConversationId,
