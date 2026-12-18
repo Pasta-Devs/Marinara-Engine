@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
+import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import {
   getRoleplayStoryInfluence,
@@ -113,6 +114,12 @@ import { addGamePartyCards, syncGamePartyIds } from "../services/game/game-party
 import { filterRelevantLorebooks } from "../services/lorebook/index.js";
 import { clearChatActivity, recordUserReaction } from "../services/conversation/autonomous.service.js";
 import { storyChatIdOf } from "../services/conversation/story-link.js";
+import {
+  assertRoomRepliesRemovable,
+  assertSoloGameSettled,
+  assertRoomGameSettled,
+  pendingGameWrite,
+} from "../services/multiplayer/generation-policy.js";
 import { createAdvancedMemoryService } from "../services/advanced-memory.js";
 import { forwardPromptPreview } from "./generate/prompt-preview.js";
 import { runHtmlArtifactCommand } from "../services/generation/html-artifact.js";
@@ -615,22 +622,27 @@ export async function chatsRoutes(app: FastifyInstance) {
     const player = await playerCardWrite(app.db, req.body, playerCardId);
     if ("error" in player) return reply.status(400).send({ error: player.error });
     const data = { ...parsedData, ...player.fields };
-    if (data.characterIds?.includes(PROFESSOR_MARI_ID) && !hasProfessorMariCharacter(existing)) {
-      return reply.status(400).send({ error: "Professor Mari is only available from the Home screen." });
-    }
-    if (data.characterIds !== undefined) {
-      // A hosted room's AI roster lives in the room. Changing it here would leave the room's
-      // own list behind and every later room reply would be refused.
-      const room = parseChatMetadata(existing.metadata).multiplayer as { role?: unknown; status?: unknown } | null;
-      const before = new Set(resolveChatCharacterIds(existing.characterIds));
-      const after = new Set(data.characterIds);
+    const assertRoomEditAllowed = (chat: NonNullable<typeof existing>) => {
+      if (data.mode === undefined && data.characterIds === undefined) return;
+      const metadata = parseChatMetadata(chat.metadata);
+      if (data.mode !== undefined && data.mode !== chat.mode) assertRoomGameSettled(metadata);
+      if (data.characterIds === undefined) return;
+      const before = resolveChatCharacterIds(chat.characterIds);
+      const after = data.characterIds;
+      if (before.length === after.length && after.every((id, index) => id === before[index])) return;
+      assertRoomGameSettled(metadata);
+      // A hosted room owns its AI roster. Recheck it under the same queue as Stop.
+      const room = metadata.multiplayer as { role?: unknown; status?: unknown } | null;
       if (
         room?.role === "host" &&
         room.status !== "ended" &&
-        (before.size !== after.size || [...after].some((id) => !before.has(id)))
-      ) {
-        return reply.status(409).send({ error: "Add or remove room characters from Players." });
-      }
+        (new Set(before).size !== new Set(after).size || after.some((id) => !before.includes(id)))
+      )
+        throw Object.assign(new Error("Add or remove room characters from Players."), { statusCode: 409 });
+    };
+    assertRoomEditAllowed(existing);
+    if (data.characterIds?.includes(PROFESSOR_MARI_ID) && !hasProfessorMariCharacter(existing)) {
+      return reply.status(400).send({ error: "Professor Mari is only available from the Home screen." });
     }
     // A Game reads its player from `personaId`. A chat turning into one whose played character has moved to
     // Personas since is refiled there, so that card can play it (#10015).
@@ -767,7 +779,35 @@ export async function chatsRoutes(app: FastifyInstance) {
             personaCharacterId: data.personaCharacterId || null,
           })
         : null;
-    let updated = await storage.update(req.params.id, data);
+    const update = () => storage.update(req.params.id, data);
+    let updated =
+      data.mode === undefined && data.characterIds === undefined
+        ? await update()
+        : await withChatMetadataPatchQueue(req.params.id, async () => {
+            const current = await storage.getById(req.params.id);
+            if (!current) return null;
+            assertRoomEditAllowed(current);
+            const saved = await update();
+            if (!saved || saved.mode !== "game" || !data.characterIds) return saved;
+            // Keep the roster and its derived cards and party IDs on the same side of Stop.
+            const before = resolveChatCharacterIds(current.characterIds);
+            const after = data.characterIds;
+            const added = after.filter((id) => !before.includes(id));
+            const removed = before.filter((id) => !after.includes(id));
+            if (!added.length && !removed.length) return saved;
+            const held = { metadataQueueHeld: true };
+            try {
+              await addGamePartyCards(app.db, req.params.id, added, held);
+            } catch (err) {
+              logger.warn(err, "Failed to add game cards for characters added to a game");
+            }
+            try {
+              await syncGamePartyIds(app.db, req.params.id, added, removed, held);
+            } catch (err) {
+              logger.warn(err, "Failed to update the game party for characters added or removed");
+            }
+            return (await storage.getById(req.params.id)) ?? saved;
+          });
     // Setting the Model this way picks the saved Model itself, so a per-chat catalog pick on it ends.
     if (updated && data.connectionId !== undefined && readChatModelOverride(existing)) {
       updated = (await storage.patchMetadata(req.params.id, { [CHAT_MODEL_OVERRIDE_KEY]: null })) ?? updated;
@@ -812,30 +852,6 @@ export async function chatsRoutes(app: FastifyInstance) {
           (await dropRemovedChatCardVariables(app.db, req.params.id, cardVariableCharacterIdsToDrop)) ?? updated;
       } catch (err) {
         logger.warn(err, "Failed to drop onboarding card variables for removed chat characters");
-      }
-    }
-    // A character joining a game on a ruleset from here joins with their card's sheet, as one the
-    // Game Master recruits does.
-    if (updated && existing.mode === "game" && cardVariableCharacterIdsToSeed.length > 0) {
-      try {
-        if (await addGamePartyCards(app.db, req.params.id, cardVariableCharacterIdsToSeed))
-          updated = (await storage.getById(req.params.id)) ?? updated;
-      } catch (err) {
-        logger.warn(err, "Failed to add game cards for characters added to a game");
-      }
-    }
-    if (
-      updated &&
-      existing.mode === "game" &&
-      (cardVariableCharacterIdsToSeed.length > 0 || cardVariableCharacterIdsToDrop.length > 0)
-    ) {
-      try {
-        if (
-          await syncGamePartyIds(app.db, req.params.id, cardVariableCharacterIdsToSeed, cardVariableCharacterIdsToDrop)
-        )
-          updated = (await storage.getById(req.params.id)) ?? updated;
-      } catch (err) {
-        logger.warn(err, "Failed to update the game party for characters added or removed");
       }
     }
     if (updated) await announceIdentityChange?.();
@@ -1145,10 +1161,49 @@ export async function chatsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "conversationFollowRoleplayTime must be a boolean" });
     }
     return withChatMetadataPatchQueue(req.params.id, async () => {
+      const editsGame = Object.keys(incoming).some((key) => key.startsWith("game") || key.startsWith("multiplayer"));
+      const currentGame = editsGame ? await storage.getById(req.params.id) : null;
+      if (editsGame) {
+        if (!currentGame) return notFound(reply, "Chat not found");
+        const currentGameMetadata = parseChatMetadata(currentGame.metadata);
+        assertSoloGameSettled(currentGameMetadata);
+        if (
+          Object.hasOwn(incoming, "multiplayerGamePending") ||
+          (Object.hasOwn(incoming, "multiplayer") && pendingGameWrite(currentGameMetadata))
+        )
+          return reply.status(409).send({ error: "Only the multiplayer room can change a pending Game turn." });
+      }
+      // Check the fields the host is replacing under the same queue as guest edits. A room
+      // revision also counts passes and misses a save from a second host tab.
+      const submittedBase = Object.hasOwn(incoming, "multiplayerSheetBase");
+      if (submittedBase || (currentGame?.mode === "game" && Object.hasOwn(incoming, "gameCharacterCards"))) {
+        const base = incoming.multiplayerSheetBase;
+        delete incoming.multiplayerSheetBase;
+        const freshChat = currentGame ?? (await storage.getById(req.params.id));
+        if (!freshChat) return notFound(reply, "Chat not found");
+        const fresh = normalizeChatForResponse(freshChat).metadata;
+        const room = fresh.multiplayer;
+        // A tab can have opened a solo draft before another tab started hosting this chat.
+        const hosted = isRecord(room) && room.role === "host" && room.status !== "ended";
+        const expected = isRecord(base) && isRecord(base.expected) ? base.expected : null;
+        if (
+          (hosted || submittedBase) &&
+          (!hosted ||
+            !isRecord(base) ||
+            room.roomId !== base.roomId ||
+            !expected ||
+            Object.keys(incoming).some(
+              (key) => !Object.hasOwn(expected, key) || !isDeepStrictEqual(fresh[key] ?? null, expected[key]),
+            ))
+        )
+          return reply
+            .status(409)
+            .send({ code: "stale_room_sheet", error: "The party changed. Reopen the sheet before saving." });
+      }
       // Check the pair this patch will actually save, after earlier queued changes have landed.
       // A ruleset-only change must also agree with the saved style (classic when unspecified).
       if (Object.hasOwn(incoming, "gameRuleset") || Object.hasOwn(incoming, "gameCombatStyle")) {
-        const freshChat = await storage.getById(req.params.id);
+        const freshChat = currentGame ?? (await storage.getById(req.params.id));
         if (!freshChat) return notFound(reply, "Chat not found");
         const next = { ...parseChatMetadata(freshChat.metadata), ...incoming };
         const resolved = resolveGameRuleset(next, await loadRulesetRegistry(app.db));
@@ -1757,13 +1812,16 @@ export async function chatsRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>("/:id/messages", async (req) => {
     const input = createMessageSchema.parse({ ...(req.body as Record<string, unknown>), chatId: req.params.id });
     const body = req.body as Record<string, unknown>;
-    const created = await storage.createMessage(
-      input,
-      normalizeTimestampOverrides({
-        createdAt: body.createdAt,
-        updatedAt: body.updatedAt,
-      }),
-    );
+    const created = await withChatMetadataPatchQueue(req.params.id, async () => {
+      assertSoloGameSettled(parseChatMetadata((await storage.getById(req.params.id))?.metadata));
+      return storage.createMessage(
+        input,
+        normalizeTimestampOverrides({
+          createdAt: body.createdAt,
+          updatedAt: body.updatedAt,
+        }),
+      );
+    });
     if (created?.id && input.role === "user") {
       const { chat, saved } = await withAvatarFileLifecycleLock(async () => {
         const chat = await storage.getById(req.params.id);
@@ -1797,6 +1855,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     const message = await storage.getMessage(req.params.messageId);
     if (!message || message.chatId !== req.params.chatId) return notFound(reply, "Message not found");
     const chat = await storage.getById(req.params.chatId);
+    assertRoomRepliesRemovable(parseChatMetadata(chat?.metadata), [message.id]);
     // Story-influence cards represent cross-chat queue state that cannot be half-restored from Message Trash (#10870).
     // Persona DM halves go with their partner, so a restored one would be orphaned.
     const isStoryInfluence =
@@ -1841,6 +1900,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     }
     const chat = await storage.getById(req.params.chatId);
     const ids = [...new Set(messageIds.filter((id): id is string => typeof id === "string"))];
+    assertRoomRepliesRemovable(parseChatMetadata(chat?.metadata), ids);
     const idSet = new Set(ids);
     const existingRows =
       ids.length <= 32
@@ -2439,12 +2499,17 @@ export async function chatsRoutes(app: FastifyInstance) {
 
   // Update game state fields for a chat
   app.patch<{ Params: { id: string } }>("/:id/game-state", async (req, reply) => {
+    return withChatMetadataPatchQueue(req.params.id, () => updateGameState(req, reply));
+  });
+
+  async function updateGameState(req: { params: { id: string }; body: unknown }, reply: FastifyReply) {
     const { createGameStateStorage } = await import("../services/storage/game-state.storage.js");
     const gameStateStore = createGameStateStorage(app.db);
     const body = req.body as Record<string, unknown>;
     const manual = body.manual === true;
     const chat = await storage.getById(req.params.id);
     if (!chat) return notFound(reply, "Chat not found");
+    assertSoloGameSettled(parseChatMetadata(chat.metadata));
     const ownerSpatialProjection = await resolveOwnerSpatialProjection(req.params.id, {}, chat.metadata);
     if (manual && body.location !== undefined && ownerSpatialProjection?.ownerMode === "game") {
       return reply.status(409).send({
@@ -2639,13 +2704,16 @@ export async function chatsRoutes(app: FastifyInstance) {
       },
       ownerSpatialProjection,
     );
-  });
+  }
 
   // Delete all game state for a chat
   app.delete<{ Params: { id: string } }>("/:id/game-state", async (req, reply) => {
     const { createGameStateStorage } = await import("../services/storage/game-state.storage.js");
     const gameStateStore = createGameStateStorage(app.db);
-    await gameStateStore.deleteForChat(req.params.id);
+    await withChatMetadataPatchQueue(req.params.id, async () => {
+      assertRoomGameSettled(parseChatMetadata((await storage.getById(req.params.id))?.metadata));
+      await gameStateStore.deleteForChat(req.params.id);
+    });
     return reply.status(204).send();
   });
 

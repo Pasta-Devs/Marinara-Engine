@@ -7,7 +7,8 @@ export interface PromptPresetCandidate {
 
 export type PromptPresetChoices = Record<string, string | string[]>;
 
-function asNonEmptyString(value: unknown): string | null {
+/** An id sent as text, a finite number or `{ id: string }`, trimmed; `null` when there is none. */
+export function asNonEmptyString(value: unknown): string | null {
   if (typeof value === "string") {
     const trimmed = value.trim();
     return trimmed ? trimmed : null;

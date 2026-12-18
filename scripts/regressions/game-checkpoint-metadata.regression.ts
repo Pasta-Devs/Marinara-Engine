@@ -194,6 +194,27 @@ const loadCheckpoint = async (chatId: string, checkpointId: string) => {
 const metadataOf = async (chatId: string) => parseJsonRecord((await chats.getById(chatId))!.metadata);
 
 try {
+  // Loading an earlier bag cannot undo a paid move that is still in the shared round.
+  {
+    const { chatId, snapshot } = await seedGameChat("Submitted potion", {
+      gameInventory: [{ id: "potion", name: "Potion", quantity: 1 }],
+    });
+    const checkpointId = await createCheckpoint(chatId, snapshot);
+    const submissions = { guest: { operationId: "paid", itemResult: "Rowan uses Potion." } };
+    const room = { role: "host", status: "active", round: { phase: "collecting", submissions } };
+    await chats.patchMetadata(chatId, { gameInventory: [], multiplayer: room });
+    const refused = await app.inject({
+      method: "POST",
+      url: "/api/game/checkpoint/load",
+      payload: { chatId, checkpointId },
+    });
+    assert.equal(refused.statusCode, 409, refused.body);
+    assert.deepEqual((await metadataOf(chatId)).gameInventory, []);
+    assert.equal(await chats.countMessages(chatId), 1);
+    await chats.patchMetadata(chatId, { multiplayer: { ...room, status: "ended" } });
+    await loadCheckpoint(chatId, checkpointId);
+    assert.deepEqual((await metadataOf(chatId)).gameInventory, [{ id: "potion", name: "Potion", quantity: 1 }]);
+  }
   // ── Part 2: create → change → load rewinds the game's metadata ──
   {
     const atSave = {

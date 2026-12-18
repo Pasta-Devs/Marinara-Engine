@@ -199,6 +199,8 @@ const sanitizeChatMetadataForJsonlExport = (
 ): Record<string, unknown> => {
   // Outside addresses and keys (Discord mirror, translator, haptics server) stay on this install.
   const sanitized = omitChatMetadataLocalDestinations(metadata);
+  // Only the host may recover a pending Game reply.
+  delete sanitized.multiplayerGamePending;
   delete sanitized.branchParentChatId;
   delete sanitized.branchParentMessageId;
   delete sanitized.branchMessageId;

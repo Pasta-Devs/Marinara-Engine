@@ -77,7 +77,10 @@ assert.equal(
 );
 
 const generateSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/generate.routes.ts"), "utf8");
-const dryRunSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/generate/dry-run-route.ts"), "utf8");
+const dryRunSource = readFileSync(
+  join(repositoryRoot, "packages/server/src/services/generation/dry-run/prepare-dry-run.ts"),
+  "utf8",
+);
 // Retry Agents, which runs in services/generation/agent-retry.
 const retrySource = [
   "run-agent-retry",

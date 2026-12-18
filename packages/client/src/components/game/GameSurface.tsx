@@ -67,6 +67,7 @@ import {
 } from "./combat-styles";
 import {
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -170,7 +171,14 @@ import {
   useCapabilityClientModuleState,
   useInstalledCapabilityPackages,
 } from "../../hooks/use-capability-packages";
+import {
+  dispatchCombatResult,
+  HostGameTurn,
+  type HostSheetBase,
+  useHostSheetWrites,
+} from "../../features/multiplayer/host-game-turn";
 import { useGenerate } from "../../hooks/use-generate";
+import { useStableCallback } from "../../hooks/use-stable-callback";
 import { isVisibleGameMessage } from "../../lib/chat-message-visibility";
 import { useBackdropDismiss } from "../../hooks/use-backdrop-dismiss";
 import { useGenerateSpatialMapDraft, useSpatialContext } from "../../hooks/use-spatial-context";
@@ -334,6 +342,7 @@ import type { CurrentSessionSecrets } from "./GameSessionHistory";
 import { GameTransitionManager } from "./GameTransitionManager";
 import { GameChoiceCards } from "./GameChoiceCards";
 import { GameQteOverlay } from "./GameQteOverlay";
+import type { DirectedFightOrigin } from "./DirectedCombatUI";
 import { GameJsonRepairModal } from "./GameJsonRepairModal";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import {
@@ -2418,9 +2427,23 @@ function GameSurfaceComponent({
   isMessagesLoading,
   avatarStage,
 }: GameSurfaceProps) {
-  // A room the host shares plays the host as their room persona and lists every player's character,
-  // each on the card the room made for them (the host's Game screen showed
-  // "Player" and no guest, so neither sheet could be built).
+  // A shared room this Engine hosts and has not ended.
+  const hostedRoom = (() => {
+    const room = chatMeta.multiplayer;
+    if (!room || typeof room !== "object") return false;
+    const { role, status } = room as { role?: unknown; status?: unknown };
+    return role === "host" && status !== "ended";
+  })();
+  const submitRoomTurn = useContext(HostGameTurn);
+  const roomTurnBlocked = hostedRoom && !submitRoomTurn;
+  const room = chat.metadata?.multiplayer;
+  const sheetBase =
+    hostedRoom && room?.role === "host"
+      ? { roomId: room.roomId, expected: { gameCharacterCards: chatMeta.gameCharacterCards ?? null } }
+      : undefined;
+  const roomRevision = hostedRoom && room?.role === "host" ? room.revision : undefined;
+  const roomRoundId = hostedRoom && room?.role === "host" ? room.round?.id : undefined;
+  // List each player's room persona on their own card, including the host.
   const roomHumans = useMemo(() => readHostedRoomHumans(chatMeta.multiplayer), [chatMeta.multiplayer]);
   const personaInfo = useMemo<PersonaInfo | undefined>(() => {
     const own = roomHumans?.host;
@@ -2731,19 +2754,23 @@ function GameSurfaceComponent({
     });
   }, [gameTimeMeta]);
 
-  // Fetch game state on mount (WeatherEffects needs weather/time from the DB)
+  // A guest can change a pool with an item before the round ends, without a local generation stream.
+  const { currentRead, writeSheet } = useHostSheetWrites(hostedRoom);
   useEffect(() => {
+    if (!currentRead()) return;
     const existing = useGameStateStore.getState().current;
-    if (existing?.chatId === activeChatId) return;
+    if (roomRevision === undefined && existing?.chatId === activeChatId) return;
+    const controller = new AbortController();
     api
-      .get<import("@marinara-engine/shared").GameState | null>(`/chats/${activeChatId}/game-state`)
+      .get<import("@marinara-engine/shared").GameState | null>(`/chats/${activeChatId}/game-state`, {
+        signal: controller.signal,
+      })
       .then((gs) => {
-        if (gs) {
-          useGameStateStore.getState().setGameState(gs);
-        }
+        if (gs && !controller.signal.aborted && currentRead()) useGameStateStore.getState().setGameState(gs);
       })
       .catch(() => {});
-  }, [activeChatId]);
+    return () => controller.abort();
+  }, [activeChatId, roomRevision, roomRoundId, currentRead]);
 
   // Patch game state snapshot with chatMeta weather/time when the snapshot is missing them
   // This handles: (a) server snapshot has no weather/time, (b) chatMeta loaded after the fetch,
@@ -3118,7 +3145,12 @@ function GameSurfaceComponent({
   }, [onCloseSettings, onSwitchChat]);
   const [activeChoices, setActiveChoices] = useState<string[] | null>(null);
   const [experienceChoiceSlotEl, setExperienceChoiceSlotEl] = useState<HTMLDivElement | null>(null);
-  const [activeQte, setActiveQte] = useState<{ actions: string[]; timer: number } | null>(null);
+  const [activeQte, setActiveQte] = useState<{
+    actions: string[];
+    timer: number;
+    deadline: number;
+    answer?: { message: string; label: string };
+  } | null>(null);
   const [queuedQte, setQueuedQte] = useState<{ qte: { actions: string[]; timer: number }; messageId: string } | null>(
     null,
   );
@@ -3155,7 +3187,9 @@ function GameSurfaceComponent({
    *  setup after the look goes ahead. */
   const endedDirectedFightRef = useRef<string | null>(null);
   const directedFightLookedUpRef = useRef<string | null>(null);
-  const handleCombatEndRef = useRef<(outcome: "victory" | "defeat" | "flee", summary: CombatSummary) => void>(() => {});
+  const handleCombatEndRef = useRef<
+    (outcome: "victory" | "defeat" | "flee", summary: CombatSummary, fight?: DirectedFightOrigin) => void
+  >(() => {});
   /** Monotonic id for the CURRENT combat request; a stale completion whose id no longer matches bails.
    *  Bumped on every new request, on chat switch, and when a turn retry abandons a generation. #5094. */
   const combatGenerationRequestIdRef = useRef(0);
@@ -3601,7 +3635,7 @@ function GameSurfaceComponent({
   );
   const narrationAutoPlayBlocked =
     !!activeReadable ||
-    !!activeQte ||
+    (!!activeQte && !roomTurnBlocked) ||
     sessionWindowRestored ||
     assetsWindowRestored ||
     galleryDrawerOpen ||
@@ -3637,7 +3671,8 @@ function GameSurfaceComponent({
       hasAdvancedNarrationProgress = savedAdvanced || serverAdvanced;
     }
     setIntroPresented(
-      chatMeta.gameIntroPresented === true ||
+      !!roomRoundId ||
+        chatMeta.gameIntroPresented === true ||
         readIntroPresentedFlag(introPresentationStorageKey) ||
         hasAdvancedNarrationProgress ||
         assistantTurnCount > 1,
@@ -3645,6 +3680,7 @@ function GameSurfaceComponent({
   }, [
     activeChatId,
     assistantTurnCount,
+    roomRoundId,
     chatMeta.gameIntroPresented,
     chatMeta.gameNarrationIndex,
     chatMeta.gameNarrationMessageId,
@@ -4665,7 +4701,7 @@ function GameSurfaceComponent({
     });
   }, []);
 
-  const canRetryTurn = !!latestAssistantMsg?.id && !isStreaming;
+  const canRetryTurn = !hostedRoom && !!latestAssistantMsg?.id && !isStreaming;
   const canRetryScene =
     sceneAnalysisEnabled && !!latestAssistantMsg?.content && !isStreaming && !sceneAnalysis.isPending;
   const canRetryAssets = !!retryableAssetGeneration && (assetGenerationFailed || !pendingAssetGeneration);
@@ -5347,7 +5383,7 @@ function GameSurfaceComponent({
   useEffect(() => {
     if (!latestAssistantMsg?.content || isStreaming) return;
     if (latestAssistantDirectAddressMode) return;
-    if (weatherMsgRef.current === latestAssistantMsg.id) return;
+    if (hostedRoom || weatherMsgRef.current === latestAssistantMsg.id) return;
     const action = resolveMessageWeatherAction(gameState, latestAssistantMsg.content);
     if (!action) return;
     weatherMsgRef.current = latestAssistantMsg.id;
@@ -5358,6 +5394,7 @@ function GameSurfaceComponent({
     latestAssistantDirectAddressMode,
     isStreaming,
     activeChatId,
+    hostedRoom,
     updateWeather,
     gameState,
     gameSnapshot?.location,
@@ -5402,6 +5439,7 @@ function GameSurfaceComponent({
     setSceneAnalysisFailed(false);
     setPartyDialogue([]);
     setPartyChatMessageId(null);
+    if (hostedRoom) setActiveQte(null);
     setQueuedQte(null);
     setQueuedEncounter(null);
     setQueuedCombatGeneration(null);
@@ -5490,7 +5528,8 @@ function GameSurfaceComponent({
             sc.resolvedResult ??
             // A check the Engine settled as not attempted untrained is owed nothing, and one with no
             // difficulty (a push that found nothing to push, 1.826) has nothing to be rolled against.
-            (isEngineRollableSkillCheckTag(sc) &&
+            (!hostedRoom &&
+            isEngineRollableSkillCheckTag(sc) &&
             !sc.reason &&
             !poolModeActive &&
             !sc.push &&
@@ -5595,9 +5634,10 @@ function GameSurfaceComponent({
     }
 
     // Scene wrap-up: handle bg, music, sfx, ambient, widgets, state changes
-    // Widget updates always come from the GM model (not sidecar), apply them immediately
+    // In a room the server committed widgets, state, reputation and party changes once for the round.
+    // Replaying them on each host tab would award the same effects again.
     let nextWidgetState: HudWidget[] | null = null;
-    for (const wu of tags.widgetUpdates) {
+    for (const wu of hostedRoom ? [] : tags.widgetUpdates) {
       nextWidgetState = applyWidgetUpdate(wu);
     }
     if (nextWidgetState) {
@@ -5607,7 +5647,7 @@ function GameSurfaceComponent({
     // State change tags always come from the GM model — transition via server so
     // the new state is validated, persisted to chatMeta (survives refetch/refresh),
     // and triggers side effects (combat checkpoint, OOC influence).
-    if (tags.stateChange) {
+    if (!hostedRoom && tags.stateChange) {
       const next = sceneAnalysisState;
       const deferCombatTransition = next === "combat";
       if (deferCombatTransition) {
@@ -5627,7 +5667,7 @@ function GameSurfaceComponent({
     if (refusedSheetCommands) toast.warning(refusedSheetCommands);
 
     // NPC reputation actions from inline [reputation:] tags
-    if (tags.reputationActions.length > 0) {
+    if (!hostedRoom && tags.reputationActions.length > 0) {
       const repActions = tags.reputationActions.map((ra) => ({
         npcId: ra.id ?? ra.npcName,
         action: ra.action,
@@ -5648,12 +5688,12 @@ function GameSurfaceComponent({
       }
     }
 
-    if (tags.partyChanges.length > 0) {
+    if (!hostedRoom && tags.partyChanges.length > 0) {
       handlePartyChangeCommands(msg.id, tags.partyChanges);
     }
 
     // A room player brought into an MRPG game under way at the level the Game Master gave them.
-    for (const join of tags.mrpgJoins) {
+    for (const join of hostedRoom ? [] : tags.mrpgJoins) {
       const name = join.characterName.trim();
       const commandKey = `${msg.id}:mrpg_join:${normalizeTextForMatch(name)}`;
       if (!name || processedPartyChangeCommandsRef.current.has(commandKey)) continue;
@@ -6152,7 +6192,7 @@ function GameSurfaceComponent({
     // The mutations below also persist to DB, but may race with snapshot creation.
     // If no snapshot exists yet (first turn), create a minimal one.
     const currentGS = useGameStateStore.getState().current;
-    if (result.weather || result.timeOfDay) {
+    if (!hostedRoom && (result.weather || result.timeOfDay)) {
       const base = currentGS ?? {
         id: "",
         chatId: activeChatId,
@@ -6176,7 +6216,7 @@ function GameSurfaceComponent({
       });
     }
 
-    if (result.weather) {
+    if (!hostedRoom && result.weather) {
       updateWeather.mutate({
         chatId: activeChatId,
         action: "set",
@@ -6185,10 +6225,10 @@ function GameSurfaceComponent({
       });
     }
 
-    if (result.timeOfDay) {
+    if (!hostedRoom && result.timeOfDay) {
       _advanceTime.mutate({ chatId: activeChatId, action: result.timeOfDay });
     }
-    if (result.reputationChanges?.length) {
+    if (!hostedRoom && result.reputationChanges?.length) {
       const repActions = result.reputationChanges.map((rc) => ({
         npcId: rc.npcName,
         action: rc.action,
@@ -7470,13 +7510,6 @@ function GameSurfaceComponent({
     localizeUi,
   ]);
 
-  // A shared room this Engine hosts and has not ended.
-  const hostedRoom = (() => {
-    const room = chatMeta.multiplayer;
-    if (!room || typeof room !== "object") return false;
-    const { role, status } = room as { role?: unknown; status?: unknown };
-    return role === "host" && status !== "ended";
-  })();
   const sendMessage = useCallback(
     async (
       message: string,
@@ -7484,21 +7517,9 @@ function GameSurfaceComponent({
       pendingSpatialTransition?: PendingSpatialTransition,
     ) => {
       if ((chatMeta.gameSessionStatus as string) === "concluded") return false;
-      // A room this Engine hosts has its own Game Master: what a fight played on this screen
-      // came to goes to the room as the host's turn, and the round closes on it. Every other turn is
-      // written in the room's own action box.
       if (hostedRoom) {
-        if (!message.includes("[combat_result]")) {
-          toast.info(localizeUi("game.room.turnsInRoom"));
-          return false;
-        }
-        try {
-          await api.post("/multiplayer/host/actions", { type: "fight-result", text: message.slice(0, 8000) });
-          return true;
-        } catch {
-          toast.error(localizeUi("game.room.fightResultFailed"));
-          return false;
-        }
+        if (!submitRoomTurn || attachments?.length || pendingSpatialTransition) return false;
+        return submitRoomTurn(message);
       }
       let userMessage = formatTextQuotes(message, quoteFormat);
       // A turn is stored with its macros filled in, as a Roleplay or Conversation send is (#7585), so the Game
@@ -7538,7 +7559,32 @@ function GameSurfaceComponent({
         ...(pendingSpatialTransition ? { pendingSpatialTransition } : {}),
       });
     },
-    [activeChatId, chatMeta.gameSessionStatus, generate, hostedRoom, localizeUi, queryClient, quoteFormat],
+    [activeChatId, chatMeta.gameSessionStatus, generate, hostedRoom, submitRoomTurn, queryClient, quoteFormat],
+  );
+
+  // Only a completed fight can close a round on the party's behalf. Text typed into the composer
+  // (even a pasted combat tag) always goes through the host's own participant action.
+  const roomId = sheetBase?.roomId;
+  const sendCombatResult = useCallback(
+    function submitRecap(result: string, fight?: DirectedFightOrigin) {
+      return dispatchCombatResult(result, {
+        hostedRoom,
+        concluded: chatMeta.gameSessionStatus === "concluded",
+        sendMessage,
+        post: api.post,
+        origin:
+          fight?.roomTurn && fight.instanceId
+            ? { ...fight.roomTurn, anchor: fight.anchor, instanceId: fight.instanceId }
+            : undefined,
+        // Retry only the prepared recap, never the loot, sheet changes or journal entry.
+        onFailure: () =>
+          toast.error(localizeUi("game.room.fightResultFailed"), {
+            duration: Number.POSITIVE_INFINITY,
+            action: { label: localizeUi("game.toolbar.retryTurn"), onClick: () => void submitRecap(result, fight) },
+          }),
+      });
+    },
+    [chatMeta.gameSessionStatus, hostedRoom, localizeUi, sendMessage],
   );
 
   // Background seam: the experience pushes a background and we render it behind the narration, so it
@@ -9433,7 +9479,12 @@ function GameSurfaceComponent({
   // Effective combat style: active encounter pin ?? runtime metadata override
   // (settings drawer) ?? wizard setup choice ?? legacy default "classic". An id
   // this client has not registered plays as classic (#8109).
-  const combatSetupConfig = chatMeta.gameSetupConfig as Record<string, unknown> | undefined;
+  const savedCombatSetup = chatMeta.gameSetupConfig as Record<string, unknown> | undefined;
+  // Older rooms may predate shared fights. Keep the solo preference intact.
+  const combatSetupConfig = useMemo<Record<string, unknown> | undefined>(
+    () => (hostedRoom ? { ...savedCombatSetup, combatDirector: true } : savedCombatSetup),
+    [hostedRoom, savedCombatSetup],
+  );
   // A style the game's ruleset leaves out (`combat.styles`, 1.379) plays as the first it lists; a fight
   // already pinned keeps its own.
   const effectiveCombatStyle: GameCombatStyle = resolveCombatStyle(
@@ -9670,6 +9721,11 @@ function GameSurfaceComponent({
         // A sheet edit still waiting to be saved lands first, so the use starts from it and is not
         // written over by it afterwards.
         if (usedIn) await flushGameStatePatch(usedIn);
+        if (hostedRoom) {
+          if (!(await submitRoomTurn?.({ stackId, more, lasts })))
+            toast.error(localizeUi("ui.game.gamesurfacecomponent.itemUseFailed", { item: label }));
+          return;
+        }
         used = await sendInventory((chatId) =>
           api.post<{
             inventory: GameInventoryStack[];
@@ -9741,6 +9797,8 @@ function GameSurfaceComponent({
     [
       activeChatId,
       gameRuleset.status,
+      hostedRoom,
+      submitRoomTurn,
       inventoryItemBook,
       localizeUi,
       sendInventory,
@@ -10254,6 +10312,7 @@ function GameSurfaceComponent({
               handleCombatEndRef.current(
                 session.summary.outcome,
                 fought ? { ...session.summary, ruleset: fought } : session.summary,
+                { anchor: messageId, instanceId: session.instanceId, roomTurn: session.roomTurn },
               );
               return;
             }
@@ -10846,17 +10905,18 @@ function GameSurfaceComponent({
       setQueuedQte(null);
       return;
     }
-    if (activeQte) return;
+    if (activeQte || roomTurnBlocked) return;
     if (isStreaming || scenePreparing || assetGenerationBlocksScene || directionsPlaying) return;
     if (latestNarrationText && !narrationDone) return;
 
-    setActiveQte(queuedQte.qte);
+    setActiveQte({ ...queuedQte.qte, deadline: Date.now() + queuedQte.qte.timer * 1000 });
     setQueuedQte(null);
   }, [
     activeChatId,
     queuedQte,
     latestAssistantMsg?.id,
     activeQte,
+    roomTurnBlocked,
     isStreaming,
     scenePreparing,
     assetGenerationBlocksScene,
@@ -11358,7 +11418,11 @@ function GameSurfaceComponent({
   ]);
 
   const handleSaveCharacterSheet = useCallback(
-    async (cardTitle: string, gameCard: GameCharacterSheetGameCard | undefined) => {
+    async (
+      cardTitle: string,
+      gameCard: GameCharacterSheetGameCard | undefined,
+      multiplayerSheetBase?: HostSheetBase,
+    ) => {
       if (!activeChatId) return;
 
       const normalizedTitle = cardTitle.trim();
@@ -11427,7 +11491,11 @@ function GameSurfaceComponent({
       }
 
       try {
-        await updateChatMetadata.mutateAsync({ id: activeChatId, gameCharacterCards: updatedCards });
+        await updateChatMetadata.mutateAsync({
+          id: activeChatId,
+          gameCharacterCards: updatedCards,
+          multiplayerSheetBase,
+        });
         toast.success(localizeUi("ui.game.gamesurfacecomponent.value1SheetUpdated", { value1: normalizedTitle }));
       } catch (error) {
         toastError(error, localizeUi("ui.game.gamesurfacecomponent.failedToSaveCharacterSheet"));
@@ -11459,7 +11527,7 @@ function GameSurfaceComponent({
   );
 
   const handleSaveRulesetSheet = useCallback(
-    async (cardTitle: string, envelope: RulesetSheetEnvelope) => {
+    async (cardTitle: string, envelope: RulesetSheetEnvelope, multiplayerSheetBase?: HostSheetBase) => {
       // Every path that does not save REJECTS, so the sheet keeps the draft instead of closing the
       // editor on edits that went nowhere.
       if (!activeChatId) {
@@ -11480,7 +11548,11 @@ function GameSurfaceComponent({
         entryIndex === index ? { ...entry, rulesetSheet: envelope } : entry,
       );
       try {
-        await updateChatMetadata.mutateAsync({ id: activeChatId, gameCharacterCards: updatedCards });
+        await updateChatMetadata.mutateAsync({
+          id: activeChatId,
+          gameCharacterCards: updatedCards,
+          multiplayerSheetBase,
+        });
         toast.success(localizeUi("game.ruleset.sheet.saved", { name: cardTitle }));
       } catch (error) {
         toastError(error, localizeUi("game.ruleset.sheet.saveFailed", { name: cardTitle }));
@@ -11490,41 +11562,44 @@ function GameSurfaceComponent({
     [activeChatId, findStoredGameCard, localizeUi, updateChatMetadata],
   );
 
+  const liveRoomId = sheetBase?.roomId;
   const handleRulesetLiveChange = useCallback(
-    (cardTitle: string, next: RulesetLiveState) => {
+    (cardTitle: string, next: RulesetLiveState, expected?: RulesetLiveState) => {
       if (!activeChatId) return;
       const key = normalizeCharacterLookupName(cardTitle);
       if (!key) return;
       // Read the snapshot at click time, not at render time: a turn's own sheet commands may have
       // landed since this sheet was rendered, and they must not be written back out.
       const current = useGameStateStore.getState().current;
-      // The patch replaces the WHOLE live object. Built from a snapshot that is missing, or that
-      // belongs to another chat, it would wipe every other character's state, so the server merges
-      // this one character in instead (and makes the game's first state if it has none yet).
-      if (current?.chatId !== activeChatId) {
+      // Other players can change their pools between any two polls. Merge this character into
+      // the server's live sheets under the same queue as guest item use, even with a local snapshot.
+      if (hostedRoom || current?.chatId !== activeChatId) {
         const chatId = activeChatId;
-        void api
-          .post<{ rulesetLive: RulesetLiveStates }>("/game/inventory/live", {
-            chatId,
-            character: cardTitle,
-            live: Object.keys(next).length > 0 ? next : null,
-          })
-          .then((saved) => {
+        return writeSheet(async () => {
+          try {
+            const saved = await api.post<{ rulesetLive: RulesetLiveStates }>("/game/inventory/live", {
+              chatId,
+              character: cardTitle,
+              live: Object.keys(next).length > 0 ? next : null,
+              ...(hostedRoom ? { room: { roomId: liveRoomId, expected: expected ?? null } } : {}),
+            });
             const shown = useGameStateStore.getState().current;
             if (shown && shown.chatId !== chatId) return;
             useGameStateStore
               .getState()
               .setGameState({ ...(shown ?? createEmptyGameState(chatId)), rulesetLive: saved.rulesetLive });
-          })
-          .catch(() => toast.error(localizeUi("game.ruleset.sheet.stateNotReady")));
-        return;
+          } catch (error) {
+            toast.error(localizeUi("game.ruleset.sheet.stateNotReady"));
+            throw error;
+          }
+        });
       }
       const { [key]: _previous, ...others } = current.rulesetLive ?? {};
       // The shared op normalises an untouched sheet back to `{}`; storing that would keep an empty
       // entry per character forever.
       patchGameStateField("rulesetLive", Object.keys(next).length > 0 ? { ...others, [key]: next } : others);
     },
-    [activeChatId, localizeUi, patchGameStateField],
+    [activeChatId, hostedRoom, liveRoomId, localizeUi, patchGameStateField, writeSheet],
   );
 
   /** A rest from the in-game sheet, in a game whose ruleset has items: the server takes it, so the
@@ -11541,20 +11616,22 @@ function GameSurfaceComponent({
       try {
         // A sheet edit still waiting to be saved lands first, so the rest starts from it.
         await flushGameStatePatch(activeChatId);
-        const rested = await sendInventory((chatId) =>
-          api.post<{
-            inventory: GameInventoryStack[];
-            rulesetLive: RulesetLiveStates;
-            now: string;
-            recharged: Array<{ item: string; now: number; max: number }>;
-            playerStats?: PlayerStats;
-          }>("/game/inventory/rest", {
-            chatId,
-            character: cardTitle,
-            rest,
-            ...(diceFrom ? { diceFrom } : {}),
-            ...(recover ? { recover } : {}),
-          }),
+        const rested = await writeSheet(() =>
+          sendInventory((chatId) =>
+            api.post<{
+              inventory: GameInventoryStack[];
+              rulesetLive: RulesetLiveStates;
+              now: string;
+              recharged: Array<{ item: string; now: number; max: number }>;
+              playerStats?: PlayerStats;
+            }>("/game/inventory/rest", {
+              chatId,
+              character: cardTitle,
+              rest,
+              ...(diceFrom ? { diceFrom } : {}),
+              ...(recover ? { recover } : {}),
+            }),
+          ),
         );
         if (!rested) return null;
         return [
@@ -11568,7 +11645,7 @@ function GameSurfaceComponent({
         return null;
       }
     },
-    [activeChatId, localizeUi, sendInventory],
+    [activeChatId, localizeUi, sendInventory, writeSheet],
   );
 
   const characterSheetRuleset = useMemo<GameCharacterSheetRuleset | undefined>(() => {
@@ -11620,7 +11697,8 @@ function GameSurfaceComponent({
       layerOptions: gameRuleset.layerOptions,
       envelope: envelope ?? undefined,
       live: gameSnapshot?.rulesetLive?.[normalizeCharacterLookupName(cardTitle)],
-      onLiveChange: (next) => handleRulesetLiveChange(cardTitle, next),
+      onLiveChange: (next) =>
+        handleRulesetLiveChange(cardTitle, next, gameSnapshot?.rulesetLive?.[normalizeCharacterLookupName(cardTitle)]),
       // Where the ruleset has items, a rest may bring charges back to what is carried.
       ...(inventoryItemBook
         ? {
@@ -11642,7 +11720,7 @@ function GameSurfaceComponent({
                 : [],
           }
         : {}),
-      onEnvelopeSave: (next) => handleSaveRulesetSheet(cardTitle, next),
+      onEnvelopeSave: (next, base) => handleSaveRulesetSheet(cardTitle, next, base),
       ...(items ? { items } : {}),
       // Mid-fight the fight keeps the sheet's pools and tracks: a slot pressed back with + would be
       // a free spell, so the sheet is shown and not edited until the fight is over.
@@ -11822,7 +11900,7 @@ function GameSurfaceComponent({
   );
 
   const handleSaveCurrentSessionSecrets = useCallback(
-    async (nextSecrets: CurrentSessionSecrets) => {
+    async (nextSecrets: CurrentSessionSecrets, multiplayerSheetBase?: HostSheetBase) => {
       if (!activeChatId) return;
 
       const nextActiveMap =
@@ -11842,6 +11920,7 @@ function GameSurfaceComponent({
           activeGameMapId: nextActiveMapId,
           gameNpcs: nextSecrets.npcs,
           gameCharacterCards: nextSecrets.characterCards,
+          multiplayerSheetBase,
         });
         useGameModeStore.getState().setNpcs(nextSecrets.npcs);
         useGameModeStore.getState().setMaps(nextSecrets.maps, nextActiveMapId);
@@ -11918,6 +11997,12 @@ function GameSurfaceComponent({
       if (!sessionInteractive) return;
       const selectedChoice = choice.trim().replace(/\s+/g, " ");
       if (!selectedChoice) return;
+      if (hostedRoom) {
+        void sendMessage(`[choice: ${selectedChoice}]`).then((accepted) => {
+          if (accepted) setActiveChoices(null);
+        });
+        return;
+      }
       setActiveChoices(null);
       const pendingSpatialTransition = useChatStore.getState().pendingSpatialTransitions.get(activeChatId);
       sendMessage(
@@ -11926,7 +12011,7 @@ function GameSurfaceComponent({
         pendingSpatialTransition?.status === "ready" ? pendingSpatialTransition.transition : undefined,
       );
     },
-    [activeChatId, sendMessage, sessionInteractive],
+    [activeChatId, hostedRoom, sendMessage, sessionInteractive],
   );
 
   const handleDismissChoices = useCallback(() => {
@@ -12001,12 +12086,13 @@ function GameSurfaceComponent({
         typeof position === "string"
           ? viewedMap?.nodes?.find((node) => node.id === position)?.spatialLocationId
           : viewedMap?.cells?.find((cell) => cell.x === position.x && cell.y === position.y)?.spatialLocationId;
-      if (boundSpatialLocationId && activeSpatialContextLoading) {
+      // In a room even a bound destination is a proposed move in the party's round.
+      if (!hostedRoom && boundSpatialLocationId && activeSpatialContextLoading) {
         toast.info(localizeUi("ui.game.gamesurfacecomponent.storyLocationsAreStillLoadingTryThatMapPosition"));
         setPendingMapMove(null);
         return;
       }
-      if (boundSpatialLocationId && activeSpatialContext?.definition?.enabled) {
+      if (!hostedRoom && boundSpatialLocationId && activeSpatialContext?.definition?.enabled) {
         const spatial = activeSpatialContext;
         const definition = spatial.definition;
         if (!definition) return;
@@ -12052,6 +12138,7 @@ function GameSurfaceComponent({
     [
       activeChatId,
       currentMap?.partyPosition,
+      hostedRoom,
       describeMapPosition,
       isSameMapPosition,
       sessionInteractive,
@@ -12071,6 +12158,16 @@ function GameSurfaceComponent({
     ) => {
       if (!sessionInteractive) return false;
       audioManager.unlock();
+      // A shared move is a proposal until all players have acted. Do not edit the transcript,
+      // advance the map or add a system message as a side effect of submitting it.
+      if (hostedRoom) {
+        const accepted = await sendMessage(message, attachments, options?.pendingSpatialTransition);
+        if (accepted) {
+          setActiveChoices(null);
+          if (options?.commitPendingMove) setPendingMapMove(null);
+        }
+        return accepted;
+      }
       // The overworld's real time so far goes on the clock with the turn. Not awaited: the send must stay
       // synchronous up to the generation (a yield here broke the native dice turn), and the few minutes it
       // carries need not land before the Game Master reads the clock.
@@ -12139,6 +12236,7 @@ function GameSurfaceComponent({
       activeMapId,
       clearPendingInteractiveCommands,
       createMessage,
+      hostedRoom,
       moveOnMap,
       pendingInterrupt,
       pendingMapMove,
@@ -12237,21 +12335,36 @@ function GameSurfaceComponent({
     }
   }, [sessionStatus]);
 
-  const handleQteSelect = useCallback(
-    (action: string, timeRemaining: number) => {
-      if (!sessionInteractive) return;
-      setActiveQte(null);
-      const bonus = Math.min(5, Math.ceil(timeRemaining));
-      sendMessage(`*${action}* [qte_result: status="success" modifier="+${bonus}"]`);
+  const sendQteResult = useCallback(
+    async (answer = activeQte?.answer) => {
+      if (!sessionInteractive || roomTurnBlocked || !activeQte || !answer) return;
+      // The overlay unmounts while the room acknowledges the turn. Retain the answer and original bonus.
+      const pending = { ...activeQte, answer };
+      setActiveQte(hostedRoom ? pending : null);
+      const accepted = await sendMessage(answer.message);
+      if (hostedRoom && accepted) setActiveQte((current) => (current === pending ? null : current));
     },
-    [sendMessage, sessionInteractive],
+    [activeQte, hostedRoom, roomTurnBlocked, sendMessage, sessionInteractive],
   );
 
-  const handleQteTimeout = useCallback(() => {
-    if (!sessionInteractive) return;
-    setActiveQte(null);
-    sendMessage('*hesitates too long* [qte_result: status="fail" modifier="-5"]');
-  }, [sendMessage, sessionInteractive]);
+  const handleQteSelect = useCallback(
+    (action: string, timeRemaining: number) => {
+      const bonus = Math.min(5, Math.ceil(timeRemaining));
+      void sendQteResult({
+        message: `*${action}* [qte_result: status="success" modifier="+${bonus}"]`,
+        label: localizeUi("multiplayer.guest.gameQteBonus", { action, bonus }),
+      });
+    },
+    [sendQteResult, localizeUi],
+  );
+
+  // Room polling replaces the turn sender. Keep the timer running across those refreshes.
+  const handleQteTimeout = useStableCallback(() => {
+    void sendQteResult({
+      message: '*hesitates too long* [qte_result: status="fail" modifier="-5"]',
+      label: localizeUi("multiplayer.guest.gameQteTimedOut"),
+    });
+  });
 
   const handleDismissQte = useCallback(() => {
     setActiveQte(null);
@@ -12318,9 +12431,24 @@ function GameSurfaceComponent({
 
   // Combat end handler — clear combat state and notify GM
   const handleCombatEnd = useCallback(
-    (outcome: "victory" | "defeat" | "flee", summary: CombatSummary) => {
+    async (outcome: "victory" | "defeat" | "flee", summary: CombatSummary, fight?: DirectedFightOrigin) => {
+      const retreat = hostedRoom && fight?.failedStart;
+      if (retreat) {
+        // Keep Retry available if the director actually saved this battle or the room moved on.
+        try {
+          if (!fight.roomTurn) throw new Error("Missing room turn");
+          await api.post("/multiplayer/host/actions", {
+            type: "fight-retreat",
+            origin: { ...fight.roomTurn, anchor: fight.anchor },
+          });
+        } catch {
+          toast.error(localizeUi("game.room.fightResultFailed"));
+          return;
+        }
+        if (activeChatIdRef.current !== activeChatId) return;
+      }
       // The message that started the fight names it, so a win reported twice drops its loot once.
-      const fightKey = combatStartMessageId;
+      const fightKey = fight?.anchor ?? combatStartMessageId;
       if (activeChatId && fightKey) endedDirectedFightRef.current = `${activeChatId}:${fightKey}`;
       // A fight a registered style took over has ended, so its message may start one again.
       combatStyleStartedMessageIdRef.current = null;
@@ -12339,11 +12467,11 @@ function GameSurfaceComponent({
       appliedCombatStatusMessageIdsRef.current.clear();
       appliedCombatElementMessageIdsRef.current.clear();
 
-      // Flip the server-side + local game state back to exploration immediately.
-      // (The [state: exploration] tag in the user message below is a hint for the GM's
-      // next turn, but doesn't itself flip the authoritative state.)
+      // Only the room's accepted recap clears the saved board, so a failed send or a
+      // reload while waiting for Play on still has the original battle to recover.
       useGameModeStore.getState().setGameState("exploration");
-      if (activeChatId) {
+      if (retreat) return; // The room already closed the turn. No battle was fought or rewards earned.
+      if (activeChatId && !hostedRoom) {
         transitionGameState.mutate({ chatId: activeChatId, newState: "exploration" });
         // Clear the persisted combat snapshot so a future page refresh doesn't try to
         // re-enter the fight that just ended.
@@ -12506,8 +12634,7 @@ function GameSurfaceComponent({
         // Wrap the recap in a clearly-labelled block so the GM treats it as canonical combat
         // context (the core prompt rule teaches how to narrate it). The block is stripped from
         // the user-visible bubble by stripGmTags / stripGmTagsKeepReadables, leaving only the
-        // cosmetic italic prefix. State is flipped above via transitionGameState so no
-        // [state:] tag is needed here.
+        // cosmetic italic prefix. Solo play and the room each handle the state transition.
         const result = `${prefix}\n\n[combat_result]\n${recap}\n[/combat_result]`;
         // The whole party fallen: both ways on offer, a checkpoint or the story, and
         // the story told only once the player has picked it (the Game Master
@@ -12519,7 +12646,7 @@ function GameSurfaceComponent({
             if (settled) return;
             settled = true;
             window.removeEventListener(GAME_CHECKPOINT_LOADED_EVENT, loaded);
-            sendMessage(result);
+            sendCombatResult(result, fight);
           };
           const loaded = () => {
             settled = true;
@@ -12542,7 +12669,7 @@ function GameSurfaceComponent({
             onDismiss: playOn,
             duration: Number.POSITIVE_INFINITY,
           });
-        } else sendMessage(result);
+        } else sendCombatResult(result, fight);
 
         // Journal: record combat outcome. The server's addCombatEntry only persists
         // (description, outcome) into JournalEntry.content, so fold the structured recap
@@ -12566,13 +12693,14 @@ function GameSurfaceComponent({
           })
           .catch(() => {});
       };
-      // The recap belongs to the chat the fight ended in, whichever one is open by then (`sendMessage`
+      // The recap belongs to the chat the fight ended in, whichever one is open by then (`sendCombatResult`
       // keeps that chat): without it the Game Master never learns the outcome, and reopening the chat
       // would start the same fight again.
       void looted.then(tellCombatEnd);
     },
     [
-      sendMessage,
+      sendCombatResult,
+      hostedRoom,
       activeChatId,
       combatStartMessageId,
       sendInventory,
@@ -13421,7 +13549,8 @@ function GameSurfaceComponent({
   // Don't auto-dismiss: wait for user to click Continue after typewriter finishes.
 
   const awaitingFirstTurn = sessionStatus === "active" && !introPresented;
-  const initialTurnFailed = generationFailed && !hasEverHadPlayableContent && !isStreaming && !startGame.isPending;
+  const initialTurnFailed =
+    !hostedRoom && generationFailed && !hasEverHadPlayableContent && !isStreaming && !startGame.isPending;
   if (
     (sessionStatus === "ready" && !introPresented) ||
     startGame.isPending ||
@@ -13701,6 +13830,22 @@ function GameSurfaceComponent({
                   (chatMeta.gameCurrentSessionStartedAt as string | undefined) || chat.createdAt || chat.updatedAt
                 }
                 currentSecrets={currentSessionSecrets}
+                sheetBase={
+                  sheetBase && {
+                    roomId: sheetBase.roomId,
+                    expected: {
+                      ...sheetBase.expected,
+                      gameWorldOverview: chatMeta.gameWorldOverview ?? null,
+                      gameStoryArc: chatMeta.gameStoryArc ?? null,
+                      gamePlotTwists: chatMeta.gamePlotTwists ?? null,
+                      gamePartyArcs: chatMeta.gamePartyArcs ?? null,
+                      gameMaps: chatMeta.gameMaps ?? null,
+                      gameMap: chatMeta.gameMap ?? null,
+                      activeGameMapId: chatMeta.activeGameMapId ?? null,
+                      gameNpcs: chatMeta.gameNpcs ?? null,
+                    },
+                  }
+                }
                 savingSessionNumber={savingSessionSummary}
                 savingCurrentSecrets={savingCurrentSessionSecrets}
                 regeneratingSessionNumber={
@@ -14426,14 +14571,17 @@ function GameSurfaceComponent({
 
                   {/* Game content — Combat UI / GameTravelView / Narration */}
                   {(() => {
-                    const choicesVisible = Boolean(activeChoices && narrationDone);
+                    const visibleChoices =
+                      narrationDone && !roomTurnBlocked && !activeExperienceChrome?.providesChoices
+                        ? activeChoices
+                        : null;
 
                     // Mobile widget slot — rendered inside GameNarration to sit above the narration box
                     const mobileWidgetSlot =
                       !combatUiActive &&
                       !experienceOwnsGame &&
                       hudWidgets.length > 0 &&
-                      !(compactHudWidgets && choicesVisible) ? (
+                      !(compactHudWidgets && visibleChoices) ? (
                         <div
                           data-component="GameSurface.MobileWidgetTray"
                           className={cn(
@@ -14450,78 +14598,69 @@ function GameSurfaceComponent({
                     // An experience that declares `providesChoices` is checked FIRST: it offers the turn's
                     // choices through its own menu, so the Classic cards would double up, and letting them
                     // win would unmount the anchor its menu is portaled into.
-                    const choicesSlot =
-                      activeChoices && narrationDone && !activeExperienceChrome?.providesChoices ? (
-                        compactHudWidgets && !combatUiActive && !experienceOwnsGame && hudWidgets.length > 0 ? (
+                    const choicesSlot = visibleChoices ? (
+                      compactHudWidgets && !combatUiActive && !experienceOwnsGame && hudWidgets.length > 0 ? (
+                        <div
+                          data-component="GameSurface.MobileChoiceStage"
+                          className={cn(
+                            "pointer-events-auto mb-2 flex min-h-0 w-full shrink items-stretch gap-1.5 overflow-hidden",
+                            GAME_MOBILE_CHOICE_STAGE_HEIGHT,
+                          )}
+                        >
                           <div
-                            data-component="GameSurface.MobileChoiceStage"
-                            className={cn(
-                              "pointer-events-auto mb-2 flex min-h-0 w-full shrink items-stretch gap-1.5 overflow-hidden",
-                              GAME_MOBILE_CHOICE_STAGE_HEIGHT,
-                            )}
+                            data-component="GameSurface.MobileWidgetRailLeft"
+                            className="relative z-10 flex shrink-0 items-center"
                           >
-                            <div
-                              data-component="GameSurface.MobileWidgetRailLeft"
-                              className="relative z-10 flex shrink-0 items-center"
-                            >
-                              <MobileWidgetPanel
-                                widgets={normalizedWidgets}
-                                position="hud_left"
-                                chatId={activeChatId}
-                              />
-                            </div>
-                            <div
-                              data-component="GameSurface.MobileChoiceStack"
-                              className="flex min-h-0 min-w-0 flex-1 overflow-hidden"
-                            >
-                              <GameChoiceCards
-                                choices={activeChoices}
-                                onSelect={handleChoiceSelect}
-                                onDismiss={handleDismissChoices}
-                                disabled={isStreaming || !sessionInteractive}
-                              />
-                            </div>
-                            <div
-                              data-component="GameSurface.MobileWidgetRailRight"
-                              className="relative z-10 flex shrink-0 items-center"
-                            >
-                              <MobileWidgetPanel
-                                widgets={normalizedWidgets}
-                                position="hud_right"
-                                chatId={activeChatId}
-                              />
-                            </div>
+                            <MobileWidgetPanel widgets={normalizedWidgets} position="hud_left" chatId={activeChatId} />
                           </div>
-                        ) : (
                           <div
                             data-component="GameSurface.MobileChoiceStack"
-                            className={cn(
-                              "pointer-events-auto mb-2 flex min-h-0 w-full shrink justify-center overflow-hidden md:max-h-[min(52dvh,32rem)]",
-                              GAME_MOBILE_CHOICE_STAGE_HEIGHT,
-                            )}
+                            className="flex min-h-0 min-w-0 flex-1 overflow-hidden"
                           >
                             <GameChoiceCards
-                              choices={activeChoices}
+                              choices={visibleChoices}
                               onSelect={handleChoiceSelect}
                               onDismiss={handleDismissChoices}
                               disabled={isStreaming || !sessionInteractive}
                             />
                           </div>
-                        )
-                      ) : // An in-flow anchor the experience portals its own choice menu into, so it lands
-                      // where the Classic cards go instead of floating over the narration. Collapses to zero
-                      // height when empty; Classic never takes this branch.
-                      experienceSurfaceActive && narrationDone ? (
+                          <div
+                            data-component="GameSurface.MobileWidgetRailRight"
+                            className="relative z-10 flex shrink-0 items-center"
+                          >
+                            <MobileWidgetPanel widgets={normalizedWidgets} position="hud_right" chatId={activeChatId} />
+                          </div>
+                        </div>
+                      ) : (
                         <div
-                          data-component="GameSurface.ExperienceChoiceSlot"
-                          ref={setExperienceChoiceSlotEl}
+                          data-component="GameSurface.MobileChoiceStack"
                           className={cn(
-                            // Mirrors the Classic choice wrapper, so a tall menu scrolls instead of overflowing.
                             "pointer-events-auto mb-2 flex min-h-0 w-full shrink justify-center overflow-hidden md:max-h-[min(52dvh,32rem)]",
                             GAME_MOBILE_CHOICE_STAGE_HEIGHT,
                           )}
-                        />
-                      ) : undefined;
+                        >
+                          <GameChoiceCards
+                            choices={visibleChoices}
+                            onSelect={handleChoiceSelect}
+                            onDismiss={handleDismissChoices}
+                            disabled={isStreaming || !sessionInteractive}
+                          />
+                        </div>
+                      )
+                    ) : // An in-flow anchor the experience portals its own choice menu into, so it lands
+                    // where the Classic cards go instead of floating over the narration. Collapses to zero
+                    // height when empty; Classic never takes this branch.
+                    experienceSurfaceActive && narrationDone ? (
+                      <div
+                        data-component="GameSurface.ExperienceChoiceSlot"
+                        ref={setExperienceChoiceSlotEl}
+                        className={cn(
+                          // Mirrors the Classic choice wrapper, so a tall menu scrolls instead of overflowing.
+                          "pointer-events-auto mb-2 flex min-h-0 w-full shrink justify-center overflow-hidden md:max-h-[min(52dvh,32rem)]",
+                          GAME_MOBILE_CHOICE_STAGE_HEIGHT,
+                        )}
+                      />
+                    ) : undefined;
 
                     const skillCheckSlot =
                       !diceRollResult && pendingSkillChecks[0] ? (
@@ -14583,7 +14722,7 @@ function GameSurfaceComponent({
                           <button
                             type="button"
                             onClick={handleReturnToPreCombatTurn}
-                            disabled={!latestAssistantMsg?.id}
+                            disabled={hostedRoom || !latestAssistantMsg?.id}
                             className="mari-chat-style-control mari-game-scene-control mari-game-scene-control--amber flex items-center gap-1.5 rounded-lg border border-[var(--marinara-app-accent-static)]/25 bg-[var(--marinara-app-accent-static)]/20 px-3 py-1.5 text-xs font-semibold text-[var(--marinara-app-accent-static)] shadow-lg backdrop-blur-md transition-colors hover:bg-[var(--marinara-app-accent-static)]/30 disabled:opacity-50"
                             title={localizeUi("ui.game.gamesurfacecomponent.exitCombatAndRemoveTheTurnThatStartedIt")}
                           >
@@ -14704,6 +14843,7 @@ function GameSurfaceComponent({
                                 key={`${activeChatId}:${combatStartMessageId}`}
                                 chatId={activeChatId}
                                 anchor={combatStartMessageId}
+                                roomTurn={roomId && roomRoundId ? { roomId, roundId: roomRoundId } : undefined}
                                 style={directedCombatStyle}
                                 rulesetDefinition={rulesetFightDefinition ?? undefined}
                                 positioned={rulesetFightPositioned}
@@ -14756,8 +14896,8 @@ function GameSurfaceComponent({
                             onRetryScene={retrySceneAnalysis}
                             onSkipScene={skipSceneAnalysis}
                             generationFailed={generationFailed}
-                            onRetryGeneration={retryGeneration}
-                            onRetryTurn={handleRetryTurn}
+                            onRetryGeneration={hostedRoom ? undefined : retryGeneration}
+                            onRetryTurn={hostedRoom ? undefined : handleRetryTurn}
                             hasStoredNarrationPosition={restoredNarrationState.hasStoredPosition}
                             restoredSegmentIndex={restoredSegmentIndex}
                             onSegmentChange={handleSegmentChange}
@@ -14794,7 +14934,7 @@ function GameSurfaceComponent({
                             segmentEdits={segmentEdits}
                             segmentDeletes={segmentDeletes}
                             onEditSegment={handleEditSegment}
-                            onInterruptRequest={handleInterruptRequest}
+                            onInterruptRequest={hostedRoom ? undefined : handleInterruptRequest}
                             onInterruptCancel={handleInterruptCancel}
                             interruptPending={interruptPending}
                             interruptCommitted={interruptCommitted}
@@ -14816,7 +14956,10 @@ function GameSurfaceComponent({
                                   pendingMoveLabel={pendingMapMove?.label ?? null}
                                   onClearPendingMove={() => setPendingMapMove(null)}
                                   disabled={
-                                    gameInputGenerationBlocked || sequentialGameMediaPending || !sessionInteractive
+                                    gameInputGenerationBlocked ||
+                                    sequentialGameMediaPending ||
+                                    !sessionInteractive ||
+                                    roomTurnBlocked
                                   }
                                   draftDisabled={!sessionInteractive}
                                   isStreaming={gameInputGenerationBlocked}
@@ -14825,7 +14968,9 @@ function GameSurfaceComponent({
                                   focusToken={gameInputFocusToken}
                                   sendToken={gameInputSendToken}
                                   onSendTokenUnsent={retryWithoutUnsentTurn}
-                                  onIllustrate={handleManualSceneIllustration}
+                                  hostedRoom={hostedRoom}
+                                  roomRoundId={roomRoundId}
+                                  onIllustrate={hostedRoom ? undefined : handleManualSceneIllustration}
                                   spatialCapabilityEnabled={hierarchicalMapsActive}
                                   interruptMode={pendingInterruptMode}
                                   sessionConcluded={!sessionInteractive}
@@ -14860,8 +15005,8 @@ function GameSurfaceComponent({
                         onRetryScene={retrySceneAnalysis}
                         onSkipScene={skipSceneAnalysis}
                         generationFailed={generationFailed}
-                        onRetryGeneration={retryGeneration}
-                        onRetryTurn={handleRetryTurn}
+                        onRetryGeneration={hostedRoom ? undefined : retryGeneration}
+                        onRetryTurn={hostedRoom ? undefined : handleRetryTurn}
                         hasStoredNarrationPosition={restoredNarrationState.hasStoredPosition}
                         restoredSegmentIndex={restoredSegmentIndex}
                         onSegmentChange={handleSegmentChange}
@@ -14898,7 +15043,7 @@ function GameSurfaceComponent({
                         segmentEdits={segmentEdits}
                         segmentDeletes={segmentDeletes}
                         onEditSegment={handleEditSegment}
-                        onInterruptRequest={handleInterruptRequest}
+                        onInterruptRequest={hostedRoom ? undefined : handleInterruptRequest}
                         onInterruptCancel={handleInterruptCancel}
                         interruptPending={interruptPending}
                         interruptCommitted={interruptCommitted}
@@ -14921,7 +15066,12 @@ function GameSurfaceComponent({
                               hasPartyMembers={partyMembers.length > 0}
                               pendingMoveLabel={pendingMapMove?.label ?? null}
                               onClearPendingMove={() => setPendingMapMove(null)}
-                              disabled={gameInputGenerationBlocked || sequentialGameMediaPending || !sessionInteractive}
+                              disabled={
+                                gameInputGenerationBlocked ||
+                                sequentialGameMediaPending ||
+                                !sessionInteractive ||
+                                roomTurnBlocked
+                              }
                               draftDisabled={!sessionInteractive}
                               isStreaming={gameInputGenerationBlocked}
                               inline
@@ -14929,7 +15079,9 @@ function GameSurfaceComponent({
                               focusToken={gameInputFocusToken}
                               sendToken={gameInputSendToken}
                               onSendTokenUnsent={retryWithoutUnsentTurn}
-                              onIllustrate={handleManualSceneIllustration}
+                              hostedRoom={hostedRoom}
+                              roomRoundId={roomRoundId}
+                              onIllustrate={hostedRoom ? undefined : handleManualSceneIllustration}
                               spatialCapabilityEnabled={hierarchicalMapsActive}
                               interruptMode={pendingInterruptMode}
                               sessionConcluded={!sessionInteractive}
@@ -14945,15 +15097,44 @@ function GameSurfaceComponent({
                   {!replayActive && renderStoryboardInlineViewer()}
 
                   {/* QTE overlay — absolute, centered */}
-                  {!replayActive && activeQte && sessionInteractive && (
+                  {!replayActive && activeQte && sessionInteractive && !roomTurnBlocked && (
                     <div className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center">
-                      <GameQteOverlay
-                        actions={activeQte.actions.map((a) => ({ label: a }))}
-                        timerSeconds={activeQte.timer}
-                        onSelect={handleQteSelect}
-                        onTimeout={handleQteTimeout}
-                        onDismiss={handleDismissQte}
-                      />
+                      {activeQte.answer ? (
+                        <div
+                          data-game-section="qte"
+                          className={cn(
+                            GAME_SECTION_CLASS,
+                            "flex max-w-full flex-wrap items-center justify-center gap-3 rounded-lg bg-[var(--card)] p-4 text-[var(--foreground)]",
+                          )}
+                        >
+                          <span className="break-words text-sm">{activeQte.answer.label}</span>
+                          <button
+                            type="button"
+                            onClick={() => void sendQteResult()}
+                            className="rounded-xl border border-[var(--marinara-app-accent-static)]/50 bg-[var(--marinara-app-accent-static)]/15 px-6 py-3 text-sm font-bold hover:bg-[var(--marinara-app-accent-static)]/25"
+                          >
+                            {t("game.toolbar.retryTurn")}
+                          </button>
+                          <button
+                            type="button"
+                            className="p-2"
+                            onClick={handleDismissQte}
+                            aria-label={localizeUi("ui.game.gameqteoverlay.closeQuickTimeEvent")}
+                          >
+                            <X size="1rem" />
+                          </button>
+                        </div>
+                      ) : (
+                        <GameQteOverlay
+                          immediate={hostedRoom}
+                          actions={activeQte.actions.map((a) => ({ label: a }))}
+                          timerSeconds={activeQte.timer}
+                          deadline={activeQte.deadline}
+                          onSelect={handleQteSelect}
+                          onTimeout={handleQteTimeout}
+                          onDismiss={handleDismissQte}
+                        />
+                      )}
                     </div>
                   )}
 
@@ -15089,7 +15270,7 @@ function GameSurfaceComponent({
                   onMergeItems={handleMergeInventoryStacks}
                   onGiveItem={handleGiveInventoryStack}
                   onSwapItems={handleSwapInventoryStacks}
-                  canInteract={sessionInteractive && narrationDone && !isStreaming}
+                  canInteract={sessionInteractive && narrationDone && !isStreaming && !roomTurnBlocked}
                   onUseItem={handleUseInventoryStack}
                   onInspectItem={inventorySpotsFakes ? handleInspectInventoryStack : undefined}
                   startingGear={inventoryStartingGear}
@@ -15171,6 +15352,7 @@ function GameSurfaceComponent({
         {characterSheetOpen && characterSheetCharId && partyCards[characterSheetCharId] && (
           <GameCharacterSheet
             key={`${activeChatId}:${characterSheetCharId}`}
+            sheetBase={sheetBase}
             card={partyCards[characterSheetCharId]}
             onClose={closeCharacterSheet}
             onRegenerate={async () => {
@@ -15183,8 +15365,8 @@ function GameSurfaceComponent({
               return result.gameCard;
             }}
             isRegenerating={regenerateCharacterSheet.isPending}
-            onSave={(gameCard: GameCharacterSheetGameCard | undefined) =>
-              handleSaveCharacterSheet(partyCards[characterSheetCharId].title, gameCard)
+            onSave={(gameCard, base) =>
+              handleSaveCharacterSheet(partyCards[characterSheetCharId].title, gameCard, base)
             }
             onAvatarSelect={(file) =>
               handlePartyPortraitUpload(characterSheetCharId, partyCards[characterSheetCharId].title, file)

@@ -1,6 +1,11 @@
 import { readChatMetadataSecret } from "../utils/stored-secrets.js";
 import { createRoomGameRuntime, type RoomGameRuntime } from "../services/multiplayer/game-runtime.js";
+import type { MultiplayerService } from "../services/multiplayer/service.js";
+import { guardSoloGameWrite } from "../services/multiplayer/pending-game-reply.js";
 import {
+  assertRoomGameSettled,
+  assertSoloGameSettled,
+  hostsLiveRoom,
   currentRoomGeneration,
   roomRosterPrompt,
   roomHostIdentity,
@@ -35,6 +40,7 @@ import {
   buildChatImageGenerationRecord,
   type ChatImageGenerationRecord,
   type MacroContext,
+  type MultiplayerStoredRoom,
   gameRouteConcludeSessionSchema,
   gameRouteDiceRollSchema,
   gameRouteGameStartSchema,
@@ -146,9 +152,7 @@ import { gameDataEditRequestSchema, type GameDataEditIssue } from "@marinara-eng
 import { normalizeGameInventoryStacks } from "@marinara-engine/shared";
 import {
   createMarinaraJoinerProgression,
-  marinaraTemperamentForSister,
   partyTemperamentFallback,
-  readMarinaraCardProgression,
   readMarinaraStatAmounts,
   type MarinaraPartyTemperament,
 } from "@marinara-engine/shared";
@@ -232,6 +236,7 @@ import {
 } from "../services/game/marinara-legacy-upgrade.service.js";
 import {
   marinaraCardClassicByName as legacyUpgradeClassicPicks,
+  marinaraJoinPatch,
   partyLibraryDescriptions,
 } from "../services/game/marinara-card-classic.service.js";
 import { createCharacterGalleryStorage } from "../services/storage/character-gallery.storage.js";
@@ -356,6 +361,7 @@ import {
   createCheckpointService,
   type CapturedEngineState,
   type CheckpointTrigger,
+  type StoredCheckpointRow,
 } from "../services/game/checkpoint.service.js";
 import {
   createRulesetRef,
@@ -6589,6 +6595,7 @@ function assertRoomGameOperation(chat: { id: string; metadata: unknown; characte
 
 export interface GameRouteOptions {
   onRoomRuntimeReady?: (runtime: RoomGameRuntime) => void;
+  roomSessions?: Pick<MultiplayerService, "continueGameSession" | "gameChanged">;
 }
 
 export type CreateGameRequest = z.input<typeof gameRouteCreateGameSchema>;
@@ -6737,6 +6744,7 @@ const OLD_GENERATOR_REFUSAL =
   "This world was made by an earlier version of the world generator. It plays on as it was made, but it can no longer be edited.";
 
 export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions = {}) {
+  app.addHook("preHandler", guardSoloGameWrite);
   registerSequentialGameTasks(app, [
     "/setup",
     "/session/conclude",
@@ -7889,6 +7897,9 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           contentBoundaries: resolveGameContentBoundaries(setupConfig),
           personaCard: personaCard || null,
           playerName: personaName,
+          guestPlayerNames: currentRoomGeneration()
+            ?.participants.filter((p) => !p.isHost)
+            .map((p) => p.persona.name),
           partyCards: partyCards.length > 0 ? partyCards : undefined,
           partyNames,
           gmCharacterCard: gmCharacterCard || null,
@@ -8279,6 +8290,31 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   >();
   const pendingSessionConclusions = new Map<string, Promise<unknown>>();
 
+  // Check again under the write queue: a move may have arrived while the GM was summarizing.
+  const assertRoundFinished = (metadata: Record<string, unknown>, source = metadata, repairRoundId?: string | null) => {
+    const room = hostsLiveRoom(metadata) ? (metadata.multiplayer as MultiplayerStoredRoom) : undefined;
+    if (repairRoundId !== undefined && repairRoundId !== (room?.round?.id ?? null))
+      throw Object.assign(new Error("The shared round changed. Generate a new session summary."), { statusCode: 409 });
+    if (!hostsLiveRoom(source)) return;
+    const previous = source.multiplayer as MultiplayerStoredRoom;
+    if (
+      !room ||
+      metadata.gameActiveState === "combat" ||
+      room.generation !== "idle" ||
+      room.round?.phase !== "collecting" ||
+      room.round.id !== previous.round?.id ||
+      Object.keys(room.round.submissions).length > 0 ||
+      metadata.multiplayerGamePending
+    )
+      throw Object.assign(new Error("Finish the shared round before ending this session."), { statusCode: 409 });
+    if (
+      metadata !== source &&
+      JSON.stringify(metadata.gameCharacterCards) !== JSON.stringify(source.gameCharacterCards)
+    )
+      throw Object.assign(new Error("A character sheet changed. Try ending the session again."), { statusCode: 409 });
+    return room;
+  };
+
   const findSessionSummaryForNumber = (summaries: SessionSummary[], sessionNumber: number): SessionSummary | null =>
     summaries.find((summary) => summary.sessionNumber === sessionNumber) ?? null;
 
@@ -8309,13 +8345,45 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     sourceChatId?: string,
   ): NonNullable<StoredChatRecord> | null => {
     const gameSessions = sessions.filter((c) => (c.mode as string) === "game");
-    const sourceSession = sourceChatId ? gameSessions.find((session) => session.id === sourceChatId) : null;
+    let sourceSession = sourceChatId ? gameSessions.find((session) => session.id === sourceChatId) : null;
     if (sourceChatId && !sourceSession) {
       throw new Error("Requested source session was not found in this game");
     }
+    // Follow this party on a retry, even if a separate solo session has a higher session number.
+    const sourceMeta = sourceSession ? parseMeta(sourceSession.metadata) : {};
+    const sourceRoom = sourceMeta.multiplayer as MultiplayerStoredRoom | undefined;
+    let soloOrigin = sourceMeta.gameSoloOriginChatId;
+    if (sourceSession && sourceRoom?.role === "host") {
+      if (sourceRoom.status !== "ended") return sourceSession;
+      // Stopping the room ends every binding, but a retry still belongs to the newest session in that party.
+      const party = gameSessions.filter((session) => {
+        const meta = parseMeta(session.metadata);
+        const room = meta.multiplayer as MultiplayerStoredRoom | undefined;
+        return (
+          room?.role === "host" &&
+          room.roomId === sourceRoom.roomId &&
+          room.epoch === sourceRoom.epoch &&
+          !isGameSessionBranch(meta)
+        );
+      });
+      sourceSession = party.sort(compareGameSessions).at(-1) ?? sourceSession;
+      const latest = parseMeta(sourceSession.metadata);
+      if (hostsLiveRoom(latest)) return sourceSession;
+      assertSoloGameSettled(latest);
+      soloOrigin = sourceSession.id;
+    } else if (sourceSession && (sourceRoom || sourceMeta.multiplayerSetup)) {
+      return sourceSession;
+    }
 
-    const canonicalSessions = gameSessions.filter((session) => !isGameSessionBranch(parseMeta(session.metadata)));
-    const orderedSessions = (canonicalSessions.length > 0 ? canonicalSessions : gameSessions).sort(compareGameSessions);
+    // A settled host may continue alone. Keep its retries separate from unrelated solo chats in this group.
+    const candidates = sourceSession
+      ? gameSessions.filter((session) => {
+          const meta = parseMeta(session.metadata);
+          return !meta.multiplayer && !meta.multiplayerSetup && meta.gameSoloOriginChatId === soloOrigin;
+        })
+      : gameSessions;
+    const canonicalSessions = candidates.filter((session) => !isGameSessionBranch(parseMeta(session.metadata)));
+    const orderedSessions = (canonicalSessions.length > 0 ? canonicalSessions : candidates).sort(compareGameSessions);
     let selected = orderedSessions.at(-1) ?? sourceSession ?? null;
 
     if (sourceSession) {
@@ -8337,7 +8405,9 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   });
   app.post("/session/start", async (req, reply) => {
     const { gameId, sourceChatId, connectionId } = gameRouteStartSessionSchema.parse(req.body);
-    const existingStart = pendingSessionStarts.get(gameId);
+    // A party and a solo chat can share a campaign. Only retries from the same source share a result.
+    const startKey = JSON.stringify([gameId, sourceChatId]);
+    const existingStart = pendingSessionStarts.get(startKey);
     if (existingStart) return sendGameRouteResult(req, reply, "game/session/start", gameId, existingStart);
 
     // A world being given to the game's latest session is given before this session starts from it.
@@ -8350,6 +8420,16 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       if (!latestSession) throw new Error("No previous session found for this game");
 
       const prevMeta = parseMeta(latestSession.metadata);
+      assertSoloGameSettled(prevMeta);
+      const shared = hostsLiveRoom(prevMeta);
+      const previousRoom = prevMeta.multiplayer as MultiplayerStoredRoom | undefined;
+      const formerHost = previousRoom?.role === "host" && previousRoom.status === "ended";
+      if (
+        (shared && !options.roomSessions) ||
+        (!shared && !formerHost && (previousRoom || prevMeta.multiplayerSetup))
+      ) {
+        throw Object.assign(new Error("Start the next session from the live Game room."), { statusCode: 409 });
+      }
       // The previous session's summary entries live in their own table (#10629); some carry over below.
       const previousSummaryEntries = await chats.getSummaryEntries(latestSession.id, latestSession.metadata);
       if (previousSummaryEntries.length) prevMeta.summaryEntries = previousSummaryEntries;
@@ -8366,36 +8446,43 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       const currentSessionNumber = latestStatus === "concluded" ? Math.max(summaries.length, 1) : summaries.length + 1;
       const expectedLatestSessionName = `${baseSessionName} — Session ${currentSessionNumber}`;
 
+      // Never replace a live coordinator's roster, receipts or claims with an earlier metadata snapshot.
+      if (!shared && !formerHost) {
+        if (
+          currentSessionNumber !== ((prevMeta.gameSessionNumber as number) || 0) ||
+          summaries.length !== (((prevMeta.gamePreviousSessionSummaries as SessionSummary[]) || []).length ?? 0)
+        ) {
+          await chats.updateMetadata(latestSession.id, {
+            ...prevMeta,
+            gameSessionNumber: currentSessionNumber,
+            gamePreviousSessionSummaries: summaries,
+            ...(carriedSetupConfig ? { gameSetupConfig: carriedSetupConfig } : {}),
+            gamePartyCharacterIds: carriedPartyIds,
+          });
+        } else if (carriedSetupConfig) {
+          await chats.updateMetadata(latestSession.id, {
+            ...prevMeta,
+            gameSetupConfig: carriedSetupConfig,
+            gamePartyCharacterIds: carriedPartyIds,
+          });
+        }
+
+        if (latestSession.name !== expectedLatestSessionName) {
+          await chats.update(latestSession.id, { name: expectedLatestSessionName });
+        }
+
+        if (
+          JSON.stringify(parseChatCharacterIds(latestSession.characterIds)) !== JSON.stringify(carriedChatCharacterIds)
+        ) {
+          await chats.update(latestSession.id, { characterIds: carriedChatCharacterIds });
+        }
+      }
+
       if (
-        currentSessionNumber !== ((prevMeta.gameSessionNumber as number) || 0) ||
-        summaries.length !== (((prevMeta.gamePreviousSessionSummaries as SessionSummary[]) || []).length ?? 0)
+        latestStatus === "ready" ||
+        latestStatus === "active" ||
+        (previousRoom?.role === "host" && sourceChatId && latestSession.id !== sourceChatId)
       ) {
-        await chats.updateMetadata(latestSession.id, {
-          ...prevMeta,
-          gameSessionNumber: currentSessionNumber,
-          gamePreviousSessionSummaries: summaries,
-          ...(carriedSetupConfig ? { gameSetupConfig: carriedSetupConfig } : {}),
-          gamePartyCharacterIds: carriedPartyIds,
-        });
-      } else if (carriedSetupConfig) {
-        await chats.updateMetadata(latestSession.id, {
-          ...prevMeta,
-          gameSetupConfig: carriedSetupConfig,
-          gamePartyCharacterIds: carriedPartyIds,
-        });
-      }
-
-      if (latestSession.name !== expectedLatestSessionName) {
-        await chats.update(latestSession.id, { name: expectedLatestSessionName });
-      }
-
-      if (
-        JSON.stringify(parseChatCharacterIds(latestSession.characterIds)) !== JSON.stringify(carriedChatCharacterIds)
-      ) {
-        await chats.update(latestSession.id, { characterIds: carriedChatCharacterIds });
-      }
-
-      if (latestStatus === "ready" || latestStatus === "active") {
         const existingChat = await chats.getById(latestSession.id);
         if (!existingChat) throw new Error("Existing session not found");
         return { sessionChat: existingChat, sessionNumber: currentSessionNumber, recap: "" };
@@ -8420,37 +8507,8 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         }
       }
 
-      const newChat = await chats.create({
-        name: `${baseSessionName} — Session ${sessionNumber}`,
-        mode: "game",
-        characterIds: carriedChatCharacterIds,
-        groupId: gameId,
-        personaId: latestSession.personaId,
-        promptPresetId: latestSession.promptPresetId,
-        connectionId: connectionId || latestSession.connectionId,
-      });
-      if (!newChat) throw new Error("Failed to create new session chat");
-
-      const stateStore = createGameStateStorage(app.db);
-      const previousState = await stateStore.getLatest(latestSession.id);
-      const previousPresentCharacters = parseJsonField<any[]>(previousState?.presentCharacters, []);
-      const previousWorldCustomFields = normalizeWorldCustomFields(
-        parseJsonField<unknown[]>(previousState?.worldCustomFields, []),
-      );
-      const previousRecentEvents = parseJsonField<string[]>(previousState?.recentEvents, []);
-      const previousPlayerStats = parseJsonField<Record<string, unknown> | null>(previousState?.playerStats, null);
-      const previousPersonaStats = parseJsonField<any[] | null>(previousState?.personaStats, null);
-      const previousPersonaPools = parseJsonField<any[] | null>(previousState?.personaPools, null);
-      const previousHiddenTrackerFields = parseTrackerHiddenFields(previousState?.hiddenTrackerFields);
       // The ruleset's items, so what comes back from the detailed inventory is stacked as its item allows.
       const carryRules = await loadGameInventoryItemBook(app.db, { metadata: prevMeta }, "game-master");
-      // What the party carried comes back whatever the ruleset lets the Game Master add: a plain item
-      // held before `native` was switched off is still held.
-      const carriedInventory = carryGameInventory(
-        prevMeta.gameInventory,
-        previousPlayerStats?.inventory,
-        carryRules && { ...carryRules, plain: "allow" },
-      );
       const {
         gameLastIllustrationTurn: _previousIllustrationTurn,
         gameLastIllustrationSessionNumber: _previousIllustrationSessionNumber,
@@ -8470,17 +8528,24 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         // The tellings of one of the previous session's turns: the stacks carry over, the record
         // of how that turn was told does not.
         gameInventoryTurn: _previousInventoryTurn,
+        multiplayer: _previousRoom,
+        multiplayerSetup: _previousRoomSetup,
+        multiplayerSetupComplete: _previousRoomReady,
+        multiplayerGameSetup: _previousGameSetup,
+        multiplayerCharacterMemories: _previousMemories,
+        multiplayerGameAppliedMessages: _previousApplied,
+        multiplayerGameTurn: _previousTurn,
+        multiplayerGamePending: _previousPending,
         ...previousSessionMeta
       } = prevMeta;
       // Advanced Memory's settings carry over; its progress and its own recaps of the previous
       // session's messages do not, so the new session builds its memory from its own story.
       const carryMeta = withoutSessionAdvancedMemory(previousSessionMeta);
 
-      const newMeta = parseMeta(newChat.metadata);
-      const updatedNewMeta = {
-        ...newMeta,
+      const sessionMeta = {
         ...carryMeta,
         gameId,
+        ...(formerHost ? { gameSoloOriginChatId: latestSession.id } : {}),
         gameSessionNumber: sessionNumber,
         gameSessionStatus: "ready",
         gameCurrentSessionStartedAt: new Date().toISOString(),
@@ -8502,38 +8567,9 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         ...(carriedSetupConfig ? { gameSetupConfig: carriedSetupConfig } : {}),
         gamePartyCharacterIds: carriedPartyIds,
         enableAgents: carriedSetupConfig?.enableAgents ?? prevMeta.enableAgents === true,
-        ...(carriedInventory.length > 0 ? { gameInventory: carriedInventory } : {}),
-        // The items the Game Master invented come along while anyone still holds them: one nothing
-        // holds is never read again. Without the ruleset to read them they are kept as saved, by the
-        // same rule.
-        ...(carryRules || prevMeta.gameInventedItems !== undefined
-          ? {
-              gameInventedItems: (carryRules
-                ? carryRules.inventedItems()
-                : Array.isArray(prevMeta.gameInventedItems)
-                  ? (prevMeta.gameInventedItems as unknown[])
-                  : []
-              ).filter((made) => {
-                const id = made && typeof made === "object" ? (made as { id?: unknown }).id : undefined;
-                return (
-                  typeof id === "string" && carriedInventory.some((stack) => stack.item === rulesetInventedItemRef(id))
-                );
-              }),
-            }
-          : {}),
       };
-      // The new session plays in the same world: its snapshot comes with it, and the living world as
-      // the sessions so far left it, which the new one folds on from.
-      const worldSnapshots = createGameWorldSnapshotsStorage(app.db);
-      if (await worldSnapshots.copy(latestSession.id, newChat.id)) {
-        const sessionWorld = await loadGameWorld(app.db, latestSession.id, prevMeta);
-        if (sessionWorld) {
-          const sessionLedger = (await gameRepliesBefore(app.db, latestSession.id)).ledger;
-          await worldSnapshots.setFold(newChat.id, worldFold(sessionWorld, sessionLedger));
-        }
-      }
-      await chats.updateMetadata(newChat.id, updatedNewMeta);
-
+      // Do not hold the room, combat or storage queues during the provider call.
+      const fallbackRecap = `Session ${sessionNumber} begins. The adventure continues...`;
       let recapMessageId = "";
       let recapText = "";
       let recapThinking = "";
@@ -8542,7 +8578,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           const { conn, baseUrl, defaultGenerationParameters } = await resolveConnection(
             connections,
             connectionId,
-            newChat,
+            connectionId || latestSession.connectionId,
           );
           const provider = await createGameMainProvider(connections, conn, baseUrl);
 
@@ -8562,7 +8598,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
                 signal: createResponseAbortTracker(null, getChatGenerationTimeoutMs(), "Game session recap", "chat")
                   .signal,
               },
-              resolveStoredGameGenerationParameters(updatedNewMeta, defaultGenerationParameters),
+              resolveStoredGameGenerationParameters(sessionMeta, defaultGenerationParameters),
               conn.provider,
             ),
             "Game session recap",
@@ -8574,9 +8610,88 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
             logger.debug("[game/session/start] Recap thinking (%d chars):\n%s", recapThinking.length, recapThinking);
           }
         } catch {
-          recapText = `Session ${sessionNumber} begins. The adventure continues...`;
+          recapText = fallbackRecap;
           recapThinking = "";
         }
+      }
+      if (shared && !recapText.trim()) recapText = fallbackRecap;
+
+      const persistSession = async (db: DB, lobby?: MultiplayerStoredRoom) => {
+        const chats = createChatsStorage(db);
+        // Tracker edits made during the recap update the snapshot without touching chat metadata.
+        const stateStore = createGameStateStorage(db);
+        const previousState = await stateStore.getLatest(latestSession.id);
+        const previousPresentCharacters = parseJsonField<any[]>(previousState?.presentCharacters, []);
+        const previousWorldCustomFields = normalizeWorldCustomFields(
+          parseJsonField<unknown[]>(previousState?.worldCustomFields, []),
+        );
+        const previousRecentEvents = parseJsonField<string[]>(previousState?.recentEvents, []);
+        const previousPlayerStats = parseJsonField<Record<string, unknown> | null>(previousState?.playerStats, null);
+        const previousPersonaStats = parseJsonField<any[] | null>(previousState?.personaStats, null);
+        const previousPersonaPools = parseJsonField<any[] | null>(previousState?.personaPools, null);
+        const previousHiddenTrackerFields = parseTrackerHiddenFields(previousState?.hiddenTrackerFields);
+        // What the party carried comes back whatever the ruleset lets the Game Master add: a plain item
+        // held before `native` was switched off is still held.
+        const carriedInventory = carryGameInventory(
+          prevMeta.gameInventory,
+          previousPlayerStats?.inventory,
+          carryRules && { ...carryRules, plain: "allow" },
+        );
+        const newChat = await chats.create({
+          name: `${baseSessionName} — Session ${sessionNumber}`,
+          mode: "game",
+          characterIds: carriedChatCharacterIds,
+          groupId: gameId,
+          personaId: latestSession.personaId,
+          promptPresetId: latestSession.promptPresetId,
+          connectionId: connectionId || latestSession.connectionId,
+        });
+        if (!newChat) throw new Error("Failed to create new session chat");
+
+        const updatedNewMeta = {
+          ...parseMeta(newChat.metadata),
+          ...sessionMeta,
+          ...(carriedInventory.length > 0 ? { gameInventory: carriedInventory } : {}),
+          // The items the Game Master invented come along while anyone still holds them: one nothing
+          // holds is never read again. Without the ruleset to read them they are kept as saved, by the
+          // same rule.
+          ...(carryRules || prevMeta.gameInventedItems !== undefined
+            ? {
+                gameInventedItems: (carryRules
+                  ? carryRules.inventedItems()
+                  : Array.isArray(prevMeta.gameInventedItems)
+                    ? (prevMeta.gameInventedItems as unknown[])
+                    : []
+                ).filter((made) => {
+                  const id = made && typeof made === "object" ? (made as { id?: unknown }).id : undefined;
+                  return (
+                    typeof id === "string" &&
+                    carriedInventory.some((stack) => stack.item === rulesetInventedItemRef(id))
+                  );
+                }),
+              }
+            : {}),
+          ...(lobby
+            ? {
+                multiplayer: lobby,
+                multiplayerSetup: true,
+                multiplayerSetupComplete: true,
+                multiplayerGameSetup: prevMeta.multiplayerGameSetup ?? { preferences: "" },
+                multiplayerCharacterMemories: prevMeta.multiplayerCharacterMemories,
+              }
+            : {}),
+        };
+        // The new session plays in the same world: its snapshot comes with it, and the living world as
+        // the sessions so far left it, which the new one folds on from.
+        const worldSnapshots = createGameWorldSnapshotsStorage(db);
+        if (await worldSnapshots.copy(latestSession.id, newChat.id)) {
+          const sessionWorld = await loadGameWorld(db, latestSession.id, prevMeta);
+          if (sessionWorld) {
+            const sessionLedger = (await gameRepliesBefore(db, latestSession.id)).ledger;
+            await worldSnapshots.setFold(newChat.id, worldFold(sessionWorld, sessionLedger));
+          }
+        }
+        await chats.updateMetadata(newChat.id, updatedNewMeta);
 
         if (recapText) {
           try {
@@ -8587,97 +8702,123 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
               content: recapText,
             });
             recapMessageId = recapMsg?.id ?? "";
+            if (lobby && !recapMessageId) throw new Error("Failed to save the room recap");
             if (recapMsg?.id && recapThinking) {
               await chats.updateMessageExtra(recapMsg.id, { thinking: recapThinking });
             }
-            mirrorGameMessageToDiscord(updatedNewMeta, recapText, "Narrator");
           } catch (err) {
+            if (lobby) throw err;
             logger.warn(err, "[game/session/start] Failed to persist recap message");
           }
         }
-      }
 
-      let carriedStateSnapshotId = "";
-      if (previousState) {
-        try {
-          const previousSpatialState = await resolveEffectiveSpatialState(latestSession.id, {}, prevMeta);
-          if (previousSpatialState.definition?.enabled && previousSpatialState.currentLocationId) {
-            await createSpatialContextStorage().replaceBootstrap({
+        let carriedStateSnapshotId = "";
+        if (previousState) {
+          try {
+            const previousSpatialState = await resolveEffectiveSpatialState(latestSession.id, {}, prevMeta);
+            if (previousSpatialState.definition?.enabled && previousSpatialState.currentLocationId) {
+              await createSpatialContextStorage().replaceBootstrap({
+                chatId: newChat.id,
+                currentLocationId: previousSpatialState.currentLocationId,
+                definitionRevision: previousSpatialState.definition.revision,
+                source: "branch_copy",
+                transitionCommandId: null,
+                transitionPayloadHash: null,
+              });
+            }
+            const ownerSpatialProjection = await resolveOwnerSpatialProjection(newChat.id, {}, updatedNewMeta);
+            carriedStateSnapshotId = await stateStore.create({
               chatId: newChat.id,
-              currentLocationId: previousSpatialState.currentLocationId,
-              definitionRevision: previousSpatialState.definition.revision,
-              source: "branch_copy",
-              transitionCommandId: null,
-              transitionPayloadHash: null,
+              messageId: recapMessageId,
+              swipeIndex: 0,
+              date: previousState.date,
+              time: previousState.time,
+              location:
+                ownerSpatialProjection?.ownerMode === "game"
+                  ? formatOwnerSpatialBreadcrumb(ownerSpatialProjection)
+                  : previousState.location,
+              weather: previousState.weather,
+              temperature: previousState.temperature,
+              worldCustomFields: previousWorldCustomFields,
+              presentCharacters: previousPresentCharacters,
+              recentEvents: previousRecentEvents,
+              playerStats: previousPlayerStats as any,
+              personaStats: previousPersonaStats as any,
+              personaPools: previousPersonaPools as any,
+              hiddenTrackerFields: previousHiddenTrackerFields,
+              // A new session continues with the party as the last one left it: spent slots stay
+              // spent until a rest restores them.
+              rulesetLive: parseStoredRulesetLive(previousState.rulesetLive),
+              rulesetClocks: parseStoredRulesetClocks(previousState.rulesetClocks),
+              committed: true,
+            });
+          } catch (err) {
+            if (lobby) throw err;
+            logger.warn(err, "[game/session/start] Failed to carry forward previous game state");
+          }
+        }
+
+        // Auto-checkpoint at session start
+        try {
+          if (carriedStateSnapshotId) {
+            const cpSvc = createCheckpointService(db);
+            await cpSvc.create({
+              chatId: newChat.id,
+              snapshotId: carriedStateSnapshotId,
+              messageId: recapMessageId,
+              label: `Session ${sessionNumber} Start`,
+              triggerType: "session_start",
+              location: previousState?.location,
+              gameState: "exploration",
+              weather: previousState?.weather,
+              timeOfDay: previousState?.time,
             });
           }
-          const ownerSpatialProjection = await resolveOwnerSpatialProjection(newChat.id, {}, updatedNewMeta);
-          carriedStateSnapshotId = await stateStore.create({
-            chatId: newChat.id,
-            messageId: recapMessageId,
-            swipeIndex: 0,
-            date: previousState.date,
-            time: previousState.time,
-            location:
-              ownerSpatialProjection?.ownerMode === "game"
-                ? formatOwnerSpatialBreadcrumb(ownerSpatialProjection)
-                : previousState.location,
-            weather: previousState.weather,
-            temperature: previousState.temperature,
-            worldCustomFields: previousWorldCustomFields,
-            presentCharacters: previousPresentCharacters,
-            recentEvents: previousRecentEvents,
-            playerStats: previousPlayerStats as any,
-            personaStats: previousPersonaStats as any,
-            personaPools: previousPersonaPools as any,
-            hiddenTrackerFields: previousHiddenTrackerFields,
-            // A new session continues with the party as the last one left it: spent slots stay
-            // spent until a rest restores them.
-            rulesetLive: parseStoredRulesetLive(previousState.rulesetLive),
-            rulesetClocks: parseStoredRulesetClocks(previousState.rulesetClocks),
-            committed: true,
-          });
-        } catch (err) {
-          logger.warn(err, "[game/session/start] Failed to carry forward previous game state");
+        } catch {
+          /* non-fatal */
         }
-      }
 
-      // Auto-checkpoint at session start
-      try {
-        if (carriedStateSnapshotId) {
-          const cpSvc = createCheckpointService(app.db);
-          await cpSvc.create({
-            chatId: newChat.id,
-            snapshotId: carriedStateSnapshotId,
-            messageId: recapMessageId,
-            label: `Session ${sessionNumber} Start`,
-            triggerType: "session_start",
-            location: previousState?.location,
-            gameState: "exploration",
-            weather: previousState?.weather,
-            timeOfDay: previousState?.time,
-          });
-        }
-      } catch {
-        /* non-fatal */
-      }
+        const updatedChat = await chats.getById(newChat.id);
+        if (!updatedChat) throw new Error("Failed to reload new session chat");
 
-      const updatedChat = await chats.getById(newChat.id);
-      if (!updatedChat) throw new Error("Failed to reload new session chat");
+        return updatedChat;
+      };
 
-      return { sessionChat: updatedChat, sessionNumber, recap: recapText };
+      const sessionChat = shared
+        ? await options.roomSessions!.continueGameSession(latestSession, persistSession)
+        : await persistSession(app.db);
+      if (recapMessageId) mirrorGameMessageToDiscord(parseMeta(sessionChat.metadata), recapText, "Narrator");
+      return { sessionChat, sessionNumber, recap: recapText };
     });
 
-    pendingSessionStarts.set(gameId, startSessionRequest);
+    pendingSessionStarts.set(startKey, startSessionRequest);
 
     try {
       return await sendGameRouteResult(req, reply, "game/session/start", gameId, startSessionRequest);
     } finally {
-      if (pendingSessionStarts.get(gameId) === startSessionRequest) {
-        pendingSessionStarts.delete(gameId);
+      if (pendingSessionStarts.get(startKey) === startSessionRequest) {
+        pendingSessionStarts.delete(startKey);
       }
     }
   });
+
+  const publishSessionSummary = async (
+    chatId: string,
+    meta: Record<string, unknown>,
+    summary: SessionSummary,
+    thinking?: string,
+  ) => {
+    const chats = createChatsStorage(app.db);
+    const content = `**Session ${summary.sessionNumber} Concluded**\n\n${summary.summary}\n\n*Party Dynamics:* ${summary.partyDynamics}`;
+    try {
+      const message = await chats.createMessage({ chatId, role: "narrator", characterId: null, content });
+      if (message?.id && thinking) await chats.updateMessageExtra(message.id, { thinking });
+    } finally {
+      // The room revision is already committed. Wake guests after the transcript write, even if it failed.
+      options.roomSessions?.gameChanged(chatId);
+    }
+    mirrorGameMessageToDiscord(meta, content, "Narrator");
+  };
 
   // POST /game/session/conclude
   app.post("/session/conclude", async (req, reply) => {
@@ -8700,6 +8841,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         logger.info("[game/session/conclude] Session already concluded for chat %s", chatId);
         return { summary: alreadyConcludedSummary, alreadyConcluded: true };
       }
+      const roundId = assertRoundFinished(meta)?.round?.id;
       const setupConfig = meta.gameSetupConfig as GameSetupConfig | null;
       const chatCharacterIds = parseChatCharacterIds(chat.characterIds);
       const syncedPartyIds = setupConfig
@@ -8830,7 +8972,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
             title: `Repair Session ${sessionNumber} Summary JSON`,
             rawJson: conclusionExtraction.content,
             applyEndpoint: "/game/session/conclude/apply-json",
-            applyBody: { chatId, connectionId: conn.id, nextSessionRequest: trimmedNextSessionRequest },
+            applyBody: { chatId, roundId, connectionId: conn.id, nextSessionRequest: trimmedNextSessionRequest },
           }),
         } satisfies JsonRepairRouteResult;
       }
@@ -8845,8 +8987,10 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           return {};
         }
 
+        const room = assertRoundFinished(freshMeta, meta);
         conclusionWasStored = true;
         return {
+          ...(room && { multiplayer: { ...room, revision: room.revision + 1 } }),
           ...(syncedSetupConfig ? { gameSetupConfig: keepFreshClassicSetup(syncedSetupConfig, freshMeta) } : {}),
           gamePartyCharacterIds: syncedPartyIds,
           gameSessionNumber: sessionNumber,
@@ -8868,20 +9012,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         return { summary: storedConclusionSummary, alreadyConcluded: true };
       }
 
-      const sessionSummaryMsg = await chats.createMessage({
-        chatId,
-        role: "narrator",
-        characterId: null,
-        content: `**Session ${sessionNumber} Concluded**\n\n${appliedConclusion.summary.summary}\n\n*Party Dynamics:* ${appliedConclusion.summary.partyDynamics}`,
-      });
-      if (sessionSummaryMsg?.id && conclusionExtraction.thinking) {
-        await chats.updateMessageExtra(sessionSummaryMsg.id, { thinking: conclusionExtraction.thinking });
-      }
-      mirrorGameMessageToDiscord(
-        meta,
-        `**Session ${sessionNumber} Concluded**\n\n${appliedConclusion.summary.summary}\n\n*Party Dynamics:* ${appliedConclusion.summary.partyDynamics}`,
-        "Narrator",
-      );
+      await publishSessionSummary(chatId, meta, appliedConclusion.summary, conclusionExtraction.thinking);
 
       // Push an OOC influence to the connected conversation if linked
       if (chat.connectedChatId) {
@@ -8943,8 +9074,9 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   });
 
   // POST /game/session/conclude/apply-json
+  const conclusionRepairSchema = gameRouteJsonRepairApplySchema.extend({ roundId: z.string().min(1).optional() });
   app.post("/session/conclude/apply-json", async (req, reply) => {
-    const { chatId, rawJson, connectionId, nextSessionRequest } = gameRouteJsonRepairApplySchema.parse(req.body);
+    const { chatId, roundId, rawJson, connectionId, nextSessionRequest } = conclusionRepairSchema.parse(req.body);
     const existingConclusion = pendingSessionConclusions.get(chatId);
     if (existingConclusion) {
       const conclusionResult = await existingConclusion;
@@ -8967,6 +9099,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         logger.info("[game/session/conclude/apply-json] Session already concluded for chat %s", chatId);
         return { summary: alreadyConcludedSummary, alreadyConcluded: true };
       }
+      assertRoundFinished(meta, meta, roundId ?? null);
       const setupConfig = meta.gameSetupConfig as GameSetupConfig | null;
       const chatCharacterIds = parseChatCharacterIds(chat.characterIds);
       const syncedPartyIds = setupConfig
@@ -9002,7 +9135,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
             title: `Repair Session ${sessionNumber} Summary JSON`,
             rawJson,
             applyEndpoint: "/game/session/conclude/apply-json",
-            applyBody: { chatId, nextSessionRequest: trimmedNextSessionRequest },
+            applyBody: { chatId, roundId, connectionId, nextSessionRequest: trimmedNextSessionRequest },
           }),
         } satisfies JsonRepairRouteResult;
       }
@@ -9017,8 +9150,10 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           return {};
         }
 
+        const room = assertRoundFinished(freshMeta, meta, roundId ?? null);
         conclusionWasStored = true;
         return {
+          ...(room && { multiplayer: { ...room, revision: room.revision + 1 } }),
           ...(syncedSetupConfig ? { gameSetupConfig: keepFreshClassicSetup(syncedSetupConfig, freshMeta) } : {}),
           gamePartyCharacterIds: syncedPartyIds,
           gameSessionNumber: sessionNumber,
@@ -9044,14 +9179,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         return { summary: storedConclusionSummary, alreadyConcluded: true };
       }
 
-      const summaryContent = `**Session ${sessionNumber} Concluded**\n\n${appliedConclusion.summary.summary}\n\n*Party Dynamics:* ${appliedConclusion.summary.partyDynamics}`;
-      await chats.createMessage({
-        chatId,
-        role: "narrator",
-        characterId: null,
-        content: summaryContent,
-      });
-      mirrorGameMessageToDiscord(meta, summaryContent, "Narrator");
+      await publishSessionSummary(chatId, meta, appliedConclusion.summary);
 
       if (chat.connectedChatId) {
         await chats.createInfluence(
@@ -10118,67 +10246,18 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const chats = createChatsStorage(app.db);
     const chat = await chats.getById(input.chatId);
     if (!chat) return reply.code(404).send({ error: "Chat not found" });
+    assertRoomGameOperation(chat);
     const classicPicks = await legacyUpgradeClassicPicks(app.db, chat);
     let refusal: string | null = null;
     let joined: { name: string; level: number } | null = null;
     await chats.patchMetadata(input.chatId, (current) => {
-      const setup = (current.gameSetupConfig ?? null) as { marinaraClasses?: unknown } | null;
-      if (setup?.marinaraClasses !== true || current.gameRuleset != null) {
-        refusal = "This game doesn't use MRPG classes.";
+      const result = marinaraJoinPatch(current, input, classicPicks.get(normalizeCharacterLookupName(input.name)));
+      if (result.refusal !== undefined) {
+        refusal = result.refusal;
         return {};
       }
-      const cards = Array.isArray(current.gameCharacterCards)
-        ? (current.gameCharacterCards as Array<Record<string, unknown>>)
-        : [];
-      const key = normalizeCharacterLookupName(input.name);
-      const index = cards.findIndex(
-        (card) => typeof card.name === "string" && normalizeCharacterLookupName(card.name) === key,
-      );
-      if (index < 0) {
-        refusal = "No party member has that name.";
-        return {};
-      }
-      const card = cards[index]!;
-      if (readMarinaraCardProgression(card.marinara)) {
-        refusal = "They already have their MRPG level.";
-        return {};
-      }
-      const name = String(card.name);
-      const growths = readMarinaraStatAmounts(input.growths);
-      const stats = readMarinaraStatAmounts(input.stats);
-      const had = (gameCardTemperament(card)?.initial ??
-        partyTemperamentFallback(input.chatId, name)) as MarinaraPartyTemperament;
-      // The GM picks a room guest's sister tree, through the temperament that opens it.
-      const temperament = marinaraTemperamentForSister(input.sister, had) ?? had;
-      // A new game starts everyone at level 1; the GM's level counts once the party is under way.
-      const underWay = cards.some((one) => {
-        const progression = readMarinaraCardProgression(one.marinara);
-        return !!progression && (progression.level > 1 || progression.xp > 0);
-      });
-      const progression = createMarinaraJoinerProgression({
-        gameId: input.chatId,
-        card: card as unknown as Parameters<typeof createMarinaraJoinerProgression>[0]["card"],
-        temperament,
-        ...(classicPicks.get(key) ? { classic: classicPicks.get(key)! } : {}),
-        terms: {
-          ...(input.level && underWay ? { level: input.level } : {}),
-          ...(growths ? { growths } : {}),
-          ...(stats ? { stats } : {}),
-        },
-      });
-      joined = { name, level: progression.level };
-      const sisterSet = temperament !== had || !gameCardTemperament(card);
-      return {
-        gameCharacterCards: cards.map((one, i) =>
-          i === index
-            ? {
-                ...one,
-                marinara: progression,
-                ...(sisterSet ? { temperament, temperamentInitial: temperament } : {}),
-              }
-            : one,
-        ),
-      };
+      joined = result.joined;
+      return result.patch;
     });
     if (refusal) return reply.code(409).send({ error: refusal });
     return { joined };
@@ -10886,7 +10965,10 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const currentState = (meta.gameActiveState as GameActiveState) || "exploration";
     const validatedState = validateTransition(currentState, newState);
 
-    await chats.patchMetadata(chatId, () => ({ gameActiveState: validatedState }));
+    await chats.patchMetadata(chatId, (current) => {
+      assertSoloGameSettled(current);
+      return { gameActiveState: validatedState };
+    });
 
     // Push OOC influence for combat transitions (exciting events)
     if (validatedState === "combat" && chat.connectedChatId) {
@@ -11816,23 +11898,30 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   });
 
   // GET /game/:chatId/journal
-  app.get<{ Params: { chatId: string } }>("/:chatId/journal", async (req) => {
-    const chats = createChatsStorage(app.db);
-    const chat = await chats.getById(req.params.chatId);
-    if (!chat) throw new Error("Chat not found");
+  app.get<{ Params: { chatId: string } }>("/:chatId/journal", async ({ params: { chatId } }) =>
+    // Hydration can discover a new journal entry. Serialize it with pending room replies and tracker edits.
+    withChatMetadataPatchQueue(chatId, async () => {
+      const chats = createChatsStorage(app.db);
+      const chat = await chats.getById(chatId);
+      if (!chat) throw new Error("Chat not found");
 
-    const meta = parseMeta(chat.metadata);
-    const hydratedMeta = await buildHydratedGameMeta(req.params.chatId, meta);
-    const originalJournal = (meta.gameJournal as Journal) ?? createJournal();
-    const journal = (hydratedMeta.gameJournal as Journal) ?? createJournal();
-    if (JSON.stringify(journal) !== JSON.stringify(originalJournal)) {
-      await chats.updateMetadata(req.params.chatId, hydratedMeta);
-    }
-    const sessionNumber = (meta.gameSessionNumber as number) ?? 1;
-    const playerNotes = (meta.gamePlayerNotes as string) ?? "";
-
-    return { journal, recap: buildStructuredRecap(journal, sessionNumber), playerNotes };
-  });
+      const meta = parseMeta(chat.metadata);
+      const hydratedMeta = await buildHydratedGameMeta(chatId, meta);
+      const originalJournal = (meta.gameJournal as Journal) ?? createJournal();
+      const journal = (hydratedMeta.gameJournal as Journal) ?? createJournal();
+      if (JSON.stringify(journal) !== JSON.stringify(originalJournal)) {
+        const { gameMap, gameMaps, activeGameMapId, gameNpcs } = hydratedMeta;
+        await chats.patchMetadata(
+          chatId,
+          () => ({ gameJournal: journal, gameMap, gameMaps, activeGameMapId, gameNpcs }),
+          { metadataQueueHeld: true },
+        );
+      }
+      const sessionNumber = (meta.gameSessionNumber as number) ?? 1;
+      const playerNotes = (meta.gamePlayerNotes as string) ?? "";
+      return { journal, recap: buildStructuredRecap(journal, sessionNumber), playerNotes };
+    }),
+  );
 
   // Whether this server lets players make Overworld games (MARINARA_OVERWORLD_GAMES); the wizard greys the
   // setting kit and world out when it does not.
@@ -17016,15 +17105,36 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   app.post("/checkpoint/load", async (req) => {
     const input = gameRouteCheckpointLoadSchema.parse(req.body);
     const checkpointSvc = createCheckpointService(app.db);
+    const cp = await checkpointSvc.getById(input.checkpointId, input.chatId);
+    if (!cp) throw new Error("Checkpoint not found");
+    if (cp.chatId !== input.chatId) throw new Error("Checkpoint does not belong to this chat");
+
+    // Stop can leave a reply awaiting recovery after the request passes the route hook.
+    // Hold the queue from the fresh check through every restore write, including the anchor.
+    // Both the experience and world writers take their own lock before the metadata queue.
+    const capturedWorldEdits = parseJsonField<unknown>(cp.gameWorldEditsData, null);
+    const restore = () =>
+      withChatMetadataPatchQueue(input.chatId, () => restoreCheckpoint(input, cp, capturedWorldEdits));
+    return withExperienceStateWriteLock(input.chatId, () =>
+      capturedWorldEdits == null ? restore() : withWorldLock(`edits:${input.chatId}`, restore),
+    );
+  });
+
+  async function restoreCheckpoint(
+    input: z.infer<typeof gameRouteCheckpointLoadSchema>,
+    cp: StoredCheckpointRow,
+    capturedWorldEdits: unknown,
+  ) {
     const stateStore = createGameStateStorage(app.db);
     const spatialStore = createSpatialContextStorage();
     const chats = createChatsStorage(app.db);
     const chat = await chats.getById(input.chatId);
     if (!chat) throw new Error("Chat not found");
-
-    const cp = await checkpointSvc.getById(input.checkpointId, input.chatId);
-    if (!cp) throw new Error("Checkpoint not found");
-    if (cp.chatId !== input.chatId) throw new Error("Checkpoint does not belong to this chat");
+    const metadata = parseMeta(chat.metadata);
+    assertRoomGameSettled(metadata);
+    const room = hostsLiveRoom(metadata) ? (metadata.multiplayer as MultiplayerStoredRoom) : undefined;
+    if (room && Object.keys(recordOrEmpty(room.round?.submissions)).length)
+      throw Object.assign(new Error("Finish the multiplayer round before loading a checkpoint."), { statusCode: 409 });
 
     // New checkpoints carry immutable copies because the live tracker rows can
     // still be edited after capture. Older checkpoints fall back to their row IDs.
@@ -17155,14 +17265,14 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     // than the restore and still lose the delete-then-insert race, leaving the surviving row
     // carrying the lower number — at which point the next boot comparison prefers the stale
     // chat-metadata copy and resurrects the pre-restore world, the exact clobber #5406 exists
-    // to prevent. Lock order stays experience-lock -> metadata-queue: allocateWriteOrdinal takes
-    // the metadata queue from inside this lock, never the reverse. (This lock also closes the
-    // narrow race the #5405 stamp comment below tracked.)
-    await withExperienceStateWriteLock(input.chatId, async () => {
+    // to prevent. The restore already holds the metadata queue when allocating each ordinal.
+    {
       // Only experience rows are ordered: a turn-game keeps a single store, so it has nothing to
       // compare against and its rows stay null (see game_engine_state.writeOrdinal).
       const restoreOrdinal = async (gameType: string) =>
-        gameType.startsWith(EXPERIENCE_GAME_TYPE_PREFIX) ? await chats.allocateWriteOrdinal(input.chatId) : null;
+        gameType.startsWith(EXPERIENCE_GAME_TYPE_PREFIX)
+          ? await chats.allocateWriteOrdinal(input.chatId, { metadataQueueHeld: true })
+          : null;
       if (capturedEngineStates.length > 0) {
         for (const captured of capturedEngineStates) {
           // Restore clones take the same monotonic stamp as the save/import family (#5405) —
@@ -17213,7 +17323,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           });
         }
       }
-    });
+    }
 
     // Restore chat metadata fields from checkpoint: the game's own keys it captured (#7742), and the
     // active state. A checkpoint from before gameMetadataData leaves those keys as they are, as before.
@@ -17224,14 +17334,17 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     // load restores and the edits it restores are put back together (a pair captured together
     // fits). It goes through the checks and the snapshot re-save of PUT /world/edits, never a
     // direct write to gameWorld; a capture from before the field leaves the layer as it is.
-    const capturedWorldEdits = parseJsonField<unknown>(cp.gameWorldEditsData, null);
     let worldEditsWrite: { previous: unknown } | null = null;
     let worldEditsRefusal: string | null = null;
     const restorePatch = (current: Record<string, unknown>): Record<string, unknown> => {
       const patch: Record<string, unknown> = {
         ...(restoresGameMetadata ? buildCheckpointGameMetadataRestore(capturedGameMetadata, current) : {}),
         ...(cp.gameState ? { gameActiveState: cp.gameState as GameActiveState } : {}),
+        ...(room && { multiplayer: { ...room, revision: room.revision + 1 } }),
       };
+      // Checkpoints do not rewind session status. Keep a concluded party's history with it, even after Stop.
+      if (current.gameSessionStatus === "concluded" && recordOrEmpty(current.multiplayer).role === "host")
+        delete patch.gamePreviousSessionSummaries;
       if (capturedWorldEdits == null) return patch;
       // Checked against the metadata this load produces, the restored story included.
       const restored = buildCheckpointWorldEditsRestore(capturedWorldEdits, { ...current, ...patch });
@@ -17247,10 +17360,8 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     // over gamePartyCharacterIds. So the load puts back the list it had at the save, in the same
     // queued write, or a member recruited after the save would come back at the next session.
     const capturedCharacterIds = parseJsonField<unknown>(cp.chatCharacterIdsData, null);
-    const applyRestore = async (
-      storage: ReturnType<typeof createChatsStorage>,
-      opts: { metadataQueueHeld?: boolean } = {},
-    ) =>
+    const opts = { metadataQueueHeld: true };
+    const applyRestore = async (storage: ReturnType<typeof createChatsStorage>) =>
       restoresGameMetadata && Array.isArray(capturedCharacterIds)
         ? await storage.patchMetadataWithCharacterIds(
             input.chatId,
@@ -17260,7 +17371,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
             }),
             opts,
           )
-        : cp.gameState || restoresGameMetadata || capturedWorldEdits != null
+        : cp.gameState || restoresGameMetadata || capturedWorldEdits != null || room
           ? await storage.patchMetadata(input.chatId, (current) => ({ ...restorePatch(current) }), opts)
           : null;
     // One save of a chat's edits at a time, the same lock PUT /world/edits holds — and the metadata
@@ -17268,26 +17379,23 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     // leave the restored story beside the snapshot of the world it replaced. The metadata queue is
     // taken before the transaction, the order chats.storage documents, and the patch runs with it
     // held so the write never waits on a queue the transaction is already serialising.
-    const restoreWorld = () =>
-      withChatMetadataPatchQueue(input.chatId, () =>
-        app.db.transaction(async (tx) => {
-          const saved = await applyRestore(createChatsStorage(tx), { metadataQueueHeld: true });
-          // Assigned only inside the queued updater, so read through a typed local.
-          const worldEditsWritten = worldEditsWrite as { previous: unknown } | null;
-          // The world with its restored layer is the snapshot from now on.
-          if (worldEditsWritten && saved) {
-            await saveGameWorldSnapshot(tx, input.chatId, parseMeta(saved.metadata));
-          }
-          return saved;
-        }),
-      );
-    await (capturedWorldEdits == null ? applyRestore(chats) : withWorldLock(`edits:${input.chatId}`, restoreWorld));
+    if (capturedWorldEdits == null) await applyRestore(chats);
+    else
+      await app.db.transaction(async (tx) => {
+        const saved = await applyRestore(createChatsStorage(tx));
+        // Assigned only inside the queued updater, so read through a typed local.
+        const worldEditsWritten = worldEditsWrite as { previous: unknown } | null;
+        if (worldEditsWritten && saved) {
+          await saveGameWorldSnapshot(tx, input.chatId, parseMeta(saved.metadata));
+        }
+      });
     const worldEditsSkip = worldEditsRefusal as string | null;
     if (worldEditsSkip) {
       // The load still restores everything else; only the layer is left as it is.
       logger.warn("[game/checkpoint] %s: World Edits not restored: %s", input.chatId, worldEditsSkip);
     }
 
+    if (room) options.roomSessions?.gameChanged(input.chatId);
     return { ok: true, messageId: restoreMsg.id };
-  });
+  }
 }

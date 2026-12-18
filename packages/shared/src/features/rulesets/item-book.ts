@@ -1550,13 +1550,18 @@ export function rulesetItemBearers(
   };
 }
 
-/** What a stack of an item with rolled charges holds before anything spent or gained them (1.573),
- *  against its written most or its stat's. */
-function foundCharges(item: RulesetCatalogItem, stackId: string): number {
+/** Saved charges win over a stack's original roll, up to the item's written or stat-based maximum. */
+export function rulesetStackCharges(
+  item: RulesetCatalogItem,
+  stack: Pick<GameInventoryStack, "id" | "charges">,
+): number {
   const most = item.charges?.max;
   const read = typeof most === "number" ? most : most ? item.stats?.[most.stat] : undefined;
-  const max = typeof read === "number" && Number.isFinite(read) ? Math.max(0, Math.trunc(read)) : 0;
-  return rulesetChargesStart(item.charges ?? {}, Math.min(RULESET_ITEM_CHARGES_MAX, max), stackId);
+  const max =
+    typeof read === "number" && Number.isFinite(read)
+      ? Math.min(RULESET_ITEM_CHARGES_MAX, Math.max(0, Math.trunc(read)))
+      : 0;
+  return Math.min(max, stack.charges ?? rulesetChargesStart(item.charges ?? {}, max, stack.id));
 }
 
 /**
@@ -1601,7 +1606,7 @@ export function rulesetSheetItems(
         ...(stack.charges !== undefined
           ? { charges: stack.charges }
           : item.charges?.rolled
-            ? { charges: foundCharges(item, stack.id) }
+            ? { charges: rulesetStackCharges(item, stack) }
             : {}),
         ...(stack.corroded ? { corroded: stack.corroded } : {}),
         ...(stack.absorbedEver ? { absorbedEver: stack.absorbedEver } : {}),

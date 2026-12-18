@@ -28,6 +28,17 @@ try {
   const definition = parsed.definition;
   const long = definition.rests.find((rest) => rest.id === "long")!.label;
   const short = definition.rests.find((rest) => rest.id === "short")!.label;
+  const { prefixRoomSpeakers } =
+    await import("../../../packages/server/src/services/generation/generation-text-utils.js");
+  const doorway = {
+    role: "user",
+    content: "[To the GM] I inspect the doorway.",
+    personaSnapshotName: "Long Rest",
+  } as const;
+  const camp = { role: "user", content: "We take a short rest.", personaSnapshotName: "Moss" } as const;
+  assert.equal(rulesetRestAskedFor(definition, prefixRoomSpeakers([{ ...camp }, doorway], true)!), undefined);
+  assert.equal(doorway.content, "[To the GM] Long Rest: I inspect the doorway.");
+  assert.equal(rulesetRestAskedFor(definition, prefixRoomSpeakers([camp], true)!), short);
 
   assert.equal(rulesetRestAskedFor(definition, "We make camp and take a LONG REST."), long);
   assert.equal(rulesetRestAskedFor(definition, "A short rest first, then on."), short);

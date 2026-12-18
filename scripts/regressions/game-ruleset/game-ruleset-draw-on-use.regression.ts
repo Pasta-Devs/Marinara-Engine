@@ -19,6 +19,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
+  applyGameInventoryTags,
   applyRulesetCombatChoice,
   applyRulesetFightItemChanges,
   createRulesetEncounter,
@@ -44,7 +45,7 @@ import {
   type RulesetCatalogEntry,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
-import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 const emberText = readFileSync(
   fileURLToPath(new URL("../../../docs/examples/rulesets/ember-roads.json", import.meta.url)),
@@ -200,6 +201,24 @@ const user = { name: "Ada", build: defaultRulesetSheetBuild(drawing), live: unde
   assert.ok(both && !("refused" in both));
   assert.deepEqual(worn(both.stacks), ["bow"]);
   assert.deepEqual(both.stowed, [names.axe, names.spear]);
+  const store = makeTempStore("draw-on-use");
+  try {
+    // A draw inside an inventory use takes its new ID from the same reply as every other tag.
+    const { gameInventoryItemUser } =
+      await import("../../../packages/server/src/services/game/game-item-use.service.js");
+    const context = { definition: drawing, packageId: null, playerName: "Ada", cards: [] };
+    const tagged = applyGameInventoryTags(
+      '[inventory: action="use" item="Mending knife"]',
+      [{ ...bag("knife")[0]!, quantity: 2 }],
+      { members: [] },
+      () => "drawn-knife",
+      book,
+      gameInventoryItemUser(context, book.itemOf, {}, 1).useItem,
+    );
+    assert.deepEqual(worn(tagged.stacks), ["drawn-knife"], tagged.content);
+  } finally {
+    await store.remove();
+  }
   // One of a larger stack is drawn into a stack of its own.
   const pair: GameInventoryStack[] = [{ id: "axes", name: names.axe!, item: refs.axe!, quantity: 2 }];
   const one = drawGameInventoryStack(pair, "axes", book);
@@ -444,6 +463,7 @@ const user = { name: "Ada", build: defaultRulesetSheetBuild(drawing), live: unde
   const gate =
     "A ruleset whose items are drawn as they are used (items.drawOnUse) requires schemaVersion 2 and capabilityApi 1.808 or newer";
   const withIt = ember({ categories: ["weapon"] });
+  const { getCapabilityPackageInstallIssue } = await import("../fixtures/ruleset-harness.js");
   assert.equal(getCapabilityPackageInstallIssue(manifest(807) as never, withIt), gate);
   assert.notEqual(getCapabilityPackageInstallIssue(manifest(808) as never, withIt), gate);
   assert.notEqual(getCapabilityPackageInstallIssue(manifest(807) as never, ember()), gate);

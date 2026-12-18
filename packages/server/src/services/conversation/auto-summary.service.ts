@@ -12,6 +12,7 @@ export interface ConversationSummaryMessage {
   role: string;
   content: string | null;
   characterId?: string | null;
+  personaSnapshotName?: string | null;
   createdAt?: string | null;
 }
 
@@ -171,7 +172,7 @@ function getMessageAuthor(
   personaName: string,
   charIdToName: Map<string, string>,
 ): string {
-  if (message.role === "user") return personaName;
+  if (message.role === "user") return message.personaSnapshotName ?? personaName;
   if (message.characterId && charIdToName.has(message.characterId)) return charIdToName.get(message.characterId)!;
   if (message.role === "assistant") return "Character";
   if (message.role === "narrator") return "Narrator";

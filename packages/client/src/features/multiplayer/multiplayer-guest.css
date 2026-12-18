@@ -1,6 +1,12 @@
 @import "tailwindcss" source(none);
 @source "./MultiplayerGuestView.tsx";
+@source "./MultiplayerGuestMap.tsx";
+@source "./MultiplayerGuestQte.tsx";
+@source "./MultiplayerGuestChallenges.tsx";
+@source "./MultiplayerGuestCharacter.tsx";
+@source "./MultiplayerScene.tsx";
 @source "./MultiplayerGuestFight.tsx";
+@source "./MultiplayerFightExtras.tsx";
 @source "../../components/chat/chat-input-styles.ts";
 
 /* Bundled Marinara defaults, never peer-supplied CSS or remote assets. */

@@ -333,6 +333,17 @@ try {
     assert.equal(rulesetCommandRefusal(state, fight, ruleset, RULESET_ROOM_HOST)?.code, "ruleset_combat_not_yours");
     assert.equal(rulesetCommandRefusal(state, fight, ruleset, stranger)?.code, "ruleset_combat_not_yours");
     assert.equal(rulesetCommandRefusal(state, fight, ruleset, guest), null, "the guest plays their own turn");
+    for (const change of [
+      { type: "draw", unitId: "corwin", item: 1 },
+      { type: "ammo", unitId: "corwin", weapon: 1, stack: 2 },
+    ] as const) {
+      assert.equal(rulesetCommandRefusal(state, fight, change, guest), null);
+      assert.equal(rulesetCommandRefusal(state, fight, change, stranger)?.code, "ruleset_combat_not_yours");
+      assert.equal(
+        rulesetCommandRefusal(state, fight, { ...change, unitId: "brenna" }, guest)?.code,
+        "ruleset_combat_not_yours",
+      );
+    }
     const control = (unitId: string): DirectedCommand => ({ type: "control", unitId, controller: "ai" });
     assert.equal(rulesetCommandRefusal(state, fight, control("corwin"), guest), null);
     assert.equal(rulesetCommandRefusal(state, fight, control("dace"), guest)?.code, "ruleset_combat_not_yours");
@@ -403,7 +414,216 @@ try {
     assert.ok(changed.includes(late.chat.id), "the room is told a fight began");
     absent = new Set();
 
-    const fresh = await newRoomGame();
+    // A guest acts on their own hero through the same director as the host.
+    const { projectMultiplayerFight } =
+      await import("../../../packages/server/src/services/multiplayer/fight-projection.js");
+    // The host can end the same zone from either screen. Only Room sees an opaque menu reference.
+    for (const screen of ["room", "game"]) {
+      const match = await newRoomGame();
+      const chatId = match.chat.id;
+      const anchor = match.anchor.id;
+      const opened = await post("/combat/start", { ...body, chatId, anchor });
+      assert.equal(opened.statusCode, 200, opened.body);
+      const row = await store.getByChatAndMessage(chatId, anchor, 0, COMBAT_DIRECTOR_NAMESPACE);
+      const state = JSON.parse(row!.state);
+      const fight = state.rulesetFight;
+      if (fight.deploy) assert.equal(commandRulesetCombatDirector(definition, state, { type: "deployed" }).ok, true);
+      fight.encounter.turn = fight.encounter.order.indexOf("brenna");
+      const actor = rulesetCombatantOf(state, "brenna");
+      actor.budgets.action = 1;
+      const action = { kind: "ability", budget: "action", targets: { side: "any", count: 1 } };
+      actor.actions.push(
+        { ...action, id: "dispel", label: "Dispel", endsSpells: { catalogs: ["spells"], zones: true, upTo: 3 } },
+        {
+          ...action,
+          id: "fog",
+          label: "Fog",
+          catalog: "spells",
+          level: 1,
+          zone: { rounds: 3, triggers: ["turn-start"] },
+        },
+      );
+      actor.zones = [{ actionId: "fog", label: "Fog", rounds: 3, anchor: "caster", triggers: ["turn-start"] }];
+      await store.updateStateById(row!.id, JSON.stringify(state));
+      const shown = (await bridge.view(chatId, RULESET_ROOM_HOST))!.view;
+      const projected = projectMultiplayerFight(anchor, shown)!;
+      const option = (screen === "room" ? projected.options : shown.ruleset!.options)?.find(
+        (item) => item.dispels?.length,
+      );
+      assert.ok(option?.dispels?.length);
+      const { casterId, actionId } = option.dispels[0]!;
+      assert.deepEqual([casterId, actionId], screen === "room" ? ["zone", "0"] : ["brenna", "fog"]);
+      const command: DirectedCommand = {
+        type: "ruleset",
+        optionId: option.id,
+        targetIds: [],
+        dispel: { casterId, actionId },
+      };
+      const turn = { anchor, id: shown.id, instanceId: shown.instanceId!, revision: shown.revision, command };
+      if (screen === "room") {
+        assert.deepEqual(await bridge.command(chatId, { ...turn, revision: shown.revision + 1 }, RULESET_ROOM_HOST), {
+          ok: false,
+          stale: true,
+        });
+        assert.deepEqual(await bridge.command(chatId, turn, RULESET_ROOM_HOST), { ok: true });
+      } else {
+        const answer = await post("/combat/command", { chatId, ...turn, requestId: crypto.randomUUID() });
+        assert.equal(answer.statusCode, 200, answer.body);
+      }
+      const saved = await store.getByChatAndMessage(chatId, anchor, 0, COMBAT_DIRECTOR_NAMESPACE);
+      assert.equal(rulesetCombatantOf(JSON.parse(saved!.state), "brenna").zones?.length ?? 0, 0, screen);
+    }
+    const endTurn: DirectedCommand = { type: "tactical", action: { type: "endTurn" } };
+    const held = await newRoomGame({ gameRuleset: null });
+    const heldStart = await post("/combat/start", {
+      ...body,
+      style: "tactical",
+      chatId: held.chat.id,
+      anchor: held.anchor.id,
+      party: [body.party[0], { ...body.party[1], speed: 0 }],
+    });
+    assert.equal(heldStart.statusCode, 200, heldStart.body);
+    const heldView = (await bridge.view(held.chat.id, guest))!.view;
+    assert.deepEqual(heldView.roomControls?.options, [], "an immobilized guest has no activation to start");
+    assert.deepEqual(
+      await bridge.command(
+        held.chat.id,
+        {
+          anchor: held.anchor.id,
+          id: heldView.id,
+          instanceId: heldView.instanceId!,
+          revision: heldView.revision,
+          command: endTurn,
+        },
+        RULESET_ROOM_HOST,
+      ),
+      { ok: true },
+      "a guest who cannot act must not keep the party on the same turn",
+    );
+    assert.ok((await bridge.view(held.chat.id, guest))!.view.round > heldView.round);
+
+    for (const style of ["classic", "tactical"]) {
+      const match = await newRoomGame({ gameRuleset: null, gameSetupConfig: { combatDirector: false } });
+      const chatId = match.chat.id;
+      const anchor = match.anchor.id;
+      const opened = await post("/combat/start", {
+        ...body,
+        style,
+        chatId,
+        anchor,
+        party: body.party.map((member) =>
+          member.id === "corwin" ? { ...member, speed: 500, controller: "ai" } : member,
+        ),
+      });
+      assert.equal(opened.statusCode, 200, opened.body);
+      const screen = async () => {
+        const shown = await bridge!.view(chatId, guest);
+        const fight = shown && projectMultiplayerFight(anchor, shown.view);
+        assert.ok(fight);
+        assert.equal(fight.style, style);
+        assert.deepEqual(
+          fight.combatants.filter((one) => one.mine).map((one) => one.id),
+          ["corwin"],
+        );
+        return fight;
+      };
+      let fight = await screen();
+      const send = (command: DirectedCommand, viewer: typeof RULESET_ROOM_HOST = guest, revision = fight.revision) =>
+        bridge!.command(chatId, { anchor, id: fight.id, instanceId: fight.instanceId, revision, command }, viewer);
+      const play = async (action: string) => {
+        const option = fight.options.find((one) => one.action === action);
+        assert.ok(option, JSON.stringify(fight.options));
+        const command = { type: "choose", candidateId: option.id + ".0" } as const;
+        const previous = fight.revision;
+        assert.deepEqual(await send(command), { ok: true }, action);
+        fight = await screen();
+        assert.ok(fight.revision > previous);
+        assert.deepEqual(await send(command, guest, previous), { ok: false, stale: true });
+      };
+      const control = { type: "control", unitId: "dace", controller: "manual" } as const;
+      assert.deepEqual(await send(control), { ok: false, stale: false });
+      assert.deepEqual(await send(control, RULESET_ROOM_HOST), { ok: true });
+      fight = await screen();
+      if (style === "classic") {
+        const { roomDirectorMenu } =
+          await import("../../../packages/server/src/services/game/combat-director.service.js");
+        const row = await store.getByChatAndMessage(chatId, anchor, 0, COMBAT_DIRECTOR_NAMESPACE);
+        const state = JSON.parse(row!.state);
+        state.window = {
+          kind: "reaction",
+          actorId: "corwin",
+          controller: "manual",
+          options: [
+            ...Array.from({ length: 60 }, (_, i) => ({ id: "guard-" + i, kind: "skill", skillName: "Guard " + i })),
+            { id: "pass", kind: "pass" },
+          ],
+        };
+        const choices = roomDirectorMenu(state, ["corwin"]);
+        assert.equal(choices.length, 60);
+        assert.equal(choices[58]!.option.id, "58");
+        assert.deepEqual(choices[58]!.commands, [{ type: "choose", candidateId: "guard-58" }]);
+        assert.equal(choices[59]!.option.id, "59");
+        assert.equal(choices[59]!.option.action, "pass");
+        assert.deepEqual(choices[59]!.commands, [{ type: "choose", candidateId: "pass" }]);
+        assert.deepEqual(roomDirectorMenu(state, ["brenna"]), []);
+      }
+      if (style === "tactical") {
+        assert.deepEqual(
+          await send(endTurn, RULESET_ROOM_HOST),
+          { ok: false, stale: false },
+          "the host cannot skip an available guest",
+        );
+        assert.deepEqual(await send({ type: "begin", unitId: "brenna" }), { ok: false, stale: false });
+        assert.deepEqual(await send({ type: "begin", unitId: "corwin" }, RULESET_ROOM_HOST), {
+          ok: false,
+          stale: false,
+        });
+        await play("begin");
+        const dest = fight.options.find((one) => one.action === "move")!.cells[0]!;
+        await play("move");
+        const moved = fight.combatants.find((one) => one.mine)!;
+        assert.deepEqual([moved.x, moved.y], [dest.x, dest.y]);
+      }
+      assert.equal(fight.actorId, "corwin");
+      const defend: DirectedCommand =
+        style === "classic"
+          ? { type: "classic", action: { type: "defend" } }
+          : { type: "tactical", action: { type: "defend", unitId: "corwin" } };
+      assert.deepEqual(await send(defend, RULESET_ROOM_HOST), { ok: false, stale: false });
+      assert.deepEqual(await send({ type: "choose", candidateId: "99.999" }), { ok: false, stale: false });
+      const hostSeats = async () => (await bridge!.view(chatId, RULESET_ROOM_HOST))!.view.roomControls!.yours;
+      assert.ok(!(await hostSeats()).includes("corwin"));
+      absent.add(GUEST.id);
+      assert.ok((await hostSeats()).includes("corwin"), "host takes over a disconnected activation");
+      assert.deepEqual(await send({ type: "choose", candidateId: "0.0" }), { ok: false, stale: false });
+      absent.clear();
+      assert.ok(!(await hostSeats()).includes("corwin"), "reconnecting returns control");
+      await play(style === "classic" ? "attack" : "defend");
+      assert.notEqual(fight.actorId, "corwin");
+      assert.deepEqual(fight.options, []);
+    }
+
+    // If no player matches the encounter, the host keeps control of the whole party.
+    await chats.patchMetadata(late.chat.id, { multiplayer: { ...room(true), participants: [] } });
+    assert.deepEqual(
+      await bridge.command(
+        late.chat.id,
+        {
+          anchor: late.anchor.id,
+          id: lateView.id,
+          instanceId: lateView.instanceId!,
+          revision: lateView.revision,
+          command: { type: "control", unitId: "corwin", controller: "manual" },
+        },
+        guest,
+      ),
+      { ok: false, stale: false },
+    );
+
+    const turn = { roomId: room(true).roomId, roundId: "round_first" };
+    const fresh = await newRoomGame({
+      multiplayer: { ...room(true), round: { id: turn.roundId, phase: "collecting" } },
+    });
     const opened = await post("/combat/start", {
       ...body,
       positioned: true,
@@ -412,6 +632,7 @@ try {
     });
     assert.equal(opened.statusCode, 200, opened.body);
     let hostView = opened.json().session as DirectedCombatView;
+    assert.deepEqual(hostView.roomTurn, turn);
     assert.equal(hostView.party.find((member) => member.id === "corwin")?.controller, "manual");
     const shown = async () => {
       const seen = await bridge!.view(fresh.chat.id, guest);
@@ -477,6 +698,40 @@ try {
       .session;
     assert.equal(hostView.party.find((member) => member.id === "corwin")?.controller, "ai");
     absent = new Set();
+
+    // An old command must neither play an earlier encounter nor put it back on the board.
+    const next = await chats.createMessage({ chatId: fresh.chat.id, role: "assistant", content: "[state: combat]" });
+    const another = await post("/combat/start", { ...body, chatId: fresh.chat.id, anchor: next.id });
+    assert.equal(another.statusCode, 200, another.body);
+    assert.deepEqual(await send({ type: "control", unitId: "corwin", controller: "ai" }), { ok: false, stale: true });
+    assert.equal((await bridge.view(fresh.chat.id, guest))?.anchor, next.id);
+    // A second tab reading history cannot displace the active battle or invalidate its menu.
+    const active = another.json().session as DirectedCombatView;
+    const history = await app.inject({ url: `/combat/state?chatId=${fresh.chat.id}&anchor=${fresh.anchor.id}` });
+    assert.equal(history.statusCode, 200);
+    assert.equal((await bridge.view(fresh.chat.id, guest))?.anchor, next.id);
+    assert.deepEqual(
+      await bridge.command(
+        fresh.chat.id,
+        {
+          anchor: next.id,
+          id: active.id,
+          instanceId: active.instanceId!,
+          revision: active.revision,
+          command: { type: "control", unitId: "corwin", controller: "ai" },
+        },
+        guest,
+      ),
+      { ok: true },
+    );
+    // A deliberate reopen of an existing fight does put it back on the board.
+    await chats.patchMetadata(fresh.chat.id, {
+      multiplayer: { ...room(true), round: { id: "round_second", phase: "collecting" } },
+    });
+    const reopened = await post("/combat/start", { ...body, chatId: fresh.chat.id, anchor: fresh.anchor.id });
+    assert.deepEqual(reopened.json().session.roomTurn, turn, "reopening the board cannot give it a later turn");
+    assert.equal(reopened.statusCode, 200, reopened.body);
+    assert.equal((await bridge.view(fresh.chat.id, guest))?.anchor, fresh.anchor.id);
   }
 
   console.log("game-ruleset-room-fight-players: ok");

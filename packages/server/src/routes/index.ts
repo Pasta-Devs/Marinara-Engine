@@ -83,7 +83,7 @@ import { androidLocalAuthRoutes } from "../middleware/android-local-auth.js";
 import { loginRoutes } from "../middleware/basic-auth.js";
 import { multiplayerRoutes } from "./multiplayer.routes.js";
 import { MultiplayerService, type MultiplayerGameRuntime } from "../services/multiplayer/service.js";
-import { loadTlsOptions, multiplayerAvailable } from "../config/runtime-config.js";
+import { loadMultiplayerTlsOptions, multiplayerAvailable } from "../config/runtime-config.js";
 import { getHostCapabilities } from "../platform/host.js";
 
 export async function registerRoutes(app: FastifyInstance) {
@@ -93,7 +93,7 @@ export async function registerRoutes(app: FastifyInstance) {
   const multiplayer = new MultiplayerService({
     db: app.db,
     available: multiplayerAvailable,
-    tls: loadTlsOptions,
+    tls: loadMultiplayerTlsOptions,
     abortGeneration: (chatId) => {
       const active = (
         app as unknown as {
@@ -173,6 +173,7 @@ export async function registerRoutes(app: FastifyInstance) {
   await app.register(achievementsRoutes, { prefix: "/api/achievements" });
   await app.register(gameRoutes, {
     prefix: "/api/game",
+    roomSessions: multiplayer,
     onRoomRuntimeReady: (runtime: MultiplayerGameRuntime) => multiplayer.setGameRuntime(runtime),
   });
   await app.register(multiplayerRoutes, { prefix: "/api/multiplayer", service: multiplayer });
@@ -180,7 +181,7 @@ export async function registerRoutes(app: FastifyInstance) {
     prefix: "/api/game/combat/director",
     room: {
       absent: (chatId: string) => multiplayer.fightAbsent(chatId),
-      changed: (chatId: string) => multiplayer.fightChanged(chatId),
+      changed: (chatId: string) => multiplayer.gameChanged(chatId),
       ready: (bridge: RoomFightBridge) => multiplayer.setFightBridge(bridge),
     },
   });

@@ -194,6 +194,17 @@ try {
   assert.equal((await post({ v: 1, build: "nope" }, 3)).statusCode, 400);
   assert.equal((await post(envelope, 99)).statusCode, 409);
 
+  // A request admitted before Stop must still refuse the write if the room now needs recovery.
+  const { saveGamePartySheet } = await import("../../../packages/server/src/services/game/game-party-sheet.service.js");
+  const marker = { roomId: "room", epoch: "epoch" };
+  await chats.patchMetadata(chat.id, {
+    multiplayer: { ...marker, role: "host", status: "ended" },
+    multiplayerGamePending: { ...marker, messageId: "reply", content: "Last move", players: [] },
+  });
+  await assert.rejects(saveGamePartySheet(db, { chatId: chat.id, sheet: theirs, revision: 3 }), { statusCode: 409 });
+  assert.equal((await stored()).gamePartySheetRevision, 3);
+  await chats.patchMetadata(chat.id, { multiplayer: null, multiplayerGamePending: null });
+
   // ── Read off the party as it stands ──
   // A character leaving, or gaining oil, changes the shared sheet without anybody saving it.
   await chats.patchMetadata(chat.id, {

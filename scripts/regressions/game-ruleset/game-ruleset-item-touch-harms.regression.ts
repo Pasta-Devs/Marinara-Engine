@@ -15,8 +15,10 @@ import { join } from "node:path";
 
 import { fiveEText } from "../fixtures/ruleset-harness.js";
 import {
+  applyGameInventoryTags,
   parseRulesetDefinition,
   readRulesetLive,
+  recordInventoryAcquisitions,
   rulesetItemTouchHarm,
   rulesetSheetBuildSchema,
   type RulesetDefinition,
@@ -34,6 +36,11 @@ const { createGameStateStorage } = await import("../../../packages/server/src/se
 const { createGameRulesetsStorage } =
   await import("../../../packages/server/src/services/storage/game-rulesets.storage.js");
 const { gameInventoryRoutes } = await import("../../../packages/server/src/routes/game-inventory.routes.js");
+const { commitGameInventoryChange, loadGameInventoryItemBook } =
+  await import("../../../packages/server/src/services/game/game-inventory.service.js");
+const { gameInventoryItemUser } = await import("../../../packages/server/src/services/game/game-item-use.service.js");
+const { loadGameRulesetSheetContext } =
+  await import("../../../packages/server/src/services/game/ruleset-sheet-turn.service.js");
 const { getCapabilityPackageInstallIssue } =
   await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
@@ -83,6 +90,23 @@ try {
     if (!result.ok) assert.match(result.issues.join("; "), pattern);
   };
   const doc = fiveE();
+  doc.catalogs
+    .find((catalog: { id: string }) => catalog.id === "kit")
+    .entries.push({
+      id: "scroll",
+      label: "Scroll",
+      item: {
+        category: "gear",
+        use: {
+          kind: "utility",
+          budget: "action",
+          label: "Read",
+          targets: "self",
+          consumes: true,
+          makesItems: { item: "kit/talisman", count: 1 },
+        },
+      },
+    });
   const definition = parsed(doc);
   const talisman = definition.catalogs!.find((catalog) => catalog.id === "kit")!.entries![0]!.item!;
   const build = (alignment: string) =>
@@ -168,6 +192,92 @@ try {
     assert.equal(given.statusCode, 200, given.body);
     assert.equal(hp("Lawful Good", await liveOf("saint")), 80);
     assert.equal(hp("Lawful Evil", await liveOf("knight")), knightHp, "the knight is not burned again");
+
+    // Splitting, then merging the same items changes stack ids and quantities, never who holds them.
+    const pair = { id: "pair", name: "Talisman of Pure Good", item: "kit/talisman", holder: "Knight", quantity: 2 };
+    await chats.patchMetadata(chat.id, { gameInventory: [pair] });
+    const split = await ops([{ op: "split", id: pair.id, size: 1 }]);
+    assert.equal(split.statusCode, 200, split.body);
+    const separated = split.json().inventory;
+    assert.equal(separated.length, 2);
+    assert.equal(
+      hp("Lawful Evil", await liveOf("knight")),
+      knightHp,
+      "splitting a held stack does not burn its holder",
+    );
+    const merge = await ops([{ op: "merge", from: separated[1].id, into: pair.id }]);
+    assert.equal(merge.statusCode, 200, merge.body);
+    assert.equal(merge.json().inventory.length, 1);
+    assert.equal(hp("Lawful Evil", await liveOf("knight")), knightHp, "merging a held stack does not burn its holder");
+    const transfer = await ops([{ op: "give", id: pair.id, to: "Saint", count: 1 }]);
+    assert.equal(transfer.statusCode, 200, transfer.body);
+    const transferred = transfer.json().inventory as (typeof pair)[];
+    assert.equal(transferred.length, 2);
+    assert.deepEqual(
+      transferred.find((one) => one.id === pair.id),
+      { ...pair, quantity: 1 },
+    );
+    const saint = transferred.find((one) => one.holder === "Saint");
+    assert.ok(saint);
+    assert.deepEqual(saint, { ...pair, id: saint.id, holder: "Saint", quantity: 1 });
+    const back = await ops([{ op: "give", id: saint.id, to: "Knight" }]);
+    assert.equal(back.statusCode, 200, back.body);
+    assert.deepEqual(back.json().inventory, [pair], "both talismans are back on Knight's original stack");
+    assert.ok(
+      hp("Lawful Evil", await liveOf("knight")) < knightHp,
+      "an incoming transfer into the existing stack still burns",
+    );
+
+    // Both a count increase and an incoming gift can land on a stack that a later merge removes.
+    const first = { ...pair, quantity: 1 };
+    const last = { ...first, id: "last" };
+    const drawn = new Set<string>();
+    recordInventoryAcquisitions(drawn, [pair], [first, { ...last, equipped: true }]);
+    assert.equal(drawn.size, 0, "drawing one held item for use is not a pickup");
+    const resetKnight = async () => {
+      await states.updateByMessage(message.id, 0, chat.id, {
+        rulesetLive: { knight: { pools: { hp: { value: 80 } } } },
+      });
+      assert.equal(hp("Lawful Evil", await liveOf("knight")), 80);
+    };
+    for (const [inventory, gain] of [
+      [[first, last], { op: "set", id: first.id, quantity: 2 }],
+      [[first, last, saint], { op: "give", id: saint.id, to: "Knight" }],
+    ] as const) {
+      await chats.patchMetadata(chat.id, { gameInventory: inventory });
+      await resetKnight();
+      const merged = await ops([gain, { op: "merge", from: first.id, into: last.id }]);
+      assert.equal(merged.statusCode, 200, merged.body);
+      assert.deepEqual(merged.json().inventory, [{ ...last, quantity: 3 }]);
+      assert.ok(hp("Lawful Evil", await liveOf("knight")) < 80, `merging after ${gain.op} preserves contact damage`);
+    }
+
+    // A scroll used in a GM reply creates a harmful item in the reader's bag.
+    const scroll = { id: "scroll", name: "Scroll", item: "kit/scroll", holder: "Knight", quantity: 1 };
+    await chats.patchMetadata(chat.id, { gameInventory: [scroll] });
+    await resetKnight();
+    const book = await loadGameInventoryItemBook(db, { chatId: chat.id }, "game-master");
+    const context = await loadGameRulesetSheetContext(db, chat.id);
+    assert.ok(book && context);
+    const user = gameInventoryItemUser(context, book.itemOf, {}, 11);
+    const acquired = new Set<string>();
+    const used = await commitGameInventoryChange(db, chat.id, (stacks) => {
+      const outcome = applyGameInventoryTags(
+        '[inventory: action="use" item="Scroll" who="Knight"]',
+        stacks,
+        { members: ["Knight"] },
+        undefined,
+        book,
+        user.useItem,
+        undefined,
+        undefined,
+        acquired,
+      );
+      return { ...outcome, acquired, value: outcome.content };
+    });
+    assert.equal(used?.stacks[0]?.item, "kit/talisman", used?.value);
+    assert.deepEqual([...acquired], [used!.stacks[0]!.id]);
+    assert.ok(hp("Lawful Evil", await liveOf("knight")) < 80, "the talisman made by the scroll burns its reader");
   }
 
   // ── Refused ──

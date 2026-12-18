@@ -133,6 +133,16 @@ try {
   const busyPort = createTcpServer();
   const heldPort = await listen(busyPort);
   const conversation = await host.prepare({ mode: "conversation", name: "Lifecycle conversation" });
+  await assert.rejects(
+    host.startHost({
+      chatId: conversation.chatId,
+      publicOrigin: "https://127.0.0.1:0",
+      password,
+      displayName: "Mari",
+      persona: { name: "Captain", description: "" },
+    }),
+    "port zero opens an arbitrary listener the invitation cannot reach",
+  );
   try {
     await assert.rejects(
       host.startHost({

@@ -1,5 +1,5 @@
 import { sha256Hex } from "../../utils/sha256.js";
-import { extname } from "node:path";
+import { extname } from "../../utils/posix-path.js";
 import { z } from "zod";
 import {
   APP_VERSION,

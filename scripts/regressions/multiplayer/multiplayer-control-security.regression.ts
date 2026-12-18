@@ -281,6 +281,29 @@ if (process.argv[2] !== "--child") {
           round: { phase: "resolving" },
         },
       });
+      // Stop revoked a second room while its saved turn could not be applied.
+      const ended = (await chats.create({ name: "Deferred Game", mode: "game", characterIds: [] }))!;
+      const saved = (await chats.createMessage({
+        chatId: ended.id,
+        role: "assistant",
+        characterId: null,
+        content: "[state: dialogue]",
+      }))!;
+      const identity = { roomId: "room_deferred", epoch: "epoch_deferred" };
+      await chats.patchMetadata(ended.id, {
+        multiplayer: {
+          ...identity,
+          version: 1,
+          revision: 1,
+          role: "host",
+          status: "ended",
+          generation: "failed",
+          participants: [],
+          characters: [],
+          round: null,
+        },
+        multiplayerGamePending: { ...identity, messageId: saved.id, content: saved.content, players: [] },
+      });
       const restarted = new MultiplayerService({
         db,
         available: multiplayerAvailable,
@@ -292,6 +315,13 @@ if (process.argv[2] !== "--child") {
       assert.equal(restarted.status().hosting, false, "saved settings never start a listener after restart");
       assert.equal(restarted.status().joined, false);
       assert.equal(await restarted.hostState(), null);
+      const recovered = (await chats.getById(ended.id))!.metadata;
+      const game = typeof recovered === "string" ? JSON.parse(recovered) : recovered;
+      assert.equal(game.multiplayer.status, "ended");
+      assert.equal(game.multiplayerGamePending, null);
+      assert.deepEqual(game.multiplayerGameAppliedMessages, [saved.id]);
+      assert.equal(game.gameActiveState, "dialogue");
+      assert.equal(await chats.countMessages(ended.id), 1);
       const metadata = (await chats.getById(prepared.json().chatId))!.metadata;
       const room = (typeof metadata === "string" ? JSON.parse(metadata) : metadata).multiplayer;
       assert.equal(room.status, "ended");

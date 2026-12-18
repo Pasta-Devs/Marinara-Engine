@@ -4,7 +4,7 @@
 // and comment chunks and anything after their end. Music loses its tags (ID3, APE, RIFF INFO, Ogg
 // comments and cover art). Data must be JSON. What is stored is only what plays or draws.
 import { ExperienceFileError, experienceFileType } from "@marinara-engine/shared";
-import { extname } from "node:path";
+import { extname } from "../../utils/posix-path.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
 
 const IMAGE_EXTENSIONS: Record<string, string> = {
