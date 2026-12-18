@@ -6,6 +6,9 @@ import type { ChatMode } from "@marinara-engine/shared";
 export const chatKeys = {
   all: ["chats"] as const,
   list: () => [...chatKeys.all, "list"] as const,
+  /** Under `list`, so whatever refreshes the chat list refreshes these too. */
+  listInModes: (modes: string) => [...chatKeys.list(), "modes", modes] as const,
+  counts: (by: string) => [...chatKeys.list(), "counts", by] as const,
   /** Every chat's `detail`. */
   details: () => [...chatKeys.all, "detail"] as const,
   detail: (id: string) => [...chatKeys.details(), id] as const,

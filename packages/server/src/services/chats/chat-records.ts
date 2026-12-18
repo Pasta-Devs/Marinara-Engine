@@ -1,6 +1,6 @@
 // Chat rows as the chat routes read and answer them: stored JSON columns, response shapes and the chat list.
 import { maskChatMetadataSecrets } from "../../utils/stored-secrets.js";
-import type { GameNpc } from "@marinara-engine/shared";
+import { BUILT_IN_AGENT_MANIFESTS, chatModeSchema, type GameNpc } from "@marinara-engine/shared";
 import type { createChatsStorage } from "../storage/chats.storage.js";
 import { sanitizeGameNpcAvatarUrls } from "../game/npc-avatar-utils.js";
 import { isRecord } from "../../utils/large-json.js";
@@ -79,10 +79,15 @@ export function omitChatListMetadata(metadata: Record<string, unknown>): Record<
   return listed;
 }
 
+export type ChatListQuery = { limit?: string; before?: string; view?: string; mode?: string };
+
 /** `before` must match the stored `updatedAt` form (ISO, UTC), since pages compare the strings. */
-export function chatListQueryError(query: { limit?: string; before?: string; view?: string }): string | null {
+export function chatListQueryError(query: ChatListQuery): string | null {
   if (query.limit !== undefined && !/^[1-9]\d{0,5}$/.test(query.limit)) return "limit must be a whole number from 1";
   if (query.view !== undefined && query.view !== "list") return "view must be list";
+  if (query.mode !== undefined && !query.mode.split(",").every((mode) => chatModeSchema.safeParse(mode).success)) {
+    return "mode must list conversation, roleplay or game";
+  }
   const { before } = query;
   if (before !== undefined && (Number.isNaN(Date.parse(before)) || new Date(before).toISOString() !== before)) {
     return "before must be an ISO timestamp";
@@ -106,6 +111,55 @@ export function pageChatList<T extends { updatedAt: string }>(
   let end = limit;
   while (end < older.length && older[end]!.updatedAt === older[end - 1]!.updatedAt) end++;
   return older.slice(0, end);
+}
+
+/** `GET /chats?mode=roleplay,game`: only chats in these modes, in the list's order. No `mode` keeps every chat. */
+export function filterChatModes<T extends { mode: string }>(chats: T[], mode: string | undefined): T[] {
+  if (mode === undefined) return chats;
+  const modes = new Set(mode.split(","));
+  return chats.filter((chat) => modes.has(chat.mode));
+}
+
+export const CHAT_COUNT_GROUPS = ["mode", "package", "character"] as const;
+export type ChatCountGroup = (typeof CHAT_COUNT_GROUPS)[number];
+
+export function isChatCountGroup(value: unknown): value is ChatCountGroup {
+  return CHAT_COUNT_GROUPS.includes(value as ChatCountGroup);
+}
+
+/**
+ * How many listed chats fall in each group, for screens that only need a number (`GET /chats/counts`): per chat
+ * mode, per cast member, or per agent package a chat runs. A chat counts for a package only with agents on, and once
+ * however many of the package's agents it runs; an agent no package owns counts under its own id.
+ */
+export function countChats(
+  chats: Array<{ mode: string; characterIds?: unknown; metadata?: unknown }>,
+  by: ChatCountGroup,
+): Record<string, number> {
+  const counts = new Map<string, number>();
+  const add = (key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
+  const packageByAgent = new Map(
+    by === "package"
+      ? BUILT_IN_AGENT_MANIFESTS.flatMap((agent) => (agent.packageId ? [[agent.id, agent.packageId] as const] : []))
+      : [],
+  );
+  for (const chat of chats) {
+    if (by === "mode") {
+      add(chat.mode);
+    } else if (by === "character") {
+      for (const id of new Set(resolveChatCharacterIds(chat.characterIds))) add(id);
+    } else {
+      const metadata = parseChatMetadata(chat.metadata);
+      if (metadata.enableAgents !== true || !Array.isArray(metadata.activeAgentIds)) continue;
+      const packageIds = new Set(
+        metadata.activeAgentIds
+          .filter((id): id is string => typeof id === "string")
+          .map((id) => packageByAgent.get(id) ?? id),
+      );
+      for (const id of packageIds) add(id);
+    }
+  }
+  return Object.fromEntries(counts);
 }
 
 export function resolveChatCharacterIds(raw: unknown): string[] {

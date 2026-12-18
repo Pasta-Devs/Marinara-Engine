@@ -177,6 +177,10 @@ import {
   normalizeChatForResponse,
   omitChatListMetadata,
   chatListQueryError,
+  type ChatListQuery,
+  filterChatModes,
+  isChatCountGroup,
+  countChats,
   pageChatList,
   resolveChatCharacterIds,
   resolveEntryStateOverrides,
@@ -317,9 +321,10 @@ export async function chatsRoutes(app: FastifyInstance) {
   };
 
   // List all chats
-  // No query: the whole list with complete metadata. `?limit=N&before=<updatedAt>` pages it, and `?view=list`
-  // (what the app loads) leaves out the heavy metadata in CHAT_LIST_OMITTED_METADATA_KEYS.
-  app.get<{ Querystring: { limit?: string; before?: string; view?: string } }>("/", async (req, reply) => {
+  // No query: the whole list with complete metadata. `?limit=N&before=<updatedAt>` pages it, `?view=list`
+  // (what the app loads) leaves out the heavy metadata in CHAT_LIST_OMITTED_METADATA_KEYS, and `?mode=a,b` keeps
+  // only chats in those modes.
+  app.get<{ Querystring: ChatListQuery }>("/", async (req, reply) => {
     const queryError = chatListQueryError(req.query);
     if (queryError) return reply.status(400).send({ error: queryError });
     await cleanupEmptyRoleplayDmChats();
@@ -327,7 +332,10 @@ export async function chatsRoutes(app: FastifyInstance) {
     // The full list keeps each chat's summary entries, which live in their own table (#10629); ?view=list omits them.
     const summaryEntryTexts = req.query.view === "list" ? null : await storage.summaryEntryTexts();
     const response = pageChatList(
-      chats.filter((chat) => !shouldHideProfessorMariChat(chat)),
+      filterChatModes(
+        chats.filter((chat) => !shouldHideProfessorMariChat(chat)),
+        req.query.mode,
+      ),
       req.query,
     ).map((chat) => {
       // List only public fields; stored embeddings and write counters belong to the database/export.
@@ -356,6 +364,19 @@ export async function chatsRoutes(app: FastifyInstance) {
       } satisfies Omit<Chat, "metadata"> & { metadata: Record<string, unknown> };
     });
     return prepareJsonResponse(req, reply, response);
+  });
+
+  // Counts over the same chats the list shows, for screens that need a number and not every chat.
+  // Static path — Fastify prefers it over GET /:id.
+  app.get<{ Querystring: { by?: string } }>("/counts", async (req, reply) => {
+    if (!isChatCountGroup(req.query.by))
+      return reply.status(400).send({ error: "by must be mode, package or character" });
+    await cleanupEmptyRoleplayDmChats();
+    const chats = await storage.list();
+    return countChats(
+      chats.filter((chat) => !shouldHideProfessorMariChat(chat)),
+      req.query.by,
+    );
   });
 
   // Bounded Home data. This deliberately returns one short visible-message

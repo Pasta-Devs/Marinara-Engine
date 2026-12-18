@@ -44,6 +44,7 @@ import {
   mergeAgentLorebookAttachments,
   normalizeAdvancedMemorySettings,
   normalizeChatSummaryEntries,
+  type ChatMode,
   type ChatModelPick,
 } from "@marinara-engine/shared";
 import type {
@@ -416,15 +417,19 @@ function withPendingName(chat: Chat, names: Map<string, string>): Chat {
   return name === undefined || name === chat.name ? chat : { ...chat, name };
 }
 
-export function useChats(options: { enabled?: boolean; refetchOnMount?: boolean | "always" } = {}) {
+export function useChats(
+  options: { enabled?: boolean; refetchOnMount?: boolean | "always"; modes?: readonly ChatMode[] } = {},
+) {
   const pendingNames = usePendingChatNames();
+  const modes = options.modes?.join(",");
   return useQuery({
-    queryKey: chatKeys.list(),
+    queryKey: modes ? chatKeys.listInModes(modes) : chatKeys.list(),
     // The list view leaves out heavy metadata such as summaries (#10579); open chats load it from GET /chats/:id.
-    queryFn: () => api.get<Chat[]>("/chats?view=list"),
+    queryFn: () => api.get<Chat[]>(modes ? `/chats?view=list&mode=${modes}` : "/chats?view=list"),
     select: (chats) => (pendingNames.size ? chats.map((chat) => withPendingName(chat, pendingNames)) : chats),
     enabled: options.enabled ?? true,
-    placeholderData: (previousData) => previousData,
+    // Another mode's chats are never shown in place of these.
+    placeholderData: modes ? undefined : (previousData) => previousData,
     staleTime: 10_000,
     refetchOnMount: options.refetchOnMount ?? "always",
     refetchOnReconnect: true,
@@ -434,6 +439,16 @@ export function useChats(options: { enabled?: boolean; refetchOnMount?: boolean 
       return failureCount < 10;
     },
     retryDelay: (attempt) => Math.min(750 * 2 ** attempt, 5_000),
+  });
+}
+
+/** Counts over the chats the list shows (`GET /chats/counts`), for screens that need a number and not every chat. */
+export function useChatCounts(by: "mode" | "package" | "character", enabled = true) {
+  return useQuery({
+    queryKey: chatKeys.counts(by),
+    queryFn: ({ signal }) => api.get<Record<string, number>>(`/chats/counts?by=${by}`, { signal }),
+    enabled,
+    staleTime: 10_000,
   });
 }
 
