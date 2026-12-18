@@ -696,6 +696,7 @@ await api.registerRoutes(
 
 - Nutze es nur für eine Route, die eine Datei sendet, die eine Seite lädt. Die Route darf nichts verändern, denn jede Seite, die das Gerät öffnet, kann sie laden.
 - `media: true` auf einer Route mit einer anderen Methode lässt `registerRoutes` einen Fehler werfen.
+- Ein Pfad, den das Paket im selben Lauf der Engine schon mit `registerPrivilegedRoutes` bedient hat, behält die Admin-Prüfung, bis die Engine neu startet, weil Fastify die Hooks dieser Route behält.
 - Ein Paket kann es auf jeder Engine setzen. Eine Engine vor 1.869 ignoriert `media` und behält die Admin-Prüfung, sodass die Datei nur dort lädt, wo auch die anderen Routen des Pakets funktionieren.
 
 <a id="compatibility-migration"></a>

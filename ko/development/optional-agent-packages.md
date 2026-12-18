@@ -691,6 +691,7 @@ await api.registerRoutes(
 
 - 페이지가 로드할 파일을 보내는 라우트에만 사용하세요. 기기에서 연 어떤 페이지든 이 라우트를 로드할 수 있으므로, 라우트는 아무것도 바꾸면 안 됩니다.
 - 다른 메서드의 라우트에 `media: true`를 설정하면 `registerRoutes`가 오류를 던집니다.
+- 같은 Engine 실행 중에 패키지가 먼저 `registerPrivilegedRoutes`로 제공한 경로는 Fastify가 그 라우트의 훅을 유지하므로, Engine이 다시 시작될 때까지 관리자 확인이 유지됩니다.
 - 패키지는 어떤 Engine에서든 이 값을 설정할 수 있습니다. 1.869 이전의 Engine은 `media`를 무시하고 관리자 확인을 유지하므로, 파일은 패키지의 다른 라우트가 동작하는 곳에서만 로드됩니다.
 
 <a id="compatibility-migration"></a>

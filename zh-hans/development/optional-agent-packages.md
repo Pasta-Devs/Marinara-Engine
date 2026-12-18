@@ -661,6 +661,7 @@ await api.registerRoutes(
 
 - 只在发送供页面加载的文件的路由上使用它。路由不能修改任何内容，因为设备打开的任何页面都能加载它。
 - 在其他方法的路由上设置 `media: true` 会让 `registerRoutes` 抛出错误。
+- 包在同一次 Engine 运行中先前用 `registerPrivilegedRoutes` 提供过的路径，会一直保留管理员检查，直到 Engine 重启，因为 Fastify 会保留该路由的钩子。
 - 包可以在任何 Engine 上设置它。1.869 之前的 Engine 会忽略 `media` 并保留管理员检查，所以文件只在包的其他路由能用的地方加载。
 
 <a id="compatibility-migration"></a>
