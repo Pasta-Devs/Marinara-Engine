@@ -89,7 +89,7 @@ try {
     const routeEnd = routeSource.indexOf("app.post", routeStart);
     const fileHandlerSource = routeSource.slice(routeStart, routeEnd);
     assert.ok(routeStart >= 0 && routeEnd > routeStart, `${routePath} scene-video file route must be present`);
-    assert.match(fileHandlerSource, /validateVideoAssetFile\(filePath, filename\)/u);
+    assert.match(fileHandlerSource, /openGameSceneVideoFile\(chatId, filename\)/u);
     assert.match(fileHandlerSource, /sendValidatedMediaFile\(reply, video,/u);
     assert.doesNotMatch(fileHandlerSource, /\.sendFile\(/u);
     assert.doesNotMatch(fileHandlerSource, /\.send\(readFileSync\(filePath\)\)/u);

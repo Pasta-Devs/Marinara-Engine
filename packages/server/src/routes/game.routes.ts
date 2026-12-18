@@ -665,10 +665,8 @@ import {
 import { loadGameVideoPrompt } from "../services/video/game-video-prompt.js";
 import { resolveSceneVideoPrompt, SceneVideoPromptReviewError } from "../services/video/scene-video-prompt-review.js";
 import { now } from "../utils/id-generator.js";
-import { DATA_DIR } from "../utils/data-dir.js";
-import { dataPath } from "../platform/data-layout.js";
-import { resolveInside } from "../utils/security.js";
-import { sendValidatedMediaFile, validateVideoAssetFile } from "../utils/media-file-security.js";
+import { openGameSceneVideoFile } from "../platform/game-scene-video-files.js";
+import { sendValidatedMediaFile } from "../utils/media-file-security.js";
 import {
   buildGameSpotifySceneQuery,
   getGameSpotifyCandidates,
@@ -2197,7 +2195,6 @@ async function addGeneratedIllustrationToGallery(opts: {
 // Validation Schemas
 
 const GENERATED_ILLUSTRATION_TAG_PREFIX = "backgrounds:illustrations:";
-const GAME_SCENE_VIDEOS_ROOT = dataPath(DATA_DIR, "gameSceneVideos");
 const GAME_SCENE_VIDEO_FILENAME_RE = /^[A-Za-z0-9_-]+\.mp4$/;
 
 type GameSceneVideoRow = NonNullable<Awaited<ReturnType<ReturnType<typeof createGameSceneVideosStorage>["getById"]>>>;
@@ -15753,9 +15750,8 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       const matchingRow = videos.find((video) => video.filePath.replace(/\\/g, "/") === normalizedFilePath);
       if (!matchingRow) return notFound(reply, "Scene video not found");
 
-      const filePath = resolveInside(GAME_SCENE_VIDEOS_ROOT, chatId, filename);
-      if (!existsSync(filePath)) return reply.status(404).send({ error: "Scene video file not found" });
-      const video = await validateVideoAssetFile(filePath, filename);
+      // A missing file fails the check with the same 404.
+      const video = await openGameSceneVideoFile(chatId, filename);
       if (!video) return notFound(reply, "Scene video file not found");
 
       return sendValidatedMediaFile(reply, video, {

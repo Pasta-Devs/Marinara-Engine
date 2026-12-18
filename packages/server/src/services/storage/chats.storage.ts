@@ -50,10 +50,8 @@ import {
 import { newId, now } from "../../utils/id-generator.js";
 import { parseSourceMessageRefs } from "./lorebook-provenance.js";
 import { removeSwipeKeyedRows } from "./swipe-state.js";
-import { existsSync, rmSync } from "node:fs";
-import { join } from "node:path";
-import { DATA_DIR } from "../../utils/data-dir.js";
-import { dataPath } from "../../platform/data-layout.js";
+import { openMediaStore } from "../../platform/media-store.js";
+import { removeChatGameSceneVideos } from "../../platform/game-scene-video-files.js";
 import {
   getRoleplayCommandActivity,
   reanchorRoleplayCommandActivity,
@@ -103,8 +101,7 @@ import { galleryFileHasReferences, unlinkGalleryFileIfUnreferenced } from "../im
 
 import { createAppSettingsStorage } from "./app-settings.storage.js";
 
-const GALLERY_DIR = dataPath(DATA_DIR, "gallery");
-const GAME_SCENE_VIDEOS_DIR = dataPath(DATA_DIR, "gameSceneVideos");
+const gallery = openMediaStore("gallery");
 
 /** Total character budget for durable conversation notes per roleplay chat. Oldest pruned on insert. */
 export const CONVERSATION_NOTES_BUDGET_CHARS = 4000;
@@ -1817,8 +1814,7 @@ export function createChatsStorage(db: DB) {
           .map((image) => galleryFileHasReferences(db, image.filePath)),
       )
     ).some(Boolean);
-    const galleryDir = join(GALLERY_DIR, chatId);
-    if (!hasSharedLocalFile && existsSync(galleryDir)) rmSync(galleryDir, { recursive: true, force: true });
+    if (!hasSharedLocalFile) await gallery.remove(chatId);
   }
 
   async function removeChatDatabaseRecords(database: DB, chatId: string): Promise<string[]> {
@@ -1876,14 +1872,13 @@ export function createChatsStorage(db: DB) {
           }),
       )
     ).some(Boolean);
-    const directories = [
-      ...(hasSharedLocalFile ? [] : [join(GALLERY_DIR, chatId)]),
-      join(GAME_SCENE_VIDEOS_DIR, chatId),
+    const removals = [
+      ...(hasSharedLocalFile ? [] : [() => gallery.remove(chatId)]),
+      () => removeChatGameSceneVideos(chatId),
     ];
-    for (const directory of directories) {
-      if (!existsSync(directory)) continue;
+    for (const remove of removals) {
       try {
-        rmSync(directory, { recursive: true, force: true });
+        await remove();
       } catch (error) {
         logger.warn(error, "Failed to remove files after deleting chat %s", chatId);
       }
@@ -2722,8 +2717,7 @@ export function createChatsStorage(db: DB) {
         await db.delete(gameDicePools).where(eq(gameDicePools.chatId, chat.id));
         await db.delete(gameWorldSnapshots).where(eq(gameWorldSnapshots.chatId, chat.id));
         await cleanupChatGallery(chat.id);
-        const videoDir = join(GAME_SCENE_VIDEOS_DIR, chat.id);
-        if (existsSync(videoDir)) rmSync(videoDir, { recursive: true, force: true });
+        await removeChatGameSceneVideos(chat.id);
       }
 
       await db.delete(chats).where(eq(chats.groupId, groupId));

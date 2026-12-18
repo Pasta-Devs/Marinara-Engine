@@ -4,8 +4,20 @@
 // that remove or list in the real folder hold their path to the folder's real place, as realPathInAppFolder does.
 // lstatSync looks at a link itself, for the callers that refuse one (the preview cache, the sprite folders), and
 // openInRealFolder opens a file only while its real place is inside the folder's real place (the avatar model files).
-// The *Sync members keep synchronous callers (a gallery save, a staged Noodle image) synchronous.
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, type Stats } from "node:fs";
+// The *Sync members keep synchronous callers (a gallery save, a staged Noodle image, the game assets routes) synchronous.
+import {
+  constants,
+  copyFileSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmdirSync,
+  statSync,
+  unlinkSync,
+  type Stats,
+} from "node:fs";
 import { mkdir, open, readdir, realpath, stat, unlink, type FileHandle } from "node:fs/promises";
 import { basename, dirname, join, sep } from "node:path";
 import { realPathInAppFolder } from "../utils/app-folder.js";
@@ -78,10 +90,14 @@ export interface MediaStore extends FolderFileStore {
   readSync(path: string): Uint8Array;
   /** Replaces the whole file at once, creating its folders. */
   writeSync(path: string, data: Uint8Array | string): void;
-  /** Renames a file inside the store, creating the folders of `to`. */
+  /** Renames a file or folder inside the store, creating the folders of `to`. */
   moveSync(from: string, to: string): void;
+  /** Copies the file at `from`, following a link there, to `to`. Throws when anything is at `to` already. */
+  copySync(from: string, to: string): void;
   /** Deletes the file at `path`. False when there was none; a folder is refused. */
   removeSync(path: string): boolean;
+  /** Deletes the folder at `path`. Throws when it holds anything or is not a folder (a link to one included). */
+  removeEmptyFolderSync(path: string): void;
   /** The names in the folder `path` (the store's own folder when empty), none when it does not exist. */
   listSync(path?: string): string[];
   /**
@@ -170,6 +186,7 @@ export function openMediaStore(folder: MediaFolder, root: string = dataPath(DATA
       mkdirSync(dirname(target), { recursive: true });
       renameWithRetrySync(source, target);
     },
+    copySync: (from, to) => copyFileSync(pathOf(from), pathOf(to), constants.COPYFILE_EXCL),
     removeSync(path) {
       try {
         unlinkSync(pathOf(path));
@@ -179,6 +196,7 @@ export function openMediaStore(folder: MediaFolder, root: string = dataPath(DATA
         throw error;
       }
     },
+    removeEmptyFolderSync: (path) => rmdirSync(pathOf(path)),
     listSync(path = "") {
       try {
         return readdirSync(pathOf(path));

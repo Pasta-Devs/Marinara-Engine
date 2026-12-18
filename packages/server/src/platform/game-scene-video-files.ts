@@ -1,23 +1,28 @@
-// Generated clips on disk, in a folder per chat under game-scene-videos. services/video/video-generation.ts checks the
-// bytes and saves them.
-import { mkdir, unlink } from "node:fs/promises";
-import { join } from "node:path";
-import { DATA_DIR } from "../utils/data-dir.js";
-import { assertInsideDir, resolveInside } from "../utils/security.js";
-import { dataPath } from "./data-layout.js";
+// Generated clips on disk (#10605): a folder per chat in the game-scene-videos media store.
+// services/video/video-generation.ts checks the bytes before they are saved; the scene video routes serve them.
+import { validateVideoAssetFile } from "../utils/media-file-security.js";
+import { openMediaStore } from "./media-store.js";
 
-const GAME_SCENE_VIDEOS_DIR = dataPath(DATA_DIR, "gameSceneVideos");
+const gameSceneVideos = openMediaStore("gameSceneVideos");
 
-/** Creates the chat's clip folder and returns where a clip named `filename` is saved in it. */
-export async function gameSceneVideoSavePath(chatId: string, filename: string): Promise<string> {
-  const dir = resolveInside(GAME_SCENE_VIDEOS_DIR, chatId);
-  await mkdir(dir, { recursive: true });
-  return assertInsideDir(GAME_SCENE_VIDEOS_DIR, join(dir, filename));
+/** Saves a clip as `<chatId>/<filename>`, creating the chat's folder, and returns that path. */
+export async function saveGameSceneVideo(chatId: string, filename: string, bytes: Uint8Array): Promise<string> {
+  const path = `${chatId}/${filename}`;
+  await gameSceneVideos.write(path, bytes);
+  return path;
 }
 
+/** Deletes a saved clip by the path saveGameSceneVideo returned; a missing one is no error. */
 export async function removeSavedVideoFromDisk(filePath: string): Promise<void> {
-  const fullPath = resolveInside(GAME_SCENE_VIDEOS_DIR, filePath);
-  await unlink(fullPath).catch((error: NodeJS.ErrnoException) => {
-    if (error.code !== "ENOENT") throw error;
-  });
+  gameSceneVideos.removeSync(filePath);
+}
+
+/** The chat's clip `filename`, checked as a video; null when there is none. The caller sends it and closes it. */
+export function openGameSceneVideoFile(chatId: string, filename: string) {
+  return validateVideoAssetFile(gameSceneVideos.pathOf(`${chatId}/${filename}`), filename);
+}
+
+/** Deletes the chat's clip folder and everything in it; false when it has none. */
+export function removeChatGameSceneVideos(chatId: string): Promise<boolean> {
+  return gameSceneVideos.remove(chatId);
 }
