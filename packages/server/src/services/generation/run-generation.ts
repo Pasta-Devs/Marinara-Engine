@@ -12206,12 +12206,15 @@ export function createGenerationRunner(
               }
               // Active Context reads the latest reply, which this hidden anchor now is (#11136).
               const anchorSummaryScan = chatSummaryScanFor(targetCharId);
+              // Only Active Context reads it, so a failed write must not keep the anchor's commands from running.
               if (anchoredMsg?.id && anchorSummaryScan) {
-                await chats.updateMessageExtraForSwipe(
-                  anchoredMsg.id,
-                  typeof anchoredMsg.activeSwipeIndex === "number" ? anchoredMsg.activeSwipeIndex : 0,
-                  { chatSummaryScan: anchorSummaryScan },
-                );
+                await chats
+                  .updateMessageExtraForSwipe(
+                    anchoredMsg.id,
+                    typeof anchoredMsg.activeSwipeIndex === "number" ? anchoredMsg.activeSwipeIndex : 0,
+                    { chatSummaryScan: anchorSummaryScan },
+                  )
+                  .catch((error) => logger.warn(error, "[chat-summary] Could not record the anchor's summary picks"));
               }
               // #9999: as for a saved reply, the anchor's new swipe is the regenerated reply's from here on.
               await regeneratedSwipeSaved(anchoredMsg, anchoredMsg?.activeSwipeIndex);
@@ -13075,6 +13078,8 @@ export function createGenerationRunner(
             extraUpdate.lorebookScan = lorebookScanSnapshot;
             const replySummaryScan = chatSummaryScanFor(targetCharId);
             if (replySummaryScan) extraUpdate.chatSummaryScan = replySummaryScan;
+            // A Roleplay continuation that records none (Advanced Memory on) must not keep the earlier generation's.
+            else if (input.continueMessageId && chatMode === "roleplay") extraUpdate.chatSummaryScan = null;
             // What this reply did to the lorebook timing, so a reroll, a swipe switch or a delete can take it back. A
             // reroll's went onto its swipe with the save (`saveRerollSwipe`).
             if (!input.regenerateMessageId) {
