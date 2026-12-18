@@ -6,6 +6,8 @@ import {
   normalizeSummaryTailMessages,
   sortChatSummaryEntries,
   type ChatSummaryEntry,
+  type ChatSummaryPick,
+  type ChatSummaryPickReason,
 } from "@marinara-engine/shared";
 
 import { logger } from "../../lib/logger.js";
@@ -290,12 +292,20 @@ type RoleplaySummaryPromptArgs = {
   embeddingStore?: SummaryEmbeddingStore;
 };
 
-/** The summary text, the entries it was compiled from (null for a legacy summary), and the recalled older ones. */
+/**
+ * The summary text, the entries it was compiled from (null for a legacy summary), the recalled older ones, and why
+ * each entry went in, for Active Context (#11136).
+ */
 type RoleplaySummarySelection = {
   text: string | null;
   entries: ChatSummaryEntry[] | null;
   recalledOlderIds?: ReadonlySet<string>;
+  picks: ChatSummaryPick[];
 };
+
+function picksOf(entries: readonly ChatSummaryEntry[] | null, reason: ChatSummaryPickReason): ChatSummaryPick[] {
+  return (entries ?? []).map((entry) => ({ id: entry.id, reason }));
+}
 
 /** Keep recent Roleplay summaries before sent history active while recalling only relevant older entries. */
 export async function resolveRoleplayChatSummaryForPrompt(args: RoleplaySummaryPromptArgs): Promise<string | null> {
@@ -315,12 +325,13 @@ export async function resolveRoleplayChatSummaryPromptSource(
      */
     characterNames?: ReadonlyMap<string, string>;
   },
-): Promise<{ text: string | null; layout: ChatSummaryPromptLayout | null }> {
+): Promise<{ text: string | null; layout: ChatSummaryPromptLayout | null; picks: ChatSummaryPick[] }> {
   const selection = await selectRoleplayChatSummary(args);
-  if (!selection.entries) return { text: selection.text, layout: null };
+  if (!selection.entries) return { text: selection.text, layout: null, picks: selection.picks };
   // An entry of private notes alone adds nothing to the text, so a layout may exist without one.
   return {
     text: selection.text,
+    picks: selection.picks,
     layout: buildChatSummaryPromptLayout(selection.entries, {
       includeHeaders: args.includeHeaders,
       recalledOlderIds: selection.recalledOlderIds,
@@ -387,20 +398,24 @@ async function selectRoleplayChatSummary(args: RoleplaySummaryPromptArgs): Promi
     args.excludeMessageIds ?? [],
   );
   const enabledEntries = entries.filter((entry) => entry.enabled);
+  const fallbackEntries = args.chatMode === "roleplay" && enabledEntries.length > 0 ? enabledEntries : null;
   const fallback: RoleplaySummarySelection = {
     text: fallbackSummary,
-    entries: args.chatMode === "roleplay" && enabledEntries.length > 0 ? enabledEntries : null,
+    entries: fallbackEntries,
+    picks: picksOf(fallbackEntries, "always"),
   };
   // Entries of private notes alone add no text but still go through the selection (#10960).
   if (!fallback.entries || args.chatMetadata.semanticSummaryRetrievalEnabled !== true) return fallback;
   if (enabledEntries.length === 0) return fallback;
   const eligibleEntries = enabledEntries.filter((entry) => !startsInsideSentHistory(entry, args.historyContext));
-  if (eligibleEntries.length === 0) return { text: null, entries: null };
+  if (eligibleEntries.length === 0) return { text: null, entries: null, picks: [] };
 
+  // Retrieval couldn't choose (no vectorizer, no query, an embedding failure), so every eligible entry went in.
   const eligibleFallback: RoleplaySummarySelection = {
     text:
       eligibleEntries.length === enabledEntries.length ? fallbackSummary : compileChatSummaryEntries(eligibleEntries),
     entries: eligibleEntries,
+    picks: picksOf(eligibleEntries, "always"),
   };
   if (!args.vectorizerAvailable) return eligibleFallback;
 
@@ -408,7 +423,10 @@ async function selectRoleplayChatSummary(args: RoleplaySummaryPromptArgs): Promi
   if (!query) return eligibleFallback;
 
   const settings = normalizeSemanticSummaryRetrievalSettings(args.chatMetadata);
-  if (eligibleEntries.length <= settings.semanticSummaryRecentCount) return eligibleFallback;
+  // Every eligible entry is one of the newest it keeps.
+  if (eligibleEntries.length <= settings.semanticSummaryRecentCount) {
+    return { ...eligibleFallback, picks: picksOf(eligibleEntries, "recent") };
+  }
 
   const newestEntryIds = newestSummaryEntryIds(
     eligibleEntries,
@@ -417,7 +435,7 @@ async function selectRoleplayChatSummary(args: RoleplaySummaryPromptArgs): Promi
   );
   if (settings.semanticSummaryOlderCount === 0) {
     const newest = eligibleEntries.filter((entry) => newestEntryIds.has(entry.id));
-    return { text: compileChatSummaryEntries(newest), entries: newest };
+    return { text: compileChatSummaryEntries(newest), entries: newest, picks: picksOf(newest, "recent") };
   }
   // Vectors come from shared text only (#10960); an older entry without any can't be recalled by similarity.
   const olderEntries = eligibleEntries.filter((entry) => !newestEntryIds.has(entry.id) && summaryEmbeddingText(entry));
@@ -449,7 +467,7 @@ async function selectRoleplayChatSummary(args: RoleplaySummaryPromptArgs): Promi
     }
 
     const baseline = lorebookSimilarityBaseline(queryEmbeddings.slice(1));
-    const relevantOlderIds = new Set(
+    const recalledScores = new Map(
       olderEntries
         .map((entry, index) => {
           const embedding = summaryEmbeddings[index];
@@ -463,11 +481,20 @@ async function selectRoleplayChatSummary(args: RoleplaySummaryPromptArgs): Promi
         .filter((match) => match.similarity >= settings.semanticSummaryMinSimilarity)
         .sort((left, right) => right.similarity - left.similarity)
         .slice(0, settings.semanticSummaryOlderCount)
-        .map((match) => match.id),
+        .map((match) => [match.id, match.similarity] as const),
     );
+    const relevantOlderIds = new Set(recalledScores.keys());
 
     const kept = eligibleEntries.filter((entry) => newestEntryIds.has(entry.id) || relevantOlderIds.has(entry.id));
-    return { text: compileChatSummaryEntries(kept), entries: kept, recalledOlderIds: relevantOlderIds };
+    return {
+      text: compileChatSummaryEntries(kept),
+      entries: kept,
+      recalledOlderIds: relevantOlderIds,
+      picks: kept.map((entry) => {
+        const score = recalledScores.get(entry.id);
+        return score === undefined ? { id: entry.id, reason: "recent" } : { id: entry.id, reason: "recalled", score };
+      }),
+    };
   } catch (error) {
     logger.warn(error, "[roleplay-summary] Semantic retrieval failed; keeping all eligible summaries in context");
     return eligibleFallback;

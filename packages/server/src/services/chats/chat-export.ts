@@ -94,6 +94,7 @@ const INTERNAL_EXPORT_EXTRA_KEYS = new Set([
   "cachedPrompt",
   "chatCompletionsReasoning",
   "chatSummaryFingerprint",
+  "chatSummaryScan",
   "contextInjections",
   "conversationCommandContent",
   "encryptedReasoning",

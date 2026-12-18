@@ -3556,7 +3556,7 @@ export function createGenerationRunner(
           contextBudgetTokens: summaryHistoryBudgetTokens,
         });
         const activeChatSummarySource = advancedMemoryEnabled
-          ? { text: null, layout: null }
+          ? { text: null, layout: null, picks: [] }
           : await resolveRoleplayChatSummaryPromptSource({
               includeHeaders: resolveEffectiveChatSummaryIncludeHeaders(
                 chatMeta,
@@ -3576,6 +3576,10 @@ export function createGenerationRunner(
               embeddingStore: input.impersonateDraft ? undefined : { db, chatId: input.chatId },
             });
         const activeChatSummary = activeChatSummarySource.text;
+        // The summaries this reply got and why, for Active Context (#11136). Advanced Memory keeps the enabled ones
+        // as its own constant summaries, so nothing is recorded under it.
+        const chatSummaryScanSnapshot =
+          chatMode === "roleplay" && !advancedMemoryEnabled ? { entries: activeChatSummarySource.picks } : null;
         // Agents can run with narrower contextSize windows than the main prompt, so resolve their
         // attached summaries with full-chat messageOrder only (matching retry-agents-route.ts).
         const agentChatSummary =
@@ -13037,6 +13041,7 @@ export function createGenerationRunner(
             // Cache the lorebook scan that produced the prompt so Active Context
             // reflects the last generation instead of a best-effort rescan.
             extraUpdate.lorebookScan = lorebookScanSnapshot;
+            if (chatSummaryScanSnapshot && !input.impersonate) extraUpdate.chatSummaryScan = chatSummaryScanSnapshot;
             // What this reply did to the lorebook timing, so a reroll, a swipe switch or a delete can take it back. A
             // reroll's went onto its swipe with the save (`saveRerollSwipe`).
             if (!input.regenerateMessageId) {

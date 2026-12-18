@@ -79,7 +79,11 @@ try {
     messages: [],
     vectorizerAvailable: false,
   });
-  assert.deepEqual(source, { text: compiled, layout: null }, "no names, no notes");
+  assert.deepEqual(
+    { text: source.text, layout: source.layout },
+    { text: compiled, layout: null },
+    "no names, no notes",
+  );
 
   const layout = buildChatSummaryPromptLayout(entries, {
     includeHeaders: false,
@@ -275,7 +279,7 @@ try {
     vectorizerAvailable: false,
     characterNames: names,
   });
-  assert.deepEqual(conversation, { text: null, layout: null });
+  assert.deepEqual(conversation, { text: null, layout: null, picks: [] });
 } finally {
   await store.remove();
 }
