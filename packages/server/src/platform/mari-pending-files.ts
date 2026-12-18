@@ -4,7 +4,7 @@
 import { mkdir, readFile, rm, stat } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { getFileStorageDir } from "../config/runtime-config.js";
-import { writeFileAtomic } from "../utils/atomic-write.js";
+import { writeFileAtomic } from "./atomic-write.js";
 import { isSafePendingChatId, MariPendingStoreError } from "../services/professor-mari/workspace-pending-queue.js";
 
 /** The folder the queued messages live in. The file tools' access policy refuses everything under it. */

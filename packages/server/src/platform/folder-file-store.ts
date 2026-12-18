@@ -5,7 +5,7 @@
 import { constants, type Stats } from "node:fs";
 import { lstat, mkdir, open, readdir, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { renameWithRetry, writeFileAtomic } from "../utils/atomic-write.js";
+import { renameWithRetry, writeFileAtomic } from "./atomic-write.js";
 import { planFileAnswer } from "../utils/media-file-security.js";
 
 export type FolderFileInfo = {

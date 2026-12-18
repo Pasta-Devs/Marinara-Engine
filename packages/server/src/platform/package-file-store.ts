@@ -4,7 +4,7 @@
 import type { Stats } from "node:fs";
 import { mkdir, readdir, rm, utimes, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { writeFileAtomic } from "../utils/atomic-write.js";
+import { writeFileAtomic } from "./atomic-write.js";
 import { resolveInside } from "../utils/security.js";
 import { sha256Hex } from "../utils/sha256.js";
 import { DATA_FOLDERS } from "./data-layout.js";

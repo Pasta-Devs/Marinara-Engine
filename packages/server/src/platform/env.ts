@@ -10,7 +10,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync
 import { dirname, isAbsolute, resolve } from "node:path";
 import { createSecureContext } from "node:tls";
 import { fileURLToPath } from "node:url";
-import { writeFileAtomicSync } from "../utils/atomic-write.js";
+import { writeFileAtomicSync } from "./atomic-write.js";
 import { isDockerRuntime, normalizeEnvValue, normalizeRuntimeTimezoneEnv } from "../config/env-values.js";
 
 const __filename = fileURLToPath(import.meta.url);

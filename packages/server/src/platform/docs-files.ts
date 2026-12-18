@@ -11,7 +11,7 @@ import { DEFAULT_DOCS_LANGUAGE, normalizeDocsLanguage } from "@marinara-engine/s
 import { getDataDir, getMonorepoRoot } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
 import { isExcludedDevelopmentDoc } from "../services/professor-mari/documentation-text.js";
-import { writeFileAtomic } from "../utils/atomic-write.js";
+import { writeFileAtomic } from "./atomic-write.js";
 import { assertInsideDir, resolveInside } from "../utils/security.js";
 import { sleep } from "../utils/sleep.js";
 import { dataPath } from "./data-layout.js";

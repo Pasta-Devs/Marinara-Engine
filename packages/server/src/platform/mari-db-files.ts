@@ -8,7 +8,7 @@ import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { getFileStorageDir, getMonorepoRoot } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
-import { writeFileAtomic } from "../utils/atomic-write.js";
+import { writeFileAtomic } from "./atomic-write.js";
 import { newId } from "../utils/id-generator.js";
 
 export type ProcessRunResult = {

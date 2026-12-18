@@ -30,7 +30,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { logger } from "../lib/logger.js";
 import { getDataDir } from "../config/runtime-config.js";
-import { writeFileAtomicSync } from "../utils/atomic-write.js";
+import { writeFileAtomicSync } from "./atomic-write.js";
 import { DATA_FOLDERS } from "./data-layout.js";
 
 export const HEARTBEAT_INTERVAL_MS = 30_000;

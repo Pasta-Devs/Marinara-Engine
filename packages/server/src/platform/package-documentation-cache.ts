@@ -3,7 +3,7 @@
 // and how many to keep.
 import { lstat, mkdir, readFile, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { writeFileAtomic } from "../utils/atomic-write.js";
+import { writeFileAtomic } from "./atomic-write.js";
 
 /** The saved copy `name`, or null when it is larger than `maxBytes`. Throws when it can't be read. */
 export async function readDocumentationCacheFile(

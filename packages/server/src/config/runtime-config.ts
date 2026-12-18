@@ -436,6 +436,14 @@ export function getWindowsBootIdCachePath() {
   return resolvePath(getDataDir(), ".writer-boot-id.json");
 }
 
+/**
+ * MARINARA_DOCKER is exactly "true": on Linux the writer lease proves its writer alive through a socket. Stricter than
+ * isDockerRuntime(), which also takes 1, yes and on, and MARINARA_DOCKER_USER or MARINARA_DOCKER_GROUP. Read per lease.
+ */
+export function isWriterLeaseDockerFlagSet() {
+  return process.env.MARINARA_DOCKER === "true";
+}
+
 /** Opt-in, Windows only: Ctrl+Break and closing the console window also start the graceful shutdown. */
 export function isShutdownWindowsConsoleSignalsEnabled() {
   return isEnabledFlag(process.env.SHUTDOWN_WINDOWS_CONSOLE_SIGNALS);
@@ -697,6 +705,11 @@ export function isModelCatalogRefreshDisabled() {
 /** The wake-lock outcome the Termux launcher exports, or null. */
 export function getWakeLockStatus() {
   return process.env.MARINARA_WAKE_LOCK_STATUS || null;
+}
+
+/** The process id of the launcher that starts a new server on exit code 75, as the launcher exports it. Read per call. */
+export function getRestartSupervisorSetting() {
+  return process.env.MARINARA_RESTART_SUPERVISOR;
 }
 
 /** MARINARA_GIT_COMMIT, else GitHub Actions' GITHUB_SHA. */

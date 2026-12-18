@@ -1,4 +1,4 @@
-import { isDockerRuntime } from "../config/runtime-config.js";
+import { getRestartSupervisorSetting, isDockerRuntime } from "../config/runtime-config.js";
 
 let stopForRestart: ((exitCode: number) => void) | null = null;
 let pending = false;
@@ -12,7 +12,7 @@ export function setRestartHandler(handler: (exitCode: number) => void): void {
 export function restartExitCode(): number | null {
   if (!stopForRestart) return null;
   // The launchers (scripts/run-server.mjs) and the Docker entrypoint start a new server on 75.
-  if (process.env.MARINARA_RESTART_SUPERVISOR === String(process.ppid)) return 75;
+  if (getRestartSupervisorSetting() === String(process.ppid)) return 75;
   // A custom Docker command skips the entrypoint's supervisor; then the restart policy must start the container again.
   return isDockerRuntime() ? 0 : null;
 }

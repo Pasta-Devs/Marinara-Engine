@@ -41,7 +41,7 @@ import type {
   VideoGenerationRequest,
   VideoGenerationResult,
 } from "@marinara-engine/shared";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
+import { writeFileAtomic } from "../../platform/atomic-write.js";
 export type {
   VideoReferenceImage,
   VideoReferencePublicUploadOptions,
