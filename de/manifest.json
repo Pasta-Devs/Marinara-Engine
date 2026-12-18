@@ -1,6 +1,6 @@
 {
   "language": "de",
-  "sourceCommit": "bfa57593394df2fdd1f4bd726cced834274f355a",
+  "sourceCommit": "4845804a9b343ebea64663f901a3d15f2fd489fe",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -169,8 +169,8 @@
     },
     {
       "path": "chats/connected-chats.md",
-      "sha256": "8e5f076e7ed6b4ba5f0a659b553799fb4ef147cafc2737e0a1e6482af96244bb",
-      "bytes": 15518
+      "sha256": "405ff3c0d07eedffb8efd6ac96e6e21887675655e477e969ece16ed2223684ff",
+      "bytes": 15620
     },
     {
       "path": "chats/export-import.md",
@@ -734,8 +734,8 @@
     },
     {
       "path": "roleplay/getting-started.md",
-      "sha256": "4e539be53a250be5bc0136ba170a5ed1c0cd80a4956f022c25fefb9aa468d85d",
-      "bytes": 23775
+      "sha256": "93e1d8fe197c3005474a072b63962d48350cf8d9ae7e344a8a051432d2b87b11",
+      "bytes": 24565
     },
     {
       "path": "roleplay/hud-and-trackers.md",
