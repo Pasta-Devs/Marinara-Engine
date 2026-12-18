@@ -937,6 +937,22 @@ const LocalChatArea = memo(function LocalChatArea({
       const listener = (event: Event) => {
         const chatId = (event as CustomEvent<{ chatId?: string }>).detail?.chatId;
         if (chatId !== useChatStore.getState().activeChatId) return;
+        // Chat Summary is Roleplay's; popped out into its own window, that window opens instead (#11136).
+        if (initialSection === "summary") {
+          const windows = useFloatingWindowStore.getState();
+          const summaryWindowId = getDrawerWindowId(CHAT_SETTINGS_WINDOW_ID, "roleplay-chat-summary");
+          if (windows.detached[summaryWindowId]) {
+            void preloadChatSettingsDrawer();
+            // Shrunk to its button, it opens from there as a click would: a window never opened has no saved place
+            // for openWindow to restore (Chat Settings' Find does the same).
+            const bubble = document.querySelector<HTMLElement>(
+              `.mari-window-bubble[data-window="${CSS.escape(summaryWindowId)}"]`,
+            );
+            if (bubble) bubble.click();
+            else windows.openWindow(summaryWindowId);
+            return;
+          }
+        }
         handleOpenSettingsPanel(undefined, { initialSection });
       };
       window.addEventListener(eventName, listener);

@@ -352,16 +352,15 @@ test("preset editor offers one combined Recalled Scenes marker and reads the leg
     await openEditorSection(page, "Sections");
     await expect(editor.getByText("Recalled Scenes", { exact: true })).toBeVisible();
     await expect(editor.getByText("Recalled Messages", { exact: true })).toHaveCount(0);
-    await editor.getByRole("button", { name: "Add Section", exact: true }).click();
-    await expect(editor.getByRole("button", { name: "Recalled Scenes", exact: true })).toHaveCount(1);
+    const toolbar = editor.locator(".mari-editor-toolbar");
+    await toolbar.getByRole("button", { name: "Add Section", exact: true }).click();
+    const recalled = toolbar.getByRole("button", { name: "Recalled Scenes", exact: true });
+    await expect(recalled).toHaveCount(1);
+    const toggle = editor.locator("[data-preset-section-toggle]");
+    await expect(toggle.and(editor.getByRole("button", { name: "Recalled Scenes", exact: true }))).toHaveCount(1);
     await expect(editor.getByRole("button", { name: "Recalled Messages", exact: true })).toHaveCount(0);
-    await captureThemes(
-      page,
-      info,
-      "combined-memory-marker",
-      editor.getByRole("button", { name: "Recalled Scenes", exact: true }).locator(".."),
-    );
-    await editor.getByRole("button", { name: "Recalled Scenes", exact: true }).click();
+    await captureThemes(page, info, "combined-memory-marker", recalled.locator(".."));
+    await recalled.click();
     await expect
       .poll(async () => {
         const saved = await (await request.get(`/api/prompts/${preset!.id}/full`)).json();

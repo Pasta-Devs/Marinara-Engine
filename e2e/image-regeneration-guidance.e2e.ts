@@ -163,13 +163,24 @@ for (const owner of ["character", "persona"] as const) {
       expect(unchanged.avatarPath).toBe(before.avatarPath);
       await page.keyboard.press("Escape");
       await screenshot(page, testInfo, `${owner}-version-stack`);
-      const applied = page.waitForResponse(
-        (response) =>
-          response.request().method() === "POST" && response.url().endsWith(`${path}/gallery/${result.id}/avatar`),
-      );
-      await viewer.getByRole("button", { name: "Use as avatar", exact: true }).click();
-      expect((await applied).ok()).toBeTruthy();
+      const notices = page.locator('[data-sonner-toast][data-type="success"]');
+      const confirmation = owner === "character" ? "Character avatar updated." : "Persona avatar updated.";
+      // Observe the short-lived confirmation before making the separate request for the saved avatar.
+      const [applied] = await Promise.all([
+        page.waitForResponse(
+          (response) =>
+            response.request().method() === "POST" && response.url().endsWith(`${path}/gallery/${result.id}/avatar`),
+        ),
+        testInfo.project.use.hasTouch ? expect(notices.filter({ hasText: confirmation })).toBeVisible() : undefined,
+        viewer.getByRole("button", { name: "Use as avatar", exact: true }).click(),
+      ]);
+      expect(applied.ok()).toBeTruthy();
       await expect.poll(async () => (await (await request.get(path)).json()).avatarPath).not.toBe(before.avatarPath);
+      if (testInfo.project.use.hasTouch) {
+        // A pointer over the stacked save and avatar notices pauses their timers and blocks Close image.
+        await page.mouse.move(0, 0);
+        await expect(notices).toHaveCount(0, { timeout: 12_000 });
+      }
       await viewer.getByRole("button", { name: "Close image", exact: true }).click();
       // Reopening an open Character editor keeps its section, so switch to Basics in the editor.
       await openEditorSection(page, "Basics");

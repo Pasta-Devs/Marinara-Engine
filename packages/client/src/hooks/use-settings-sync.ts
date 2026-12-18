@@ -19,13 +19,16 @@ import {
   normalizeQuoteFormat,
   type AppSettingsResponse,
 } from "@marinara-engine/shared";
-import { api } from "../lib/api-client";
-import { writeStoredText } from "../lib/stored-settings";
+import { api, requestTimeoutSignal } from "../lib/api-client";
+import { readStoredText, removeStoredValue, writeStoredText } from "../lib/stored-settings";
 import { translate } from "../localization/i18n";
 import { normalizeConversationTimeZone } from "../lib/conversation-time-zone";
 import { normalizeApprovedRemoteImageUrls } from "../lib/remote-images";
 import { normalizeComposerMenuPins } from "../lib/composer-menu-pins";
 import { normalizeMessageActionPins } from "../lib/message-action-pins";
+import { getMariAppearancePack } from "../lib/mari-work-animations";
+import { SEASONAL_THEMES, seasonalThemeAt, seasonYear, type SeasonalThemeId } from "../lib/seasonal-themes";
+import { useUIStoreAtMinute } from "./use-seasonal-theme";
 import { foldAppBackgroundColor, normalizeUiStyleOverrides, normalizeUiStylePresets } from "../lib/ui-style-overrides";
 import { normalizeChatWidgetFont } from "../lib/font-family";
 import {
@@ -64,6 +67,8 @@ type ServerSettingsPayload = SyncedSettingsObject & { __updatedAt?: number };
 type ParsedSettings = Partial<SyncedSettingsObject> & Record<string, unknown>;
 
 const LOCAL_ONLY_SETTING_KEYS = [
+  // Synced separately. An old UI snapshot must never replace a player's event choice.
+  "mariSeasonChoices",
   "connectionTestFailures",
   "appAccentPulseMode",
   "fontSize",
@@ -197,7 +202,127 @@ function parseServerSettingsValue(value: string): {
   return { settings: payload, updatedAt };
 }
 
+const pendingSeasonKey = (id: SeasonalThemeId) => `marinara:pending-mari-season-${id}`;
+const seasonPath = (id: SeasonalThemeId) => `/app-settings/mari-season-${id}`;
+type SeasonEdit = { year: number; packId: string | null };
+
+function currentSeasonEdit(id: SeasonalThemeId, value: string): SeasonEdit | undefined {
+  try {
+    const edit = JSON.parse(value) as Partial<SeasonEdit> | null;
+    const year = seasonYear(id, new Date());
+    if (edit?.year !== year) return;
+    if (edit.packId === null) return { year, packId: null };
+    const pack = getMariAppearancePack(edit.packId);
+    if (pack.id === edit.packId) return { year, packId: pack.id };
+  } catch {
+    // A damaged choice cannot replace a valid choice on another device.
+  }
+}
+
+function pendingSeasonEdit(id: SeasonalThemeId) {
+  const key = pendingSeasonKey(id);
+  const value = readStoredText(key);
+  if (value === null) return;
+  const edit = currentSeasonEdit(id, value);
+  if (!edit) removeStoredValue(key);
+  return edit;
+}
+
+// A delayed request must finish before the next pick for that holiday, even across a change of season.
+const seasonWrites = new Map<SeasonalThemeId, Promise<void>>();
+function saveSeasonChoice(id: SeasonalThemeId, edit: SeasonEdit) {
+  const key = pendingSeasonKey(id);
+  // Date even a pending reset so last year's failed clear cannot erase this year's choice.
+  const pending = JSON.stringify(edit);
+  const value = edit.packId === null ? "null" : pending;
+  writeStoredText(key, pending);
+  const task = (seasonWrites.get(id) ?? Promise.resolve())
+    .then(() => api.put<void>(seasonPath(id), { value }, { signal: requestTimeoutSignal(10_000) }))
+    .then(() => {
+      if (seasonWrites.get(id) === task && readStoredText(key) === pending) removeStoredValue(key);
+    })
+    .catch(() => {
+      // The pending value survives a reload. Retry when this browser comes online again.
+    })
+    .finally(() => {
+      if (seasonWrites.get(id) === task) seasonWrites.delete(id);
+    });
+  seasonWrites.set(id, task);
+}
+
+/** The calendar controls reads. The store action determines which event to save, even at 4 AM. */
+function useMariSeasonSync() {
+  const event = useUIStoreAtMinute((state, now) => (state.seasonalPreview ? null : seasonalThemeAt(now)));
+  useEffect(() => {
+    let ignoreRead = false;
+    let applyingRemote = false;
+    const unsubscribe = useUIStore.subscribe((state, previous) => {
+      const choices = state.mariSeasonChoices;
+      if (applyingRemote || choices === previous.mariSeasonChoices) return;
+      ignoreRead = true;
+      // Reset Appearance clears every holiday, including in preview and outside the local event window.
+      const reset = Object.keys(choices).length === 0;
+      for (const { id } of SEASONAL_THEMES) {
+        if (reset || choices[id] !== previous.mariSeasonChoices[id]) {
+          saveSeasonChoice(id, choices[id] ?? { year: seasonYear(id, new Date()), packId: null });
+        }
+      }
+    });
+
+    const applyChoice = (choice: SeasonEdit | undefined) => {
+      if (!event || ignoreRead || !choice) return;
+      const choices = { ...useUIStore.getState().mariSeasonChoices };
+      if (choice.packId === null) delete choices[event];
+      else choices[event] = { year: choice.year, packId: choice.packId };
+      applyingRemote = true;
+      try {
+        useUIStore.setState({ mariSeasonChoices: choices });
+      } finally {
+        applyingRemote = false;
+      }
+    };
+
+    const retryPending = () => {
+      for (const { id } of SEASONAL_THEMES) {
+        const retryIfUnsaved = () => {
+          if (seasonWrites.has(id)) return;
+          const pending = pendingSeasonEdit(id);
+          if (pending) saveSeasonChoice(id, pending);
+        };
+        // A reconnect can precede the failed request's timeout. Recheck after it settles without replaying a success.
+        const inFlight = seasonWrites.get(id);
+        if (inFlight) void inFlight.then(retryIfUnsaved);
+        else retryIfUnsaved();
+      }
+    };
+    if (event) {
+      const pending = pendingSeasonEdit(event);
+      if (pending) {
+        applyChoice(pending);
+      } else if (!seasonWrites.has(event)) {
+        void api
+          .get<AppSettingsResponse>(seasonPath(event), { signal: requestTimeoutSignal(10_000) })
+          .then(({ value }) => {
+            if (value === "null") applyChoice({ year: seasonYear(event, new Date()), packId: null });
+            else if (value) applyChoice(currentSeasonEdit(event, value));
+          })
+          .catch(() => {
+            // Keep the local choice if the server is unreachable or the setting is malformed.
+          });
+      }
+    }
+    retryPending();
+    window.addEventListener("online", retryPending);
+    return () => {
+      ignoreRead = true;
+      unsubscribe();
+      window.removeEventListener("online", retryPending);
+    };
+  }, [event]);
+}
+
 export function useSettingsSync() {
+  useMariSeasonSync();
   useEffect(() => {
     let disposed = false;
     let ready = false;
