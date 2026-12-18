@@ -5,8 +5,8 @@ import { isLazyUnitTable } from "../../db/file-backed-store.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import {
+  dataFolderHasFiles,
   listPreImportBackups,
-  memoryVaultHasFiles,
   PRE_IMPORT_BACKUP_PATTERN,
   profileAssetExists,
   removePreImportBackupFiles,
@@ -15,6 +15,12 @@ import { normalizeProfileAssetPath } from "./profile-archive-rules.js";
 import type { ProfileStorageSnapshot } from "./profile-archive-rules.js";
 import { profileTableObjects, PROFILE_IMPORT_UNDO_SETTING, schemaPrimaryKeyColumn } from "./profile-rows.js";
 import type { ProfileTableSnapshots } from "./profile-rows.js";
+import {
+  isLongTermMemoryAssetPath,
+  LONG_TERM_MEMORY_FOLDERS,
+  movedProfileAssetPaths,
+  type MovedPackageFolder,
+} from "./moved-package-folders.js";
 /** What one import wrote: row keys by table, and file paths. Undo restores only these from the safety copy. */
 export type ProfileImportWrites = { rows: Record<string, string[]>; files: string[] };
 
@@ -82,6 +88,8 @@ export function onlyRowsAndFilesWritten(
 export async function withoutWhatAlreadyExists(
   db: DB,
   snapshot: ProfileStorageSnapshot,
+  /** The folders packages have copied: a file is checked, and restored, where the package reads it now. */
+  moved: readonly MovedPackageFolder[] = [],
 ): Promise<ProfileStorageSnapshot> {
   const tables: ProfileTableSnapshots = { ...snapshot.tables };
   for (const [tableName, rows] of Object.entries(snapshot.tables)) {
@@ -95,13 +103,15 @@ export async function withoutWhatAlreadyExists(
     tables[tableName] = rows.filter((row) => !existing.has(String(row?.[keyColumn])));
   }
   const dataDir = getDataDir();
-  // The long-term memory vault is one set of files: keep the current one whole, or add the file's whole.
-  const hasMemoryVault = memoryVaultHasFiles(dataDir);
+  const restoreAt = movedProfileAssetPaths(snapshot, moved);
+  // The long-term memory vault is one set of files: keep the current one whole, or add the file's whole. Since
+  // Long-Term Memory 1.8.0 it may be in the old folder or in the package's own, so both count.
+  const hasMemoryVault = LONG_TERM_MEMORY_FOLDERS.some((folder) => dataFolderHasFiles(dataDir, folder));
   const files = (Array.isArray(snapshot.files) ? snapshot.files : []).filter((file) => {
     const path = normalizeProfileAssetPath(file?.path);
     if (!path) return true;
-    if (hasMemoryVault && path.startsWith("long-term-memory/")) return false;
-    return !profileAssetExists(dataDir, path);
+    if (hasMemoryVault && isLongTermMemoryAssetPath(path)) return false;
+    return !profileAssetExists(dataDir, restoreAt.get(path) ?? path);
   });
   return { ...snapshot, tables, files };
 }

@@ -21,7 +21,10 @@ export type ProfileImportAssetStream = {
 };
 
 export type ProfileImportAssetInput<TContents = Buffer | ProfileImportAssetStream> = {
+  /** Where the file is written, relative to the data folder. */
   path: string;
+  /** The file's path in the profile, when it is written elsewhere: it must pass that path's check. */
+  checkedAs?: string;
   expectedSize: number;
   read: () => TContents | null | Promise<TContents | null>;
 };
@@ -137,13 +140,15 @@ export async function stageProfileImportAssets(
 
   try {
     for (const input of inputs) {
+      // Checks and warnings name the file as the profile has it.
+      const profilePath = input.checkedAs ?? input.path;
       const parts = safeRelativeAssetParts(input.path);
       if (seenPaths.has(input.path)) {
         throw new ProfileImportAssetValidationError(`Profile contains duplicate asset path ${input.path}.`);
       }
       seenPaths.add(input.path);
       if (!Number.isSafeInteger(input.expectedSize) || input.expectedSize < 0) {
-        skipped.push({ path: input.path, message: `Profile asset ${input.path} has an invalid manifest size.` });
+        skipped.push({ path: profilePath, message: `Profile asset ${profilePath} has an invalid manifest size.` });
         continue;
       }
       if (declaredBytes + input.expectedSize > totalByteLimit) {
@@ -163,7 +168,7 @@ export async function stageProfileImportAssets(
         if (Buffer.isBuffer(contents)) {
           if (contents.byteLength !== input.expectedSize) {
             throw new ProfileImportAssetValidationError(
-              `Profile asset ${input.path} does not match its manifest size.`,
+              `Profile asset ${profilePath} does not match its manifest size.`,
             );
           }
           await writeFile(stagedPath, contents, { mode: 0o600 });
@@ -171,17 +176,17 @@ export async function stageProfileImportAssets(
           try {
             await stageStreamedAsset(contents, stagedPath, input.expectedSize, totalByteLimit - totalBytes);
           } catch (error) {
-            if (error instanceof ProfileImportAssetValidationError && !error.message.includes(input.path)) {
-              error.message = `Profile asset ${input.path}: ${error.message}`;
+            if (error instanceof ProfileImportAssetValidationError && !error.message.includes(profilePath)) {
+              error.message = `Profile asset ${profilePath}: ${error.message}`;
             }
             throw error;
           }
         }
-        await validateProfileImportAsset(input.path, stagedPath, stagedDataDir);
+        await validateProfileImportAsset(profilePath, stagedPath, stagedDataDir);
       } catch (error) {
         if (!(error instanceof ProfileImportAssetValidationError)) throw error;
         await rm(stagedPath, { force: true }).catch(() => undefined);
-        skipped.push({ path: input.path, message: error.message });
+        skipped.push({ path: profilePath, message: error.message });
         continue;
       }
       totalBytes += input.expectedSize;

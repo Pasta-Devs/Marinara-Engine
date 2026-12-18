@@ -39,7 +39,7 @@ export interface PackageFileStore extends FolderFileStore {
 }
 
 /** The store's own folder, which package paths may not name: it holds the adoption records. */
-const ENGINE_FOLDER = ".marinara";
+export const ENGINE_FOLDER = ".marinara";
 const ADOPTIONS_FILE = "legacy-folders.json";
 const SEGMENT = /^[^/\\:\0]+$/u;
 
@@ -68,6 +68,20 @@ export function packageFilePathSegments(path: string): string[] {
   return segments;
 }
 
+/** The store's folder in the data folder, as path parts: package-data/<package id>. */
+function storeSegments(packageId: string): string[] {
+  return [...DATA_FOLDERS.packageData.split("/"), ...packageFilePathSegments(packageId)];
+}
+
+async function readAdoptionRecords(adoptionsPath: string): Promise<Record<string, AdoptionRecord>> {
+  try {
+    return JSON.parse(new TextDecoder().decode(await readFileBytes(adoptionsPath))) as Record<string, AdoptionRecord>;
+  } catch (error) {
+    if (isMissing(error)) return {};
+    throw error;
+  }
+}
+
 /** The names in `folder`, none when it does not exist. */
 function namesIn(folder: string): Promise<string[]> {
   return readdir(folder).catch((error: unknown) => {
@@ -89,8 +103,32 @@ async function assertNoLinks(base: string, segments: readonly string[], shown: s
   return stats;
 }
 
+/**
+ * The old folders the package `packageId` has finished copying into its store, each with where its copy is: both
+ * relative to the data folder, with "/" between names. An import restores an old folder's files to its copy.
+ */
+export async function adoptedLegacyFolders(dataDir: string, packageId: string): Promise<Map<string, string>> {
+  const rootSegments = storeSegments(packageId);
+  const recordsSegments = [...rootSegments, ENGINE_FOLDER, ADOPTIONS_FILE];
+  await assertNoLinks(dataDir, recordsSegments, `${ENGINE_FOLDER}/${ADOPTIONS_FILE}`);
+  const records = await readAdoptionRecords(join(dataDir, ...recordsSegments));
+  const adopted = new Map<string, string>();
+  for (const [folder, record] of Object.entries(records ?? {})) {
+    if (record?.state !== "done" || typeof record.into !== "string") continue;
+    // An imported profile can write this file too: a copy only counts at a path the store itself could use.
+    let into: string[];
+    try {
+      into = record.into ? packageFilePathSegments(record.into) : [];
+    } catch {
+      continue;
+    }
+    adopted.set(folder, [...rootSegments, ...into].join("/"));
+  }
+  return adopted;
+}
+
 export function openPackageFileStore(dataDir: string, packageId: string): PackageFileStore {
-  const rootSegments = [...DATA_FOLDERS.packageData.split("/"), ...packageFilePathSegments(packageId)];
+  const rootSegments = storeSegments(packageId);
   const root = join(dataDir, ...rootSegments);
   const adoptionsPath = join(root, ENGINE_FOLDER, ADOPTIONS_FILE);
 
@@ -99,15 +137,6 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
     const segments = packageFilePathSegments(path);
     const stats = await assertNoLinks(dataDir, [...rootSegments, ...segments], path);
     return { absolute: resolveInside(root, ...segments), stats };
-  }
-
-  async function readAdoptions(): Promise<Record<string, AdoptionRecord>> {
-    try {
-      return JSON.parse(new TextDecoder().decode(await readFileBytes(adoptionsPath))) as Record<string, AdoptionRecord>;
-    } catch (error) {
-      if (isMissing(error)) return {};
-      throw error;
-    }
   }
 
   async function writeAdoptions(records: Record<string, AdoptionRecord>): Promise<void> {
@@ -137,7 +166,7 @@ export function openPackageFileStore(dataDir: string, packageId: string): Packag
       ? await locate(into)
       : { absolute: root, stats: null };
     await assertNoLinks(dataDir, rootSegments, packageId);
-    const records = await readAdoptions();
+    const records = await readAdoptionRecords(adoptionsPath);
     const record = records[folder];
     if (record?.state === "done") {
       return { status: "already-done", files: record.files, bytes: record.bytes, skipped: [] };
