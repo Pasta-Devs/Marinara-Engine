@@ -39,7 +39,7 @@ export interface PackageFileStore extends FolderFileStore {
 }
 
 /** The store's own folder, which package paths may not name: it holds the adoption records. */
-const ENGINE_FOLDER = ".marinara";
+export const ENGINE_FOLDER = ".marinara";
 const ADOPTIONS_FILE = "legacy-folders.json";
 const SEGMENT = /^[^/\\:\0]+$/u;
 

@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
+import { ENGINE_FOLDER } from "../package-file-store.js";
 import { writeFullBackupArchive } from "./profile-archive.js";
 import { assertBackupFits, getBackupsRoot, hardenPrivateBackupTree, PRIVATE_DIRECTORY_MODE } from "./backups-folder.js";
 
@@ -54,10 +55,13 @@ export async function removePreImportBackupFiles() {
   if (firstError) throw firstError;
 }
 
-/** Whether the folder `folder` (relative to the data folder, with "/" between names) holds anything. */
+/**
+ * Whether the folder `folder` (relative to the data folder, with "/" between names) holds anything. A package store's
+ * own records folder doesn't count: a package that copied an empty folder into its store's root holds nothing yet.
+ */
 export function dataFolderHasFiles(dataDir: string, folder: string): boolean {
   const path = join(dataDir, ...folder.split("/"));
-  return existsSync(path) ? readdirSync(path).length > 0 : false;
+  return existsSync(path) && readdirSync(path).some((name) => name.toLowerCase() !== ENGINE_FOLDER);
 }
 
 /** Whether a normalized profile asset path already exists in the data folder. */

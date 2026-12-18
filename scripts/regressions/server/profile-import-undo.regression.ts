@@ -401,8 +401,13 @@ try {
   assert.equal(vaultLocks, 2, "the moved memory is restored under the vault's lock");
   assert.equal(await readOrNull(clip("char-1", "clip.mp4")), mp4("profile clip").toString(), "the clip is moved too");
   assert.ok(
-    older.json().warnings.some((warning: any) => warning.type === "skipped_asset" && /fake\.mp4/u.test(warning.path)),
-    "a moved clip still has to be a video",
+    older
+      .json()
+      .warnings.some(
+        (warning: any) =>
+          warning.type === "skipped_asset" && warning.path === "conversation-call-character-videos/char-1/fake.mp4",
+      ),
+    "a moved clip still has to be a video, and the warning names it as the profile does",
   );
   for (const path of [clip("char-1", "fake.mp4"), join(root, "conversation-call-character-videos")]) {
     assert.equal(await readOrNull(path), null, `${path} is not written`);
@@ -440,6 +445,10 @@ try {
   assert.equal(await readOrNull(oldVault("c.json")), null, "nothing is added to the old folder either");
   assert.equal(await readOrNull(clip("char-1", "clip.mp4")), mp4("mine").toString(), "a clip already here is kept");
   assert.equal(await readOrNull(clip("char-2", "clip.mp4")), mp4("missing clip").toString(), "a missing clip is added");
+  // A package that copied an empty folder into its store's root holds only the store's records: that is no vault.
+  const { dataFolderHasFiles } = await import("../../../packages/server/src/platform/backup/safety-copy-files.js");
+  await fs.mkdir(join(root, "package-data", "records-only", ".marinara"), { recursive: true });
+  assert.equal(dataFolderHasFiles(root, "package-data/records-only"), false, "a store's records folder is not content");
   releaseVault();
 } finally {
   Object.assign(fs, { statfs: originalStatfs, rm: originalRm });
