@@ -929,8 +929,9 @@ async function runRoleplayDmCommand(
   const linkedRow = await linkedConversationOf(args.chats, args.chatId);
   const linkedConversationId = linkedRow?.id ?? null;
   // The Roleplay as it is now: generation read it when the turn began, and its cast or link may have changed since.
-  // A failed read keeps the turn's copy rather than failing the DM.
-  const roleplayNow = (await args.chats.getById(args.chatId).catch(() => null)) ?? args.sourceChat;
+  // A failed read fails the DM (the activity says so), as a failed link lookup does: the turn's copy may list a
+  // character who has since been removed.
+  const roleplayNow = (await args.chats.getById(args.chatId)) ?? args.sourceChat;
   // Only the linked Conversation's own characters text there; anyone else in the story texts privately, as the
   // persona's /dm does. Posting a stranger's text in the group showed it under another member's name.
   // `to="private"` skips the linked Conversation for anyone (#10937).
@@ -945,13 +946,23 @@ async function runRoleplayDmCommand(
   }
   if (linkedConversationId && command.to !== "private" && inLinkedCast) {
     const contextMessage = await ensureSourceContextMessage(linkedConversationId, false);
-    const dmMessage = await args.chats.createMessage({
-      chatId: linkedConversationId,
-      role: "assistant",
-      characterId: targetCharId,
-      content: messageText,
-      extra: dmOrigin,
-    });
+    const dmMessage = await args.chats
+      .createMessage({
+        chatId: linkedConversationId,
+        role: "assistant",
+        characterId: targetCharId,
+        content: messageText,
+        extra: dmOrigin,
+      })
+      .catch(async (error: unknown) => {
+        // As on the private path: the story line this attempt copied in goes with the failed DM.
+        if (typeof contextMessage?.id === "string") {
+          await args.chats.removeMessage(contextMessage.id).catch((cleanupErr: unknown) => {
+            logger.warn(cleanupErr, "[commands] Could not remove the story line of a failed Roleplay DM");
+          });
+        }
+        throw error;
+      });
     recordAssistantActivity(linkedConversationId, targetCharId, messageTimestampMsOf(dmMessage));
     if (dmMessage) {
       await args.chats.markAutonomousUnread(linkedConversationId, { characterId: targetCharId }).catch((error) => {
@@ -1016,7 +1027,9 @@ async function runRoleplayDmCommand(
     // The story line this attempt copied in goes too, so a reused thread keeps no context for a DM that never came.
     // A line written earlier (contextMessage is null then) stays.
     if (!createdNewChat && typeof contextMessage?.id === "string") {
-      await args.chats.removeMessage(contextMessage.id).catch(() => undefined);
+      await args.chats.removeMessage(contextMessage.id).catch((cleanupErr: unknown) => {
+        logger.warn(cleanupErr, "[commands] Could not remove the story line of a failed Roleplay DM");
+      });
     }
     if (createdNewChat) {
       try {

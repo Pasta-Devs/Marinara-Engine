@@ -192,6 +192,41 @@ const send = (chats: ReturnType<typeof store>["chats"], rawText = raw, storyCast
   assert.equal(failed.activity()[1]!.error, "roleplay.commands.errors.dmFailed");
   assert.deepEqual(failed.rows, [], "no story line is left in the reused thread");
 
+  // The same in the linked chat, for one of its members.
+  const failedLinked = store([whisperRecord, dmRecord()], { failPost: true });
+  await handleRoleplayDmCommand({
+    command: {
+      type: "dm",
+      character: "Raven",
+      message: "Look up.",
+      raw,
+      resolvedCharacterId: "raven",
+      resolvedCharacterName: "Raven",
+      roleplayActivityTarget: { messageId: "reply", swipeIndex: 0, activityIndex: 1 },
+    },
+    chatId: "rp",
+    sourceChat: { id: "rp", name: "Train RP", connectedChatId: "convo", characterIds: ["raven"] },
+    messageId: "reply",
+    allChatMessages: [{ id: "u1", role: "user", content: "I wave at Raven." }],
+    chats: failedLinked.chats,
+    sendAssistantAction: () => {},
+  });
+  assert.equal(failedLinked.activity()[1]!.error, "roleplay.commands.errors.dmFailed");
+  assert.deepEqual(failedLinked.rows, [], "no story line is left in the linked chat");
+
+  // The Roleplay can't be read again: the DM fails rather than trusting the copy from the start of the turn.
+  const unreadable = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"], storyCast: ["raven", "jubilee"] });
+  const readRoleplay = unreadable.chats.getById;
+  let roleplayReads = 0;
+  unreadable.chats.getById = async (id: string) => {
+    // The link lookup reads the Roleplay first; the read before the cast check is the one that fails.
+    if (id === "rp" && ++roleplayReads > 1) throw new Error("storage busy");
+    return readRoleplay(id);
+  };
+  await send(unreadable.chats, raw, ["raven", "jubilee"]);
+  assert.equal(unreadable.rows.length, 0);
+  assert.equal(unreadable.activity()[1]!.error, "roleplay.commands.errors.dmFailed");
+
   // Removed from the story during the turn: the Roleplay read when it began still lists Raven, the one now does not.
   const removed = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"], storyCast: ["jubilee"] });
   await send(removed.chats, raw, ["raven", "jubilee"]);
