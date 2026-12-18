@@ -222,7 +222,19 @@ Abre **Search and Professor Mari settings → Professor Mari** (ajustes de búsq
 
 Todas las versiones de Mari tienen las mismas herramientas y permisos. Cuando Mari consulta una guía, selecciona un enlace en **Sources** (fuentes), debajo de la respuesta, para abrir la sección que consultó.
 
-**Golden Chad Mari** aparece tras 100 horas de juego. Puedes elegir **Feral Raccoon Mari** todo el año. **Party Mari** aparece por primera vez el 29 de diciembre de 2026 y **After-Party Mari** el 1 de enero de 2027 a las 4 de la mañana, hora local. Ambas siguen disponibles después de las fiestas. En **Settings → Appearance** (ajustes → apariencia), **Disable seasonal Engine themes** (desactivar los temas de temporada) quita los adornos y conserva tu elección de Mari.
+**Golden Chad Mari** aparece tras 100 horas de juego. Puedes elegir **Feral Raccoon Mari** todo el año. **Party Mari** aparece por primera vez el 29 de diciembre de 2026 y **After-Party Mari** el 1 de enero de 2027 a las 4 de la mañana, hora local. Después de su primera aparición, puedes elegir a cada Mari festiva en cualquier momento, aunque desactives los temas de temporada.
+
+Si activas los temas de temporada, Marinara cambia de Mari automáticamente cada año según la hora local de tu dispositivo.
+
+| Mari | Inicio | Fin |
+| --- | --- | --- |
+| **Feral Raccoon Mari** | 30 de octubre, 00:00 | 1 de noviembre, 12:00 |
+| **Party Mari** | 29 de diciembre, 00:00 | 1 de enero, 04:00 |
+| **After-Party Mari** | 1 de enero, 04:00 | 4 de enero, 00:00 |
+
+Si eliges otra Mari durante un evento, se queda hasta que termine. Aunque cambies a **Party Mari** por otra, **After-Party Mari** toma el relevo a las 4 de la mañana. Tu Mari habitual vuelve después de Halloween y el 4 de enero.
+
+Para conservar a tu Mari habitual y quitar los adornos, activa **Disable seasonal Engine themes** (desactivar los temas de temporada) en **Settings → Appearance** (ajustes → apariencia).
 
 ### Skills
 

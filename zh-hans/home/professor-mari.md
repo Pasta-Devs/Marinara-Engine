@@ -220,7 +220,19 @@ Send now 只适用于纯文字。带文件、`@` 链接或交给她的某个字�
 
 每个版本的 Mari 都有相同的工具和权限。Mari 查阅指南后，点击回答下方 **Sources**（来源）中的链接，即可打开她查阅的章节。
 
-游玩满 100 小时后就能选择 **Golden Chad Mari**。**Feral Raccoon Mari** 全年可选。**Party Mari** 首次登场于 2026 年 12 月 29 日，**After-Party Mari** 首次登场于当地时间 2027 年 1 月 1 日凌晨 4 点。节日过后，两者仍可选择。在 **Settings → Appearance**（设置 → 外观）中开启 **Disable seasonal Engine themes**（禁用季节性主题）即可关闭装饰，保留你选中的 Mari。
+游玩满 100 小时后就能选择 **Golden Chad Mari**。**Feral Raccoon Mari** 全年可选。**Party Mari** 首次登场于 2026 年 12 月 29 日，**After-Party Mari** 首次登场于当地时间 2027 年 1 月 1 日凌晨 4 点。每位节日 Mari 首次登场后，即使关闭节日主题，你也可以随时选择她。
+
+开启节日主题后，Marinara 每年都会按设备的当地时间自动切换 Mari。
+
+| Mari | 开始 | 结束 |
+| --- | --- | --- |
+| **Feral Raccoon Mari** | 10 月 30 日 0 点 | 11 月 1 日中午 12 点 |
+| **Party Mari** | 12 月 29 日 0 点 | 1 月 1 日凌晨 4 点 |
+| **After-Party Mari** | 1 月 1 日凌晨 4 点 | 1 月 4 日 0 点 |
+
+如果你在活动期间改选了其他 Mari，她会留到这次活动结束。即使你换掉了 **Party Mari**，凌晨 4 点也会自动切换到 **After-Party Mari**。万圣节活动结束时和 1 月 4 日，系统会切回你平时使用的 Mari。
+
+如果想保留平时使用的 Mari 并隐藏装饰，请在 **Settings → Appearance**(设置 → 外观)中开启 **Disable seasonal Engine themes**(禁用节日主题)。
 
 ### Skill
 

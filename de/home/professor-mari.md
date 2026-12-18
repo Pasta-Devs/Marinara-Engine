@@ -220,7 +220,19 @@ Du kannst ihr Fenster schließen, während sie arbeitet. Eine dünne Linie am un
 
 Jede Mari hat dieselben Werkzeuge und Berechtigungen. Liest sie einen Leitfaden, öffnest du den verwendeten Abschnitt über einen Link unter **Sources** (Quellen) unter ihrer Antwort.
 
-**Golden Chad Mari** erscheint nach 100 Stunden Spielzeit. **Feral Raccoon Mari** kannst du das ganze Jahr über wählen. **Party Mari** erscheint erstmals am 29. Dezember 2026, **After-Party Mari** am 1. Januar 2027 um 4 Uhr Ortszeit. Beide bleiben nach den Feiertagen verfügbar. Mit **Disable seasonal Engine themes** (saisonale Designs deaktivieren) unter **Settings → Appearance** (Einstellungen → Erscheinungsbild) schaltest du die Dekoration aus. Deine Mari bleibt ausgewählt.
+**Golden Chad Mari** erscheint nach 100 Stunden Spielzeit. **Feral Raccoon Mari** kannst du das ganze Jahr über wählen. **Party Mari** erscheint erstmals am 29. Dezember 2026, **After-Party Mari** am 1. Januar 2027 um 4 Uhr Ortszeit. Nach ihrem ersten Auftritt kannst du jede Feiertagsvariante von Mari jederzeit wählen, auch wenn du saisonale Designs ausschaltest.
+
+Bei eingeschalteten saisonalen Designs wechselt Marinara jedes Jahr automatisch die Mari-Variante. Es gilt die Ortszeit deines Geräts.
+
+| Mari | Beginn | Ende |
+| --- | --- | --- |
+| **Feral Raccoon Mari** | 30. Oktober, 0 Uhr | 1. November, 12 Uhr |
+| **Party Mari** | 29. Dezember, 0 Uhr | 1. Januar, 4 Uhr |
+| **After-Party Mari** | 1. Januar, 4 Uhr | 4. Januar, 0 Uhr |
+
+Wenn du während eines Events eine andere Mari wählst, bleibt sie bis zum Ende dieses Events. Auch wenn du **Party Mari** ersetzt, übernimmt um 4 Uhr **After-Party Mari**. Nach Halloween und am 4. Januar kehrt deine gewohnte Mari zurück.
+
+Wenn du deine gewohnte Mari behalten und auf die Dekoration verzichten möchtest, aktiviere unter **Settings → Appearance** (Einstellungen → Erscheinungsbild) die Option **Disable seasonal Engine themes** (saisonale Designs deaktivieren).
 
 ### Skills
 
