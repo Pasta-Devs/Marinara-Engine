@@ -173,7 +173,10 @@ for (const owner of ["character", "persona"] as const) {
       if (testInfo.project.use.hasTouch) {
         // A pointer over the stacked save and avatar notices pauses their timers and blocks Close image.
         await page.mouse.move(0, 0);
-        await expect(page.locator('[data-sonner-toast][data-type="success"]')).toHaveCount(0, { timeout: 12_000 });
+        const notices = page.locator('[data-sonner-toast][data-type="success"]');
+        const confirmation = owner === "character" ? "Character avatar updated." : "Persona avatar updated.";
+        await expect(notices.filter({ hasText: confirmation })).toBeVisible();
+        await expect(notices).toHaveCount(0, { timeout: 12_000 });
       }
       await viewer.getByRole("button", { name: "Close image", exact: true }).click();
       // Reopening an open Character editor keeps its section, so switch to Basics in the editor.
