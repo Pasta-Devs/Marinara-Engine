@@ -1245,7 +1245,7 @@ export function useDeleteChatGroup() {
       qc.setQueryData<Chat[]>(chatKeys.group(groupId), []);
       qc.setQueryData<HomeFeedSnapshot>(homeFeedKeys.snapshot(), (old) => removeChatsFromHomeFeed(old, removedIds));
 
-      return { previous, previousGroup, previousHomeFeed, groupId };
+      return { previous, previousGroup, previousHomeFeed, groupId, removedIds };
     },
     onError: (_err, _input, context) => {
       if (context?.previous) qc.setQueryData(chatKeys.list(), context.previous);
@@ -1256,11 +1256,15 @@ export function useDeleteChatGroup() {
         qc.invalidateQueries({ queryKey: chatKeys.group(context.groupId) });
       }
     },
-    onSettled: (_data, _err, _input, context) => {
+    onSettled: (_data, error, _input, context) => {
       qc.invalidateQueries({ queryKey: chatKeys.list() });
       qc.invalidateQueries({ queryKey: homeFeedKeys.all });
       if (context?.groupId) {
         qc.invalidateQueries({ queryKey: chatKeys.group(context.groupId) });
+      }
+      // As for one deleted chat: a linked chat's row reads the detail, which must not keep naming a deleted chat.
+      if (!error) {
+        for (const id of context?.removedIds ?? []) qc.removeQueries({ queryKey: chatKeys.detail(id), exact: true });
       }
     },
   });
