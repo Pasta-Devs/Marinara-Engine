@@ -13,20 +13,9 @@ import {
   type PictureCheckMode,
 } from "../decision/picture-decisions.js";
 import type { DecisionBackend } from "../decision/decision-default.js";
-import {
-  closeSync,
-  existsSync,
-  mkdirSync,
-  openSync,
-  readdirSync,
-  readFileSync,
-  readSync,
-  statSync,
-  unlinkSync,
-} from "node:fs";
 import { sha256Hex } from "../../utils/sha256.js";
 import { logger } from "../../lib/logger.js";
-import { basename, extname, join } from "node:path";
+import { basename, extname, join } from "../../platform/host-path.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
 import { generateImage, type ImageGenRequest, type ImageGenResult } from "../image/image-generation.js";
@@ -64,12 +53,23 @@ import {
   type ImageStyleProfileSettings,
   type SceneIllustrationCharacterPrompt,
   utf8ByteLength,
+  bytesToBase64,
 } from "@marinara-engine/shared";
 import type { ImageGenerationSize } from "../image/image-generation-settings.js";
 import { compileImagePrompt } from "../image/image-prompt-compiler.js";
 import { loadGameStoryboardImagePrompt } from "../image/game-storyboard-image-prompt.js";
 import { SPATIAL_LOCATION_REFERENCE_PROMPT_LINE } from "../image/spatial-location-reference.js";
 import { writeFileAtomicSync } from "../../platform/atomic-write.js";
+import {
+  fileInfoSync,
+  listFolderSync,
+  makeFolderSync,
+  pathExists,
+  readFileBytesSync,
+  readFileHeadSync,
+  readTextFileSync,
+  removeFileSync,
+} from "../../platform/files.js";
 import { getSharp, type SharpFn } from "../../utils/sharp.js";
 
 const NPC_AVATAR_DIR = dataPath(DATA_DIR, "npcAvatars");
@@ -260,7 +260,7 @@ const GENERATED_BACKGROUND_REMAKE = /^--(\d{1,6})\.([a-z0-9]+)$/u;
 /** The newest usable picture of a generated place: its latest remake, or the first picture. */
 export function latestGeneratedBackgroundPath(targetDir: string, slug: string): string | null {
   let latest: { take: number; path: string } | null = null;
-  for (const file of readdirSync(targetDir)) {
+  for (const file of listFolderSync(targetDir)) {
     if (!file.startsWith(`${slug}--`)) continue;
     const match = GENERATED_BACKGROUND_REMAKE.exec(file.slice(slug.length));
     if (!match || !(GENERATED_GAME_BACKGROUND_EXTS as readonly string[]).includes(match[2]!)) continue;
@@ -274,7 +274,7 @@ export function latestGeneratedBackgroundPath(targetDir: string, slug: string): 
 /** The name for a new picture of a place that already has one: the next free `<slug>--N`. */
 export function nextGeneratedBackgroundSlug(targetDir: string, slug: string): string {
   let highest = 1;
-  for (const file of readdirSync(targetDir)) {
+  for (const file of listFolderSync(targetDir)) {
     if (!file.startsWith(`${slug}--`)) continue;
     const match = GENERATED_BACKGROUND_REMAKE.exec(file.slice(slug.length));
     if (match) highest = Math.max(highest, Number(match[1]));
@@ -289,9 +289,9 @@ function removeOtherGeneratedBackgroundFormats(targetDir: string, slug: string, 
   for (const ext of GENERATED_GAME_BACKGROUND_EXTS) {
     if (ext === keptExt) continue;
     const candidate = generatedBackgroundPath(targetDir, slug, ext);
-    if (!existsSync(candidate)) continue;
+    if (!pathExists(candidate)) continue;
     try {
-      unlinkSync(candidate);
+      removeFileSync(candidate);
       removed.push(basename(candidate));
     } catch (err) {
       logger.warn(err, "[game-asset-gen] Could not remove the previous background %s", candidate);
@@ -319,18 +319,11 @@ function existingGeneratedPortraitPath(targetDir: string, slug: string): string 
 /** A picture file that exists, is not empty, and starts with a known image signature. */
 export function isUsableGeneratedImagePath(filePath: string): boolean {
   try {
-    if (!existsSync(filePath)) return false;
-    const stat = statSync(filePath);
-    if (!stat.isFile() || stat.size <= 0) return false;
+    if (!pathExists(filePath)) return false;
+    const stat = fileInfoSync(filePath);
+    if (!stat.isFile || stat.size <= 0) return false;
     // The file signature is in the first bytes; large pictures aren't read whole just to check.
-    const header = Buffer.alloc(16);
-    const fd = openSync(filePath, "r");
-    try {
-      readSync(fd, header, 0, header.length, 0);
-    } finally {
-      closeSync(fd);
-    }
-    return detectImageExt(header) !== null;
+    return detectImageExt(readFileHeadSync(filePath, 16)) !== null;
   } catch {
     return false;
   }
@@ -366,8 +359,8 @@ export function readAvatarBase64(avatarPath: string | null | undefined): string 
 
   if (!diskPath) return undefined;
   try {
-    if (!existsSync(diskPath)) return undefined;
-    return readFileSync(diskPath).toString("base64");
+    if (!pathExists(diskPath)) return undefined;
+    return bytesToBase64(readFileBytesSync(diskPath));
   } catch {
     return undefined;
   }
@@ -836,7 +829,7 @@ export async function generateNpcPortrait(req: NpcPortraitRequest): Promise<stri
       },
     );
 
-    if (!existsSync(avatarDir)) mkdirSync(avatarDir, { recursive: true });
+    if (!pathExists(avatarDir)) makeFolderSync(avatarDir);
     const avatarBuffer = Buffer.from(result.base64, "base64");
     const ext = normalizeGeneratedImageExt(result, avatarBuffer);
     const avatarPath = join(avatarDir, `${slug}.${ext}`);
@@ -1327,7 +1320,7 @@ export async function generateBackground(req: BackgroundGenRequest): Promise<str
       },
     );
 
-    if (!existsSync(targetDir)) mkdirSync(targetDir, { recursive: true });
+    if (!pathExists(targetDir)) makeFolderSync(targetDir);
     const image = await gameBackgroundImage(result, size);
     const targetPath = generatedBackgroundPath(targetDir, slug, image.ext);
     writeFileAtomicSync(targetPath, image.buffer);
@@ -1360,7 +1353,7 @@ export async function generateChatBackground(req: ChatBackgroundGenRequest): Pro
   if (!baseSlug) return null;
 
   const placeSlug = `generated-${baseSlug}`;
-  if (!existsSync(CHAT_BACKGROUND_DIR)) mkdirSync(CHAT_BACKGROUND_DIR, { recursive: true });
+  if (!pathExists(CHAT_BACKGROUND_DIR)) makeFolderSync(CHAT_BACKGROUND_DIR);
 
   const previousPath = latestGeneratedBackgroundPath(CHAT_BACKGROUND_DIR, placeSlug);
   if (previousPath && !req.force) return basename(previousPath);
@@ -1461,9 +1454,9 @@ type ChatBackgroundScenes = Record<
 >;
 
 function readChatBackgroundScenes(): ChatBackgroundScenes {
-  if (!existsSync(CHAT_BACKGROUND_SCENES_PATH)) return {};
+  if (!pathExists(CHAT_BACKGROUND_SCENES_PATH)) return {};
   try {
-    const parsed = JSON.parse(readFileSync(CHAT_BACKGROUND_SCENES_PATH, "utf-8"));
+    const parsed = JSON.parse(readTextFileSync(CHAT_BACKGROUND_SCENES_PATH));
     return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as ChatBackgroundScenes) : {};
   } catch {
     return {};
@@ -1533,7 +1526,7 @@ function galleryBackground(value: string | null | undefined): GalleryBackground 
   // A card moved between libraries (#10015) keeps the pictures saved before the move in the other library's folder.
   const named = dataPath(DATA_DIR, "gallery", folder, match[2]!, file);
   const moved = dataPath(DATA_DIR, "gallery", folder === "personas" ? "characters" : "personas", match[2]!, file);
-  const path = existsSync(named) || !existsSync(moved) ? named : moved;
+  const path = pathExists(named) || !pathExists(moved) ? named : moved;
   if (!isUsableGeneratedImagePath(path)) return null;
   // Named after the decoded file, so two spellings of one address (room.png, %72oom.png) share versions.
   const identity = `${folder}/${match[2]}/${file}`;
@@ -1542,9 +1535,9 @@ function galleryBackground(value: string | null | undefined): GalleryBackground 
 }
 
 function readGalleryBackgroundLinks(): Record<string, string> {
-  if (!existsSync(CHAT_BACKGROUND_GALLERY_LINKS_PATH)) return {};
+  if (!pathExists(CHAT_BACKGROUND_GALLERY_LINKS_PATH)) return {};
   try {
-    const parsed = JSON.parse(readFileSync(CHAT_BACKGROUND_GALLERY_LINKS_PATH, "utf-8"));
+    const parsed = JSON.parse(readTextFileSync(CHAT_BACKGROUND_GALLERY_LINKS_PATH));
     return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, string>) : {};
   } catch {
     return {};
@@ -1556,7 +1549,7 @@ function rememberGalleryBackgroundLink(source: GalleryBackground): void {
     const links = readGalleryBackgroundLinks();
     if (links[source.stem] === source.url) return;
     links[source.stem] = source.url;
-    if (!existsSync(CHAT_BACKGROUND_DIR)) mkdirSync(CHAT_BACKGROUND_DIR, { recursive: true });
+    if (!pathExists(CHAT_BACKGROUND_DIR)) makeFolderSync(CHAT_BACKGROUND_DIR);
     writeFileAtomicSync(CHAT_BACKGROUND_GALLERY_LINKS_PATH, JSON.stringify(links, null, 2));
   } catch (err) {
     logger.warn(err, '[background-weather] Could not remember the gallery picture "%s"', source.url);
@@ -1822,7 +1815,7 @@ async function makeChatBackgroundWeatherVersion(req: ChatBackgroundVersionReques
     compiled.prompt,
   );
   try {
-    const reference = readFileSync(source.path).toString("base64");
+    const reference = bytesToBase64(readFileBytesSync(source.path));
     const drawVersion = () =>
       generateImage(req.imgModel, req.imgBaseUrl, req.imgApiKey, req.imgSource || req.imgService || "", {
         prompt: compiled.prompt,
@@ -1903,9 +1896,9 @@ const WINDOW_MASK_WIDTH = 640;
 type ChatBackgroundMasks = Record<string, string>;
 
 function readChatBackgroundMasks(): ChatBackgroundMasks {
-  if (!existsSync(CHAT_BACKGROUND_MASKS_PATH)) return {};
+  if (!pathExists(CHAT_BACKGROUND_MASKS_PATH)) return {};
   try {
-    const parsed = JSON.parse(readFileSync(CHAT_BACKGROUND_MASKS_PATH, "utf-8"));
+    const parsed = JSON.parse(readTextFileSync(CHAT_BACKGROUND_MASKS_PATH));
     return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as ChatBackgroundMasks) : {};
   } catch {
     return {};
@@ -1915,7 +1908,7 @@ function readChatBackgroundMasks(): ChatBackgroundMasks {
 /** Records a picture's stencil in masks.json. False when the index couldn't be written. */
 function rememberChatBackgroundMask(baseFilename: string, value: string): boolean {
   try {
-    if (!existsSync(CHAT_BACKGROUND_MASK_DIR)) mkdirSync(CHAT_BACKGROUND_MASK_DIR, { recursive: true });
+    if (!pathExists(CHAT_BACKGROUND_MASK_DIR)) makeFolderSync(CHAT_BACKGROUND_MASK_DIR);
     const masks = readChatBackgroundMasks();
     masks[baseFilename] = value;
     writeFileAtomicSync(CHAT_BACKGROUND_MASKS_PATH, JSON.stringify(masks, null, 2));
@@ -1957,7 +1950,7 @@ export function chatBackgroundWindowMaskPath(filename: string): string | null {
   const mask = readChatBackgroundMasks()[plain];
   if (!mask || mask === "none" || mask !== basename(mask) || !mask.endsWith(".png")) return null;
   const path = join(CHAT_BACKGROUND_MASK_DIR, mask);
-  return existsSync(path) ? path : null;
+  return pathExists(path) ? path : null;
 }
 
 /**
@@ -1972,7 +1965,7 @@ function windowMaskSize(pictureWidth: number, pictureHeight: number) {
   };
 }
 
-async function rawRgb(sharp: SharpFn, image: Buffer | string, width: number, height: number) {
+async function rawRgb(sharp: SharpFn, image: Uint8Array | string, width: number, height: number) {
   const raw = (await sharp(image, { limitInputPixels: GENERATED_BACKGROUND_MAX_INPUT_PIXELS })
     .flatten({ background: "#000000" })
     .resize(width, height, { fit: "fill" })
@@ -2024,7 +2017,7 @@ function isWindowMagenta(r: number, g: number, b: number): boolean {
  */
 export async function windowMaskFromRepaint(
   answer: Buffer,
-  picture: Buffer | string,
+  picture: Uint8Array | string,
   pictureWidth: number,
   pictureHeight: number,
 ): Promise<{ png: Buffer; coverage: number } | null> {
@@ -2079,7 +2072,7 @@ async function makeChatBackgroundWindowMask(
   try {
     // One snapshot of the picture for the request and the comparison, so a picture replaced under the
     // same name meanwhile can't get a stencil of another window layout.
-    const sourceBytes = readFileSync(basePath);
+    const sourceBytes = readFileBytesSync(basePath);
     const sourceHash = sha256Hex(sourceBytes);
     const meta = (await sharp(sourceBytes, { limitInputPixels: GENERATED_BACKGROUND_MAX_INPUT_PIXELS }).metadata()) as {
       width?: number;
@@ -2110,7 +2103,7 @@ async function makeChatBackgroundWindowMask(
         quality: req.imgQuality,
         fallback: req.imgFallback,
         signal: req.signal,
-        referenceImage: sourceBytes.toString("base64"),
+        referenceImage: bytesToBase64(sourceBytes),
         referenceIsCanvas: true,
         preserveProviderOutput: true,
       },
@@ -2126,7 +2119,7 @@ async function makeChatBackgroundWindowMask(
       logger.info('[background-weather] The stencil of "%s" changed meanwhile; keeping that one', baseFilename);
       return maskNow ?? null;
     }
-    const sourceNow = existsSync(basePath) ? sha256Hex(readFileSync(basePath)) : "";
+    const sourceNow = pathExists(basePath) ? sha256Hex(readFileBytesSync(basePath)) : "";
     if (sourceNow !== sourceHash) {
       logger.info('[background-weather] "%s" was replaced while its stencil was made; dropping it', baseFilename);
       return null;
@@ -2136,7 +2129,7 @@ async function makeChatBackgroundWindowMask(
       return rememberChatBackgroundMask(baseFilename, "none") ? "none" : null;
     }
     const { png, coverage } = cleaned;
-    if (!existsSync(CHAT_BACKGROUND_MASK_DIR)) mkdirSync(CHAT_BACKGROUND_MASK_DIR, { recursive: true });
+    if (!pathExists(CHAT_BACKGROUND_MASK_DIR)) makeFolderSync(CHAT_BACKGROUND_MASK_DIR);
     // Named by a hash of the whole file name, so inn.png and inn.jpg keep stencils of their own and a
     // long name stays within file name limits.
     const maskName = source.gallery
@@ -2203,7 +2196,7 @@ export async function generateSceneIllustration(req: SceneIllustrationGenRequest
       },
     );
 
-    if (!existsSync(targetDir)) mkdirSync(targetDir, { recursive: true });
+    if (!pathExists(targetDir)) makeFolderSync(targetDir);
     const image = await gameBackgroundImage(result, size);
     const targetPath = generatedBackgroundPath(targetDir, slug, image.ext);
     writeFileAtomicSync(targetPath, image.buffer);

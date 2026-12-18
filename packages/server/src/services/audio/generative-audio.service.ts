@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
-import { addAbortListener } from "node:events";
-import { access, mkdir, readdir, unlink } from "node:fs/promises";
-import { join } from "node:path";
+import { addAbortListener } from "../../platform/abort-listener.js";
+import { fileInfo, listFolderEntries, makeFolder, removeFile } from "../../platform/files.js";
+import { join } from "../../platform/host-path.js";
 import {
   GENERATIVE_AUDIO_DEFAULTS,
   GENERATIVE_AUDIO_SOURCES,
@@ -239,8 +239,8 @@ async function compose(
   const directory = join(GAME_ASSETS_DIR, category);
   if (context && !isConnectionTest) {
     // A user-supplied replacement covers the context as well as a generated file.
-    const covered = (await readdir(directory, { withFileTypes: true }).catch(() => [])).find(
-      (entry) => entry.isFile() && !entry.name.startsWith(".") && AUDIO_FILE_PATTERN.test(entry.name),
+    const covered = (await listFolderEntries(directory).catch(() => [])).find(
+      (entry) => entry.isFile && !entry.name.startsWith(".") && AUDIO_FILE_PATTERN.test(entry.name),
     );
     if (covered)
       return {
@@ -264,7 +264,7 @@ async function compose(
   };
   if (!isConnectionTest) {
     try {
-      await access(join(GAME_ASSETS_DIR, path));
+      await fileInfo(join(GAME_ASSETS_DIR, path));
       describe();
       return { tag, path, cached: true };
     } catch {
@@ -275,17 +275,17 @@ async function compose(
   const bytes = await generateAudioBytes(config, kind, prompt, {
     lengthMs: context ? (context.lengthMs ?? 120_000) : undefined,
   });
-  await mkdir(directory, { recursive: true });
+  await makeFolder(directory);
   await writeFileAtomic(join(GAME_ASSETS_DIR, path), bytes);
   describe();
   if (isConnectionTest) {
-    const previousTracks = await readdir(directory, { withFileTypes: true }).catch((error) => {
+    const previousTracks = await listFolderEntries(directory).catch((error) => {
       logger.warn(error, "Failed to list previous connection test tracks");
       return [];
     });
     for (const entry of previousTracks) {
-      if (entry.isFile() && /^generated-[a-f0-9]{16}\.mp3$/.test(entry.name) && entry.name !== filename)
-        await unlink(join(directory, entry.name)).catch((error) =>
+      if (entry.isFile && /^generated-[a-f0-9]{16}\.mp3$/.test(entry.name) && entry.name !== filename)
+        await removeFile(join(directory, entry.name)).catch((error) =>
           logger.warn(error, "Failed to remove a previous connection test track"),
         );
     }
