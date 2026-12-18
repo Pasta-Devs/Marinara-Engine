@@ -64,7 +64,7 @@ const spellsDoc = () => [
     cost: [{ pool: "slots_1", amount: 1 }],
     applies: [{ condition: "prone", duration: { rounds: 1 } }],
   }),
-  // An entry from before 1.872 that also says perCostStepsEvery: its targets still grow each step.
+  // An entry from before 1.874 that also says perCostStepsEvery: its targets still grow each step.
   spell("seize", "Seize", {
     targetCount: 1,
     targetsPerCostStep: 1,

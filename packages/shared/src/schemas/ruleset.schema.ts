@@ -7519,7 +7519,7 @@ const catalogMechanicsObject = z
     /** How many more targets one step of a higher cost lets a use take (Capability API 1.171), up
      *  to 20 in all: 5e's Hold Person, one more creature for each slot level above 2nd. */
     targetsPerCostStep: z.number().int().min(1).max(10).optional(),
-    /** `targetsPerCostStep` adds once for every this many steps (Capability API 1.872): a spell
+    /** `targetsPerCostStep` adds once for every this many steps (Capability API 1.874): a spell
      *  taking one more creature for every two slot levels above its own is 2. */
     targetsPerCostStepsEvery: z.number().int().min(2).max(9).optional(),
     /** What using this entry does to a CHECK the character is about to make, rather than to a
@@ -13453,7 +13453,7 @@ const combatAbilitySourceSchema = battleSkillsSchema.extend({
    *  API 1.856). A row's own `mechanics.actions` comes first; a blank or 0 column reads as 1. */
   actions: z.object({ column: sheetId }).strict().optional(),
   /** `false`: an opponent the Game Master invents gets none of this list, boss or not, and is never
-   *  shown it (Capability API 1.872). A bestiary creature's sheet and the party's keep it. Absent,
+   *  shown it (Capability API 1.874). A bestiary creature's sheet and the party's keep it. Absent,
    *  an invented opponent may hold it as before. */
   invented: z.literal(false).optional(),
   /** A row's column selects its own spellcasting references (1.108); other rows keep the source's. */

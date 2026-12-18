@@ -7876,15 +7876,15 @@ function carriesGrantChains871(value: unknown, depth = 0): boolean {
   return featureValues(read).some((one) => carriesGrantChains871(one, depth + 1));
 }
 
-/** A catalog entry's `targetsPerCostStepsEvery` (1.872). */
-function carriesTargetsStepsEvery872(value: unknown, depth = 0): boolean {
+/** A catalog entry's `targetsPerCostStepsEvery` (1.874). */
+function carriesTargetsStepsEvery874(value: unknown, depth = 0): boolean {
   if (!value || depth > 40) return false;
-  if (Array.isArray(value)) return value.some((one) => carriesTargetsStepsEvery872(one, depth + 1));
+  if (Array.isArray(value)) return value.some((one) => carriesTargetsStepsEvery874(one, depth + 1));
   const record = plainRecord(value);
   if (!record) return false;
   if (plainRecord(record.mechanics)?.targetsPerCostStepsEvery !== undefined) return true;
   const { $comment: _comment, ...read } = record;
-  return featureValues(read).some((one) => carriesTargetsStepsEvery872(one, depth + 1));
+  return featureValues(read).some((one) => carriesTargetsStepsEvery874(one, depth + 1));
 }
 
 /** A bestiary creature's wild-encounter keys (1.863): `habitats` or `wild` on a catalog entry's `creature`. A
@@ -9072,18 +9072,18 @@ function capabilityPackageInstallIssueFor(
   if (!declaresApi(871) && inRulesetOrCatalogs(carriesGrantChains871)) {
     return 'A ruleset whose builder grants apply the given entries\' own grants ("applyGrants"), give an entry once per source ("stacks") or raise earlier choices ("fromChoices") requires schemaVersion 2 and capabilityApi 1.871 or newer';
   }
-  // Lists closed to invented opponents, 1.872: a strict key on `combat.abilities`, which only the ruleset writes.
-  const abilities872 = plainRecord(plainRecord(ruleset)?.combat)?.abilities;
+  // Lists closed to invented opponents, 1.874: a strict key on `combat.abilities`, which only the ruleset writes.
+  const abilities874 = plainRecord(plainRecord(ruleset)?.combat)?.abilities;
   if (
-    !declaresApi(872) &&
-    Array.isArray(abilities872) &&
-    abilities872.some((source) => plainRecord(source)?.invented !== undefined)
+    !declaresApi(874) &&
+    Array.isArray(abilities874) &&
+    abilities874.some((source) => plainRecord(source)?.invented !== undefined)
   ) {
-    return 'A ruleset with a combat ability list closed to invented opponents ("invented") requires schemaVersion 2 and capabilityApi 1.872 or newer';
+    return 'A ruleset with a combat ability list closed to invented opponents ("invented") requires schemaVersion 2 and capabilityApi 1.874 or newer';
   }
-  // Extra targets spaced out, 1.872: a strict key on a catalog entry's mechanics, in catalog files too.
-  if (!declaresApi(872) && inRulesetOrCatalogs(carriesTargetsStepsEvery872)) {
-    return 'A ruleset whose entry spaces out its extra targets ("targetsPerCostStepsEvery") requires schemaVersion 2 and capabilityApi 1.872 or newer';
+  // Extra targets spaced out, 1.874: a strict key on a catalog entry's mechanics, in catalog files too.
+  if (!declaresApi(874) && inRulesetOrCatalogs(carriesTargetsStepsEvery874)) {
+    return 'A ruleset whose entry spaces out its extra targets ("targetsPerCostStepsEvery") requires schemaVersion 2 and capabilityApi 1.874 or newer';
   }
   if (!declaresApi(220) && carriesBorrowedCatalog215(ruleset)) {
     return "A ruleset with a catalog borrowed from another ruleset requires schemaVersion 2 and capabilityApi 1.220 or newer";

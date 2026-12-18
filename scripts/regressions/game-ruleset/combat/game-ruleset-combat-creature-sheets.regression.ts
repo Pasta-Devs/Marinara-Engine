@@ -21,7 +21,7 @@
  *   - An invented enemy that is not a boss keeps only the entries its ruleset opens to its sheet (the
  *     spell list by class), and the choices it left open are filled by its temperament and
  *     competence, only with what it can pay for, the same way every time. A boss is written in full.
- *   - A list whose ability source says `invented: false` (1.872) is emptied on every invented sheet,
+ *   - A list whose ability source says `invented: false` (1.874) is emptied on every invented sheet,
  *     boss or not, and never filled in; a bestiary creature's sheet and a party member keep it.
  *   - A Game Master's invention may be a sheet too, so an invented mage has slots and spells: read
  *     leniently (what the ruleset lacks is dropped by name, a row named after a catalog entry IS that
@@ -1808,13 +1808,13 @@ const spellbook = parsedOrThrow(
   assert.equal(issuesOf(withInvented(false)), "", "an ability source may say invented: false");
   assert.match(issuesOf(withInvented(true)), /invented/, "and only false: true is what it already is");
 
-  // An Engine before 1.872 would refuse the key, so a ruleset that writes it declares 1.872.
-  assert.equal(getCapabilityPackageInstallIssue(manifest(871), variant(fiveEText)), null);
+  // An Engine before 1.874 would refuse the key, so a ruleset that writes it declares 1.874.
+  assert.equal(getCapabilityPackageInstallIssue(manifest(873), variant(fiveEText)), null);
   assert.match(
-    getCapabilityPackageInstallIssue(manifest(871), withInvented(false)) ?? "",
-    /requires schemaVersion 2 and capabilityApi 1\.872 or newer/,
+    getCapabilityPackageInstallIssue(manifest(873), withInvented(false)) ?? "",
+    /requires schemaVersion 2 and capabilityApi 1\.874 or newer/,
   );
-  assert.equal(getCapabilityPackageInstallIssue(manifest(872), withInvented(false)), null);
+  assert.equal(getCapabilityPackageInstallIssue(manifest(874), withInvented(false)), null);
 
   // Extra targets spaced out (`targetsPerCostStepsEvery`): the same minor.
   const withTargetsEvery = variant(fiveEText, (doc) => {
@@ -1840,10 +1840,10 @@ const spellbook = parsedOrThrow(
   });
   assert.equal(issuesOf(withTargetsEvery), "", "extra targets may be spaced out");
   assert.match(
-    getCapabilityPackageInstallIssue(manifest(871), withTargetsEvery) ?? "",
-    /requires schemaVersion 2 and capabilityApi 1\.872 or newer/,
+    getCapabilityPackageInstallIssue(manifest(873), withTargetsEvery) ?? "",
+    /requires schemaVersion 2 and capabilityApi 1\.874 or newer/,
   );
-  assert.equal(getCapabilityPackageInstallIssue(manifest(872), withTargetsEvery), null);
+  assert.equal(getCapabilityPackageInstallIssue(manifest(874), withTargetsEvery), null);
 
   const closed = structuredClone(spellbook);
   closed.combat!.abilities!.find((source) => source.list === "spells")!.invented = false;
