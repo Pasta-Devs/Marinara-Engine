@@ -1418,7 +1418,7 @@ export function App() {
         // Clip both at the header edge so they cannot intercept its controls, even during motion.
         className={
           phoneToastsAtTop
-            ? "pointer-events-none fixed inset-0 z-[999999999] [&_[data-sonner-toast]]:pointer-events-auto"
+            ? "pointer-events-none fixed inset-0 z-(--mari-layer-toaster) [&_[data-sonner-toast]]:pointer-events-auto"
             : undefined
         }
         style={phoneToastsAtTop ? { clipPath: `inset(max(0px, calc(${phoneToastOffsetTop} - 8px)) 0 0 0)` } : undefined}

@@ -13285,7 +13285,7 @@ function GameSurfaceComponent({
       <>
         <Suspense
           fallback={
-            <div className="fixed inset-0 z-[10001] flex items-center justify-center bg-[var(--background)]/90">
+            <div className="fixed inset-0 z-[calc(var(--mari-layer-dialog)+1)] flex items-center justify-center bg-[var(--background)]/90">
               <Spinner size="lg" className="text-[var(--primary)]" />
             </div>
           }
@@ -13428,7 +13428,7 @@ function GameSurfaceComponent({
           {setupFailure?.chatId === activeChatId && !gameSetup.isPending && (
             <div
               role="alert"
-              className="fixed left-1/2 top-3 z-[10002] flex w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 items-start gap-3 rounded-lg border border-red-400/40 bg-red-950/90 px-4 py-3 text-sm text-red-100 shadow-xl backdrop-blur"
+              className="fixed left-1/2 top-3 z-[calc(var(--mari-layer-dialog)+2)] flex w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 items-start gap-3 rounded-lg border border-red-400/40 bg-red-950/90 px-4 py-3 text-sm text-red-100 shadow-xl backdrop-blur"
             >
               <p className="flex-1">
                 {setupFailure.running && setupFailure.message

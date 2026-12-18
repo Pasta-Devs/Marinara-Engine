@@ -39,7 +39,7 @@ test("greeting picker previews safely and keeps its reading action reachable", a
           swipeCount: 24,
           currentContent: content,
           greeting: true,
-          triggerClassName: "fixed top-0 left-0 z-[9999]",
+          triggerClassName: "fixed top-0 left-0 z-(--mari-layer-popup)",
           onSetActiveSwipe: async (index: number) => {
             document.body.dataset.chosenGreeting = String(index);
             return true;

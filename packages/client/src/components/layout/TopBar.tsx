@@ -915,7 +915,7 @@ function TopbarMoreMenu({
         backgroundColor: "var(--background)",
         backgroundImage: "linear-gradient(var(--card), var(--card))",
       }}
-      className="mari-topbar-more-menu mari-chrome-token-scope fixed z-[9000] w-[min(16.5rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] p-1.5 text-[var(--foreground)] shadow-2xl"
+      className="mari-topbar-more-menu mari-chrome-token-scope fixed z-(--mari-layer-shell-overlay) w-[min(16.5rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] p-1.5 text-[var(--foreground)] shadow-2xl"
     >
       {items.map((item) => (
         <button

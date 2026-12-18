@@ -10,6 +10,7 @@ import {
 } from "react";
 import { encodeAssetPath } from "../game-assets/encode-asset-path";
 import { MusicSourceButton, MusicSourceGlyph } from "../music/MusicSourceButton";
+import { Slider } from "../ui/Slider";
 import {
   MobileMusicWidget,
   MUSIC_PLAYER_ACTION_BG_CLASS,
@@ -237,13 +238,13 @@ export function LocalMusicPlayer({ mobile = false }: { mobile?: boolean } = {}) 
       >
         <VolumeIcon size="0.75rem" />
       </button>
-      <input
-        type="range"
+      <Slider
+        accent={false}
         min={0}
         max={100}
         step={1}
         value={playerVolume}
-        onChange={(event) => setPlayerVolume(Number(event.target.value))}
+        onChange={(volume) => setPlayerVolume(volume)}
         className="mari-local-music-volume-slider w-full"
         title={localizeUi("game.toolbar.volume")}
         aria-label={localizeUi("ui.chat.localmusicplayer.customMusicVolume")}
