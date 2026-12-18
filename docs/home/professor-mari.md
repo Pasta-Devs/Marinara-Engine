@@ -208,7 +208,7 @@ Open **Search and Professor Mari settings → Professor Mari** and choose a card
 
 Each Mari has the same tools and permissions. When she reads a guide, select a link under **Sources** below her answer to open the section she used.
 
-**Golden Chad Mari** becomes available after 100 hours of play. **Feral Raccoon Mari** is available all year. **Party Mari** first appears on December 29, 2026, and **After-Party Mari** on January 1, 2027 at 4 AM local time. Both stay available after the holidays. **Disable seasonal Engine themes** in **Settings → General** turns off the decorations and keeps your choice of Mari.
+**Golden Chad Mari** becomes available after 100 hours of play. **Feral Raccoon Mari** is available all year. **Party Mari** first appears on December 29, 2026, and **After-Party Mari** on January 1, 2027 at 4 AM local time. Both stay available after the holidays. **Disable seasonal Engine themes** in **Settings → Appearance** turns off the decorations and keeps your choice of Mari.
 
 ### Skills
 
