@@ -2626,9 +2626,10 @@ export function HomeProfessorMariChat({
     overrideContext?: ProfessorMariAskContext | null,
     /** Ctrl+Enter or the send menu: wait until she finishes instead of going in at her next step. */
     queueLater = false,
+    retryPreset?: string,
   ) => {
     if (stopRequestRef.current) return;
-    const submittedPreset = shownMariAppearancePack(useUIStore.getState()).id;
+    const submittedPreset = retryPreset ?? shownMariAppearancePack(useUIStore.getState()).id;
     const text = (overrideText ?? draft).trim();
     const submittedAttachments = overrideRecovery?.attachments ?? attachments;
     // A chip or retry sends its own text; the composer's links belong to the composer's draft.
@@ -2904,6 +2905,7 @@ export function HomeProfessorMariChat({
           attachments: runningAttachments,
           context: runningContext,
           references: [...runningReferences],
+          mariPresetId: submittedPreset,
           localMessageId,
         },
         runChatId ?? undefined,
@@ -3085,10 +3087,10 @@ export function HomeProfessorMariChat({
     setHandoffContext(target.context);
     // Your message went back to the composer: send it from there, edits included.
     if (recovery?.inComposer && (draft.trim() || attachments.length > 0)) {
-      void handleSubmit(undefined, undefined, target.context);
+      void handleSubmit(undefined, undefined, target.context, false, recovery.mariPresetId);
       return;
     }
-    void handleSubmit(target.text, { ...target, reuseSavedMessage: true });
+    void handleSubmit(target.text, { ...target, reuseSavedMessage: true }, undefined, false, recovery?.mariPresetId);
   });
   const retryRunEvent = useEffectEvent(retryRun);
   // "Retry with another model" opens the composer's own connection menu. The retry waits for the menu to close,

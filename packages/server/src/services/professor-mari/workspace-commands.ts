@@ -368,7 +368,11 @@ export class WorkspaceCommands {
       const result = typeof execution === "string" ? execution : execution.output;
       // #7999: near the top, so output compaction cannot cut the note off; under a leading sentinel,
       // which the dry-run and read-back guards only trust on line 1.
-      const sentinel = leadingSentinel(result);
+      // Guide links rely on the returned path and heading staying at the start of a successful read.
+      const sentinel =
+        command.name === "docs_read" && result.startsWith("Source: ")
+          ? result.split("\n\n", 1)[0]
+          : leadingSentinel(result);
       const notes = argumentNotes.join("\n");
       const output = !argumentNotes.length
         ? result

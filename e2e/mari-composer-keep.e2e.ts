@@ -153,6 +153,45 @@ async function withFixtureProvider(request: APIRequestContext, run: (bodies: str
   }
 }
 
+test("Retry keeps the original Mari when a refused message returns to the composer", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  await withFixtureProvider(request, async () => {
+    const sent: { mariPresetId: string; message: string }[] = [];
+    await page.route("**/api/professor-mari/workspace/prompt", async (route) => {
+      sent.push(route.request().postDataJSON());
+      await route.fulfill({ status: 403, json: { error: "Refused before saving" } });
+    });
+    await openApp(page);
+    const choose = (pack: string) =>
+      page.evaluate(async (id) => {
+        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+        useUIStore.getState().setMariAppearancePack(id);
+      }, pack);
+    await choose("office");
+    await openMari(page);
+    const input = composer(page);
+    const send = mariPane(page).getByRole("button", { name: "Send to Professor Mari" });
+    await input.fill("Original");
+    await send.click();
+    await expect.poll(() => sent.length).toBe(1);
+    await expect(input).toHaveValue("Original");
+    await choose("safari");
+    await input.fill("Edited");
+    await mariPane(page).getByRole("button", { name: "Retry", exact: true }).click();
+    await expect.poll(() => sent.length).toBe(2);
+    await expect(input).toHaveValue("Edited");
+    await input.fill("Fresh");
+    await send.click();
+    await expect.poll(() => sent.length).toBe(3);
+    expect(sent.map(({ mariPresetId, message }) => [mariPresetId, message])).toEqual([
+      ["office", "Original"],
+      ["office", "Edited"],
+      ["safari", "Fresh"],
+    ]);
+    await expect(input).toHaveValue("Fresh");
+  });
+});
+
 async function closeMari(page: Page) {
   await omnibar(page).getByRole("button", { name: "Close", exact: true }).click();
   // Her window unmounts with the dialog, so nothing she holds in component state survives this.

@@ -3252,8 +3252,10 @@ export type WorkspaceClaimAudit = {
 
 /** A flagged reply can contain a real draft or explain how approval works.
  * Correct direct reports of a completed or held change without deleting that material. */
-export function unverifiedMariClaim(text: string): string {
+export function unverifiedMariClaim(text: string, userText?: string): string {
+  if (userText?.includes(text.trim())) return text;
   const claimsChange = (part: string) => {
+    if (userText?.includes(part.trim())) return false;
     if (workspaceTextClaimsMutationCompletion(part, { selfAttributedOnly: true })) return true;
     const prose = workspaceClaimProse(part).replace(/^(?:yes|sure|done|okay|ok)[,!.: ]+/iu, "");
     if (!/^(?:it|that|this|your|the|these|those|i|we|held|staged|queued|changes?|edits?|updates?)\b/iu.test(prose)) {
@@ -4858,7 +4860,7 @@ export class ProfessorMariWorkspaceService {
           ) {
             action.visibleText = finishAnswer(action.visibleText);
           }
-          if (claimDecision.kind === "notice") action.visibleText = unverifiedMariClaim(action.visibleText);
+          if (claimDecision.kind === "notice") action.visibleText = unverifiedMariClaim(action.visibleText, promptText);
           // #5748: arm the run's ask latch only HERE, where the text actually
           // reaches the user - a question in a discarded repair round was
           // never asked, so it must not bind the run. The strict detector
@@ -4990,8 +4992,10 @@ export class ProfessorMariWorkspaceService {
             for (const chunk of chunkText(content)) args.onEvent({ type: "token", data: chunk });
           } else if (finalAction.visibleText || finalAction.questions.length > 0) {
             assistantText =
-              (nothingChanged ? unverifiedMariClaim(finalAction.visibleText) : finalAction.visibleText).trim() ||
-              mariQuestionsAsText(finalAction.questions);
+              (nothingChanged
+                ? unverifiedMariClaim(finalAction.visibleText, promptText)
+                : finalAction.visibleText
+              ).trim() || mariQuestionsAsText(finalAction.questions);
             emitRoundText(workspaceTrace, assistantText, args.onEvent, promptText);
             replyNothingChanged = nothingChanged;
             if (nothingChanged) args.onEvent({ type: "metadata", data: { nothingChanged: true } });

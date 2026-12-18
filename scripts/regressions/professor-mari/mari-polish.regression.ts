@@ -68,6 +68,10 @@ assert.equal(
   mariSpeech("Found it — in `user—key`.\n\n> A — B\n\n~~~txt\nC — D\n~~~"),
   "Found it, in `user—key`.\n\n> A — B\n\n~~~txt\nC — D\n~~~",
 );
+for (const block of ["~~~\nfoo`\n~~~", "    foo`", "\tfoo`", "foo`\n", "> foo`"]) {
+  const snippet = block + "\nUse `A—B`.";
+  assert.equal(mariSpeech(snippet + " Look — here."), snippet + " Look, here.");
+}
 const code = "Use `` `A—B` ``.\n\n    item — value\n\n\titem — value";
 assert.equal(mariSpeech(code + "\nLook — here."), code + "\nLook, here.");
 for (const input of [

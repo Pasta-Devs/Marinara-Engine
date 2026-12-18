@@ -31,7 +31,10 @@ type MariMessageActionsInput = {
   effectiveConnectionId: string;
   failRun: (
     error: unknown,
-    retry: Pick<ProfessorMariRecovery, "text" | "attachments" | "context" | "localMessageId" | "references">,
+    retry: Pick<
+      ProfessorMariRecovery,
+      "text" | "attachments" | "context" | "localMessageId" | "references" | "mariPresetId"
+    >,
     runChatId?: string | null,
   ) => void;
   isBusy: boolean;
@@ -209,7 +212,7 @@ export function useMariMessageActions({
         void refreshAfterWorkspaceRun(chatId, runId);
       } catch (error) {
         void loadMessages(chatId).catch(() => undefined);
-        failRun(error, retryOf(initialMessages[initialIndex - 1]));
+        failRun(error, { ...retryOf(initialMessages[initialIndex - 1]), mariPresetId: submittedPreset });
       } finally {
         regenerationInFlightRef.current = false;
         setSending(false);
@@ -282,7 +285,7 @@ export function useMariMessageActions({
         void refreshAfterWorkspaceRun(chatId, runId);
       } catch (error) {
         void loadMessages(chatId).catch(() => undefined);
-        failRun(error, { ...retryOf(userMessage), text: content });
+        failRun(error, { ...retryOf(userMessage), text: content, mariPresetId: submittedPreset });
       } finally {
         regenerationInFlightRef.current = false;
         setSending(false);

@@ -606,6 +606,27 @@ try {
         "# Chat list\nYour chats appear in the sidebar.",
       );
       const readDoc = command("docs_read", { path: "docs/chats/managing-chats.md" });
+      const bounded = command("docs_read", { path: "docs/chats/managing-chats.md", maxChars: 20000 });
+      // Pi validates the argument against its schema. Classic clamps it and adds a note to the read.
+      if (runtime === "classic")
+        await run(
+          runtime,
+          [bounded, final("Open the sidebar.")],
+          "office",
+          "Find the chat list.",
+          "Open the sidebar.\n\n" + footer,
+          source,
+          { path: "help" },
+        );
+      const quote = "Your fate has been written in starlight.";
+      await run(runtime, [final(quote)], "office", "Repeat exactly: " + quote, quote);
+      await run(
+        runtime,
+        [final(quote + "\n\nI saved the file.")],
+        "office",
+        "Repeat exactly: " + quote,
+        quote + "\n\nI can’t verify that I made that change.",
+      );
       const flags = { source: "command-center", capability: "explain" } as const;
       // The final turn must stand alone after the lookup, with the user's label intact in both the stream and history.
       const plan = await run(

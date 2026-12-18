@@ -944,7 +944,7 @@ export async function runPiLoop(input: PiRunInput & { commands: WorkspaceCommand
       return "done" as const;
     }
     if (current.text.trim()) {
-      if (decision.kind === "notice") current.text = unverifiedMariClaim(current.text);
+      if (decision.kind === "notice") current.text = unverifiedMariClaim(current.text, input.userText?.());
       const previouslyAsked = runAskedForApproval;
       if (visibleTextAsksApplyPermission(current.text)) runAskedForApproval = true;
       if (
@@ -1032,7 +1032,7 @@ export async function runPiLoop(input: PiRunInput & { commands: WorkspaceCommand
       lastPassedClaimText: reviewState.lastPassedClaimText,
     }).issue;
     const nothingChanged = closingAnswerGetsNotice(reviewState, text, issue);
-    if (nothingChanged) text = unverifiedMariClaim(text);
+    if (nothingChanged) text = unverifiedMariClaim(text, input.userText?.());
     if (issue && !nothingChanged) {
       emitBlockedDraft(trace, text, onEvent);
       addNote(

@@ -93,7 +93,10 @@ export function useMariWorkspaceRun({
   const failRun = useCallback(
     (
       error: unknown,
-      retry: Pick<ProfessorMariRecovery, "text" | "attachments" | "context" | "localMessageId" | "references">,
+      retry: Pick<
+        ProfessorMariRecovery,
+        "text" | "attachments" | "context" | "localMessageId" | "references" | "mariPresetId"
+      >,
       // The chat this send created or used: the captured `chatId` is still null on a first send.
       runChatId: string | null = chatId,
     ) => {

@@ -452,6 +452,8 @@ export function getMessageThinking(message: Message): string | null {
 
 export type ProfessorMariRecovery = {
   text: string;
+  /** Kept locally even when the server failed before it could save the submitted turn. */
+  mariPresetId?: string;
   attachments: ProfessorMariAttachment[];
   context: ProfessorMariAskContext | null;
   /** What the message linked with `@`; a retry links it again. */
