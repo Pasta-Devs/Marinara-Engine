@@ -10,7 +10,7 @@ import {
 import { logger } from "../../lib/logger.js";
 import { getMessageHiddenFromAICharacterIds, isMessageHiddenFromAI } from "./message-history.js";
 import { parseExtra } from "./prompt-attachments.js";
-import { recordAssistantActivity, recordUserActivity } from "../conversation/autonomous.service.js";
+import { getActivityState, recordAssistantActivity, recordUserActivity } from "../conversation/autonomous.service.js";
 import type { CharacterCommand, DirectMessageCommand } from "../conversation/character-commands.js";
 import { stripConversationPromptTimestamps } from "../conversation/transcript-sanitize.js";
 import { storyChatIdOf } from "../conversation/story-link.js";
@@ -916,8 +916,13 @@ async function runRoleplayDmCommand(
   };
   // The player's story line first, then the DM: the character is the last speaker, as before.
   const recordDmActivity = (chatId: string, contextMessage: unknown, dmMessage: unknown) => {
-    // At the copied line's own time, which is before the DM's: recorded now, it would read as the newer turn.
-    if (contextMessage) recordUserActivity(chatId, { occurredAt: messageTimestampMsOf(contextMessage) });
+    // At the copied line's own time, which is before the DM's: recorded now, it would read as the newer turn. A player
+    // message that landed meanwhile is newer still, and stays.
+    const copiedAt = messageTimestampMsOf(contextMessage);
+    const lastUserAt = getActivityState(chatId)?.lastUserMessageAt;
+    if (contextMessage && !(copiedAt !== undefined && lastUserAt !== undefined && lastUserAt >= copiedAt)) {
+      recordUserActivity(chatId, { occurredAt: copiedAt });
+    }
     recordAssistantActivity(chatId, targetCharId, messageTimestampMsOf(dmMessage));
   };
 

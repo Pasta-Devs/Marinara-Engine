@@ -246,7 +246,7 @@ const send = (chats: ReturnType<typeof store>["chats"], rawText = raw, storyCast
 // --- The story line copied in with a DM counts as the player's turn at its own time, before the DM: the character
 // stays the last speaker, however long the save took.
 {
-  const { getActivityState, clearChatActivity } =
+  const { getActivityState, clearChatActivity, recordUserActivity } =
     await import("../../../packages/server/src/services/conversation/autonomous.service.js");
   const timed = store([whisperRecord, dmRecord()]);
   let clock = Date.now() - 10_000;
@@ -276,6 +276,35 @@ const send = (chats: ReturnType<typeof store>["chats"], rawText = raw, storyCast
   });
   assert.equal(timed.rows.filter((row) => row.role === "system").length, 1, "the story line was copied in");
   assert.equal(getActivityState("convo")?.lastMessageRole, "assistant");
+  clearChatActivity("convo");
+
+  // A player message lands while the DM saves: it is newer than both rows, so the player stays the last speaker.
+  const overtaken = store([whisperRecord, dmRecord()]);
+  const createOvertaken = overtaken.chats.createMessage;
+  overtaken.chats.createMessage = async (input: Record<string, unknown>) => {
+    const row = (await createOvertaken(input)) as Record<string, unknown>;
+    row.createdAt = new Date(++clock).toISOString();
+    if (input.role === "assistant") recordUserActivity("convo");
+    return row as never;
+  };
+  await handleRoleplayDmCommand({
+    command: {
+      type: "dm",
+      character: "Raven",
+      message: "Look up.",
+      raw,
+      resolvedCharacterId: "raven",
+      resolvedCharacterName: "Raven",
+      roleplayActivityTarget: { messageId: "reply", swipeIndex: 0, activityIndex: 1 },
+    },
+    chatId: "rp",
+    sourceChat: { id: "rp", name: "Train RP", connectedChatId: "convo", characterIds: ["raven"] },
+    messageId: "reply",
+    allChatMessages: [{ id: "u1", role: "user", content: "I wave at Raven." }],
+    chats: overtaken.chats,
+    sendAssistantAction: () => {},
+  });
+  assert.equal(getActivityState("convo")?.lastMessageRole, "user");
   clearChatActivity("convo");
 }
 
