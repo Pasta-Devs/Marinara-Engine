@@ -69,6 +69,7 @@ import {
   type ProfileStorageSnapshot,
 } from "./profile-archive-rules.js";
 import { readProfileImportArchive } from "../../platform/backup/profile-archive.js";
+import { isLongTermMemoryAssetPath, movedProfileAssetPaths, readMovedPackageFolders } from "./moved-package-folders.js";
 
 import {
   addProfileImportSecurityWarnings,
@@ -273,6 +274,7 @@ function buildProfileImportAssetInputs(
   snapshot: ProfileStorageSnapshot,
   readAsset: ProfileAssetReader | undefined,
   warnings: ProfileImportWarning[],
+  restoreAt: ReadonlyMap<string, string>,
 ): Array<ProfileImportAssetInput> {
   if (!Array.isArray(snapshot.files)) return [];
   const unavailableAssetPaths = profileUnavailableAssetWarningPathSet(warnings);
@@ -298,9 +300,11 @@ function buildProfileImportAssetInputs(
       });
       return [];
     }
+    const target = restoreAt.get(safePath);
     return [
       {
-        path: safePath,
+        path: target ?? safePath,
+        ...(target ? { checkedAs: safePath } : {}),
         expectedSize,
         read: () =>
           typeof file.data === "string" ? Buffer.from(file.data, "base64") : readAsset ? readAsset(safePath) : null,
@@ -309,9 +313,9 @@ function buildProfileImportAssetInputs(
   });
 }
 
-/** True when the profile's declared asset inputs touch the active Long-Term Memory vault. */
+/** True when the profile's declared asset inputs touch the active Long-Term Memory vault, in either of its folders. */
 function profileImportTouchesLongTermMemory(assets: ReadonlyArray<{ path: string }>): boolean {
-  return assets.some((asset) => asset.path.startsWith("long-term-memory/"));
+  return assets.some((asset) => isLongTermMemoryAssetPath(asset.path));
 }
 
 export async function importProfileStorageSnapshot(
@@ -326,9 +330,11 @@ export async function importProfileStorageSnapshot(
   beforeCommit?: (tx: DB) => Promise<void>,
   /** "Keep my current versions": a row that already exists is skipped instead of written over. */
   keepExisting = false,
+  /** Profile paths written elsewhere: into the folder a package copied their old folder to (movedProfileAssetPaths). */
+  restoreAt: ReadonlyMap<string, string> = new Map(),
 ) {
   validateProfileStorageTableInputs(snapshot);
-  const assetInputs = buildProfileImportAssetInputs(snapshot, readAsset, warnings);
+  const assetInputs = buildProfileImportAssetInputs(snapshot, readAsset, warnings, restoreAt);
 
   // An active package must coordinate vault publication through its own lock and cache reset.
   // An inactive package has nothing to invalidate, so a disk-only restore is safe. Decide this
@@ -628,6 +634,8 @@ export type PlannedProfileImport = {
   data: Record<string, any>;
   warnings: ProfileImportWarning[];
   totalItems: number;
+  /** Profile files that restore into the folder a package copied their old folder to, by profile path. */
+  restoreAt: ReadonlyMap<string, string>;
   /** Set for a preview: what the import would bring, and whether it can be undone or keeps current versions. */
   preview: { imported: ProfileImportStats; undoable: boolean; keepsExisting: boolean } | null;
 };
@@ -651,8 +659,12 @@ export async function planProfileImport(
   if (Array.isArray(importedSettings)) {
     data.fileStorage.tables.app_settings = importedSettings.filter(isPortableProfileSetting);
   }
-  if (keepExisting && isProfileStorageSnapshot(data.fileStorage)) {
-    data.fileStorage = await withoutWhatAlreadyExists(db, data.fileStorage);
+  let restoreAt: ReadonlyMap<string, string> = new Map();
+  if (isProfileStorageSnapshot(data.fileStorage)) {
+    // Decided from every file the profile has, before "Keep my current versions" leaves out the ones already here.
+    const moved = await readMovedPackageFolders(getDataDir());
+    restoreAt = movedProfileAssetPaths(data.fileStorage, moved);
+    if (keepExisting) data.fileStorage = await withoutWhatAlreadyExists(db, data.fileStorage, moved);
   }
   const profileStoragePreviewStats = isProfileStorageSnapshot(data.fileStorage)
     ? previewProfileStorageSnapshotStats(data.fileStorage, importInput.readAsset, warnings)
@@ -667,11 +679,12 @@ export async function planProfileImport(
     ? Math.max(1, countProfileStorageSnapshotItems(data.fileStorage))
     : Math.max(1, countLegacyProfileImportItems(data));
 
-  if (!previewOnly) return { data, warnings, totalItems, preview: null };
+  if (!previewOnly) return { data, warnings, totalItems, restoreAt, preview: null };
   return {
     data,
     warnings,
     totalItems,
+    restoreAt,
     preview: {
       imported: profileStoragePreviewStats ?? previewLegacyProfileImportStats(data, warnings),
       // Older profiles, and "Keep my current versions", only add items, so they need no safety copy
@@ -750,6 +763,8 @@ export async function importProfile(
               await undoSettings.set(PROFILE_IMPORT_UNDO_SETTING, JSON.stringify({ copy: safetyCopy, ...writes }));
             },
         keepExisting,
+        // Undo puts each file back at the path the import wrote it to.
+        undo ? undefined : plan.restoreAt,
       );
     } catch (error) {
       // The rollback kept the previous record, so its Undo still works. This import's copy goes,

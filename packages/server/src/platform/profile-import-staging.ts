@@ -21,7 +21,10 @@ export type ProfileImportAssetStream = {
 };
 
 export type ProfileImportAssetInput<TContents = Buffer | ProfileImportAssetStream> = {
+  /** Where the file is written, relative to the data folder. */
   path: string;
+  /** The file's path in the profile, when it is written elsewhere: it must pass that path's check. */
+  checkedAs?: string;
   expectedSize: number;
   read: () => TContents | null | Promise<TContents | null>;
 };
@@ -177,7 +180,7 @@ export async function stageProfileImportAssets(
             throw error;
           }
         }
-        await validateProfileImportAsset(input.path, stagedPath, stagedDataDir);
+        await validateProfileImportAsset(input.checkedAs ?? input.path, stagedPath, stagedDataDir);
       } catch (error) {
         if (!(error instanceof ProfileImportAssetValidationError)) throw error;
         await rm(stagedPath, { force: true }).catch(() => undefined);
