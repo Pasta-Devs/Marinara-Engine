@@ -124,7 +124,7 @@ export function ConvoProfileFields({
       try {
         el.selectionStart = el.selectionEnd = caret;
       } catch {
-        /* ignore */
+        // The field may be gone by the next frame; the text was inserted either way.
       }
     });
   };

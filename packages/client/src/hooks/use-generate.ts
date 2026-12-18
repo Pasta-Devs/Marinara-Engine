@@ -273,7 +273,9 @@ function applyAgentBackgroundChoice(chosen: string | null | undefined) {
         console.warn(`[Agent] Background "${chosen}" does not exist — skipping`);
       }
     })
-    .catch(() => {});
+    .catch(() => {
+      // Unreachable: keep the current background.
+    });
 }
 
 function applyAgentFrontendStyle(chatId: string, raw: unknown) {
@@ -4075,7 +4077,9 @@ export function useGenerate() {
               }
             }
           })
-          .catch(() => {});
+          .catch(() => {
+            // The notifications already ran in finally; a failed refresh keeps the old messages until the next one.
+          });
       }
       if (receivedContent || passiveStreamRecovered || spatialTransitionCommitted) return true;
       return await confirmDurableSubmittedUserTurn();

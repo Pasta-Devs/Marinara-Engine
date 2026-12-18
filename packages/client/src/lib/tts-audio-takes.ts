@@ -145,7 +145,9 @@ function persistAndNotify(options?: {
     }
   }
   if (evictedAudioKeys.length > 0) {
-    void deleteCachedTTSAudioKeys(evictedAudioKeys).catch(() => {});
+    void deleteCachedTTSAudioKeys(evictedAudioKeys).catch(() => {
+      // Evicted takes are unreachable either way; the cache prunes leftovers.
+    });
   }
   snapshotVersion += 1;
   if (typeof window !== "undefined") {

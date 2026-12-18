@@ -1861,7 +1861,9 @@ export function BotBrowserView() {
           toast.info(localizeUi("ui.botBrowser.botbrowserview.pygmalionSessionExpiredPleaseLogInAgain"));
         } else if (d?.active) setPygLoggedIn(true);
       })
-      .catch(() => {});
+      .catch(() => {
+        // Offline: keep the remembered sign-in until the next check.
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [localizeUi]);
 

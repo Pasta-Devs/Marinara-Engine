@@ -105,7 +105,9 @@ export function translateMessage(
           messageId,
           { translation: translatedText, translationSource: text, translationHidden: false },
           () => !attempt.invalidated,
-        ).catch(() => {});
+        ).catch(() => {
+          // The translation still shows; only keeping it for the next visit failed.
+        });
       }
       // Navigation can return to this chat while its extras are being saved.
       // Publish after persistence so a seeded, older translation cannot win.
@@ -120,7 +122,9 @@ export function translateMessage(
     .finally(() => {
       if (pendingTranslations.get(key)?.request === request) pendingTranslations.delete(key);
     })
-    .catch(() => {});
+    .catch(() => {
+      // The caller awaits request and handles its failure.
+    });
   return request;
 }
 
@@ -144,7 +148,9 @@ export function useTranslate() {
       if (store.translations[messageId] && translationMatchesCurrentText) {
         store.removeTranslation(messageId);
         if (chatId) {
-          enqueueTranslationPersistence(queryClient, chatId, messageId, { translationHidden: true }).catch(() => {});
+          enqueueTranslationPersistence(queryClient, chatId, messageId, { translationHidden: true }).catch(() => {
+            // The translation is hidden now; only keeping that for the next visit failed.
+          });
         }
         return;
       }
@@ -152,7 +158,7 @@ export function useTranslate() {
       try {
         await translateMessage(queryClient, messageId, text, store.config, chatId);
       } catch (err) {
-        console.error("Translation failed:", err);
+        console.error("[translate] Translation failed:", err);
         if (isCurrentChat()) toastError(err, "Translation failed");
       }
     },

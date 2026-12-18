@@ -669,7 +669,7 @@ export function useCapabilityClientModules() {
             error: capabilityClientErrorMessage(error),
             attempt,
           });
-          console.error(`Could not load client capability ${item.id}`, error);
+          console.error(`[capabilities] Could not load client capability ${item.id}`, error);
         });
     }
     for (const packageId of capabilityClientModuleStates.keys()) {

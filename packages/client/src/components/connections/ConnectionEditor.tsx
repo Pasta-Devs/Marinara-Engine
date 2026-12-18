@@ -2744,7 +2744,11 @@ export function ConnectionEditor({
         {saveError && <p className="text-xs text-[var(--destructive)]">{saveError}</p>}
         {dirty && (
           <Button
-            onClick={() => void handleSave().catch(() => {})}
+            onClick={() =>
+              void handleSave().catch(() => {
+                // handleSave shows the error under the fields (saveError).
+              })
+            }
             disabled={editorBusy}
             variant="primary"
             className="text-xs disabled:opacity-50"

@@ -105,7 +105,10 @@ export function NewChatConnectionGate({ mode, onClose }: NewChatConnectionGatePr
   };
 
   const handleCreate = () => {
-    if (connectionId) void createWith(connectionChosen ? connectionId : undefined).catch(() => {});
+    if (connectionId)
+      void createWith(connectionChosen ? connectionId : undefined).catch(() => {
+        // useCreateChat's onError shows the toast.
+      });
   };
 
   // With no connection yet, the Add window opens at once and ends with "Start chatting". It stays the
