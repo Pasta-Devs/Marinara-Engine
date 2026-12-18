@@ -121,7 +121,7 @@ node scripts/run-regressions.mjs --filter logging-
 
 **现有实现。** 每条生成消息在 `extra.lorebookScan` 中保存激活条目全文，消息行和每个滑动变体都保存。Active Context 因而能显示准确的生成上下文，但长聊天和大型世界书会显著增大消息表。
 
-**新增内容。** 启用后，Active Context 和智能体重试读取的最新助手或旁白消息在行及所有变体中保留全文，回切仍显示当时文本。模拟用户回合的扫描会压缩，绝不占据最新消息的位置。旧消息只保留 ID、名称、键和评分。压缩不在生成保存路径执行：后台任务压缩上一条消息，逐个处理消息队列。失败通过 `logRateLimited` 记录，下次保存重试。删除较新消息后，Active Context（`lorebooks.routes.ts`）和重试（`retry-agents-route.ts`，通过 `storedContentForTextlessScanEntries`）回退到条目当前保存的文本。`scripts/compact-lorebook-scans.mjs` 对旧聊天应用同一规则：默认试运行，服务器持有写入租约时拒绝，`--apply` 前备份两个表。
+**新增内容。** 启用后，Active Context 和智能体重试读取的最新助手或旁白消息在行及所有变体中保留全文，回切仍显示当时文本。模拟用户回合的扫描会压缩，绝不占据最新消息的位置。旧消息只保留 ID、名称、键和评分。压缩不在生成保存路径执行：后台任务压缩上一条消息，逐个处理消息队列。失败通过 `logRateLimited` 记录，下次保存重试。删除较新消息后，Active Context（`lorebook-chat-scan.ts`）和重试（`retry-agents-route.ts`，通过 `storedContentForTextlessScanEntries`）回退到条目当前保存的文本。`scripts/compact-lorebook-scans.mjs` 对旧聊天应用同一规则：默认试运行，服务器持有写入租约时拒绝，`--apply` 前备份两个表。
 
 **保持不变。** 关闭时没有新写入，结构相同。扫描格式及 Active Context/重试路由响应不变，只有缺少文本才回退。两项默认修复仅影响缺文本的旧扫描：Active Context 显示保存文本而非空字符串，重试包含这些条目而非丢弃。
 
