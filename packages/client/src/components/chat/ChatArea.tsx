@@ -943,7 +943,13 @@ const LocalChatArea = memo(function LocalChatArea({
           const summaryWindowId = getDrawerWindowId(CHAT_SETTINGS_WINDOW_ID, "roleplay-chat-summary");
           if (windows.detached[summaryWindowId]) {
             void preloadChatSettingsDrawer();
-            windows.openWindow(summaryWindowId);
+            // Shrunk to its button, it opens from there as a click would: a window never opened has no saved place
+            // for openWindow to restore (Chat Settings' Find does the same).
+            const bubble = document.querySelector<HTMLElement>(
+              `.mari-window-bubble[data-window="${CSS.escape(summaryWindowId)}"]`,
+            );
+            if (bubble) bubble.click();
+            else windows.openWindow(summaryWindowId);
             return;
           }
         }

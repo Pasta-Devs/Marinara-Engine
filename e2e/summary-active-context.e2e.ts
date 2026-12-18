@@ -138,6 +138,24 @@ test("active context shows the chat summaries the last reply used", async ({ pag
     await expect(entry).toBeInViewport();
     await page.screenshot({ path: info.outputPath("open-lands-on-entry.png") });
 
+    // With Chat Summary popped out into its own window, Open opens that window at the entry instead.
+    const summaryWindowId = "drawer:chat-settings:roleplay-chat-summary";
+    const poppedOut = await request.patch(`/api/chats/${chat.id}/metadata`, {
+      data: { windowLayout: { version: 1, windows: {}, detached: [summaryWindowId] } },
+    });
+    expect(poppedOut.ok()).toBeTruthy();
+    await page.reload();
+    const detachedRows = (await openActiveContext(page)).section;
+    await detachedRows
+      .locator('[data-active-summary-id="danger"]')
+      .getByRole("button", { name: "Open Danger Room session in Chat Summary", exact: true })
+      .click();
+    const summaryWindow = page.locator(`.mari-window[data-window="${summaryWindowId}"]`);
+    const danger = summaryWindow.locator('[data-summary-entry-id="danger"]');
+    await expect(danger.getByRole("button", { name: "Collapse summary entry", exact: true })).toBeVisible();
+    await expect(danger).toBeInViewport();
+    await page.screenshot({ path: info.outputPath("open-in-popped-out-window.png") });
+
     // A reply from before #11136 has no record: every enabled summary, marked as an estimate.
     const older = await request.post(`/api/chats/${chat.id}/messages`, {
       data: { role: "assistant", characterId: hope, content: "An older-style reply." },
