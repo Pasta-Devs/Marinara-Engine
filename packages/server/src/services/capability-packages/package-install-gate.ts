@@ -9053,6 +9053,10 @@ function capabilityPackageInstallIssueFor(
   if (!declaresApi(870) && (items870?.gathering !== undefined || items870?.recipes !== undefined)) {
     return 'A ruleset with gathering lines ("items.gathering") or recipes ("items.recipes") requires schemaVersion 2 and capabilityApi 1.870 or newer';
   }
+  // Supplies, 1.873: a strict key on `items`, which only the ruleset itself writes.
+  if (!declaresApi(873) && items870?.supplies !== undefined) {
+    return 'A ruleset with supplies ("items.supplies") requires schemaVersion 2 and capabilityApi 1.873 or newer';
+  }
   // Builder grant chains, 1.871: strict keys on a catalog entry's grants, inline or in a catalog file.
   if (!declaresApi(871) && inRulesetOrCatalogs(carriesGrantChains871)) {
     return 'A ruleset whose builder grants apply the given entries\' own grants ("applyGrants"), give an entry once per source ("stacks") or raise earlier choices ("fromChoices") requires schemaVersion 2 and capabilityApi 1.871 or newer';
