@@ -561,6 +561,64 @@ export async function activate({ api }) {
 
 リクエストボディは、Engineが自身のルートで受け付ける形式に限られます。JSON(JSONテキストとして渡されるので、`request.json()`と`request.text()`が使えます)、プレーンテキスト、マルチパートのフォームデータ(`request.formData()`)で、フォームデータはストリームで届き、ボディサイズの上限が適用されます。それ以外のContent-Typeには、ハンドラーが実行される前にEngineの`415`応答が返ります。JSONの応答はEngine自身の応答と同じように圧縮されます。それ以外のボディはストリームで送られるので、大きなファイルも`ReadableStream`から送信できます。ハンドラーがエラーを投げると、Engineのエラー応答が返ります。
 
+<a id="capability-api-1867-engine-pictures-and-private-files"></a>
+
+### Capability API 1.867: Engineの画像と非公開ファイル
+
+パッケージによっては、Engineが保管している画像(アバター、ギャラリーの画像、Professor Mariのスプライト)を読み込んだり、画像をチャットのアバターフォルダーに保存してペルソナのアバターにしたり、ユーザーのアカウントだけが読めるべきバックアップを保存したりします。1.867より前は、そのために`node:fs`とフォルダーのパス(`context.dataDir`、またはアプリ自体のフォルダー)が必要でした。次の2つの追加がそれを置き換えます。
+
+- `api.media`: Engineが配信しているURLで読み込む、読み取り専用のEngineの画像と、パッケージがチャットのアバターフォルダーに保存する画像。
+- `api.files.write`と`api.files.append`: 所有者だけが読めるファイルのための`{ private: true }`を受け取ります。
+
+古いEngineには`api.media`がありません。使う前に`api.media`を確認し、これがないとパッケージが動かない場合にだけ1.867を宣言してください。どちらの追加にも新しい権限は必要ありません。
+
+```js
+export async function activate({ api }) {
+  // Professor Mari's profile picture, which ships with the app.
+  const mari = await api.media.read("/sprites/mari/Mari_profile.png");
+  // A character's avatar, by the URL its card holds, when it is small enough to send.
+  const info = await api.media.stat(character.avatarPath);
+  const avatar = info && info.size <= 8 * 1024 * 1024 ? await api.media.read(character.avatarPath) : null;
+  // An outfit picture, kept in this chat's avatar folder, as the persona's avatar in every chat.
+  const avatarPath = await api.media.saveChatAvatar(chatId, portraitBytes);
+  await api.runtime.resources.updatePersona(personaId, { avatarPath });
+  // A checkpoint only the user's account can read.
+  await api.files.write("checkpoints/latest.json", JSON.stringify(checkpoint), { private: true });
+}
+```
+
+<a id="read-the-engines-pictures"></a>
+
+#### Engineの画像の読み込み
+
+`api.media.read(url)`は、カード、チャット、投稿がすでに持っているURLを受け取り、`{ bytes, mimeType, size, lastModified }`を返します。そこに画像がない場合は`null`を返します。`bytes`は`Uint8Array`、`mimeType`はバイト列が示す形式で、`lastModified`は`File.lastModified`と同じくミリ秒単位です。`api.media.stat(url)`は`bytes`を除いた同じ内容を返すので、パッケージは読み込む前にサイズを確認できます。`?v=2`のようなクエリーは無視されます。
+
+| URL | 画像 | 権限 |
+| --- | --- | --- |
+| `/api/avatars/file/<name>` | キャラクターまたはペルソナのアバター | 不要 |
+| `/api/avatars/npc/<chat id>/<name>` | チャットのアバター。そのチャットに登場する人物の肖像、または`saveChatAvatar`で保存した画像 | `chat-read` |
+| `/api/gallery/file/<chat id>/<name>` | チャットのギャラリーの画像 | `chat-read` |
+| `/api/characters/<id>/gallery/file/<name>` | キャラクターのギャラリーの画像 | 不要 |
+| `/api/characters/personas/<id>/gallery/file/<name>` | ペルソナのギャラリーの画像 | 不要 |
+| `/api/global-gallery/file/<name>` | Global Galleryの画像 | 不要 |
+| `/sprites/<path>` | アプリに同梱されているスプライト(`/sprites/mari/Mari_profile.png`など) | 不要 |
+
+これらの呼び出しは、Engine自身のファイルルートと同じ確認をします。リンクをたどった先のファイルがデータフォルダー(同梱のスプライトの場合はアプリ自体のフォルダー)の中にあり、そのバイト列が拡張子と一致するPNG、JPEG、WebP、GIF、AVIFのいずれかの画像である必要があります。ギャラリーの画像は、ギャラリーに項目がない場合でも、持ち主のフォルダーまたはギャラリーの共有フォルダーから読み込まれます。完全な`https://`アドレスなど、それ以外のURLでは`null`が返ります。`chat-read`がない場合、チャットの画像の読み込みは、メッセージの読み込みと同じくエラーになります。カードやGlobal Galleryの画像には、`api.runtime.resources`や`api.runtime.sprites`と同じく権限は必要ありません。
+
+<a id="save-a-picture-as-a-chats-avatar"></a>
+
+#### 画像をチャットのアバターとして保存
+
+`api.media.saveChatAvatar(chatId, bytes)`は、画像を新しい名前でチャットのアバターフォルダー`DATA_DIR/avatars/npc/<chat id>`に保存し、`/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`のようなURLを返します。そのURLを`avatarPath`として`api.runtime.resources.updatePersona`に渡すと、その画像がペルソナのアバターになります。これはペルソナ自体を変更するので、新しいアバターは、ファイルを保存したフォルダーのチャットだけでなく、すべてのチャットで表示されます。画像はPNG、JPEG、WebP、GIF、AVIFのいずれかである必要があり、拡張子はバイト列から決まります。`/`、`\`、`..`を含むチャットIDでは、この呼び出しはエラーになります。
+
+Engineは、パッケージが削除するまでこれらの画像を保持します。`api.media.removeChatAvatar(url)`はパッケージが保存した画像を削除し、すでにない場合は`false`を返します。それ以外の画像ではエラーになるので、パッケージがEngineの肖像や別のパッケージの画像を削除することはできません。どちらの呼び出しにも、`api.runtime.integrations.images.save`と同じく`storage`権限が必要です。
+
+<a id="private-files"></a>
+
+#### 非公開ファイル
+
+`api.files.write(path, data, { private: true })`と`api.files.append(path, data, { private: true })`は、Marinaraを実行しているアカウントだけが読み書きできるファイル(モード`0600`)を残します。バックアップやチェックポイントに使います。`append`は、すでにあるファイルも非公開にします。このようなモードがないWindowsでは、ファイルにはデータフォルダーのほかの部分と同じアクセス権が付きます。
+
 <a id="compatibility-migration"></a>
 
 ## 互換性のための移行

@@ -564,6 +564,64 @@ Les serveurs des packages s'exécutent comme du code de confiance, donc cette r�
 
 Le corps de la requête est un corps qu'Engine accepte sur ses propres routes : du JSON (transmis comme texte JSON, donc `request.json()` et `request.text()` fonctionnent), du texte brut ou des données de formulaire multipart (`request.formData()`), qui arrivent en flux et sont tenues à la limite de corps. Les autres types de contenu reçoivent la réponse `415` d'Engine avant que le handler s'exécute. Une réponse JSON est compressée comme les réponses propres à Engine. Tout autre corps est envoyé en flux, si bien qu'un gros fichier peut partir d'un `ReadableStream`. Un handler qui lève une erreur reçoit la réponse d'erreur d'Engine.
 
+<a id="capability-api-1867-engine-pictures-and-private-files"></a>
+
+### Capability API 1.867 : images d'Engine et fichiers privés
+
+Certains packages lisent des images qu'Engine conserve (avatars, images de galerie et sprites de Professor Mari), enregistrent une image dans le dossier d'avatars d'un chat pour en faire l'avatar d'un persona, ou gardent des sauvegardes que seul le compte de l'utilisateur doit pouvoir lire. Avant 1.867, il leur fallait pour cela `node:fs` et le chemin d'un dossier (`context.dataDir`, ou le dossier de l'application elle-même). Deux ajouts les remplacent :
+
+- `api.media` : les images d'Engine à partir de l'URL où Engine les sert, en lecture seule, et les images qu'un package enregistre dans le dossier d'avatars d'un chat.
+- `api.files.write` et `api.files.append` acceptent `{ private: true }` pour un fichier que seul son propriétaire peut lire.
+
+Les versions plus anciennes d'Engine n'ont pas `api.media`. Vérifie `api.media` avant de t'en servir, et ne déclare 1.867 que si le package ne peut pas fonctionner sans. Aucun des deux ajouts ne demande de nouvelle permission.
+
+```js
+export async function activate({ api }) {
+  // Professor Mari's profile picture, which ships with the app.
+  const mari = await api.media.read("/sprites/mari/Mari_profile.png");
+  // A character's avatar, by the URL its card holds, when it is small enough to send.
+  const info = await api.media.stat(character.avatarPath);
+  const avatar = info && info.size <= 8 * 1024 * 1024 ? await api.media.read(character.avatarPath) : null;
+  // An outfit picture, kept in this chat's avatar folder, as the persona's avatar in every chat.
+  const avatarPath = await api.media.saveChatAvatar(chatId, portraitBytes);
+  await api.runtime.resources.updatePersona(personaId, { avatarPath });
+  // A checkpoint only the user's account can read.
+  await api.files.write("checkpoints/latest.json", JSON.stringify(checkpoint), { private: true });
+}
+```
+
+<a id="read-the-engines-pictures"></a>
+
+#### Lire les images d'Engine
+
+`api.media.read(url)` prend l'URL qu'une fiche, un chat ou une publication contient déjà et renvoie `{ bytes, mimeType, size, lastModified }`, ou `null` quand il n'y a pas d'image à cet endroit. `bytes` est un `Uint8Array`, `mimeType` est le type qu'indiquent les octets, et `lastModified` est en millisecondes, comme `File.lastModified`. `api.media.stat(url)` renvoie la même chose sans `bytes`, pour qu'un package puisse vérifier la taille avant de lire. Un paramètre de requête comme `?v=2` est ignoré.
+
+| URL | Image | Permission |
+| --- | --- | --- |
+| `/api/avatars/file/<name>` | L'avatar d'un personnage ou d'un persona | Aucune |
+| `/api/avatars/npc/<chat id>/<name>` | Un avatar du chat : un portrait de quelqu'un dans ce chat, ou une image enregistrée par `saveChatAvatar` | `chat-read` |
+| `/api/gallery/file/<chat id>/<name>` | Une image de la galerie du chat | `chat-read` |
+| `/api/characters/<id>/gallery/file/<name>` | Une image de la galerie d'un personnage | Aucune |
+| `/api/characters/personas/<id>/gallery/file/<name>` | Une image de la galerie d'un persona | Aucune |
+| `/api/global-gallery/file/<name>` | Une image de la Global Gallery | Aucune |
+| `/sprites/<path>` | Un sprite livré avec l'application, comme `/sprites/mari/Mari_profile.png` | Aucune |
+
+Les appels font les mêmes vérifications que les routes de fichiers d'Engine. Une fois les liens suivis, le fichier doit se trouver dans le dossier de données (dans le dossier de l'application pour un sprite livré avec elle), et ses octets doivent être une image PNG, JPEG, WebP, GIF ou AVIF qui correspond à son extension. Une image de galerie est lue dans le dossier de son propriétaire, ou dans le dossier partagé de la galerie, même quand la galerie n'a aucune entrée pour elle. Toute autre URL, comme une adresse `https://` complète, renvoie `null`. Sans `chat-read`, lire une image d'un chat lève une erreur, comme lire ses messages. Les images d'une fiche ou de la Global Gallery ne demandent aucune permission, comme `api.runtime.resources` et `api.runtime.sprites`.
+
+<a id="save-a-picture-as-a-chats-avatar"></a>
+
+#### Enregistrer une image comme avatar d'un chat
+
+`api.media.saveChatAvatar(chatId, bytes)` enregistre une image sous un nouveau nom dans le dossier d'avatars du chat, `DATA_DIR/avatars/npc/<chat id>`, et renvoie son URL, par exemple `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png`. Passe cette URL comme `avatarPath` à `api.runtime.resources.updatePersona` pour en faire l'avatar du persona. Cela modifie le persona lui-même : le nouvel avatar apparaît donc dans tous les chats, pas seulement dans celui dont le dossier contient le fichier. L'image doit être un PNG, JPEG, WebP, GIF ou AVIF, et son extension vient de ses octets. L'appel lève une erreur pour un identifiant de chat qui contient `/`, `\` ou `..`.
+
+Engine garde ces images jusqu'à ce que le package les supprime. `api.media.removeChatAvatar(url)` supprime une image que le package a enregistrée et renvoie `false` quand elle n'existe plus. L'appel lève une erreur pour toute autre image, si bien qu'un package ne peut supprimer ni les portraits d'Engine ni les images d'un autre package. Les deux appels demandent la permission `storage`, comme `api.runtime.integrations.images.save`.
+
+<a id="private-files"></a>
+
+#### Fichiers privés
+
+`api.files.write(path, data, { private: true })` et `api.files.append(path, data, { private: true })` laissent un fichier que seul le compte qui exécute Marinara peut lire et écrire (mode `0600`), pour les sauvegardes et les points de contrôle. `append` rend aussi privé un fichier qui existait déjà. Sous Windows, qui n'a pas ces modes, le fichier reçoit les mêmes droits d'accès que le reste du dossier de données.
+
 <a id="compatibility-migration"></a>
 
 ## Migration de compatibilité

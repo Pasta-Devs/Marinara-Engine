@@ -564,6 +564,64 @@ export async function activate({ api }) {
 
 요청 본문은 Engine이 자체 라우트에서 받는 형식이어야 합니다. JSON(JSON 텍스트로 전달되므로 `request.json()`과 `request.text()`가 동작합니다), 일반 텍스트, multipart 폼 데이터(`request.formData()`)이며, 폼 데이터는 스트림으로 들어오고 본문 크기 제한을 받습니다. 그 밖의 콘텐츠 유형에는 핸들러가 실행되기 전에 Engine의 `415` 응답이 갑니다. JSON 응답은 Engine 자체 응답처럼 압축됩니다. 그 밖의 본문은 스트림으로 보내므로, 큰 파일도 `ReadableStream`에서 보낼 수 있습니다. 핸들러가 오류를 던지면 Engine의 오류 응답이 갑니다.
 
+<a id="capability-api-1867-engine-pictures-and-private-files"></a>
+
+### Capability API 1.867: Engine 이미지와 비공개 파일
+
+일부 패키지는 Engine이 보관하는 이미지(아바타, 갤러리 이미지, Professor Mari의 스프라이트)를 읽거나, 이미지를 채팅의 아바타 폴더에 저장해 페르소나의 아바타로 만들거나, 사용자 계정만 읽어야 하는 백업을 보관합니다. 1.867 이전에는 이를 위해 `node:fs`와 폴더 경로(`context.dataDir` 또는 앱 자체의 폴더)가 필요했습니다. 다음 두 가지 추가 기능이 이를 대신합니다.
+
+- `api.media`: Engine이 제공하는 URL로 읽는 Engine의 이미지(읽기 전용)와, 패키지가 채팅의 아바타 폴더에 저장하는 이미지.
+- `api.files.write`와 `api.files.append`: 소유자만 읽을 수 있는 파일을 위해 `{ private: true }`를 받습니다.
+
+이전 Engine에는 `api.media`가 없습니다. 사용하기 전에 `api.media`를 확인하고, 이 멤버 없이는 패키지가 동작하지 않을 때만 1.867을 선언하세요. 두 추가 기능 모두 새 권한이 필요하지 않습니다.
+
+```js
+export async function activate({ api }) {
+  // Professor Mari's profile picture, which ships with the app.
+  const mari = await api.media.read("/sprites/mari/Mari_profile.png");
+  // A character's avatar, by the URL its card holds, when it is small enough to send.
+  const info = await api.media.stat(character.avatarPath);
+  const avatar = info && info.size <= 8 * 1024 * 1024 ? await api.media.read(character.avatarPath) : null;
+  // An outfit picture, kept in this chat's avatar folder, as the persona's avatar in every chat.
+  const avatarPath = await api.media.saveChatAvatar(chatId, portraitBytes);
+  await api.runtime.resources.updatePersona(personaId, { avatarPath });
+  // A checkpoint only the user's account can read.
+  await api.files.write("checkpoints/latest.json", JSON.stringify(checkpoint), { private: true });
+}
+```
+
+<a id="read-the-engines-pictures"></a>
+
+#### Engine 이미지 읽기
+
+`api.media.read(url)`은 카드, 채팅, 게시물에 이미 들어 있는 URL을 받아 `{ bytes, mimeType, size, lastModified }`를 반환하고, 그 위치에 이미지가 없으면 `null`을 반환합니다. `bytes`는 `Uint8Array`이고, `mimeType`은 바이트가 나타내는 형식이며, `lastModified`는 `File.lastModified`처럼 밀리초 단위입니다. `api.media.stat(url)`은 `bytes`를 뺀 같은 값을 반환하므로, 패키지는 읽기 전에 크기를 확인할 수 있습니다. `?v=2` 같은 쿼리는 무시됩니다.
+
+| URL | 이미지 | 권한 |
+| --- | --- | --- |
+| `/api/avatars/file/<name>` | 캐릭터 또는 페르소나의 아바타 | 없음 |
+| `/api/avatars/npc/<chat id>/<name>` | 채팅의 아바타: 그 채팅에 나오는 인물의 초상화 또는 `saveChatAvatar`로 저장한 이미지 | `chat-read` |
+| `/api/gallery/file/<chat id>/<name>` | 채팅 갤러리의 이미지 | `chat-read` |
+| `/api/characters/<id>/gallery/file/<name>` | 캐릭터 갤러리의 이미지 | 없음 |
+| `/api/characters/personas/<id>/gallery/file/<name>` | 페르소나 갤러리의 이미지 | 없음 |
+| `/api/global-gallery/file/<name>` | Global Gallery의 이미지 | 없음 |
+| `/sprites/<path>` | 앱과 함께 제공되는 스프라이트(예: `/sprites/mari/Mari_profile.png`) | 없음 |
+
+이 호출은 Engine 자체 파일 라우트와 같은 확인을 합니다. 링크를 따라간 뒤에도 파일이 데이터 폴더(함께 제공되는 스프라이트라면 앱 자체의 폴더) 안에 있어야 하고, 바이트가 확장자와 맞는 PNG, JPEG, WebP, GIF, AVIF 이미지여야 합니다. 갤러리 이미지는 갤러리에 항목이 없더라도 소유자의 폴더나 갤러리의 공유 폴더에서 읽습니다. 완전한 `https://` 주소 같은 다른 URL은 `null`을 반환합니다. `chat-read`가 없으면 채팅의 이미지를 읽을 때 메시지를 읽을 때처럼 오류가 발생합니다. 카드나 Global Gallery의 이미지는 `api.runtime.resources`, `api.runtime.sprites`처럼 권한이 필요하지 않습니다.
+
+<a id="save-a-picture-as-a-chats-avatar"></a>
+
+#### 이미지를 채팅 아바타로 저장하기
+
+`api.media.saveChatAvatar(chatId, bytes)`는 이미지를 새 이름으로 채팅의 아바타 폴더 `DATA_DIR/avatars/npc/<chat id>`에 저장하고, `/api/avatars/npc/<chat id>/<package id>_<32 hex digits>.png` 같은 URL을 반환합니다. 이 URL을 `avatarPath`로 `api.runtime.resources.updatePersona`에 넘기면 그 이미지가 페르소나의 아바타가 됩니다. 이 호출은 페르소나 자체를 바꾸므로, 새 아바타는 파일이 저장된 폴더의 채팅뿐 아니라 모든 채팅에 표시됩니다. 이미지는 PNG, JPEG, WebP, GIF, AVIF 중 하나여야 하며, 확장자는 바이트에서 정해집니다. `/`, `\`, `..`가 들어간 채팅 ID에는 호출이 오류를 냅니다.
+
+Engine은 패키지가 삭제할 때까지 이 이미지를 보관합니다. `api.media.removeChatAvatar(url)`은 패키지가 저장한 이미지를 삭제하고, 이미 없으면 `false`를 반환합니다. 다른 이미지에는 오류를 내므로, 패키지가 Engine의 초상화나 다른 패키지의 이미지를 삭제할 수 없습니다. 두 호출 모두 `api.runtime.integrations.images.save`처럼 `storage` 권한이 필요합니다.
+
+<a id="private-files"></a>
+
+#### 비공개 파일
+
+`api.files.write(path, data, { private: true })`와 `api.files.append(path, data, { private: true })`는 Marinara를 실행하는 계정만 읽고 쓸 수 있는 파일(모드 `0600`)을 남기며, 백업과 체크포인트에 씁니다. `append`는 이미 있는 파일도 비공개로 만듭니다. 이런 모드가 없는 Windows에서는 파일이 데이터 폴더의 나머지 부분과 같은 접근 권한을 받습니다.
+
 <a id="compatibility-migration"></a>
 
 ## 호환성 마이그레이션
