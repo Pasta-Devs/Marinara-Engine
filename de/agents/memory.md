@@ -168,7 +168,7 @@ Klapp einen Eintrag auf, um seine Notizen zu lesen. Unter **Edit** änderst du d
 
 Werden Einträge zusammengeführt, wird nur der Zusammenfassungstext gekürzt. Ihre Notizen werden unverändert übernommen, jeweils mit dem Eintrag gekennzeichnet, aus dem sie stammen, etwa `Messages #12–#20 — The harbor`. Einträge, die zusammen mehr als 50 Notizen enthalten, lassen sich nicht zusammenführen; lösch zuerst einige Notizen.
 
-Schaltest du **Private notes** aus, entstehen keine neuen Notizen. Bereits gespeicherte Notizen bleiben in ihren Einträgen und erreichen weiterhin ihre Charaktere; lösch sie unter **Edit**, um sie zu entfernen. Ist Advanced Memory an, gehen Chat-Summary-Einträge nicht in Antworten ein, private Notizen erreichen also niemanden.
+Schaltest du **Private notes** aus, entstehen keine neuen Notizen. Bereits gespeicherte Notizen bleiben in ihren Einträgen und erreichen weiterhin ihre Charaktere; lösch sie unter **Edit**, um sie zu entfernen. Ist Advanced Memory an, bekommen Antworten die Zusammenfassungen über Advanced Memory, das nur ihren gemeinsamen Text verwendet, private Notizen erreichen also niemanden.
 
 ### Semantic retrieval
 
@@ -182,6 +182,20 @@ Um Zusammenfassungen mit dem Gespräch zu vergleichen, wandelt Marinara jede in 
 
 - **Vectorize N missing** erzeugt die fehlenden Vektoren jetzt. Nutze es, nachdem du Semantic retrieval in einem Chat eingeschaltet hast, der schon Zusammenfassungen hat.
 - **Re-vectorize all** (alle neu vektorisieren) erzeugt jeden Vektor neu. Nutze es, nachdem sich das Embedding-Modell geändert hat.
+
+<a id="see-which-summaries-a-reply-used"></a>
+
+### Sehen, welche Zusammenfassungen eine Antwort verwendet hat
+
+**Active Context** (aktiver Kontext) in **Chat Settings** listet unter **Chat Summary** die Zusammenfassungen auf, die die letzte Antwort bekommen hat, so wie er Lorebook-Einträge auflistet. Die Zählzeile sagt, wie viele es sind und wie viele Tokens sie ungefähr belegen. **Chat Summary** in der Liste ganz oben öffnet das Panel Chat Summary.
+
+- **RECALLED** (abgerufen): eine ältere Zusammenfassung, die Semantic retrieval zurückgeholt hat, mit ihrem Trefferwert, zum Beispiel `Vector 0.312`.
+- **RECENT** (neueste): eine der neuesten Zusammenfassungen, die Semantic retrieval immer behält.
+- **ALWAYS** (immer): gesendet, weil Semantic retrieval aus ist oder an ist, aber nichts auswählen konnte (zum Beispiel ohne Embedding-Quelle).
+
+Abgerufene Zusammenfassungen stehen zuerst, danach die neuesten, wie im Prompt. Jede Zeile zeigt die Nachrichten, die sie abdeckt, etwa `#12–#40`, und für jede Charaktergruppe, die ihre privaten Notizen nennen, eine Zeile `Known only to …`. Wähl eine Zeile, um ihren Text und ihre Notizen zu lesen. **Open** (öffnen) springt zu diesem Eintrag im Panel Chat Summary.
+
+Eine Antwort, die eine ältere Version von Marinara geschrieben hat, hat keine solche Aufzeichnung. Bis zur nächsten Antwort zeigt Active Context die Zusammenfassungen, die jede Antwort bekommt, und kennzeichnet die Liste als Schätzung; abgerufene Zusammenfassungen erscheinen nach dieser Antwort. Ist Advanced Memory an, zeigt Active Context statt mehrerer Zeilen eine einzelne Zeile, weil Advanced Memory entscheidet, was jede Antwort bekommt.
 
 <a id="when-messages-change"></a>
 
