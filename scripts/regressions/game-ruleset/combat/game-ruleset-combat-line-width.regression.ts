@@ -28,6 +28,7 @@ import { blocksSight } from "../../../../packages/shared/src/features/tactical-c
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
 import { getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../../fixtures/temp-store.js";
+import { readPublishedRulesetSchema } from "../../fixtures/ruleset-schema.js";
 
 const store = makeTempStore("line-width");
 
@@ -376,7 +377,7 @@ try {
     }
     Object.values(node).forEach(walk);
   };
-  walk(read("../../../../docs/extending/ruleset.schema.json"));
+  walk(readPublishedRulesetSchema());
   assert.ok(areas >= 2, "editor schema describes catalog and creature areas");
 
   const manifest = (minor: number) => ({

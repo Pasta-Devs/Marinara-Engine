@@ -24,6 +24,7 @@ import {
 import { rulesetCombatEventLine, rulesetCombatNames } from "../../../../packages/client/src/lib/ruleset-combat-log.js";
 import { fiveEText as text, getCapabilityPackageInstallIssue, parsed } from "../../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../../fixtures/temp-store.js";
+import { readPublishedRulesetSchema } from "../../fixtures/ruleset-schema.js";
 
 const store = makeTempStore("reaction-moments");
 const { rulesetWindowTargetOf, rulesetMenu } =
@@ -528,9 +529,7 @@ try {
   }
   // The editor carries the same cross-key requirements as import, for primary and also moments.
   {
-    const schema = JSON.parse(
-      readFileSync(fileURLToPath(new URL("../../../../docs/extending/ruleset.schema.json", import.meta.url)), "utf8"),
-    );
+    const schema = readPublishedRulesetSchema();
     let moments = 0;
     const visit = (node: any): void => {
       if (!node || typeof node !== "object") return;

@@ -16,6 +16,7 @@ import {
 } from "../../../packages/shared/src/index.js";
 import { rulesetRowSpellcastingText } from "../../../packages/client/src/lib/ruleset-sheet-view.js";
 import { getCapabilityPackageInstallIssue, parsed } from "../fixtures/ruleset-harness.js";
+import { readPublishedRulesetSchema } from "../fixtures/ruleset-schema.js";
 
 const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
 const messages = JSON.parse(read("packages/client/src/localization/locales/en.json"));
@@ -323,7 +324,7 @@ for (const key of ["stamp", "byColumn"]) {
 assert.equal(getCapabilityPackageInstallIssue(manifest(107) as any, legacyDoc), null);
 
 // The emitted schema retains the bounds Zod implements as refinements.
-const schema = JSON.parse(read("docs/extending/ruleset.schema.json"));
+const schema = readPublishedRulesetSchema();
 const nodes: any[] = [];
 const visit = (node: any) => {
   if (node && typeof node === "object") {
