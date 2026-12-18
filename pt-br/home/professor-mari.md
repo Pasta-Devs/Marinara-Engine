@@ -220,7 +220,7 @@ Abra **Search and Professor Mari settings → Professor Mari** (configurações 
 
 Todas as versões da Mari têm as mesmas ferramentas e permissões. Quando ela consulta um guia, selecione um link em **Sources** (fontes) abaixo da resposta para abrir a seção que ela consultou.
 
-A **Golden Chad Mari** aparece depois de 100 horas de jogo. A **Feral Raccoon Mari** fica disponível o ano todo. A **Party Mari** estreia em 29 de dezembro de 2026 e a **After-Party Mari** em 1º de janeiro de 2027 às 4 da manhã, no horário local. As duas continuam disponíveis depois das festas. Em **Settings → General** (configurações → geral), **Disable seasonal Engine themes** (desativar os temas sazonais) remove a decoração e mantém a Mari que você escolheu.
+A **Golden Chad Mari** aparece depois de 100 horas de jogo. A **Feral Raccoon Mari** fica disponível o ano todo. A **Party Mari** estreia em 29 de dezembro de 2026 e a **After-Party Mari** em 1º de janeiro de 2027 às 4 da manhã, no horário local. As duas continuam disponíveis depois das festas. Em **Settings → Appearance** (configurações → aparência), **Disable seasonal Engine themes** (desativar os temas sazonais) remove a decoração e mantém a Mari que você escolheu.
 
 ### Skills
 

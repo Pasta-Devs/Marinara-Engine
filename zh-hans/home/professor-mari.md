@@ -220,7 +220,7 @@ Send now 只适用于纯文字。带文件、`@` 链接或交给她的某个字�
 
 每个版本的 Mari 都有相同的工具和权限。Mari 查阅指南后，点击回答下方 **Sources**（来源）中的链接，即可打开她查阅的章节。
 
-游玩满 100 小时后就能选择 **Golden Chad Mari**。**Feral Raccoon Mari** 全年可选。**Party Mari** 首次登场于 2026 年 12 月 29 日，**After-Party Mari** 首次登场于当地时间 2027 年 1 月 1 日凌晨 4 点。节日过后，两者仍可选择。在 **Settings → General**（设置 → 常规）中开启 **Disable seasonal Engine themes**（禁用季节性主题）即可关闭装饰，保留你选中的 Mari。
+游玩满 100 小时后就能选择 **Golden Chad Mari**。**Feral Raccoon Mari** 全年可选。**Party Mari** 首次登场于 2026 年 12 月 29 日，**After-Party Mari** 首次登场于当地时间 2027 年 1 月 1 日凌晨 4 点。节日过后，两者仍可选择。在 **Settings → Appearance**（设置 → 外观）中开启 **Disable seasonal Engine themes**（禁用季节性主题）即可关闭装饰，保留你选中的 Mari。
 
 ### Skill
 

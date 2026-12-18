@@ -220,7 +220,7 @@ Du kannst ihr Fenster schließen, während sie arbeitet. Eine dünne Linie am un
 
 Jede Mari hat dieselben Werkzeuge und Berechtigungen. Liest sie einen Leitfaden, öffnest du den verwendeten Abschnitt über einen Link unter **Sources** (Quellen) unter ihrer Antwort.
 
-**Golden Chad Mari** erscheint nach 100 Stunden Spielzeit. **Feral Raccoon Mari** kannst du das ganze Jahr über wählen. **Party Mari** erscheint erstmals am 29. Dezember 2026, **After-Party Mari** am 1. Januar 2027 um 4 Uhr Ortszeit. Beide bleiben nach den Feiertagen verfügbar. Mit **Disable seasonal Engine themes** (saisonale Designs deaktivieren) unter **Settings → General** (Einstellungen → Allgemein) schaltest du die Dekoration aus. Deine Mari bleibt ausgewählt.
+**Golden Chad Mari** erscheint nach 100 Stunden Spielzeit. **Feral Raccoon Mari** kannst du das ganze Jahr über wählen. **Party Mari** erscheint erstmals am 29. Dezember 2026, **After-Party Mari** am 1. Januar 2027 um 4 Uhr Ortszeit. Beide bleiben nach den Feiertagen verfügbar. Mit **Disable seasonal Engine themes** (saisonale Designs deaktivieren) unter **Settings → Appearance** (Einstellungen → Erscheinungsbild) schaltest du die Dekoration aus. Deine Mari bleibt ausgewählt.
 
 ### Skills
 

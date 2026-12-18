@@ -220,7 +220,7 @@ Professor Mari가 작업하는 동안 창을 닫아도 됩니다. 상단 바 아
 
 모든 Mari는 같은 도구와 권한을 사용합니다. Mari가 가이드를 읽었다면 답변 아래 **Sources**(출처)에서 링크를 선택해 Mari가 읽은 부분을 열 수 있습니다.
 
-**Golden Chad Mari**는 플레이 시간이 100시간이 되면 선택할 수 있습니다. **Feral Raccoon Mari**는 일 년 내내 선택할 수 있습니다. **Party Mari**는 2026년 12월 29일에, **After-Party Mari**는 현지 시각으로 2027년 1월 1일 오전 4시에 처음 등장합니다. 두 모습 모두 이벤트가 끝난 뒤에도 선택할 수 있습니다. **Settings → General**(설정 → 일반)에서 **Disable seasonal Engine themes**(시즌 테마 끄기)를 켜면 선택한 Mari는 그대로 두고 장식만 숨깁니다.
+**Golden Chad Mari**는 플레이 시간이 100시간이 되면 선택할 수 있습니다. **Feral Raccoon Mari**는 일 년 내내 선택할 수 있습니다. **Party Mari**는 2026년 12월 29일에, **After-Party Mari**는 현지 시각으로 2027년 1월 1일 오전 4시에 처음 등장합니다. 두 모습 모두 이벤트가 끝난 뒤에도 선택할 수 있습니다. **Settings → Appearance**(설정 → 모양)에서 **Disable seasonal Engine themes**(시즌 테마 끄기)를 켜면 선택한 Mari는 그대로 두고 장식만 숨깁니다.
 
 ### 스킬
 
