@@ -169,8 +169,8 @@
     },
     {
       "path": "chats/connected-chats.md",
-      "sha256": "bd0eb84bfcf102dc15f5a73ed032283d3fd5de65bd9c9e83b144087d33882af2",
-      "bytes": 14541
+      "sha256": "533852bfa138261a9e6f2bcb4081ff24ad7bbcefc6b6500afcd6053509dd6376",
+      "bytes": 14553
     },
     {
       "path": "chats/export-import.md",
@@ -734,8 +734,8 @@
     },
     {
       "path": "roleplay/getting-started.md",
-      "sha256": "0a6213fb0a207f68c114c11b9636cc2b16a1b2f9c515e652b2021c010ed672f5",
-      "bytes": 23495
+      "sha256": "8489a2b8deb0f99a4052149d6baab559a6aa68d38f21f90c66b3a7ac3a967cee",
+      "bytes": 23517
     },
     {
       "path": "roleplay/hud-and-trackers.md",
