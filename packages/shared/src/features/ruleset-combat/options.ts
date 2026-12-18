@@ -2042,7 +2042,7 @@ export function rulesetPaymentPools(
 }
 
 /** How many targets an action takes when paid for this way: one more for each step of a higher cost
- *  by its `targetsPerCostStep` (1.171), up to 20. */
+ *  by its `targetsPerCostStep` (1.171), up to 20, every `perCostStepsEvery` steps when it has one. */
 export function rulesetPaidTargetCount(
   definition: RulesetDefinition,
   combatant: Pick<RulesetCombatant, "sheet">,
@@ -2051,7 +2051,10 @@ export function rulesetPaidTargetCount(
 ): number {
   const per = action.use?.targetsPerStep ?? action.itemUse?.charges?.step?.targets;
   if (!per || payWith === undefined || action.targets.count <= 0) return action.targets.count;
-  return Math.min(20, action.targets.count + per * rulesetCostSteps(definition, action, payWith, combatant));
+  // Every so many steps rather than each, as `perCostStepsEvery` does for an amount.
+  const steps = rulesetCostSteps(definition, action, payWith, combatant);
+  const every = action.use?.stepsEvery ?? 1;
+  return Math.min(20, action.targets.count + per * Math.floor(steps / every));
 }
 
 // Forecasts

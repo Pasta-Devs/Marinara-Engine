@@ -21,6 +21,7 @@ import {
   rulesetCombatOptions,
   rulesetDefenseAgainst,
   rulesetOptionTargets,
+  rulesetPaidTargetCount,
   rulesetSheetBuildSchema,
   rulesetStatBlockFromCreature,
   type RulesetCatalogItem,
@@ -269,6 +270,25 @@ const defenseOf = (state: RulesetEncounterState, id: string) =>
   );
   const done = act(state, { actorId: "hero", optionId: command.id, targetIds: ["a", "near"], payWith: "slots_2" });
   assert.equal(of(done.events, "save").length, 2);
+}
+
+// ── Targets every 2 steps: the extra target follows `perCostStepsEvery`, as an amount does ──
+{
+  const state = fight({ a: { x: 3 } });
+  const command = who(state, "hero").actions.find((one) => one.label === "Command")!;
+  const paid = (stepsEvery: number | undefined, payWith: string) =>
+    rulesetPaidTargetCount(
+      definition,
+      who(state, "hero"),
+      { ...command, use: { ...command.use!, stepsEvery } },
+      payWith,
+    );
+  // Without an "every", each step adds one: 1st-level base, 3rd-level slot is two steps.
+  assert.equal(paid(undefined, "slots_2"), 2);
+  assert.equal(paid(undefined, "slots_3"), 3);
+  // Every 2 steps: one step adds nothing, two add one.
+  assert.equal(paid(2, "slots_2"), 1);
+  assert.equal(paid(2, "slots_3"), 2);
 }
 
 // ── Confuse: its burst grows 5 feet with each slot level above its own ──
