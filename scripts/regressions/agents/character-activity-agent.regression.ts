@@ -80,7 +80,7 @@ assert.equal(
 assert.match(CUSTOM_AGENT_RESULT_EXAMPLES.character_activity_update.value, /activeCharacterIds/u);
 
 const generateRouteSource = readFileSync(
-  fileURLToPath(new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url)),
+  fileURLToPath(new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url)),
   "utf8",
 );
 assert.ok(

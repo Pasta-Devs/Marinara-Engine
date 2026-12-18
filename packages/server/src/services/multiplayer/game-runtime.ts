@@ -14,7 +14,7 @@ import {
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import type { CreateGameRequest, SetupGameRequest } from "../../routes/game.routes.js";
-import type { GenerationRunner } from "../../routes/generate.routes.js";
+import type { GenerationRunner } from "../generation/run-generation.js";
 import { createGenerationEventSink, type GenerationOutput } from "../../routes/generate/sse.js";
 import { parseGameStateRow } from "../../routes/generate/generate-route-utils.js";
 import { createChatsStorage, withChatMetadataPatchQueue } from "../storage/chats.storage.js";

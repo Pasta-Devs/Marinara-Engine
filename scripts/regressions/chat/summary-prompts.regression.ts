@@ -551,7 +551,7 @@ const cases: RegressionCase[] = [
       assert.deepEqual(result.slice(1), history);
 
       const generateRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
         "utf8",
       );
       const fallbackBranchStart = generateRouteSource.indexOf(

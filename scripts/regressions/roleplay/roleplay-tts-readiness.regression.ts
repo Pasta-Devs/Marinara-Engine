@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
-import type { GenerationRunner } from "../../../packages/server/src/routes/generate.routes.js";
+import type { GenerationRunner } from "../../../packages/server/src/services/generation/run-generation.js";
 
 // #8026: speech may prepare its own speaker/emotion analysis as soon as the main reply is durable.
 // Unrelated agent activation, parallel work and post-processing must not hold its ready event.

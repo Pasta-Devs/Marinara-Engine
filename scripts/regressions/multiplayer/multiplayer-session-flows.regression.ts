@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { getCACertificates, setDefaultCACertificates } from "node:tls";
 import { setTimeout as delay } from "node:timers/promises";
 import type { MultiplayerAction, MultiplayerStoredRoom } from "@marinara-engine/shared";
-import type { GenerationRunner } from "../../../packages/server/src/routes/generate.routes.js";
+import type { GenerationRunner } from "../../../packages/server/src/services/generation/run-generation.js";
 import type { RoomGameRuntime } from "../../../packages/server/src/services/multiplayer/game-runtime.js";
 import { startFakeProvider } from "../fixtures/fake-provider.js";
 

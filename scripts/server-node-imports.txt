@@ -119,7 +119,6 @@ packages/server/src/platform/zlib.ts
 packages/server/src/routes/gallery.routes.ts
 packages/server/src/routes/game-assets.routes.ts
 packages/server/src/routes/game.routes.ts
-packages/server/src/routes/generate.routes.ts
 packages/server/src/routes/spotify-auth.routes.ts
 packages/server/src/routes/themes.routes.ts
 packages/server/src/routes/updates.routes.ts

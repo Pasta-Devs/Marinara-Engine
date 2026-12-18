@@ -877,7 +877,10 @@ try {
 
   // ── Wiring pins the unit tests above cannot see ────────────────────────────
 
-  const generateRoute = readFileSync(join(repositoryRoot, "packages/server/src/routes/generate.routes.ts"), "utf8");
+  const generateRoute = readFileSync(
+    join(repositoryRoot, "packages/server/src/services/generation/run-generation.ts"),
+    "utf8",
+  );
   // The Conversation command surface is gated by one flag for the whole surface. The verb path
   // must never flip it — that would arm every registered conversation command on every game turn.
   assert.match(

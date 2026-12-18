@@ -17,7 +17,7 @@ const playwrightWebServer = Array.isArray(playwrightConfig.webServer)
 assert.deepEqual(playwrightWebServer?.gracefulShutdown, { signal: "SIGTERM", timeout: 10_000 });
 
 const generateRouteSource = readFileSync(
-  new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+  new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
   "utf8",
 );
 
