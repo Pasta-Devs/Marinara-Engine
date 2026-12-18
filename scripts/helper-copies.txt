@@ -1,5 +1,4 @@
 packages/server/src/routes/agents.routes.ts parseAgentSettings: differs: lets an array through, where parseJsonRecord returns {}
-packages/server/src/routes/gallery.routes.ts parseChatMetadata: capability-gm-verbs.regression.ts lists the chat-metadata keys it finds in parseChatMetadata(…) calls
 packages/server/src/services/advanced-memory.ts object: differs: also reads JSON text that was encoded twice, by calling itself on the parsed value
 packages/server/src/services/avatars/generation/generation-context.ts parseRecord: differs: also reads JSON text that was encoded twice, by calling itself on the parsed value
 packages/server/src/services/chats/chat-export.ts parseExportMetadata: differs: lets an array through, where parseJsonRecord returns {}
