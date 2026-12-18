@@ -106,6 +106,7 @@ Blok trafia do `items` na najwyższym poziomie pliku. Oto blok Ember Roads, niec
 - `lootTables` (Capability API 1.63): opcjonalne, do 24. Co zostawiają stworzenia z wygranej walki i co daje `[loot:]` Mistrza Gry (zobacz niżej Łupy).
 - `gathering` (Capability API 1.870): opcjonalne, do 40. Z której tabeli łupów losuje miejsce zbierania surowców na mapie świata (zobacz niżej Zbieranie surowców i receptury).
 - `recipes` (Capability API 1.870): opcjonalne, do 64. Co drużyna może wytworzyć w obozie lub warsztacie (zobacz niżej Zbieranie surowców i receptury).
+- `supplies` (Capability API 1.873): opcjonalne, do 12. Co drużyna nosi i zużywa w terenie: żywność i woda, oświetlenie, namioty, zaopatrzenie pojazdu (zobacz niżej Zapasy).
 
 <a id="an-item"></a>
 
@@ -522,6 +523,45 @@ Mapa świata w trybie Game Mode ma otrzymać miejsca zbierania surowców (ziół
 - Działanie zebranej lub wytworzonej rzeczy określa `use` jej przedmiotu (zobacz **Używanie przedmiotów poza walką**). Surowy korzeń, który wywołuje chorobę u tego, kto go zje, i uwarzony z niego tonik, który rozgrzewa i leczy, to dwa przedmioty: `use` korzenia szkodzi lub nakłada stan, a toniku leczy.
 
 Engine odrzuca pozycję, której tabeli nie deklarujesz, przedmiot receptury, którego nie ma w twoich katalogach, oraz dwie receptury o jednym identyfikatorze. W przypadku przedmiotu w katalogu zapożyczonym z innego zestawu zasad lub przechowywanym we własnym pliku przy imporcie sprawdzany jest tylko jego katalog, tak jak przy początkowym sprzęcie, więc mechanizm realizujący recepturę musi jeszcze znaleźć przedmiot, zanim zmieni zawartość toreb. Pakiet zawierający którykolwiek z tych kluczy deklaruje Capability API 1.870.
+
+<a id="supplies"></a>
+## Zapasy
+
+W niektórych grach drużyna musi liczyć racje żywnościowe, pochodnie i paszę. Capability API 1.873 dodaje `supplies` do bloku `items`: które z twoich przedmiotów drużyna zużywa w terenie, jak szybko i co się dzieje, gdy ich zabraknie. Podobnie jak zbieranie surowców i receptury, są przeznaczone dla mapy świata trybu Game Mode, nad którą prace są planowane osobno. Dopóki mapa ich nie odczytuje, są sprawdzane przy imporcie i nic innego z nich nie korzysta:
+
+```json
+"supplies": [
+  {
+    "id": "rations",
+    "label": "Food and water",
+    "items": ["kit/trail-ration", "kit/waterskin"],
+    "use": "day",
+    "harsh": { "habitats": ["desert"] },
+    "out": { "effects": ["no-recovery"], "puts": "exhausted", "after": 2 }
+  },
+  { "id": "tent", "items": ["kit/tent"], "use": "rest", "per": "party", "kept": true, "out": { "effects": ["half-rest"] } },
+  { "id": "light", "items": ["kit/torch"], "use": "dark", "per": "party", "every": 1, "out": { "effects": ["short-sight", "more-ambush"] } },
+  {
+    "id": "fodder",
+    "items": ["kit/fodder"],
+    "use": "distance",
+    "per": "vehicle",
+    "every": 10,
+    "vehicles": ["horse", "wagon"],
+    "out": { "effects": ["no-travel"] }
+  }
+]
+```
+
+- `items` wymienia do ośmiu twoich przedmiotów jako `<catalog>/<entry>`; posiadanie dowolnego z nich liczy się jako posiadanie zapasu, po jednej sztuce.
+- `use` określa, kiedy zapas jest zużywany: `day` (każdego dnia spędzonego przez drużynę poza miastem lub domem, w drodze lub w obozie), `rest` (przy każdym odpoczynku w terenie), `dark` (co `every` godzin spędzonych w ciemności: w lochu, jaskini, na nocnej drodze) lub `distance` (co `every` pól mapy przebytych pojazdem). Pominięte `every` wynosi 1 i nie ma znaczenia dla `day` ani `rest`.
+- `per` określa, dla kogo liczy się zapas: `member` (domyślnie; każdy członek drużyny), `party` lub `vehicle` (każdy pojazd, którym podróżuje drużyna). Zapas pojazdu zużywa się według `distance`, a `vehicles` wskazuje środki transportu, które z niego korzystają, przez całe słowa zawarte w ich nazwach (`horse`, `car`, `ship`).
+- `count` określa, ile sztuk zużywa się za każdym razem, domyślnie 1.
+- `harsh` przyspiesza zużycie na niektórych terenach: mnoży je przez `times` (domyślnie 2) na terenach wskazanych w `habitats`, nazwach terenów mapy świata. Na przykład w przypadku żywności i wody na pustyni.
+- `kept: true` oznacza zapas, który trzeba mieć, ale którego się nie zużywa, np. namiot: `rest` w terenie wymaga `count` sztuk, a odpoczynek bez nich uruchamia `out`.
+- `out` określa skutki niedoboru: `effects` ze stałego zestawu znanego silnikowi (`no-recovery`: odpoczynki w terenie niczego nie przywracają; `half-rest`: przywracają połowę; `short-sight`: drużyna widzi otoczenie na mniejszą odległość; `more-ambush`: zasadzki zdarzają się częściej; `no-travel`: nie można używać pojazdu) oraz opcjonalnie jeden z bieżących stanów twojego arkusza, nakładany przez `puts`, gdy zapasu zabraknie przy kolejnych `after` użyciach (domyślnie 0). Ponowne zdobycie zapasu usuwa efekty; stan pozostaje, dopóki coś go nie usunie, np. odpoczynek.
+
+Twoje receptury mogą wytwarzać zapasy: receptura obozowa może przygotowywać racje z tego, co drużyna zebrała, a warsztatowa – pochodnie. Silnik odrzuca przedmiot zapasu, którego nie ma w twoich katalogach, stan niezadeklarowany w arkuszu, zapas pojazdu bez `vehicles` lub zużywany inaczej niż przez `distance`, `vehicles` przy innym zapasie, `kept` przy zapasie niezwiązanym z odpoczynkiem, `out`, które nic nie robi, oraz dwa zapasy o tym samym identyfikatorze. Pakiet zawierający `supplies` deklaruje Capability API 1.873.
 
 <a id="money"></a>
 

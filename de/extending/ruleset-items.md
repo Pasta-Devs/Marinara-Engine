@@ -106,6 +106,7 @@ Der Block steht in `items` auf der obersten Ebene der Datei. Hier der Block aus 
 - `lootTables` (Capability API 1.63): Optional, höchstens 24. Was die Kreaturen eines gewonnenen Kampfes und das `[loot:]` des Game Master fallen lassen (siehe unten „Beute“).
 - `gathering` (Capability API 1.870): Optional, höchstens 40. Welche Beutetabelle eine Sammelstelle auf der Weltkarte würfelt (siehe unten „Sammeln und Rezepte“).
 - `recipes` (Capability API 1.870): Optional, höchstens 64. Was die Gruppe in einem Lager oder einer Werkstatt herstellen kann (siehe unten „Sammeln und Rezepte“).
+- `supplies` (Capability API 1.873): Optional, höchstens 12. Was die Gruppe unterwegs mitführt und verbraucht: Nahrung und Wasser, Licht, Zelte und Vorräte für den Betrieb eines Fahrzeugs (siehe unten „Vorräte“).
 
 <a id="an-item"></a>
 
@@ -523,6 +524,45 @@ Die Weltkarte von Game Mode soll Sammelstellen (Kräuter, Erz, Holz, verwertbare
 - Was etwas Gesammeltes oder Hergestelltes bewirkt, steht im eigenen `use` des Gegenstands (siehe **Gegenstände außerhalb eines Kampfes nutzen**). Eine rohe Wurzel, die jeden krank macht, der sie isst, und das daraus gebraute Tonikum, das wärmt und heilt, sind zwei Gegenstände: Das `use` der Wurzel schadet oder legt einen Zustand auf, das des Tonikums heilt.
 
 Die Engine lehnt eine Zeile ab, deren Tabelle du nicht deklarierst, einen Rezeptgegenstand, den deine Kataloge nicht enthalten, und zwei Rezepte mit derselben ID. Bei einem Gegenstand in einem Katalog, der aus einem anderen Regelsatz entliehen ist oder in einer eigenen Datei liegt, wird beim Import wie bei der Startausrüstung nur der Katalog geprüft. Was das Rezept umsetzt, muss den Gegenstand also weiterhin finden, bevor es die Taschen ändert. Ein Paket, das einen der beiden Schlüssel mitliefert, deklariert Capability API 1.870.
+
+<a id="supplies"></a>
+## Vorräte
+
+In manchen Spielen muss die Gruppe Rationen, Fackeln und Tierfutter im Blick behalten. Capability API 1.873 ergänzt den `items`-Block um `supplies`: welche deiner Gegenstände die Gruppe unterwegs verbraucht, wie schnell und was passiert, wenn sie ausgehen. Wie Sammeln und Rezepte sind sie für die Weltkarte von Game Mode gedacht, die als separate Arbeit geplant ist. Bis die Weltkarte diese Angaben liest, werden sie nur beim Import geprüft und sonst nirgends verwendet:
+
+```json
+"supplies": [
+  {
+    "id": "rations",
+    "label": "Food and water",
+    "items": ["kit/trail-ration", "kit/waterskin"],
+    "use": "day",
+    "harsh": { "habitats": ["desert"] },
+    "out": { "effects": ["no-recovery"], "puts": "exhausted", "after": 2 }
+  },
+  { "id": "tent", "items": ["kit/tent"], "use": "rest", "per": "party", "kept": true, "out": { "effects": ["half-rest"] } },
+  { "id": "light", "items": ["kit/torch"], "use": "dark", "per": "party", "every": 1, "out": { "effects": ["short-sight", "more-ambush"] } },
+  {
+    "id": "fodder",
+    "items": ["kit/fodder"],
+    "use": "distance",
+    "per": "vehicle",
+    "every": 10,
+    "vehicles": ["horse", "wagon"],
+    "out": { "effects": ["no-travel"] }
+  }
+]
+```
+
+- `items` listet bis zu acht deiner Gegenstände als `<catalog>/<entry>` auf; jeder davon zählt beim Mitführen als eine Einheit des Vorrats.
+- `use` gibt an, wann der Vorrat verbraucht wird: `day` (jeden Tag, den die Gruppe fern einer Stadt oder eines Zuhauses verbringt, unterwegs oder im Lager), `rest` (bei jeder Rast unterwegs), `dark` (alle `every` Stunden im Dunkeln: in einem Dungeon, einer Höhle oder auf einer nächtlichen Straße) oder `distance` (alle `every` Kartenfelder, die ein Fahrzeug zurücklegt). Ohne Angabe ist `every` 1; für `day` und `rest` hat es keine Bedeutung.
+- `per` gibt an, für wen gezählt wird: `member` (Standard; jedes Gruppenmitglied), `party` oder `vehicle` (jedes Fahrzeug, in dem die Gruppe reist). Der Vorrat eines Fahrzeugs wird nach `distance` verbraucht und nennt mit `vehicles` die Fortbewegungsmittel, die er versorgt: Wörter, die als ganze Wörter in deren Namen vorkommen (`horse`, `car`, `ship`).
+- `count` ist die Menge, die jedes Mal verbraucht wird, standardmäßig 1.
+- `harsh` erhöht den Verbrauch in bestimmten Gebieten: auf den unter `habitats` genannten Geländearten der Weltkarte um den Faktor `times` (standardmäßig 2). Zum Beispiel Nahrung und Wasser in einer Wüste.
+- `kept: true` ist für einen Vorrat, der mitgeführt, aber nie verbraucht wird, etwa ein Zelt: Eine `rest` unterwegs braucht davon die Menge `count`, und bei einer Rast ohne diese Menge tritt `out` ein.
+- `out` legt fest, was bei einem Mangel passiert: `effects` aus einer festen Auswahl, deren Wirkungen die Engine umsetzen kann (`no-recovery`: Rasten unterwegs stellen nichts wieder her; `half-rest`: sie stellen die Hälfte wieder her; `short-sight`: die Gruppe sieht weniger weit um sich herum; `more-ambush`: Hinterhalte treten häufiger auf; `no-travel`: das Fahrzeug kann nicht genutzt werden), und optional einen Live-Zustand deines Bogens, den `puts` auflegt, sobald bei `after` weiteren Nutzungen (standardmäßig 0) Vorräte gefehlt haben. Sobald wieder Vorräte vorhanden sind, enden die Wirkungen; der Zustand bleibt, bis ihn etwas entfernt, etwa eine Rast.
+
+Deine Rezepte können Vorräte herstellen: ein Lagerrezept, das aus dem Gesammelten der Gruppe Rationen kocht, oder ein Werkstattrezept für Fackeln. Die Engine lehnt Folgendes ab: einen Vorratsgegenstand, den deine Kataloge nicht enthalten, einen Zustand, den dein Bogen nicht deklariert, einen Fahrzeugvorrat ohne `vehicles` oder mit einer anderen Verbrauchsart als `distance`, `vehicles` bei einem anderen Vorrat, `kept` bei einem Vorrat, der nicht für eine Rast bestimmt ist, ein `out` ohne Wirkung und zwei Vorräte mit derselben ID. Ein Paket, das `supplies` mitliefert, deklariert Capability API 1.873.
 
 <a id="money"></a>
 
