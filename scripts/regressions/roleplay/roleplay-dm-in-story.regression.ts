@@ -175,6 +175,12 @@ const send = (chats: ReturnType<typeof store>["chats"], rawText = raw, storyCast
   assert.match(linked, /a text from anyone else arrives in a private 1:1 chat/u);
   assert.match(reminder(null), /It arrives in a private 1:1 chat with that character\./u);
   assert.doesNotMatch(reminder(null), /shared chat/u);
+  // Unknown (the read failed): nothing about where texts go, rather than a wrong "private".
+  assert.doesNotMatch(reminder(undefined), /It arrives/u);
+  assert.match(
+    reminder(undefined),
+    /do not repeat the message in narration\.\n|do not repeat the message in narration\.$/u,
+  );
 }
 
 // --- The narrator's history keeps a sent DM where its card is, marked so the seeded Clean HTML regex (which strips every

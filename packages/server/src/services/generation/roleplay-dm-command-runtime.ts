@@ -200,13 +200,14 @@ async function linkedConversationOf(chats: ChatsStore, roleplayChatId: string): 
 
 /**
  * The linked Conversation's name and the names of its characters, for the narrator's dm command: a text from anyone
- * else goes to a private chat, so the narrator should know who is there. Null with no link or a stale one.
+ * else goes to a private chat, so the narrator should know who is there. Null with no link or a stale one; undefined
+ * when the read failed, so the prompt says nothing about where texts go rather than something wrong.
  */
 export async function linkedChatForDmPrompt(
   chats: Pick<ChatsStore, "getById">,
   characters: { getByIds(ids: string[]): Promise<Array<{ id: string; data?: unknown }>> },
   roleplayChatId: string,
-): Promise<{ name: string; characterNames: string[] } | null> {
+): Promise<{ name: string; characterNames: string[] } | null | undefined> {
   // Only a hint for the prompt: a failed read leaves it out rather than failing the reply or the preview.
   try {
     const linked = await linkedConversationOf(chats as ChatsStore, roleplayChatId);
@@ -218,7 +219,7 @@ export async function linkedChatForDmPrompt(
     };
   } catch (error) {
     logger.warn(error, "[commands] Could not read the linked chat for the dm command of %s", roleplayChatId);
-    return null;
+    return undefined;
   }
 }
 
@@ -492,6 +493,8 @@ export async function syncPersonaDmReplyCard(
   // the text stays answered.
   const requested = rows[replyAt]!;
   const requestedExtra = parseExtra(requested.extra);
+  // A text the narrator sent into the thread is never the answer, so hiding or editing it leaves the reply's card be.
+  if (requestedExtra.roleplayDmOrigin) return null;
   // A reply stays with the text it answered: once that text is deleted, an older one never takes the reply over. The
   // reply keeps the text's id on its own, written before any card, and its card link names it too.
   const answeredTextId = boundTextIdOf(requestedExtra);

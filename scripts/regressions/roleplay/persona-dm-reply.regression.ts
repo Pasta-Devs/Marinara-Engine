@@ -225,6 +225,21 @@ assert.equal(
   ),
   false,
 );
+// A narrator text in the thread before the real answer owns no card: hiding it leaves the answer's card as it is.
+{
+  const before = replyCards().length;
+  assert.ok(before > 0);
+  messages["raven-dm"]!.splice(1, 0, {
+    id: "narrator-text",
+    role: "assistant",
+    characterId: "raven",
+    content: "Look up.",
+    extra: { roleplayDmOrigin: { sourceChatId: "rp", sourceMessageId: "n1" }, hiddenFromAI: true },
+  });
+  assert.equal(await sync("narrator-text"), null);
+  assert.equal(replyCards().length, before);
+  messages["raven-dm"]!.splice(1, 1);
+}
 // Two cards for one text (two syncs racing): the next sync keeps the first and removes the other.
 messages.rp!.push({ ...card, id: "dup-card", extra: { ...card.extra } });
 assert.deepEqual(await sync("reply"), { roleplayChatId: "rp" });
