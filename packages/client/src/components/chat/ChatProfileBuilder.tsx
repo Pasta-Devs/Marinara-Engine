@@ -296,7 +296,7 @@ function ChatProfileBuilderBody({
 
   // Only a new profile on the page can change mode; a saved profile's mode is fixed.
   const [mode, setMode] = useState<ChatMode>(initialMode);
-  const { data: chats, isPending: chatsPending } = useChats({ modes: [mode] });
+  const { data: chats, isPending: chatsPending } = useChats({ mode });
   const [name, setName] = useState(profile?.name ?? initialName ?? t("chat.settingsProfile.builder.defaultName"));
   const [settings, setSettings] = useState<ChatPresetSettings>(profile?.settings ?? initialSettings ?? {});
   // On the page this is a pending request, saved with the profile; the modal's step 2 starts from the current state.

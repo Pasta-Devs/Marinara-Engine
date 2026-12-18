@@ -417,19 +417,18 @@ function withPendingName(chat: Chat, names: Map<string, string>): Chat {
   return name === undefined || name === chat.name ? chat : { ...chat, name };
 }
 
-export function useChats(
-  options: { enabled?: boolean; refetchOnMount?: boolean | "always"; modes?: readonly ChatMode[] } = {},
-) {
+/** `mode` loads only that mode's chats (`GET /chats?mode=`), in the list's order. */
+export function useChats(options: { enabled?: boolean; refetchOnMount?: boolean | "always"; mode?: ChatMode } = {}) {
   const pendingNames = usePendingChatNames();
-  const modes = options.modes?.join(",");
+  const { mode } = options;
   return useQuery({
-    queryKey: modes ? chatKeys.listInModes(modes) : chatKeys.list(),
+    queryKey: mode ? chatKeys.listInMode(mode) : chatKeys.list(),
     // The list view leaves out heavy metadata such as summaries (#10579); open chats load it from GET /chats/:id.
-    queryFn: () => api.get<Chat[]>(modes ? `/chats?view=list&mode=${modes}` : "/chats?view=list"),
+    queryFn: () => api.get<Chat[]>(mode ? `/chats?view=list&mode=${mode}` : "/chats?view=list"),
     select: (chats) => (pendingNames.size ? chats.map((chat) => withPendingName(chat, pendingNames)) : chats),
     enabled: options.enabled ?? true,
     // Another mode's chats are never shown in place of these.
-    placeholderData: modes ? undefined : (previousData) => previousData,
+    placeholderData: mode ? undefined : (previousData) => previousData,
     staleTime: 10_000,
     refetchOnMount: options.refetchOnMount ?? "always",
     refetchOnReconnect: true,
