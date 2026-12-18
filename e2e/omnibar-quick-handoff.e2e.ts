@@ -98,7 +98,7 @@ async function prepareClient(page: Page, connectionId: string) {
   // The aside Model is a server setting now.
   await page.route("**/api/app-settings/feature-model-connections", (route) =>
     route.fulfill({
-      json: { mariConnectionId: null, omnibarAsideConnectionId: connectionId, impersonateConnectionId: null },
+      json: { mariConnectionId: connectionId, omnibarAsideConnectionId: connectionId, impersonateConnectionId: null },
     }),
   );
   // Quick answers are off by default.
@@ -312,6 +312,11 @@ test("Continue with Mari on a quick answer opens a new Mari chat named after the
       name: string;
     }>;
     expect(chats.map((chat) => chat.name)).toContain(QUESTION);
+    // Keep the connection alive until the workspace has answered the handoff.
+    await expect(page.locator('[data-component="GlobalOmnibar.Mari"]')).toContainText(
+      "I can help with your reply length.",
+      { timeout: 20_000 },
+    );
   } finally {
     // A later spec on the same server (omnibar-no-model-try) needs no connection.
     if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);

@@ -272,8 +272,10 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
   const generating = host?.snapshot.generation === "running";
   useEffect(() => {
     if (chat.mode !== "game" || generating || !roomRevision || roomRevision <= savedRevision) return;
-    void queryClient.invalidateQueries({ queryKey: chatKeys.detail(chat.id), exact: true });
-  }, [chat.id, chat.mode, generating, queryClient, roomRevision, savedRevision]);
+    // A layout save can cancel this read. Retry on the next host poll even when the room hasn't
+    // advanced again, without interrupting a slower read that's still in flight.
+    void queryClient.invalidateQueries({ queryKey: chatKeys.detail(chat.id), exact: true }, { cancelRefetch: false });
+  }, [chat.id, chat.mode, generating, hostQuery.dataUpdatedAt, queryClient, roomRevision, savedRevision]);
   // An interrupted turn can already have saved narration without moving on to a new round.
   const interrupted = round?.phase === "interrupted";
   useEffect(() => {

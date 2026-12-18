@@ -172,12 +172,15 @@ async function runDragComparison(page: Page, request: APIRequestContext, compare
     content: string;
     extra: unknown;
   }>;
-  for (const message of thread) {
-    const posted = await request.post(`/api/chats/${chatId}/messages`, {
-      data: { role: message.role, content: message.content, extra: message.extra },
-    });
-    expect(posted.ok()).toBe(true);
-  }
+  // Only Mari can write run metadata. Serve the saved history on the read used when her panel opens.
+  const start = Date.now() - thread.length * 1000;
+  const messages = thread.map((message, index) => ({
+    ...message,
+    id: `drag-${index}`,
+    chatId,
+    createdAt: new Date(start + index * 1000).toISOString(),
+  }));
+  await page.route(`**/api/chats/${chatId}/messages?*`, (route) => route.fulfill({ json: messages }));
   await openFloatingMari(page);
   // The thread loads after the window shows: measure only once the fixture's newest message and its collapsed
   // run disclosures are on screen, so the drag is not timed on an empty or half-drawn thread.

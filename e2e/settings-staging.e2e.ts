@@ -116,6 +116,8 @@ test("Appearance controls keep their explanations behind help", async ({ page, i
       "Narrows and centers the message box on wide screens.",
     ],
   ] as const) {
+    // A previous tap can leave the pointer over the next help icon as search scrolls the row into view.
+    await page.mouse.move(0, 0);
     await search.fill(query);
     await search.press("Enter");
     const row = pane.locator("#settings-control-" + id);

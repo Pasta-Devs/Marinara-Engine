@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { serveEmptyModelLists, showConnectionsList } from "./connections-panel.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
@@ -64,18 +65,17 @@ test("fresh connection retry restores its deleted placeholder under the retained
   // Hold the live key check, which would ask api.openai.com: when its answer (a rejected key, or no network) beats
   // the click, Connect turns into "Continue anyway", which skips the test call this spec drives.
   await page.route("**/api/connections/check", () => undefined);
+  await serveEmptyModelLists(page);
 
   try {
     await page.goto("/");
-    await page.evaluate(async () => {
-      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-      useUIStore.getState().openModal("create-connection");
-    });
-    await page.locator('[data-add-connection-service="openai"]').click();
+    await showConnectionsList(page);
+    await page.getByRole("button", { name: /^(Add account|All providers)$/u }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.locator('[data-add-connection-service="openai"]').click();
     await page.locator("#add-connection-key").fill("preserved-invalid-key");
     await page.getByRole("button", { name: "Connect", exact: true }).click();
 
-    const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("Provider rejected the key")).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Continue anyway" })).toBeVisible();
     await expect(page.locator("#add-connection-key")).toHaveValue("preserved-invalid-key");
@@ -83,7 +83,10 @@ test("fresh connection retry restores its deleted placeholder under the retained
     // Failed test removes the fresh placeholder, then injected account-delete failure leaves the account.
     await expect.poll(() => connectionDeletes).toBe(1);
     await expect.poll(() => accountDeletes).toBe(1);
-    const retained = (await (await request.get("/api/connection-accounts")).json()) as Array<{ id: string }>;
+    const retained = (await (await request.get("/api/connection-accounts")).json()) as Array<{
+      id: string;
+      name: string;
+    }>;
     const fresh = retained.filter(({ id }) => !knownAccounts.has(id));
     expect(fresh).toHaveLength(1);
     const afterCleanup = (await (await request.get("/api/connections")).json()) as Array<{
@@ -93,8 +96,8 @@ test("fresh connection retry restores its deleted placeholder under the retained
     expect(afterCleanup.filter(({ accountId }) => accountId === fresh[0]!.id)).toHaveLength(0);
 
     await dialog.getByRole("button", { name: "Try again", exact: true }).click();
-    // A passing retry goes on to "Found in OpenAI — use it for"; Skip keeps the account and closes the window.
-    await expect(page.getByRole("dialog", { name: "OpenAI is connected", exact: true })).toBeVisible();
+    // The automatic name includes the key tail if another OpenAI account exists.
+    await expect(page.getByRole("dialog", { name: `${fresh[0]!.name} is connected`, exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Skip", exact: true }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(placeholderCreates).toBe(1);

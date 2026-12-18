@@ -60,20 +60,21 @@ test("chat summary shows Read behind, timeframes and the summary headers setting
 
     // Summary headers: off by default, a chat can turn them on, and Save as default promotes that.
     const headers = panel.getByLabel("Summary headers & present range", { exact: true });
+    const headerSettings = headers.locator("xpath=../following-sibling::div[1]");
     await headers.scrollIntoViewIfNeeded();
     await expect(headers).not.toBeChecked();
-    await expect(panel.getByText("Using global default (off)", { exact: true })).toBeVisible();
+    await expect(headerSettings.getByText("Using global default (off)", { exact: true })).toBeVisible();
     await headers.check();
-    await expect(panel.getByText("This chat only", { exact: true }).first()).toBeVisible();
+    await expect(headerSettings.getByText("This chat only", { exact: true })).toBeVisible();
     await expect
       .poll(async () => (await (await request.get(`/api/chats/${id}`)).json()).metadata.summaryIncludeHeaders)
       .toBe(true);
     await page.screenshot({ path: info.outputPath("summary-headers-override.png") });
-    await panel.getByRole("button", { name: "Reset (off)", exact: true }).click();
+    await headerSettings.getByRole("button", { name: "Reset (off)", exact: true }).click();
     await expect(headers).not.toBeChecked();
     await headers.check();
-    await panel.getByRole("button", { name: "Save as default", exact: true }).first().click();
-    await expect(panel.getByText("Using global default (on)", { exact: true })).toBeVisible();
+    await headerSettings.getByRole("button", { name: "Save as default", exact: true }).click();
+    await expect(headerSettings.getByText("Using global default (on)", { exact: true })).toBeVisible();
     await expect
       .poll(async () => {
         const resp = await request.get("/api/app-settings/chat-summary-prompts");

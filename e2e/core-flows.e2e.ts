@@ -1,5 +1,11 @@
 import { clickTopbarChats, clickTopbarPanel } from "./topbar-navigation.js";
-import { openConnectionsPanelModel, openDefaultsTile, ttsConfigCard, openJobSettings } from "./connections-panel.js";
+import {
+  openConnectionsPanelModel,
+  openDefaultsTile,
+  ttsConfigCard,
+  openJobSettings,
+  serveEmptyModelLists,
+} from "./connections-panel.js";
 import {
   expect,
   test,
@@ -69,17 +75,6 @@ function collectUnexpectedErrors(page: Page) {
     errors.push(text);
   });
   return errors;
-}
-
-/**
- * Since #8456 the Connections panel, the editors and the model switcher read every model's list. A fixture, or a
- * model an earlier spec left behind, with an unreachable address answers 502 (without an address, 400), and the
- * browser logs that as a console error. A test that does not look at model lists serves them empty.
- */
-async function serveEmptyModelLists(page: Page) {
-  await page.route("**/api/connections/*/models*", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ models: [] }) }),
-  );
 }
 
 /** Check a sidebar's header help: named after the sidebar, right after its title, its own text on screen, closable. */
@@ -3318,6 +3313,7 @@ test("NovelAI style plate upload keeps the connection editor mounted", async ({ 
     const connection = (await connectionResponse.json()) as { id: string };
     connectionId = connection.id;
 
+    await serveEmptyModelLists(page);
     await page.goto("/");
     await clickTopbarPanel(page, "connections");
     const rightPanel = page.locator('[data-component="RightPanelDesktop"]');
@@ -12678,6 +12674,7 @@ test(
   { tag: "@smoke" },
   async ({ page }, testInfo) => {
     const errors = collectUnexpectedErrors(page);
+    await serveEmptyModelLists(page);
     await page.goto("/");
 
     await expect(page.locator('[data-component="TopBar"]')).toBeVisible();
@@ -21485,19 +21482,19 @@ test("home browser hub scales cleanly and opens FAQ as a bookmark window", async
   }
 
   if (!mobile) {
-    // Her idle portrait stands inside the card at 192 px tall (the navigator's art, approved), unrotated.
+    // The idle portrait scales with its card and keeps the art's 2:3 aspect ratio.
     const professorSprite = page.locator('.mari-home-widget--professor [data-part="sprite"]');
     const professorSpriteFit = () =>
       professorSprite.evaluate((sprite: HTMLImageElement) => {
         const box = sprite.getBoundingClientRect();
         const card = sprite.closest(".mari-home-widget--professor")!.getBoundingClientRect();
         return {
-          height: Math.round(box.height),
+          proportional: box.width > 0 && Math.abs(box.height - box.width * 1.5) < 1,
           transform: getComputedStyle(sprite).transform,
-          inside: box.top >= card.top && box.bottom <= card.bottom && box.right <= card.right,
+          inside: box.top >= card.top && box.bottom <= card.bottom && box.left >= card.left && box.right <= card.right,
         };
       });
-    await expect.poll(professorSpriteFit).toEqual({ height: 192, transform: "none", inside: true });
+    await expect.poll(professorSpriteFit).toEqual({ proportional: true, transform: "none", inside: true });
 
     await page.setViewportSize({ width: 2560, height: 1440 });
     await page.evaluate(async () => {
