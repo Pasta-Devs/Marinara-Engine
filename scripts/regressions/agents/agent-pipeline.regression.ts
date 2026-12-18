@@ -1061,7 +1061,7 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
       assert.deepEqual(regeneratedContextInjections, longTermMemoryOnly);
       assert.deepEqual(cachedFallbackInjections, longTermMemoryOnly);
       const generateRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
         "utf8",
       );
       const ltmFallbackStart = generateRouteSource.indexOf("if (!handledByPresetSection) {");

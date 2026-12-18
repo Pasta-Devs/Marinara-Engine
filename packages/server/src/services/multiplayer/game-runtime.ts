@@ -19,7 +19,7 @@ import {
 import { z } from "zod";
 import type { DB } from "../../db/connection.js";
 import { isOverworldGamesEnabled } from "../../config/runtime-config.js";
-import type { GenerationRunner } from "../../routes/generate.routes.js";
+import type { GenerationRunner } from "../generation/run-generation.js";
 import { createGenerationEventSink, type GenerationOutput } from "../../routes/generate/sse.js";
 import { parseGameStateRow } from "../../routes/generate/generate-route-utils.js";
 import { createChatsStorage, withChatMetadataPatchQueue } from "../storage/chats.storage.js";

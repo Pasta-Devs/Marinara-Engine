@@ -9,7 +9,7 @@
 // an .env edit.
 
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
-import { join } from "node:path";
+import { join } from "../platform/host-path.js";
 import { logger } from "../lib/logger.js";
 import { fileInfoSync, makeFolderSync, readTextFileSync, removeFileSync } from "../platform/files.js";
 import { DATA_DIR } from "../utils/data-dir.js";

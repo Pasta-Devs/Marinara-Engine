@@ -1,6 +1,6 @@
 // Shared on-disk image thumbnailer (backgrounds, gallery + game asset images)
 import { createHash } from "node:crypto";
-import { extname } from "node:path";
+import { extname } from "../../platform/host-path.js";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import type { ValidatedImageFile } from "../../utils/media-file-security.js";
 import { openMediaStore, type MediaStore } from "../../platform/media-store.js";

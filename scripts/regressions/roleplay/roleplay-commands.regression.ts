@@ -1107,7 +1107,7 @@ assert.equal(artifactHistory({ error: "failed" }), "Prose.");
 assert.equal(artifactHistory({ artifact: undefined }), "Prose.", "a run still going adds nothing");
 // A reply's limit, and a defined intro staying as the card set it.
 const htmlRouteSource = readFileSync(
-  new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+  new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
   "utf8",
 );
 assert.match(htmlRouteSource, /command\.type === "html" && definedIntro\?\.mode === "defined"\) continue;/u);

@@ -620,7 +620,7 @@ assert.match(flatAgentSource, /killSandboxedProcessTree\(child, "SIGTERM"\);/u);
 assert.match(flatAgentSource, /killSandboxedProcessTree\(child, "SIGKILL"\), KILL_ESCALATION_MS\)/u);
 // The revert writes BYTES, never a utf8 round-trip that would corrupt
 // binary lockfiles.
-assert.match(flatAgentSource, /await writeFile\(hit\.absolutePath, hit\.beforeContent\);/u);
+assert.match(flatAgentSource, /await writeFileBytes\(hit\.absolutePath, hit\.beforeContent\);/u);
 // Abort waits for the child to close (bounded) before scanning - the scan
 // must never race a dying child's final writes.
 assert.match(flatAgentSource, /const ABORT_TEARDOWN_GRACE_MS = 5_000;/u);

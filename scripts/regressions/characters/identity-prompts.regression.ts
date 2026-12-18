@@ -274,7 +274,7 @@ const cases: RegressionCase[] = [
       assert.equal(updatedMessages[0]?.content, "Reassigned Hero: A decree from the old Persona.");
 
       const generateRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
         "utf8",
       );
       const dryRunRouteSource = readFileSync(

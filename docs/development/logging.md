@@ -71,7 +71,7 @@ A failure should produce exactly one line, written by the code that decides what
 - **Where the one line lives:**
   - unknown 500s: `middleware/error-handler.ts`
   - agent failures: `executeAgent` (warn, as a non-critical agent failure)
-  - a failed chat generation: the main catch in `generate.routes.ts`
+  - a failed chat generation: the main catch in `services/generation/run-generation.ts`
   - the matching provider code throws and does not log. At most it adds a debug line that names the model and carries the raw error, like the Grok CLI and Claude (Subscription) providers. Claude (Subscription) throws a friendly message that already contains the SDK error text, so it does not also attach the SDK error as `cause`: the chat's SSE error and the agent error text append a cause's message, and the user would see the same text twice.
 - **Cancellations are info.** A user stop, a closed tab or an aborted signal is an expected outcome. Use `failureLevel(err)` (or `failureLevel(err, "warn")`) from `lib/log-context.ts`. It returns `"info"` when `isCancellation(err)` is true. A `TimeoutError` is a real failure and is not treated as a cancellation.
 

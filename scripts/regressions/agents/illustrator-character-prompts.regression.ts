@@ -407,7 +407,7 @@ console.log("illustrator character prompts regression (manual + executor) passed
   assert.equal(illustratorAttachesCardAppearance({ illustratorIncludeCharacterAppearance: true }, {}), true);
   const read = (path: string) => readFileSync(new URL(`../../../packages/server/src/${path}`, import.meta.url), "utf8");
   const routeSources = [
-    read("routes/generate.routes.ts"),
+    read("services/generation/run-generation.ts"),
     // Retry Agents: the run and the manual Illustrator request it starts.
     ["run-agent-retry", "retry-agent-execution"]
       .map((name) => read(`services/generation/agent-retry/${name}.ts`))
@@ -778,7 +778,7 @@ assert.equal(
   assert.match(withAppearance, /\[Fel\] 1boy, green eyes/u);
 
   const generateRouteSource = readFileSync(
-    new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+    new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
     "utf8",
   );
   const commandWriter = generateRouteSource.slice(

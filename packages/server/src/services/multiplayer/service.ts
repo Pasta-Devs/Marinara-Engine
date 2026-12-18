@@ -27,7 +27,7 @@ import {
   type MultiplayerStatus,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
-import type { GenerationRunner } from "../../routes/generate.routes.js";
+import type { GenerationRunner } from "../generation/run-generation.js";
 import { createGenerationEventSink } from "../../routes/generate/sse.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { createChatsStorage, METADATA_WRITE_ORDINALS_KEY } from "../storage/chats.storage.js";

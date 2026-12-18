@@ -27,7 +27,7 @@ const states = createGameStateStorage(db);
 const app = Fastify();
 app.decorate("db", db);
 const { createGenerationEventSink } = await import("../../packages/server/src/routes/generate/sse.js");
-let runner: import("../../packages/server/src/routes/generate.routes.js").GenerationRunner | undefined;
+let runner: import("../../packages/server/src/services/generation/run-generation.js").GenerationRunner | undefined;
 await app.register(generateRoutes, {
   prefix: "/api/generate",
   onRunnerReady: (run) => {
