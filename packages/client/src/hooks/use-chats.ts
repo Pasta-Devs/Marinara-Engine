@@ -417,11 +417,13 @@ function withPendingName(chat: Chat, names: Map<string, string>): Chat {
   return name === undefined || name === chat.name ? chat : { ...chat, name };
 }
 
+// The list view leaves out heavy metadata such as summaries (#10579); open chats load it from GET /chats/:id.
+export const fetchChatList = () => api.get<Chat[]>("/chats?view=list");
+
 /** The chat list, for `useChats` and for callers that read it once. */
 export const chatListQuery = queryOptions({
   queryKey: chatKeys.list(),
-  // The list view leaves out heavy metadata such as summaries (#10579); open chats load it from GET /chats/:id.
-  queryFn: () => api.get<Chat[]>("/chats?view=list"),
+  queryFn: fetchChatList,
   staleTime: 10_000,
 });
 

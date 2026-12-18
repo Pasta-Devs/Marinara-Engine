@@ -755,9 +755,9 @@ export function ConversationInput({
           prepareUserMessage(text, () =>
             toast.error(localizeUi("ui.chat.chatinput.failedToTranslateMessagePostingOriginal")),
           ),
-        invalidate: () => {
+        invalidate: (linkedChatIds = []) => {
           invalidateChatRecords(qc, [activeChatId]);
-          invalidateChatMessages(qc, activeChatId);
+          for (const chatId of [activeChatId, ...linkedChatIds]) invalidateChatMessages(qc, chatId);
         },
         invalidateCharacter: (characterId) => qc.invalidateQueries({ queryKey: characterKeys.detail(characterId) }),
         dismissFeedback: (text) => setFeedback((current) => (current === text ? null : current)),
@@ -961,9 +961,9 @@ export function ConversationInput({
           prepareUserMessage(text, () =>
             toast.error(localizeUi("ui.chat.chatinput.failedToTranslateMessagePostingOriginal")),
           ),
-        invalidate: () => {
+        invalidate: (linkedChatIds = []) => {
           invalidateChatRecords(qc, [submittingChatId]);
-          invalidateChatMessages(qc, submittingChatId);
+          for (const chatId of [submittingChatId, ...linkedChatIds]) invalidateChatMessages(qc, chatId);
         },
         invalidateCharacter: (characterId) => qc.invalidateQueries({ queryKey: characterKeys.detail(characterId) }),
         dismissFeedback: (text) => setFeedback((current) => (current === text ? null : current)),

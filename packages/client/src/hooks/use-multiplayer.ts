@@ -148,9 +148,10 @@ export function useMultiplayerMutation<TData, TVariables>(path: string, method: 
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: TVariables) => (method === "delete" ? api.delete<TData>(path) : api[method]<TData>(path, data)),
-    onSuccess: async (result, data) => {
-      // Read first: stopping forgets the sessions.
-      const sessionChatIds = multiplayerSessionChatIds(queryClient);
+    // Read before the request: a stop clears the sessions, and a poll during it can cache that before onSuccess.
+    onMutate: () => multiplayerSessionChatIds(queryClient),
+    onSuccess: async (result, data, chatIdsBefore) => {
+      const sessionChatIds = [...chatIdsBefore, ...multiplayerSessionChatIds(queryClient)];
       if (path === "/multiplayer/settings" && data && typeof data === "object" && "enabled" in data && !data.enabled) {
         await stopMultiplayerQueries(queryClient, true);
         await invalidateMultiplayerChats(queryClient, result, sessionChatIds);

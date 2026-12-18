@@ -760,9 +760,9 @@ export const ChatInput = memo(function ChatInput({
         prepareUserMessage(text, () =>
           toast.error(localizeUi("ui.chat.chatinput.failedToTranslateMessagePostingOriginal")),
         ),
-      invalidate: () => {
+      invalidate: (linkedChatIds = []) => {
         invalidateChatRecords(qc, [activeChatId]);
-        invalidateChatMessages(qc, activeChatId);
+        for (const chatId of [activeChatId, ...linkedChatIds]) invalidateChatMessages(qc, chatId);
       },
       invalidateCharacter: (characterId) => qc.invalidateQueries({ queryKey: characterKeys.detail(characterId) }),
       dismissFeedback: (text) => setFeedback((current) => (current === text ? null : current)),
