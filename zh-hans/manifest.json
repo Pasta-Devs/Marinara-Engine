@@ -69,8 +69,8 @@
     },
     {
       "path": "agents/memory.md",
-      "sha256": "1bb989429d9bda2cfcbcdac4cf2b82281144fa935a9b23e5d04f175ea5e6e342",
-      "bytes": 55995
+      "sha256": "7c50e002ea7e21fb88209944dae496edca8af9ba676030ff478bb398d992388d",
+      "bytes": 57519
     },
     {
       "path": "agents/noodle-settings.md",
@@ -164,8 +164,8 @@
     },
     {
       "path": "chats/chat-settings.md",
-      "sha256": "234c039fe485bb8e9381858d6f8ffbc760bfb61859a596a48991e7aa7da91009",
-      "bytes": 19741
+      "sha256": "bd3c6bdee9ba306e469834c95d9f9db897192405593587ecb27360e1171bf002",
+      "bytes": 19858
     },
     {
       "path": "chats/connected-chats.md",
