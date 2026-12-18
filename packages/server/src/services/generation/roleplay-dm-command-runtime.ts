@@ -916,7 +916,8 @@ async function runRoleplayDmCommand(
   };
   // The player's story line first, then the DM: the character is the last speaker, as before.
   const recordDmActivity = (chatId: string, contextMessage: unknown, dmMessage: unknown) => {
-    if (contextMessage) recordUserActivity(chatId);
+    // At the copied line's own time, which is before the DM's: recorded now, it would read as the newer turn.
+    if (contextMessage) recordUserActivity(chatId, { occurredAt: messageTimestampMsOf(contextMessage) });
     recordAssistantActivity(chatId, targetCharId, messageTimestampMsOf(dmMessage));
   };
 
