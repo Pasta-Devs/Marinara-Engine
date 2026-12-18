@@ -8888,11 +8888,11 @@ const catalogMechanicsSchema: z.ZodType<
       message: '"perCostStepsMax" caps what "perCostStep" or "targetsPerCostStep" adds, so it has one',
     });
   }
-  if (mechanics.perCostStepsEvery !== undefined && !mechanics.perCostStep) {
+  if (mechanics.perCostStepsEvery !== undefined && !mechanics.perCostStep && !mechanics.targetsPerCostStep) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["perCostStepsEvery"],
-      message: '"perCostStepsEvery" spaces out what "perCostStep" adds, so it has one',
+      message: '"perCostStepsEvery" spaces out what "perCostStep" or "targetsPerCostStep" adds, so it has one',
     });
   }
   // Its user's own save against what it puts on them (1.693) is its save.

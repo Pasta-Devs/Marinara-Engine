@@ -1822,6 +1822,35 @@ const spellbook = parsedOrThrow(
   );
   assert.equal(getCapabilityPackageInstallIssue(gateManifest(872), withInvented(false)), null);
 
+  // Extra targets spaced out alone (`perCostStepsEvery` with `targetsPerCostStep`): the same minor.
+  const withTargetsEvery = variant(fiveEText, (doc) => {
+    doc.catalogs.push({
+      id: "every",
+      label: "Every",
+      feeds: ["spells"],
+      entries: [
+        {
+          id: "hold",
+          label: "Hold",
+          rows: [{ list: "spells", values: { name: "Hold", level: 1, prepared: true } }],
+          mechanics: {
+            kind: "debuff",
+            targetCount: 1,
+            targetsPerCostStep: 1,
+            perCostStepsEvery: 2,
+            cost: [{ pool: "slots_1", amount: 1 }],
+          },
+        },
+      ],
+    });
+  });
+  assert.equal(issuesOf(withTargetsEvery), "", "targets alone may be spaced out");
+  assert.match(
+    getCapabilityPackageInstallIssue(gateManifest(871), withTargetsEvery) ?? "",
+    /requires schemaVersion 2 and capabilityApi 1\.872 or newer/,
+  );
+  assert.equal(getCapabilityPackageInstallIssue(gateManifest(872), withTargetsEvery), null);
+
   const closed = structuredClone(spellbook);
   closed.combat!.abilities!.find((source) => source.list === "spells")!.invented = false;
   const catalogs: RulesetCatalogEntriesById = {

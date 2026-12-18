@@ -1807,6 +1807,8 @@ const capabilityPackageManifestBaseSchema = z
 //        Game Master invents, boss or not: they are not shown it, and rows they write to it are dropped. A bestiary
 //        creature's sheet and the party's keep it. Not a soft seam: an older Engine refuses the key, so a ruleset
 //        that uses it declares 1.872. No permission.
+//        Also 1.872: a catalog entry's `perCostStepsEvery` with `targetsPerCostStep` and no `perCostStep` spaces out
+//        the extra targets alone, which an older Engine refuses, so a ruleset that writes it declares 1.872.
 export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 872 } as const);
 
 const capabilityApiVersionSchema = z

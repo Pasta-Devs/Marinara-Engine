@@ -57,6 +57,13 @@ const spellsDoc = () => [
     cost: [{ pool: "slots_1", amount: 1 }],
     applies: [{ condition: "prone", duration: { rounds: 1 } }],
   }),
+  spell("hold", "Hold", {
+    targetCount: 1,
+    targetsPerCostStep: 1,
+    perCostStepsEvery: 2,
+    cost: [{ pool: "slots_1", amount: 1 }],
+    applies: [{ condition: "prone", duration: { rounds: 1 } }],
+  }),
 ];
 const document = (edit: (doc: Record<string, any>) => void = () => {}): Record<string, any> => {
   const doc = JSON.parse(fiveEText);
@@ -275,20 +282,17 @@ const defenseOf = (state: RulesetEncounterState, id: string) =>
 // ── Targets every 2 steps: the extra target follows `perCostStepsEvery`, as an amount does ──
 {
   const state = fight({ a: { x: 3 } });
-  const command = who(state, "hero").actions.find((one) => one.label === "Command")!;
-  const paid = (stepsEvery: number | undefined, payWith: string) =>
-    rulesetPaidTargetCount(
-      definition,
-      who(state, "hero"),
-      { ...command, use: { ...command.use!, stepsEvery } },
-      payWith,
-    );
-  // Without an "every", each step adds one: 1st-level base, 3rd-level slot is two steps.
-  assert.equal(paid(undefined, "slots_2"), 2);
-  assert.equal(paid(undefined, "slots_3"), 3);
-  // Every 2 steps: one step adds nothing, two add one.
-  assert.equal(paid(2, "slots_2"), 1);
-  assert.equal(paid(2, "slots_3"), 2);
+  const hold = who(state, "hero").actions.find((one) => one.label === "Hold")!;
+  assert.equal(hold.use!.stepsEvery, 2);
+  const paid = (action: typeof hold, payWith: string) =>
+    rulesetPaidTargetCount(definition, who(state, "hero"), action, payWith);
+  // One step adds nothing, two add one.
+  assert.equal(paid(hold, "slots_2"), 1);
+  assert.equal(paid(hold, "slots_3"), 2);
+  // Without an "every", each step adds one.
+  const each = { ...hold, use: { ...hold.use!, stepsEvery: undefined } };
+  assert.equal(paid(each, "slots_2"), 2);
+  assert.equal(paid(each, "slots_3"), 3);
 }
 
 // ── Confuse: its burst grows 5 feet with each slot level above its own ──
@@ -458,6 +462,7 @@ const defenseOf = (state: RulesetEncounterState, id: string) =>
       delete entries[0].mechanics.needsAny;
       delete entries[1].mechanics.targetsWithin;
       delete entries[2].mechanics.area.sizePerCostStep;
+      delete entries[3].mechanics.perCostStepsEvery;
       keep(doc);
     });
   assert.notEqual(
