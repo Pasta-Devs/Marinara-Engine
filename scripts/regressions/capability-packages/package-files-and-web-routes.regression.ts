@@ -36,7 +36,7 @@ const { createCapabilityPackageFiles } =
   await import("../../../packages/server/src/services/capability-packages/capability-package-files.js");
 const { createCapabilityMedia } =
   await import("../../../packages/server/src/services/capability-packages/capability-media.service.js");
-const { registerCapabilityPrivilegedRoutes, registerCapabilityWebRoutes } =
+const { acceptAnyBodyOnWebRoutes, registerCapabilityPrivilegedRoutes, registerCapabilityWebRoutes } =
   await import("../../../packages/server/src/services/capability-packages/capability-route-registration.service.js");
 const { capabilityModuleRuntime } =
   await import("../../../packages/server/src/services/capability-packages/capability-module-runtime.service.js");
@@ -784,6 +784,55 @@ try {
           assert.equal(older.json().code, "FST_ERR_CTP_INVALID_MEDIA_TYPE");
           const missing = await app.inject({ method: "POST", url: "/api/nowhere", headers: zip, payload: "x" });
           assert.equal(missing.statusCode, 404);
+        } finally {
+          await app.close();
+        }
+      },
+    },
+    {
+      name: "a package that moves a route onto a web route while the Engine runs gets any body type and its own limit",
+      async run() {
+        const zip = { "x-admin-secret": "package-web-route-secret", "content-type": "application/zip" };
+        const olderRoute = async (routes: import("fastify").FastifyInstance) => {
+          routes.post("/restore", { bodyLimit: 64 }, async () => ({ older: true }));
+        };
+        const webRoute = {
+          method: "POST" as const,
+          path: "/restore",
+          bodyLimit: 16,
+          handler: async (request: Request) => ({ bytes: (await request.arrayBuffer()).byteLength }),
+        };
+        // Fastify takes no parser once it listens. The Engine adds it before packages activate; without it, the move
+        // waits for a restart instead of answering 415.
+        const unprepared = Fastify();
+        try {
+          const stop = await registerCapabilityPrivilegedRoutes(unprepared, installed("late-pack"), olderRoute, {
+            prefix: "/api/late-pack",
+          });
+          await unprepared.listen({ host: "127.0.0.1", port: 0 });
+          await stop();
+          await assert.rejects(
+            () =>
+              registerCapabilityWebRoutes(unprepared, installed("late-pack"), [webRoute], { prefix: "/api/late-pack" }),
+            /must be restarted/u,
+          );
+        } finally {
+          await unprepared.close();
+        }
+        const app = Fastify();
+        try {
+          acceptAnyBodyOnWebRoutes(app);
+          const pkg = installed("live-pack");
+          const stop = await registerCapabilityPrivilegedRoutes(app, pkg, olderRoute, { prefix: "/api/live-pack" });
+          await app.listen({ host: "127.0.0.1", port: 0 });
+          await stop();
+          await registerCapabilityWebRoutes(app, pkg, [webRoute], { prefix: "/api/live-pack" });
+          const upload = (size: number) =>
+            app.inject({ method: "POST", url: "/api/live-pack/restore", headers: zip, payload: Buffer.alloc(size) });
+          const fits = await upload(16);
+          assert.equal(fits.statusCode, 200, fits.body);
+          assert.deepEqual(fits.json(), { bytes: 16 });
+          assert.equal((await upload(17)).statusCode, 413, "the web route's limit, not the first registration's 64");
         } finally {
           await app.close();
         }

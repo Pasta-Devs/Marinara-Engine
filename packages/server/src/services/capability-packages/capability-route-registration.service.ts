@@ -284,26 +284,22 @@ const appsTakingAnyBody = new WeakSet<FastifyInstance>();
 /**
  * Capability API 1.868: a body of a type the Engine has no parser for, such as Slurp's application/zip backups, reaches a
  * web route unread and streams in within the route's limit. Any other route keeps Fastify's 415 answer, and a request
- * no route matches keeps its 404.
+ * no route matches keeps its 404. The Engine adds the parser before any package activates, because Fastify takes none
+ * once it has started and a package may move its routes onto web routes while it runs.
  */
-function acceptAnyBodyOnWebRoutes(app: FastifyInstance) {
+export function acceptAnyBodyOnWebRoutes(app: FastifyInstance) {
   if (appsTakingAnyBody.has(app)) return;
-  try {
-    app.addContentTypeParser("*", (request, payload, done) => {
-      // A request no route matches goes on to its 404 answer, as Fastify sends it when no parser fits.
-      if (request.is404) return done(null, undefined);
-      const slot = activeSlotFor(request);
-      if (slot && webRouteHandlers.has(slot.handler)) return done(null, payload);
-      done(
-        Object.assign(new Error("Unsupported Media Type"), { statusCode: 415, code: "FST_ERR_CTP_INVALID_MEDIA_TYPE" }),
-        undefined,
-      );
-    });
-    appsTakingAnyBody.add(app);
-  } catch (error) {
-    // Fastify takes no parser once it has started; such bodies keep the 415 answer until the Engine restarts.
-    if ((error as { code?: unknown }).code !== "FST_ERR_CTP_INSTANCE_ALREADY_STARTED") throw error;
-  }
+  app.addContentTypeParser("*", (request, payload, done) => {
+    // A request no route matches goes on to its 404 answer, as Fastify sends it when no parser fits.
+    if (request.is404) return done(null, undefined);
+    const slot = activeSlotFor(request);
+    if (slot && webRouteHandlers.has(slot.handler)) return done(null, payload);
+    done(
+      Object.assign(new Error("Unsupported Media Type"), { statusCode: 415, code: "FST_ERR_CTP_INVALID_MEDIA_TYPE" }),
+      undefined,
+    );
+  });
+  appsTakingAnyBody.add(app);
 }
 
 const isStream = (body: unknown): body is AsyncIterable<Uint8Array> =>
@@ -343,14 +339,14 @@ function webRequestBody(request: FastifyRequest, limit: number): string | Uint8A
   return JSON.stringify(body);
 }
 
-function toWebRequest(request: FastifyRequest, reply: FastifyReply): Request {
+function toWebRequest(request: FastifyRequest, reply: FastifyReply, bodyLimit: number): Request {
   const headers = new Headers();
   for (const [name, value] of Object.entries(request.headers)) {
     // The internal route token stays with the Engine; HTTP/2 pseudo-headers are not headers.
     if (value === undefined || name.startsWith(":") || name === INTERNAL_ROUTE_HEADER) continue;
     for (const item of Array.isArray(value) ? value : [value]) headers.append(name, item);
   }
-  const body = webRequestBody(request, request.routeOptions.bodyLimit ?? request.server.initialConfig.bodyLimit ?? 0);
+  const body = webRequestBody(request, bodyLimit);
   // A parsed JSON body is sent on as new text, whose length may differ.
   if (typeof body === "string" && body !== request.body) headers.delete("content-length");
   let base = "http://localhost";
@@ -378,13 +374,22 @@ function toWebRequest(request: FastifyRequest, reply: FastifyReply): Request {
  * the same `routes` permission, /api/<package id> prefix, sign-in and admin checks, CSRF check, body limits and error
  * handling. A JSON answer is sent as bytes so the Engine compresses it; any other body streams.
  */
-export function registerCapabilityWebRoutes(
+export async function registerCapabilityWebRoutes(
   app: FastifyInstance,
   installed: InstalledCapabilityPackage,
   routes: readonly CapabilityWebRoute[],
   options: { prefix: string },
 ): Promise<Cleanup> {
-  if (routes.length > 0) acceptAnyBodyOnWebRoutes(app);
+  if (routes.length > 0) {
+    try {
+      acceptAnyBodyOnWebRoutes(app);
+    } catch (error) {
+      if ((error as { code?: unknown }).code !== "FST_ERR_CTP_INSTANCE_ALREADY_STARTED") throw error;
+      throw new Error(
+        `Capability package ${installed.id} must be restarted before new content type parsers can be activated`,
+      );
+    }
+  }
   return registerCapabilityPrivilegedRoutes(
     app,
     installed,
@@ -402,7 +407,10 @@ export function registerCapabilityWebRoutes(
           const params = { ...(request.params as Record<string, string>) };
           const query = { ...(request.query as Record<string, string | string[]>) };
           const body = request.body instanceof Uint8Array || isStream(request.body) ? undefined : request.body;
-          const answer = await route.handler(toWebRequest(request, reply), { params, query, body });
+          // A package that replaces its routes while the Engine runs keeps the Fastify route, and with it the first
+          // registration's bodyLimit, so a streamed body is held to the limit this route declares.
+          const limit = route.bodyLimit ?? request.server.initialConfig.bodyLimit ?? 0;
+          const answer = await route.handler(toWebRequest(request, reply, limit), { params, query, body });
           const response =
             answer instanceof Response ? answer : answer === undefined ? new Response(null) : Response.json(answer);
           if (!response.body || !/^application\/json\b/iu.test(response.headers.get("content-type") ?? "")) {
