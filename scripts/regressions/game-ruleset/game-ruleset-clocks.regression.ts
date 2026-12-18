@@ -10,6 +10,7 @@ import {
 } from "../../../packages/shared/src/index.js";
 import { getCapabilityPackageInstallIssue, parsed } from "../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
+import { readPublishedRulesetSchema } from "../fixtures/ruleset-schema.js";
 
 const store = makeTempStore("clocks");
 const source = readFileSync(new URL("../../../docs/examples/rulesets/ember-roads.json", import.meta.url), "utf8");
@@ -142,9 +143,7 @@ try {
     buildGmFormatReminder({ ...context, ruleset: parsed({ ...document(), clocks: { sizes: [2] } }) }),
     /size="2"/,
   );
-  const editorSchema = JSON.parse(
-    readFileSync(new URL("../../../docs/extending/ruleset.schema.json", import.meta.url), "utf8"),
-  );
+  const editorSchema = readPublishedRulesetSchema();
   assert.equal(editorSchema.properties.clocks.properties.sizes.uniqueItems, true);
   assert.doesNotMatch(buildGmFormatReminder({ ...context, ruleset: unchanged }), /PROGRESS CLOCKS|\[clock:/);
   const manifest = (minor: number) => ({

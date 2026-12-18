@@ -84,7 +84,11 @@ export function useDirectedCombat(input: {
       !current ||
       session.id !== current.id ||
       session.instanceId !== current.instanceId ||
-      session.revision <= current.revision
+      session.revision < current.revision ||
+      // Reconnecting hands a character back at the existing turn and revision.
+      (session.revision === current.revision &&
+        JSON.stringify(session.roomControls?.yours) === JSON.stringify(current.roomControls?.yours) &&
+        session.ruleset?.controller === current.ruleset?.controller)
     )
       return false;
     qc.setQueryData<DirectedCombatView>(key, session);
@@ -209,12 +213,12 @@ export function useDirectedCombat(input: {
   }, [polling, catchUp]);
   // A shared room's fight is moved from the other players' screens too, so it is looked in
   // on while nothing is on its way from this one.
-  const roomFight = !!query.data?.ruleset?.players && !query.data.outcome;
+  const roomFight = !!query.data?.ruleset?.players || !!query.data?.roomControls;
   useEffect(() => {
-    if (!roomFight || mutate.isPending) return;
+    if (!roomFight || query.data?.outcome || mutate.isPending) return;
     const timer = setInterval(() => void catchUp(), ROOM_FIGHT_CATCH_UP_MS);
     return () => clearInterval(timer);
-  }, [roomFight, mutate.isPending, catchUp]);
+  }, [roomFight, query.data?.outcome, mutate.isPending, catchUp]);
   useEffect(() => {
     if (queued.current.length) return;
     if (!query.data?.window || query.data.window.controller !== "gm" || mutate.isPending || mutate.isError) return;

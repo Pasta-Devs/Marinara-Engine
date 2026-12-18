@@ -29,7 +29,7 @@ import {
 import { runWithRootLogContext } from "../../lib/log-context.js";
 import { logger } from "../../lib/logger.js";
 import { allocateLoopbackPort } from "../process.js";
-import { writeFileAtomicSync } from "../../utils/atomic-write.js";
+import { writeFileAtomicSync } from "../atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { dataPath } from "../data-layout.js";
 import { estimateSlotBytes, getMeasuredProcessBytes } from "./sidecar-footprint.js";

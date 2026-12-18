@@ -105,6 +105,34 @@ try {
     );
   }
 
+  // Opening Journal during a room reply must hydrate the latest NPCs without replacing its recovery marker.
+  {
+    const chatId = await seedGameChat();
+    const room = { role: "host", status: "active", roomId: "harbor", epoch: "first" };
+    const pending = { roomId: room.roomId, epoch: room.epoch, messageId: "reply" };
+    const npc = { name: "Harbormaster", emoji: "⚓", location: "Pier" };
+    await chats.patchMetadata(chatId, { multiplayer: room, gameNpcs: [npc] });
+    const url = `/api/game/${chatId}/journal`;
+    let response!: Promise<{ statusCode: number; body: string }>;
+    await withChatMetadataPatchQueue(chatId, async () => {
+      response = app.inject({ method: "GET", url });
+      await tick(50);
+      assert.equal((await readMeta(chatId)).gameJournal, undefined, "Journal must wait for the pending reply");
+      await chats.patchMetadata(
+        chatId,
+        { multiplayerGamePending: pending, gameNpcs: [{ ...npc, location: "Lighthouse" }] },
+        { metadataQueueHeld: true },
+      );
+    });
+    const opened = await response;
+    assert.equal(opened.statusCode, 200, opened.body);
+    const { journal } = JSON.parse(opened.body);
+    assert.deepEqual(journal.npcLog[0].interactions, ["Tracked at Lighthouse."]);
+    const saved = await readMeta(chatId);
+    assert.deepEqual(saved.gameJournal, journal);
+    assert.deepEqual(saved.multiplayerGamePending, pending);
+  }
+
   console.log("Game metadata race regression checks passed.");
 } finally {
   // Don't leave seeded chats behind across repeated runs.

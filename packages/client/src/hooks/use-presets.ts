@@ -121,7 +121,7 @@ export function useUploadPresetImage() {
 function adoptRestoredPresetChoices(qc: QueryClient, restored: RestoredStockPreset | undefined) {
   if (!restored?.choiceRemaps?.length) return;
   qc.invalidateQueries({ queryKey: chatKeys.list() });
-  qc.invalidateQueries({ queryKey: [...chatKeys.all, "detail"] });
+  qc.invalidateQueries({ queryKey: chatKeys.details() });
   qc.invalidateQueries({ queryKey: chatPresetKeys.all });
   const { chatWizardDefaults } = useUIStore.getState();
   const remapped = remapChatWizardDefaultsChoices(chatWizardDefaults, restored.id, restored.choiceRemaps);

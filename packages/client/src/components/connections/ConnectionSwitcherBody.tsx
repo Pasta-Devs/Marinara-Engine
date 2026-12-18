@@ -1344,9 +1344,7 @@ export function ConnectionSwitcherBody({
   const limitReached = (group: SwitcherGroup | undefined, cost: string | null | undefined) => {
     if (!group?.account) return false;
     const usage = group.rows
-      .map((row) =>
-        usageQueryClient.getQueryData<SubscriptionUsage>([...connectionKeys.detail(row.id), "subscription-usage"]),
-      )
+      .map((row) => usageQueryClient.getQueryData<SubscriptionUsage>(connectionKeys.subscriptionUsage(row.id)))
       .find(Boolean);
     if (usage && !("windows" in usage) && cost !== "included" && !cost?.startsWith("multiplier:")) return false;
     return usageAtLimit(usage);

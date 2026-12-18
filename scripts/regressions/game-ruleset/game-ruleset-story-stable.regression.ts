@@ -12,10 +12,6 @@
  *   - A fight that ends with somebody down and stable writes so onto their sheet.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   applySheetCommandTags,
   createRulesetEncounter,
@@ -26,11 +22,10 @@ import {
   type RulesetLiveStates,
   type RulesetStatBlock,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-const parsed = parseRulesetDefinition(
-  JSON.parse(readFileSync(join(root, "docs/development/ruleset-5e-2014.example.json"), "utf8")),
-);
+const parsed = parseRulesetDefinition(JSON.parse(fiveEText));
 assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
 const definition: RulesetDefinition = parsed.definition;
 const build = defaultRulesetSheetBuild(definition);
@@ -113,9 +108,7 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
 
 // ── A fight that ends with them down and stable says so on their sheet ──
 {
-  const dataDir = mkdtempSync(join(tmpdir(), "marinara-stable-"));
-  process.env.DATA_DIR = dataDir;
-  process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+  const store = makeTempStore("stable");
   try {
     const { rulesetFightLiveStates } =
       await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
@@ -140,7 +133,7 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
     mara.sheet!.live = stored as never;
     assert.equal(rulesetFightLiveStates({ encounter } as never)[KEY]?.stable, undefined);
   } finally {
-    rmSync(dataDir, { recursive: true, force: true });
+    await store.remove();
   }
 }
 

@@ -26,6 +26,7 @@ import { formatShortcutKey } from "../../lib/keyboard-shortcuts";
 import { rememberAnnouncementWasShown } from "../modals/WhatsNewModal";
 import { LanguagePicker } from "../ui/LanguagePicker";
 import { usePanelFloatAvailable } from "../layout/PanelFloatHost";
+import { docsKeys } from "../../hooks/use-docs";
 
 // Step definitions
 
@@ -669,7 +670,7 @@ function OnboardingTutorialInner() {
       .then((status) => {
         queryClient.setQueryData(docsLanguageKeys.status(), status);
         // "docs" mirrors docsKeys.all in use-docs.ts — every docs query refetches.
-        void queryClient.invalidateQueries({ queryKey: ["docs"] });
+        void queryClient.invalidateQueries({ queryKey: docsKeys.all });
         toast.success(localizeUi("settings.application.docsLanguage.switched", { language: label }));
       })
       .catch((err: unknown) => {
@@ -814,7 +815,7 @@ function OnboardingTutorialInner() {
   ) : undefined;
 
   return (
-    <div className="mari-chrome-token-scope pointer-events-none fixed inset-0 z-[9999]">
+    <div className="mari-chrome-token-scope pointer-events-none fixed inset-0 z-(--mari-layer-popup)">
       {/* Pulsing highlight rings around the current target elements */}
       {!isMobileViewport &&
         spotlightRects.map((rect) => (

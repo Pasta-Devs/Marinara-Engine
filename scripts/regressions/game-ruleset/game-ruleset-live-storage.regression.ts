@@ -8,11 +8,11 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRulesetSheetEnvelope, parseRulesetDefinition } from "../../../packages/shared/src/index.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 const exampleUrl = new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url);
 const exampleBytes = readFileSync(fileURLToPath(exampleUrl));
@@ -21,11 +21,7 @@ assert.ok(parsedExample.ok);
 const fiveE = parsedExample.definition;
 
 // regression-batch: alone. Server modules read DATA_DIR as they load; a shared process loaded them for another file.
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-live-"));
-const previousDataDir = process.env.DATA_DIR;
-const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-live");
 
 // A really installed ruleset package: the registry record plus the hash-pinned asset on disk.
 const manifest = {
@@ -50,11 +46,11 @@ const manifest = {
   permissions: [],
   restartRequired: false,
 };
-const packageDir = join(dataDir, "capability-packages", "versions", manifest.id, manifest.version);
+const packageDir = join(store.dir, "capability-packages", "versions", manifest.id, manifest.version);
 mkdirSync(packageDir, { recursive: true });
 writeFileSync(join(packageDir, "ruleset.json"), exampleBytes);
 writeFileSync(
-  join(dataDir, "capability-packages", "installed.json"),
+  join(store.dir, "capability-packages", "installed.json"),
   JSON.stringify({
     schemaVersion: 1,
     packages: [
@@ -72,7 +68,7 @@ writeFileSync(
 );
 
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createGameStateStorage, parseStoredRulesetLive } =
@@ -273,7 +269,8 @@ try {
 
   // ── A rest taken while a reply is being written survives the reply's own row ──
   {
-    const { rebaseTurnRulesetLive } = await import("../../../packages/server/src/routes/generate/generate-route-utils.js");
+    const { rebaseTurnRulesetLive } =
+      await import("../../../packages/server/src/routes/generate/generate-route-utils.js");
     const start = { wiz: { pools: { slots_9: { value: 0 } } }, rogue: { pools: { hp: { value: 5 } } } };
     const now = { rogue: { pools: { hp: { value: 5 } } } };
     // The turn left the wizard alone: the rest on the sheet stands.
@@ -332,7 +329,10 @@ try {
     );
     const emberParsed = parseRulesetDefinition(
       JSON.parse(
-        readFileSync(fileURLToPath(new URL("../../../docs/examples/rulesets/ember-roads.json", import.meta.url)), "utf8"),
+        readFileSync(
+          fileURLToPath(new URL("../../../docs/examples/rulesets/ember-roads.json", import.meta.url)),
+          "utf8",
+        ),
       ),
     );
     assert.ok(emberParsed.ok, "the 2d6 example must validate");
@@ -396,10 +396,5 @@ try {
   console.info("game ruleset live storage regressions passed.");
 } finally {
   await app.close();
-  await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  if (previousFileStorageDir === undefined) delete process.env.FILE_STORAGE_DIR;
-  else process.env.FILE_STORAGE_DIR = previousFileStorageDir;
+  await store.remove();
 }

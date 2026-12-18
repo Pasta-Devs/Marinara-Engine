@@ -40,7 +40,7 @@ import {
   formatConversationDateHistoryMessages,
   formatConversationSummaryHistoryBlock,
 } from "./conversation-prompt-formatting.js";
-import { parseExtra } from "./generate-route-utils.js";
+import { parseExtra, readPersonaSnapshotName } from "./generate-route-utils.js";
 
 type ConversationHistoryMessage = {
   id?: unknown;
@@ -50,6 +50,13 @@ type ConversationHistoryMessage = {
   createdAt?: unknown;
   extra?: unknown;
 };
+
+/** A room message keeps the persona who wrote it, even after they change character or leave. */
+function roomPlayerName(message: ConversationHistoryMessage) {
+  if (message.role !== "user") return null;
+  const extra = parseExtra(message.extra);
+  return extra.multiplayer ? readPersonaSnapshotName(extra) : null;
+}
 
 type ConversationHistoryCharacterStore = {
   getById(id: string): Promise<{ data?: unknown } | null>;
@@ -360,6 +367,7 @@ export async function prepareConversationPromptHistory(args: {
     messages: summarySourceMessages.map((message) => ({
       id: typeof message.id === "string" ? message.id : undefined,
       role: String(message.role ?? ""),
+      personaSnapshotName: roomPlayerName(message),
       // Roleplay DM context and turn-game result rows are summarized as their labelled prompt lines, not bare System lines.
       content:
         turnGameResultPromptLine(message) ??
@@ -467,7 +475,6 @@ export async function prepareConversationPromptHistory(args: {
     parseDateKey,
     fmtDateKey,
     promptTimeZone: args.promptTimeZone,
-    personaName: args.personaName,
     wrapFormat: args.wrapFormat,
     recallHistoryMessages,
   });
@@ -612,7 +619,7 @@ function bucketConversationHistory(args: {
     else if (raw.role === "narrator") author = "Narrator";
     else if (gameResultLine !== null) author = "Game";
     else if (dmContextLine !== null) author = "Context";
-    else if (msg.role === "user") author = args.personaName;
+    else if (msg.role === "user") author = roomPlayerName(raw) ?? args.personaName;
     else {
       author =
         (raw.characterId ? args.charIdToName.get(raw.characterId as string) : null) ??
@@ -629,7 +636,7 @@ function bucketConversationHistory(args: {
       const promptContent = formatConversationPromptTurn(
         stripConversationPromptTimestamps(msg.content),
         msg.role,
-        args.personaName,
+        author,
         msg.role === "assistant" ? author : null,
       );
       buckets.push({
@@ -728,7 +735,6 @@ function flattenConversationHistoryBuckets(args: {
   parseDateKey: (date: string) => Date;
   fmtDateKey: (date: Date) => string;
   promptTimeZone?: string;
-  personaName: string;
   wrapFormat: WrapFormat;
   recallHistoryMessages?: GenerationPromptMessage[];
 }): GenerationPromptMessage[] {
@@ -740,7 +746,7 @@ function flattenConversationHistoryBuckets(args: {
         content: `${formatConversationSendTimePrefix(message.ts, args.promptTimeZone)} ${formatConversationPromptTurn(
           message.content,
           message.role,
-          args.personaName,
+          message.author,
           message.role === "assistant" ? message.author : null,
         )}`,
       };

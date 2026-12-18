@@ -28,6 +28,7 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-avatar-generation-"));
 process.env.DATA_DIR = dataDir;
@@ -412,9 +413,7 @@ assert.equal(zip.getEntry("built/base.png")!.read(64 * 1024 * 1024).length > 0, 
   const tailMiss = Math.hypot(tiltedMouth.right[0] - 112.5, tiltedMouth.right[1] - 90.5);
   assert.ok(tailMiss < 8, `a tilted line's flat tail ends its mouth nearest the tail (${tiltedMouth.right})`);
   let visionRequests = 0;
-  const provider = createServer(async (request, response) => {
-    let body = "";
-    for await (const chunk of request) body += chunk;
+  const provider = await startFakeProvider((_request, response, body) => {
     visionRequests += 1;
     assert.match(body, /512x484/u, "vision reads the native sprite before enlargement");
     response.setHeader("content-type", "application/json");
@@ -424,14 +423,13 @@ assert.equal(zip.getEntry("built/base.png")!.read(64 * 1024 * 1024).length > 0, 
       }),
     );
   });
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
   try {
     const vision = await createConnectionsStorage(db).create({
       name: "Synthetic mesh vision",
       provider: "custom",
       apiKey: "fixture",
       model: "vision-fixture",
-      baseUrl: `http://127.0.0.1:${(provider.address() as { port: number }).port}/v1`,
+      baseUrl: `${provider.origin}/v1`,
     });
     const draft = await generateMeshRig(db, { owner, sourceLabel: "neutral", connectionId: vision!.id });
     const generated = meshAvatar.unpackAvatar(new Uint8Array(Buffer.from(draft.archive, "base64")));
@@ -461,7 +459,7 @@ assert.equal(zip.getEntry("built/base.png")!.read(64 * 1024 * 1024).length > 0, 
       "painted mouths add no drawn sprites",
     );
   } finally {
-    await new Promise<void>((resolve, reject) => provider.close((error) => (error ? reject(error) : resolve())));
+    await provider.close();
     await closeDB();
   }
 }

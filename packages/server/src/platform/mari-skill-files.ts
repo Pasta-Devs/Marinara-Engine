@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { writeFileAtomic } from "../utils/atomic-write.js";
+import { writeFileAtomic } from "./atomic-write.js";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { dataPath } from "./data-layout.js";
 

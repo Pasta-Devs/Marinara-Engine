@@ -3218,47 +3218,70 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.throws(() => resolveTransformTables("messages"), /chat\.updateMessage/);
 }
 
-// The omnibar and Mari sit above every app overlay through ONE layer,
-// `--mari-layer-omnibar`. No other numeric z-index in the client may reach it, except a few
-// deliberate, known exceptions above it: user extension windows/menus (they sit near 2^31 and
-// above the sonner toaster too, so outranking them would need the toaster moved as well) and the
-// touch folder-drag ghost. Sonner's toaster and its clipped phone host (999999999) stay above
-// the layer so Undo toasts remain visible over the omnibar.
+// The app's z-index layers are named once, in globals.css (`--mari-layer-*`), lowest first, and the omnibar and
+// Mari sit above every app overlay through ONE of them, `--mari-layer-omnibar`. Only the sonner toaster (so Undo
+// toasts stay visible over the omnibar) and user extension menus and windows (near 2^31) sit higher. No numeric
+// z-index in the client may reach the omnibar layer, and every layer the client names must exist.
 {
   const clientSource = (relativePath: string) =>
     readFileSync(new URL(`../../packages/client/src/${relativePath}`, import.meta.url), "utf8");
-  // Mari's rules (the layer token and the sprite ghost) moved from globals.css to mari.css.
-  const layer = Number(/--mari-layer-omnibar:\s*(\d+);/u.exec(clientSource("styles/mari.css"))?.[1]);
+  const globals = clientSource("styles/globals.css");
+  const layers = [...globals.matchAll(/^\s+--mari-layer-([a-z-]+):\s*(\d+);/gmu)].map(([, name, value]) => ({
+    name: name!,
+    value: Number(value),
+  }));
+  assert.deepEqual(
+    layers.map(({ name }) => name),
+    [
+      "shell-overlay",
+      "drag-ghost",
+      "profile-card",
+      "popup",
+      "dialog",
+      "drop-zone",
+      "package-screen",
+      "picker",
+      "omnibar",
+      "toaster",
+      "extension-menu",
+      "extension",
+    ],
+    "the stacking layers, lowest first",
+  );
+  for (const [index, { name, value }] of layers.entries()) {
+    if (index > 0) assert.ok(value > layers[index - 1]!.value, `--mari-layer-${name} must sit higher`);
+  }
+  const layerValue = (layerName: string) => layers.find(({ name }) => name === layerName)!.value;
+  const layer = layerValue("omnibar");
   assert.ok(layer > 10_050, "the omnibar layer must clear the highest app overlay (the chat help overlay)");
-  assert.ok(layer < 999_999_999, "the sonner toaster (999999999) must stay above the omnibar layer");
-  const aboveLayerAllowed = new Set([
-    "components/layout/PersonalExtensionContributionsMenu.tsx",
-    "components/layout/PersonalExtensionInjector.tsx",
-    "hooks/use-touch-folder-drag.ts",
-  ]);
+  assert.ok(layer > layerValue("picker"), "the omnibar layer must clear the picker layer");
+  assert.equal(layerValue("toaster"), 999_999_999, "the sonner toaster stays above the omnibar layer");
   // The end-of-run sprite puff (.mari-sprite-ghost, the one exempt CSS value) had no user
   // left and was deleted, so any z-index at or above the layer in a stylesheet now fails this check.
   const files = readdirSync(new URL("../../packages/client/src/", import.meta.url), {
     recursive: true,
     encoding: "utf8",
   }).filter((file) => /\.(tsx?|css)$/u.test(file));
-  const offenders = files.flatMap((file) => {
-    const normalizedFile = file.replaceAll("\\", "/");
-    if (aboveLayerAllowed.has(normalizedFile)) return [];
-    const source = clientSource(file);
-    const layerSource =
-      normalizedFile === "App.tsx"
-        ? source.replace(
-            '"pointer-events-none fixed inset-0 z-[999999999] [&_[data-sonner-toast]]:pointer-events-auto"',
-            '"pointer-events-none fixed inset-0 [&_[data-sonner-toast]]:pointer-events-auto"',
-          )
-        : source;
-    return [...layerSource.matchAll(/z-\[(\d+)\]|zIndex:\s*"?(\d+)|z-index:\s*(\d+)|Z_INDEX\s*=\s*"?(\d+)/gu)]
-      .map((match) => Number(match[1] ?? match[2] ?? match[3] ?? match[4]))
+  const offenders = files.flatMap((file) =>
+    [
+      ...clientSource(file).matchAll(
+        /z-\[(\d+)\]|zIndex:\s*"?(\d+)|zIndex=\{(\d+)\}|z-index:\s*(\d+)|Z_INDEX\s*=\s*"?(\d+)/gu,
+      ),
+    ]
+      .map((match) => Number(match[1] ?? match[2] ?? match[3] ?? match[4] ?? match[5]))
       .filter((value) => value >= layer)
-      .map((value) => `${file}: ${value}`);
-  });
+      .map((value) => `${file}: ${value}`),
+  );
   assert.deepEqual(offenders, [], "a numeric z-index at or above the omnibar layer would cover the omnibar");
+  // A misspelt layer has no value, so its element would drop to z-index auto under everything.
+  const named = new Set(layers.map(({ name }) => name));
+  const unknownLayers = files.flatMap((file) =>
+    [...clientSource(file).matchAll(/var\(--mari-layer-([a-z-]+)\)|z-\(--mari-layer-([a-z-]+)\)/gu)]
+      .map((match) => match[1] ?? match[2]!)
+      .filter((name) => !named.has(name))
+      .map((name) => `${file}: --mari-layer-${name}`),
+  );
+  assert.deepEqual(unknownLayers, [], "every stacking layer the client uses is defined in globals.css");
   // The one window meant to sit over the omnibar is the server console (FloatingWindow layer="top"): a tool the
   // user opens to watch the app, Professor Mari included. Anything else that wants it is a new decision.
   const topLayerUsers = files

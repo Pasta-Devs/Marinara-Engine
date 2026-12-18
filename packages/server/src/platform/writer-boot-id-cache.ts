@@ -2,7 +2,7 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { logger } from "../lib/logger.js";
-import { writeFileAtomicSync } from "../utils/atomic-write.js";
+import { writeFileAtomicSync } from "./atomic-write.js";
 
 /**
  * How far two "now minus uptime" estimates of the same boot may drift apart

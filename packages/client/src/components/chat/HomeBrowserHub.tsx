@@ -108,6 +108,7 @@ import { RecentChats } from "./RecentChats";
 import { HomeCharacterLibrary } from "./HomeCharacterLibrary";
 import { capabilityPackageAssetUrl } from "../../lib/capability-package-assets";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
+import { appUpdateKeys, homeBrowserKeys } from "../../lib/query-keys";
 
 const HOME_BROWSER_PANEL_ID = "marinara-home-browser-panel";
 // Outside homeBrowserTabId's `marinara-home-tab-` namespace, so no package id can produce them.
@@ -180,7 +181,7 @@ function CustomAgentHomeWidget({
 }) {
   const { t } = useTranslation();
   const state = useQuery({
-    queryKey: ["agent-home-widget", agentId, widgetId],
+    queryKey: homeBrowserKeys.agentWidget(agentId, widgetId),
     queryFn: () =>
       api.get<{ text: string; updatedAt: string | null }>(
         `/agents/${encodeURIComponent(agentId)}/home-widgets/${encodeURIComponent(widgetId)}/state`,
@@ -914,7 +915,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       (c) => isChatProvider(c.provider) && !!c.model,
     );
   const installedChannel = useQuery<{ channel: "stable" | "staging" }>({
-    queryKey: ["update-channel"],
+    queryKey: appUpdateKeys.channel,
     queryFn: () => api.get("/updates/channel"),
     staleTime: 30_000,
   });
@@ -924,7 +925,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   );
   const queryClient = useQueryClient();
   const customWidgetsQuery = useQuery({
-    queryKey: ["home-custom-widgets"],
+    queryKey: homeBrowserKeys.customWidgets,
     queryFn: () => api.get<HomeCustomWidgetCatalog>(`/app-settings/${HOME_CUSTOM_WIDGETS_SETTINGS_KEY}`),
   });
   const customWidgets = useMemo(() => customWidgetsQuery.data?.widgets ?? [], [customWidgetsQuery.data?.widgets]);
@@ -949,8 +950,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       }
       throw new Error("Home widget catalog changed repeatedly; try again.");
     },
-    onSuccess: (catalog) => queryClient.setQueryData(["home-custom-widgets"], catalog),
-    onError: () => queryClient.invalidateQueries({ queryKey: ["home-custom-widgets"] }),
+    onSuccess: (catalog) => queryClient.setQueryData(homeBrowserKeys.customWidgets, catalog),
+    onError: () => queryClient.invalidateQueries({ queryKey: homeBrowserKeys.customWidgets }),
   });
   const updateCustomWidgetMutation = useMutation({
     mutationFn: async (updated: HomeCustomWidget) => {
@@ -970,8 +971,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       }
       throw new Error("Home widget catalog changed repeatedly; try again.");
     },
-    onSuccess: (catalog) => queryClient.setQueryData(["home-custom-widgets"], catalog),
-    onError: () => queryClient.invalidateQueries({ queryKey: ["home-custom-widgets"] }),
+    onSuccess: (catalog) => queryClient.setQueryData(homeBrowserKeys.customWidgets, catalog),
+    onError: () => queryClient.invalidateQueries({ queryKey: homeBrowserKeys.customWidgets }),
   });
   const installed = useInstalledCapabilityPackages();
   const catalog = useCapabilityCatalog();
@@ -1239,7 +1240,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   const dragPreviewRemovalTimerRef = useRef<number | null>(null);
   const [discoveryIndex, setDiscoveryIndex] = useState(0);
   const noodleRefreshIndicator = useQuery({
-    queryKey: ["home-browser", "noodle-refresh-indicator", noodleBrowserPackage?.version ?? "unavailable"],
+    queryKey: homeBrowserKeys.noodleRefreshIndicator(noodleBrowserPackage?.version ?? "unavailable"),
     queryFn: () => api.get<{ marker: string | null }>("/noodle/refresh-indicator"),
     enabled: pageActive && Boolean(noodleBrowserPackage),
     staleTime: 10_000,

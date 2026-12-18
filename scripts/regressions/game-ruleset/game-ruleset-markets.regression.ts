@@ -14,9 +14,7 @@
  *     The server reads the day and what it saw back off the Game Master's answered tags.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -49,16 +47,13 @@ import {
   type RulesetMarket,
   type RulesetMarketDay,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-markets-"));
-process.env.DATA_DIR = dataDir;
-process.env.MARINARA_DATA_DIR = dataDir;
-process.env.DATABASE_URL = `file:${join(dataDir, "marinara-engine.db")}`;
+const store = makeTempStore("markets");
 
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 const { buildGmFormatReminder } = await import("../../../packages/server/src/services/game/gm-prompts.js");
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { gameMarketDayFor, gamePlaceBefore, gameRepliesBefore, loadGameMarket } =
@@ -312,9 +307,21 @@ const buy = (tag: string, stacks: GameInventoryStack[], market = quoter()) =>
 {
   // A dear coat (12 shillings, 144 pennies) out of three crowns: two go first, the third is broken,
   // and 3 shillings come back.
-  const bought = buy(
+  let serial = 0;
+  const bought = applyGameInventoryTags(
     '[inventory: action="buy" item="Lantern-keeper\'s coat" level="dear"]',
     coins([["crowns", "crown", 3]]),
+    party,
+    () => `reply-${++serial}`,
+    book,
+    undefined,
+    undefined,
+    quoter(),
+  );
+  assert.deepEqual(
+    bought.stacks.map((stack) => stack.id),
+    ["reply-1", "reply-2"],
+    "both change and purchase use the reply's IDs",
   );
   const [answer] = readResolvedInventoryTags(bought.content);
   assert.equal(answer?.ok, true, bought.content);
@@ -1586,8 +1593,7 @@ try {
     ]);
   }
 } finally {
-  await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }
 
 console.info("game ruleset markets regressions passed.");

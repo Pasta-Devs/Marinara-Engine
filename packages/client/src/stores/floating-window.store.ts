@@ -30,7 +30,7 @@ export const TRACKER_PANEL_BUBBLE_ID = "tracker-panel";
 /** Above the chat HUD (z-40/50), below menus (9000+), modals (10000) and the Help overlay (10050). */
 export const FLOATING_WINDOW_Z_BASE = 70;
 /**
- * A `layer="top"` window: one above --mari-layer-omnibar (mari.css), so Professor Mari's modal never covers it.
+ * A `layer="top"` window: one above --mari-layer-omnibar (globals.css), so Professor Mari's modal never covers it.
  * Written against the variable, so it follows the layer; command-center.regression.ts limits who may use it.
  */
 export const TOP_LAYER_WINDOW_Z_INDEX = "calc(var(--mari-layer-omnibar) + 1)";
@@ -267,9 +267,6 @@ export function selectWindowRestored(
   if (state.layouts[id]?.docked) return dockedSectionExpanded && state.open[CHAT_SETTINGS_WINDOW_ID] === true;
   return isPhoneWindowLayout() ? state.open[id] === true : state.layouts[id]?.minimized === false;
 }
-
-// lib/chat-floating-ui-events.ts imports it from here, and Marinara-Agents keeps a copy of that file.
-export { PHONE_LAYOUT_QUERY };
 
 export function isPhoneWindowLayout() {
   return matchesMediaQuery(PHONE_LAYOUT_QUERY);

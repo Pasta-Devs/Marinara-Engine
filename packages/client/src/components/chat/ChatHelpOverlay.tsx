@@ -911,7 +911,7 @@ function ChatHelpOverlayInner({
       aria-label={t("chat.help.overlayLabel")}
       tabIndex={-1}
       className={cn(
-        "mari-chrome-token-scope fixed inset-0 z-[10050] outline-none",
+        "mari-chrome-token-scope fixed inset-0 z-(--mari-layer-picker) outline-none",
         mobile ? "cursor-default" : "cursor-pointer",
       )}
       onPointerDown={mobile ? undefined : dismiss}

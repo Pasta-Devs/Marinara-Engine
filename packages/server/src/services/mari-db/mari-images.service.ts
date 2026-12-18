@@ -78,7 +78,7 @@ import {
   resolveOwnedGalleryPath,
   unlinkGalleryFileIfUnreferenced,
 } from "../image/gallery-file-lifecycle.js";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
+import { writeFileAtomic } from "../../platform/atomic-write.js";
 
 type Json = Record<string, unknown>;
 

@@ -7,7 +7,9 @@
  */
 import assert from "node:assert/strict";
 import {
+  defaultRulesetSheetBuild,
   parseRulesetDefinition,
+  useRulesetItemOutsideFight,
   rulesetChargesStart,
   rulesetItemBook,
   rulesetSheetItems,
@@ -62,6 +64,21 @@ const stacks: GameInventoryStack[] = [
 const held = rulesetSheetItems(book, stacks, undefined);
 assert.equal(held[0]!.charges, counts[7], "found holding its roll");
 assert.equal(held[1]!.charges, 9, "a kept count wins");
+
+// An out-of-fight use spends one of the rolled charges, never one of a fresh full set.
+const partial = counts.findIndex((count) => count < 10);
+const rod = { ...stacks[0]!, id: `st-${partial}` };
+const used = useRulesetItemOutsideFight({
+  definition,
+  itemOf: book.itemOf,
+  stacks: [rod],
+  stackId: rod.id,
+  user: { name: "Juno", build: defaultRulesetSheetBuild(definition), live: {} },
+  roll: () => 1,
+});
+assert.ok(used.ok);
+assert.equal(used.stacks[0]!.charges, counts[partial]! - 1);
+assert.deepEqual(used.said.left, { charges: counts[partial]! - 1, max: 10 });
 
 // ── Refusals ──
 const refused = parseRulesetDefinition(document({ max: 10, rolled: "2d10" }));

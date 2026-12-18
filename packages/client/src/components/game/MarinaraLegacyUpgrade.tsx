@@ -21,6 +21,7 @@ import { api } from "../../lib/api-client";
 import { chatKeys, useChat } from "../../hooks/use-chats";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
+import { gameKeys } from "../../hooks/use-game";
 
 type GearOffer = { stackId: string; holder: string; from: string; to: string; slot: "weapon" | "armor" };
 
@@ -73,7 +74,7 @@ export function MarinaraLegacyUpgrade({ chatId }: { chatId: string }) {
     isError: previewFailed,
     refetch: retryPreview,
   } = useQuery({
-    queryKey: ["game", "marinara", "upgrade-legacy", "preview", chatId],
+    queryKey: gameKeys.marinaraUpgradePreview(chatId),
     queryFn: () =>
       api.get<{ trees: Record<string, MarinaraArchetype>; gear: GearOffer[] }>(
         `/game/marinara/upgrade-legacy/preview?chatId=${encodeURIComponent(chatId)}`,

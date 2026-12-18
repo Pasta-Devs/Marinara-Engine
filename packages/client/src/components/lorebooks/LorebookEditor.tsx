@@ -153,6 +153,7 @@ import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { Spinner } from "../ui/Spinner";
 import { IS_LITE_BUILD } from "../../lib/build-flags";
 import { pickFiles } from "../../lib/pick-files";
+import { formatNumber } from "../../lib/format";
 
 // Folder collapse state lives in localStorage — purely a UI preference, not
 // worth a server round-trip on every toggle. Keyed per-lorebook so collapse
@@ -3410,7 +3411,7 @@ export function LorebookEditor() {
                     <span>•</span>
                     <span className="flex items-center gap-1">
                       <Hash size="0.625rem" />
-                      {entries.reduce((sum, e) => sum + estimateTextTokens(e.content), 0).toLocaleString()}{" "}
+                      {formatNumber(entries.reduce((sum, e) => sum + estimateTextTokens(e.content), 0))}{" "}
                       {localizeUi("ui.lorebooks.lorebookeditor.tokensEst")}
                     </span>
                     {activationStats && (
@@ -3839,7 +3840,7 @@ function VectorizeSection({
 
   // Entries vectorized by a model other than the Embeddings default: chats on the default skip them.
   const vectorStatusQuery = useQuery({
-    queryKey: ["lorebooks", lorebookId, "vector-status", defaultEmbedding?.connectionId ?? null, storedVectorCount],
+    queryKey: lorebookKeys.vectorStatus(lorebookId, defaultEmbedding?.connectionId ?? null, storedVectorCount),
     queryFn: () =>
       api.get<{ defaultSource: { connectionId: string; model: string } | null; staleCount: number }>(
         `/lorebooks/${lorebookId}/vector-status`,
@@ -3887,7 +3888,7 @@ function VectorizeSection({
         });
         const data = res as { vectorized: number; total?: number; skipped?: number };
         await queryClient.invalidateQueries({ queryKey: lorebookKeys.entries(lorebookId) });
-        await queryClient.invalidateQueries({ queryKey: ["lorebooks", lorebookId, "vector-status"] });
+        await queryClient.invalidateQueries({ queryKey: lorebookKeys.vectorStatusRoot(lorebookId) });
         setResult({
           success: true,
           message:
@@ -4035,15 +4036,14 @@ function VectorizeSection({
               )}
             />
           </span>
-          <input
-            type="number"
+          <DraftNumberInput
             value={vectorScoreThreshold}
-            onChange={(e) =>
-              onVectorScoreThresholdChange(Math.max(0, Math.min(1, Number.parseFloat(e.target.value) || 0)))
-            }
+            allowEmpty
+            commitOnValidChange
+            integer={false}
+            onCommit={(next) => onVectorScoreThresholdChange(next ?? 0)}
             min={0}
             max={1}
-            step={0.01}
             className="mari-editor-field h-9 w-full px-2.5 py-1.5 text-xs"
           />
         </label>

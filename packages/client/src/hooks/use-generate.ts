@@ -54,7 +54,8 @@ import {
 import { translate } from "../localization/i18n";
 import { waitForPendingChatMetadataSaves } from "../lib/chat-metadata-save-barrier";
 import { agentKeys } from "./use-agents";
-import { advancedMemoryKeys, ADVANCED_MEMORY_SETTINGS_EVENT, notifyAdvancedMemoryFailure } from "./use-advanced-memory";
+import { ADVANCED_MEMORY_SETTINGS_EVENT, notifyAdvancedMemoryFailure } from "./use-advanced-memory";
+import { advancedMemoryKeys } from "../lib/chat-keys";
 import type { AdvancedMemoryJob, AdvancedMemoryReceipt, AdvancedMemoryStatus } from "@marinara-engine/shared";
 import { discardPendingGameStatePatch } from "./use-game-state-patcher";
 import { spatialContextKeys } from "./use-spatial-context";
@@ -86,6 +87,8 @@ import {
   type ResolvedSpatialTravel,
   type ThinkingTagPair,
 } from "@marinara-engine/shared";
+import { backgroundKeys, spotifyKeys } from "../lib/query-keys";
+import { galleryKeys } from "./use-gallery";
 
 type RetryAgentsOptions = {
   lorebookKeeperBackfill?: boolean;
@@ -2343,7 +2346,7 @@ export function useGenerate() {
                   invalidateCurrentMessagesIfSafe();
                 }
                 if (result.resultType === "spotify_control") {
-                  qc.invalidateQueries({ queryKey: ["spotify", "player"] });
+                  qc.invalidateQueries({ queryKey: spotifyKeys.player });
                 }
               }
 
@@ -2468,7 +2471,7 @@ export function useGenerate() {
                   void qc.invalidateQueries({ queryKey: chatKeys.detail(params.chatId) });
                 }
                 if (bg.generated) {
-                  qc.invalidateQueries({ queryKey: ["backgrounds"] });
+                  qc.invalidateQueries({ queryKey: backgroundKeys.all });
                 }
               }
 
@@ -3116,7 +3119,7 @@ export function useGenerate() {
                   ? translate("generation.video.sent", { name: videoData.characterName })
                   : translate("ui.chat.chatarea.videoSavedToGalleryOnly"),
               );
-              void qc.invalidateQueries({ queryKey: ["gallery", "scene-videos", params.chatId] });
+              void qc.invalidateQueries({ queryKey: galleryKeys.sceneVideos(params.chatId) });
               // A clip usually lands after "done"; one that beats the streamed reply waits for the final refresh.
               if (sawDoneEvent || (!streamingEnabled && !isGameGeneration)) {
                 await refreshMessagesAuthoritatively(qc, params.chatId, persistedMessages.values());
@@ -3236,7 +3239,7 @@ export function useGenerate() {
               const trackName = spotifyData.track?.name ?? spotifyData.title ?? "Spotify track";
               const artistName = spotifyData.track?.artist ?? spotifyData.artist ?? "Spotify";
               toast(`Playing ${trackName} - ${artistName}`, { icon: "🎵" });
-              qc.invalidateQueries({ queryKey: ["spotify", "player"] });
+              qc.invalidateQueries({ queryKey: spotifyKeys.player });
               break;
             }
 
@@ -3268,7 +3271,7 @@ export function useGenerate() {
               if (!isGameGeneration && canRefreshCurrentMessagesNow()) {
                 await refreshMessagesAuthoritatively(qc, params.chatId, persistedMessages.values());
               }
-              void qc.invalidateQueries({ queryKey: ["gallery", params.chatId] });
+              void qc.invalidateQueries({ queryKey: galleryKeys.chat(params.chatId) });
               break;
             }
 
@@ -4240,7 +4243,7 @@ export function useGenerate() {
                   qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
                 }
                 if (result.resultType === "spotify_control") {
-                  qc.invalidateQueries({ queryKey: ["spotify", "player"] });
+                  qc.invalidateQueries({ queryKey: spotifyKeys.player });
                 }
               }
 
@@ -4357,7 +4360,7 @@ export function useGenerate() {
                     void qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
                   }
                   if (bg.generated) {
-                    qc.invalidateQueries({ queryKey: ["backgrounds"] });
+                    qc.invalidateQueries({ queryKey: backgroundKeys.all });
                   }
                 }
                 // Apply quest updates directly so the widget updates immediately
@@ -4493,7 +4496,7 @@ export function useGenerate() {
               // Refresh messages so the illustration attachment appears
               if (isActiveChat()) {
                 qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
-                qc.invalidateQueries({ queryKey: ["gallery", chatId] });
+                qc.invalidateQueries({ queryKey: galleryKeys.chat(chatId) });
               }
               break;
             }
@@ -4512,7 +4515,7 @@ export function useGenerate() {
                   ? translate("generation.video.sent", { name: videoData.characterName })
                   : translate("ui.chat.chatarea.videoSavedToGalleryOnly"),
               );
-              void qc.invalidateQueries({ queryKey: ["gallery", "scene-videos", chatId] });
+              void qc.invalidateQueries({ queryKey: galleryKeys.sceneVideos(chatId) });
               // Also when the user moved to another chat meanwhile: an inactive query is only marked stale.
               void qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
               break;

@@ -3,6 +3,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import type { DescriptionSplitField, DescriptionSplitResult } from "@marinara-engine/shared";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
+import { formatNumber } from "../../lib/format";
 
 type MovedField = Exclude<DescriptionSplitField, "description">;
 
@@ -117,7 +118,7 @@ export function DescriptionSplitDialog({
                       </span>
                       <span className="ml-auto shrink-0 text-[0.6875rem] text-[var(--muted-foreground)]">
                         {localizeUi("ui.characters.descriptionsplitdialog.characters", {
-                          length: row.length.toLocaleString(),
+                          length: formatNumber(row.length),
                         })}
                       </span>
                     </div>
@@ -128,8 +129,8 @@ export function DescriptionSplitDialog({
               <p className="text-[var(--muted-foreground)]">
                 {descriptionAfter
                   ? localizeUi("ui.characters.descriptionsplitdialog.descriptionShrinks", {
-                      before: result.before.description.trim().length.toLocaleString(),
-                      after: descriptionAfter.toLocaleString(),
+                      before: formatNumber(result.before.description.trim().length),
+                      after: formatNumber(descriptionAfter),
                     })
                   : localizeUi("ui.characters.descriptionsplitdialog.descriptionEmptied")}{" "}
                 {localizeUi(

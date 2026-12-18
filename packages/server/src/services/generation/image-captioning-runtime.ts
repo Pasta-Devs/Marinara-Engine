@@ -6,6 +6,7 @@ import {
   DEFAULT_IMAGE_CAPTIONING_REQUEST,
   DEFAULT_IMAGE_CAPTIONING_TEMPERATURE,
   DEFAULT_IMAGE_READING_SETTINGS,
+  escapeXmlAttribute,
   extractLeadingThinkingBlocks,
   type ImageReadingSettings,
   LOCAL_SIDECAR_CONNECTION_ID,
@@ -23,7 +24,6 @@ import { withConnectionFallbackProvider } from "../llm/connection-fallback-provi
 import type { ConnectionAdmissionMode } from "./connection-admission.js";
 import {
   appendReadableAttachmentsToContent,
-  escapeXmlAttribute,
   extractFileAttachmentInputs,
   extractImageAttachmentDataUrls,
   getAttachmentFilename,

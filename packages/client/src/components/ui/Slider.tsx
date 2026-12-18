@@ -1,8 +1,8 @@
-import type { InputHTMLAttributes, ReactNode } from "react";
+import type { ComponentPropsWithRef, ReactNode } from "react";
 import { cn } from "../../lib/utils";
 
 type NativeRangeProps = Omit<
-  InputHTMLAttributes<HTMLInputElement>,
+  ComponentPropsWithRef<"input">,
   "type" | "value" | "defaultValue" | "min" | "max" | "step" | "onChange" | "children"
 >;
 
@@ -12,6 +12,8 @@ interface SliderProps extends NativeRangeProps {
   max: number;
   step?: number;
   onChange: (value: number) => void;
+  /** `false` leaves out the accent colour, for a slider whose own class draws its track, such as the volume sliders. */
+  accent?: boolean;
   /** The value shown after the slider, such as "75%". The slider and the readout then share one row. */
   readout?: ReactNode;
   /** Classes for that row, merged over `flex items-center gap-2`. */
@@ -23,11 +25,12 @@ interface SliderProps extends NativeRangeProps {
 /**
  * The shared range slider. It is a native `<input type="range">`, so keyboard, touch and screen readers behave as the
  * browser makes them; globals.css draws every range input. Other input attributes (id, disabled, aria-label, title)
- * pass through.
+ * and `ref` pass through.
  */
 export function Slider({
   value,
   onChange,
+  accent = true,
   readout,
   rowClassName,
   readoutClassName,
@@ -40,7 +43,7 @@ export function Slider({
       type="range"
       value={value}
       onChange={(event) => onChange(Number(event.target.value))}
-      className={cn("accent-[var(--primary)]", className)}
+      className={cn(accent && "accent-[var(--primary)]", className)}
     />
   );
   if (readout === undefined) return slider;

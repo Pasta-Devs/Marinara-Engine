@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 // A package claims a lorebook and its contributor fails: the real generation route restores the claimed lore, sends
 // it to the provider, and the reply's saved lorebook scan lists the restored entry (what agents and stats read).
@@ -18,7 +18,7 @@ const previous = {
   MARINARA_FILE_STORAGE_DIR: process.env.MARINARA_FILE_STORAGE_DIR,
 };
 let app: Awaited<ReturnType<typeof import("../../../packages/server/src/app.js").buildApp>> | null = null;
-let provider: ReturnType<typeof createServer> | null = null;
+let provider: Awaited<ReturnType<typeof startFakeProvider>> | null = null;
 const releases: Array<() => void> = [];
 
 try {
@@ -53,23 +53,18 @@ try {
   });
 
   const prompts: string[] = [];
-  provider = createServer(async (req, res) => {
-    const chunks: Buffer[] = [];
-    for await (const chunk of req) chunks.push(Buffer.from(chunk));
-    prompts.push(Buffer.concat(chunks).toString());
+  provider = await startFakeProvider((_req, res, body) => {
+    prompts.push(body);
     res.writeHead(200, { "content-type": "text/event-stream" });
     res.end(
       `data: ${JSON.stringify({ choices: [{ delta: { content: "Welcome." } }] })}\n\n` +
         `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
     );
   });
-  await new Promise<void>((resolve) => provider!.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
   const connection = await request("POST", "/api/connections", {
     name: "Fallback fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: "fixture",
     maxContext: 8192,
@@ -112,9 +107,7 @@ try {
 } finally {
   for (const release of releases) release();
   await app?.close();
-  if (provider?.listening) {
-    await new Promise<void>((resolve, reject) => provider!.close((error) => (error ? reject(error) : resolve())));
-  }
+  await provider?.close();
   for (const [key, value] of Object.entries(previous)) {
     if (value === undefined) delete process.env[key];
     else process.env[key] = value;

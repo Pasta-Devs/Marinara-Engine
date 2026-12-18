@@ -74,6 +74,7 @@ import { Avatar } from "../../ui/Avatar";
 import { SETTINGS_BUTTON_CLASS, SETTINGS_ICON_BUTTON_CLASS, SettingsButton } from "./SettingControls";
 import { Input } from "../../ui/Input";
 import { Button, IconButton } from "../../ui/Button";
+import { backgroundKeys } from "../../../lib/query-keys";
 
 type BackgroundLibraryItem = {
   id: string;
@@ -132,8 +133,6 @@ type BackgroundPickerProps = {
 };
 
 const NO_OWNER_BACKGROUNDS: OwnerBackground[] = [];
-const BACKGROUND_QUERY_KEY = ["backgrounds"] as const;
-const BACKGROUND_FOLDER_QUERY_KEY = ["background-folders"] as const;
 const CARD_TEXT_FIELD_CLASS =
   "min-w-0 flex-1 rounded border border-[var(--border)] bg-[var(--background)] px-1.5 py-1 text-[0.6875rem] max-sm:!text-base text-[var(--foreground)] outline-none focus:border-[var(--primary)]";
 
@@ -381,24 +380,24 @@ export function BackgroundPicker({
   }, [open]);
 
   const { data: backgrounds = [] } = useQuery({
-    queryKey: BACKGROUND_QUERY_KEY,
+    queryKey: backgroundKeys.all,
     queryFn: () => api.get<BackgroundLibraryItem[]>("/backgrounds"),
   });
 
   const { data: folders = [] } = useQuery({
-    queryKey: BACKGROUND_FOLDER_QUERY_KEY,
+    queryKey: backgroundKeys.folders,
     queryFn: () => api.get<BackgroundLibraryFolder[]>("/backgrounds/folders"),
   });
 
   const deleteBackground = useMutation({
     mutationFn: (filename: string) => api.delete(`/backgrounds/${encodeURIComponent(filename)}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: BACKGROUND_QUERY_KEY }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: backgroundKeys.all }),
   });
 
   const updateTags = useMutation({
     mutationFn: ({ filename, tags }: { filename: string; tags: string[] }) =>
       api.patch(`/backgrounds/${encodeURIComponent(filename)}/tags`, { tags }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: BACKGROUND_QUERY_KEY }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: backgroundKeys.all }),
   });
 
   const renameBackground = useMutation({
@@ -412,14 +411,14 @@ export function BackgroundPicker({
       if (selected === oldUrl) onSelect(data.url);
       if (defaultRoleplayBackground === oldUrl) onDefaultChange(data.url);
       setRenamingFile(null);
-      qc.invalidateQueries({ queryKey: BACKGROUND_QUERY_KEY });
+      qc.invalidateQueries({ queryKey: backgroundKeys.all });
     },
   });
 
   const createFolder = useMutation({
     mutationFn: (name: string) => api.post<BackgroundLibraryFolder>("/backgrounds/folders", { name }),
     onSuccess: (folder) => {
-      qc.setQueryData<BackgroundLibraryFolder[]>(BACKGROUND_FOLDER_QUERY_KEY, (current = []) => [...current, folder]);
+      qc.setQueryData<BackgroundLibraryFolder[]>(backgroundKeys.folders, (current = []) => [...current, folder]);
     },
   });
 
@@ -427,7 +426,7 @@ export function BackgroundPicker({
     mutationFn: ({ id, name }: { id: string; name: string }) =>
       api.patch<BackgroundLibraryFolder>(`/backgrounds/folders/${encodeURIComponent(id)}`, { name }),
     onSuccess: (updatedFolder) => {
-      qc.setQueryData<BackgroundLibraryFolder[]>(BACKGROUND_FOLDER_QUERY_KEY, (current = []) =>
+      qc.setQueryData<BackgroundLibraryFolder[]>(backgroundKeys.folders, (current = []) =>
         current.map((folder) => (folder.id === updatedFolder.id ? updatedFolder : folder)),
       );
     },
@@ -436,10 +435,10 @@ export function BackgroundPicker({
   const deleteFolder = useMutation({
     mutationFn: (folderId: string) => api.delete(`/backgrounds/folders/${encodeURIComponent(folderId)}`),
     onSuccess: (_data, folderId) => {
-      qc.setQueryData<BackgroundLibraryFolder[]>(BACKGROUND_FOLDER_QUERY_KEY, (current = []) =>
+      qc.setQueryData<BackgroundLibraryFolder[]>(backgroundKeys.folders, (current = []) =>
         current.filter((folder) => folder.id !== folderId),
       );
-      qc.setQueryData<BackgroundLibraryItem[]>(BACKGROUND_QUERY_KEY, (current = []) =>
+      qc.setQueryData<BackgroundLibraryItem[]>(backgroundKeys.all, (current = []) =>
         current.map((background) =>
           background.folderId === folderId ? { ...background, folderId: null } : background,
         ),
@@ -453,9 +452,9 @@ export function BackgroundPicker({
     mutationFn: ({ backgroundId, folderId }: { backgroundId: string; folderId: string | null }) =>
       api.patch("/backgrounds/organization", { backgroundId, folderId }),
     onMutate: async ({ backgroundId, folderId }) => {
-      await qc.cancelQueries({ queryKey: BACKGROUND_QUERY_KEY });
-      const before = qc.getQueryData<BackgroundLibraryItem[]>(BACKGROUND_QUERY_KEY)?.find((b) => b.id === backgroundId);
-      qc.setQueryData<BackgroundLibraryItem[]>(BACKGROUND_QUERY_KEY, (current = []) =>
+      await qc.cancelQueries({ queryKey: backgroundKeys.all });
+      const before = qc.getQueryData<BackgroundLibraryItem[]>(backgroundKeys.all)?.find((b) => b.id === backgroundId);
+      qc.setQueryData<BackgroundLibraryItem[]>(backgroundKeys.all, (current = []) =>
         current.map((background) => (background.id === backgroundId ? { ...background, folderId } : background)),
       );
       return { previousFolderId: before ? before.folderId : undefined };
@@ -464,7 +463,7 @@ export function BackgroundPicker({
       // Put back only this picture's folder, and only if nothing changed it since: restoring the whole list from
       // before undid other moves and favourites made meanwhile.
       if (context && context.previousFolderId !== undefined)
-        qc.setQueryData<BackgroundLibraryItem[]>(BACKGROUND_QUERY_KEY, (current = []) =>
+        qc.setQueryData<BackgroundLibraryItem[]>(backgroundKeys.all, (current = []) =>
           current.map((background) =>
             background.id === backgroundId && background.folderId === folderId
               ? { ...background, folderId: context.previousFolderId ?? null }
@@ -473,16 +472,16 @@ export function BackgroundPicker({
         );
       toast.error(localizeUi("ui.panels.backgroundpicker.failedToMoveBackground"));
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: BACKGROUND_QUERY_KEY }),
+    onSettled: () => qc.invalidateQueries({ queryKey: backgroundKeys.all }),
   });
 
   const toggleFavorite = useMutation({
     mutationFn: ({ backgroundId, favorite }: { backgroundId: string; favorite: boolean }) =>
       api.patch("/backgrounds/favorite", { backgroundId, favorite }),
     onMutate: async ({ backgroundId, favorite }) => {
-      await qc.cancelQueries({ queryKey: BACKGROUND_QUERY_KEY });
-      const before = qc.getQueryData<BackgroundLibraryItem[]>(BACKGROUND_QUERY_KEY)?.find((b) => b.id === backgroundId);
-      qc.setQueryData<BackgroundLibraryItem[]>(BACKGROUND_QUERY_KEY, (current = []) =>
+      await qc.cancelQueries({ queryKey: backgroundKeys.all });
+      const before = qc.getQueryData<BackgroundLibraryItem[]>(backgroundKeys.all)?.find((b) => b.id === backgroundId);
+      qc.setQueryData<BackgroundLibraryItem[]>(backgroundKeys.all, (current = []) =>
         current.map((background) => (background.id === backgroundId ? { ...background, favorite } : background)),
       );
       return { previousFavorite: before ? before.favorite : undefined, known: !!before };
@@ -490,7 +489,7 @@ export function BackgroundPicker({
     onError: (_error, { backgroundId, favorite }, context) => {
       // Only this picture's star, and only if nothing changed it since (as for moves above).
       if (context?.known)
-        qc.setQueryData<BackgroundLibraryItem[]>(BACKGROUND_QUERY_KEY, (current = []) =>
+        qc.setQueryData<BackgroundLibraryItem[]>(backgroundKeys.all, (current = []) =>
           current.map((background) =>
             background.id === backgroundId && background.favorite === favorite
               ? { ...background, favorite: context.previousFavorite }
@@ -499,7 +498,7 @@ export function BackgroundPicker({
         );
       toast.error(localizeUi("ui.panels.backgroundpicker.failedToUpdateFavorite"));
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: BACKGROUND_QUERY_KEY }),
+    onSettled: () => qc.invalidateQueries({ queryKey: backgroundKeys.all }),
   });
 
   const allTags = useMemo(() => {
@@ -662,7 +661,7 @@ export function BackgroundPicker({
               toast.error(localizeUi("ui.panels.backgroundpicker.failedToMoveBackground"));
             }
           }
-          qc.invalidateQueries({ queryKey: BACKGROUND_QUERY_KEY });
+          qc.invalidateQueries({ queryKey: backgroundKeys.all });
           void refreshGameAssetManifest().catch(() => undefined);
           onSelect(successfulUploads[successfulUploads.length - 1]!.url);
           toast.success(

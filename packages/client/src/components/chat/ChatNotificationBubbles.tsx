@@ -19,6 +19,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import { Avatar } from "../ui/Avatar";
+import { conversationCallKeys } from "../../lib/query-keys";
 
 type ChatNotification = {
   chatId: string;
@@ -59,7 +60,7 @@ export function ChatNotificationBubbles() {
   };
 
   const refreshCallState = (chatId: string) => {
-    queryClient.invalidateQueries({ queryKey: ["conversation-calls", "status", chatId] });
+    queryClient.invalidateQueries({ queryKey: conversationCallKeys.status(chatId) });
     queryClient.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
     queryClient.invalidateQueries({ queryKey: chatKeys.list() });
   };

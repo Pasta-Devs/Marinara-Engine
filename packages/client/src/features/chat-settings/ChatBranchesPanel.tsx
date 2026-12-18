@@ -33,6 +33,7 @@ import { cn } from "../../lib/utils";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ChatBranchGraphButton } from "../../components/chat/ChatBranchGraphWindow";
 import { pickFiles } from "../../lib/pick-files";
+import { uiLocale } from "../../lib/format";
 
 type BranchRow = {
   id: string;
@@ -255,7 +256,7 @@ export function ChatBranchesPanel({
       <div>
         {displayBranches.map((branch) => {
           const isActive = branch.id === activeChatId;
-          const updatedAt = new Date(branch.updatedAt).toLocaleString(undefined, {
+          const updatedAt = new Date(branch.updatedAt).toLocaleString(uiLocale(), {
             month: "short",
             day: "numeric",
             hour: "2-digit",

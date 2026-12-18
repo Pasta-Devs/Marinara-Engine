@@ -41,6 +41,7 @@ import {
   type TacticalGrid,
 } from "../../../../packages/shared/src/index.js";
 import { fiveEText, getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
+import { readPublishedRulesetSchema } from "../../fixtures/ruleset-schema.js";
 
 const { rulesetCombatEventLine, rulesetCombatNames } =
   await import("../../../../packages/client/src/lib/ruleset-combat-log.js");
@@ -51,7 +52,7 @@ const english = JSON.parse(read("../../../../packages/client/src/localization/lo
   string,
   string
 >;
-const published = JSON.parse(read("../../../../docs/extending/ruleset.schema.json")) as Record<string, any>;
+const published = readPublishedRulesetSchema();
 
 const parsedOrThrow = (document: unknown, what: string): RulesetDefinition => {
   const parsed = parseRulesetDefinition(document);

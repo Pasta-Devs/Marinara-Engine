@@ -96,7 +96,7 @@ import type {
   PeekPromptData,
   PersonaInfo,
 } from "./chat-area.types";
-import type { ChatImage } from "../../hooks/use-gallery";
+import { galleryKeys, type ChatImage } from "../../hooks/use-gallery";
 import {
   gameStoryboardKeys,
   useGameChatStoryboards,
@@ -1688,8 +1688,8 @@ export function ChatRoleplaySurface({
         gameStoryboardKeys.turn(activeChatId, storyboard.messageId, storyboard.swipeIndex),
         (current) => [storyboard, ...(current ?? []).filter((row) => row.id !== storyboard.id)],
       );
-      void queryClient.invalidateQueries({ queryKey: ["gallery", activeChatId] });
-      void queryClient.invalidateQueries({ queryKey: ["gallery", "assets", activeChatId] });
+      void queryClient.invalidateQueries({ queryKey: galleryKeys.chat(activeChatId) });
+      void queryClient.invalidateQueries({ queryKey: galleryKeys.assets(activeChatId) });
     },
     [activeChatId, queryClient],
   );

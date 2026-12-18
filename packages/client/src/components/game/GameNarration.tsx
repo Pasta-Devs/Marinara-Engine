@@ -118,6 +118,7 @@ import { CroppedAvatar, ExpressionReaction, PartyOverlayBox, type SpeakerAvatarI
 import { nameColorStyle } from "../../lib/inline-name-colors";
 import { Spinner } from "../ui/Spinner";
 import { isPhoneWindowLayout } from "../../stores/floating-window.store";
+import { formatNumber } from "../../lib/format";
 
 const GamePeekPromptButton = lazy(() => import("./GamePeekPromptButton"));
 
@@ -151,7 +152,7 @@ function formatTokenEstimate(tokens: number): string {
   if (tokens >= 1_000_000) return `${(tokens / 1_000_000).toFixed(tokens >= 10_000_000 ? 0 : 1).replace(/\.0$/, "")}m`;
   if (tokens >= 10_000) return `${Math.round(tokens / 1_000)}k`;
   if (tokens >= 1_000) return `${(tokens / 1_000).toFixed(1).replace(/\.0$/, "")}k`;
-  return tokens.toLocaleString();
+  return formatNumber(tokens);
 }
 
 export interface NarrationSegment {

@@ -85,6 +85,7 @@ import { PHONE_TOAST_TOP_VARIABLE, watchPhoneToastTop } from "./lib/phone-toast-
 import { useCombatScreenStore } from "./stores/combat-screen.store";
 import { REDUCED_MOTION_QUERY } from "./hooks/use-match-media";
 import { BUILD_COMMIT, IS_LITE_BUILD } from "./lib/build-flags";
+import { customFontKeys } from "./lib/query-keys";
 
 const VERSION_CHECK_INTERVAL_MS = 5 * 60_000;
 // Against a frozen host the connection opens but is never answered; without a
@@ -1282,7 +1283,7 @@ export function App() {
 
   // Register custom font faces without forcing every shard to load at startup.
   const { data: customFonts } = useQuery<CustomFontFace[]>({
-    queryKey: ["custom-fonts"],
+    queryKey: customFontKeys.all,
     queryFn: () => api.get("/fonts"),
     staleTime: Infinity,
   });
@@ -1418,7 +1419,7 @@ export function App() {
         // Clip both at the header edge so they cannot intercept its controls, even during motion.
         className={
           phoneToastsAtTop
-            ? "pointer-events-none fixed inset-0 z-[999999999] [&_[data-sonner-toast]]:pointer-events-auto"
+            ? "pointer-events-none fixed inset-0 z-(--mari-layer-toaster) [&_[data-sonner-toast]]:pointer-events-auto"
             : undefined
         }
         style={phoneToastsAtTop ? { clipPath: `inset(max(0px, calc(${phoneToastOffsetTop} - 8px)) 0 0 0)` } : undefined}

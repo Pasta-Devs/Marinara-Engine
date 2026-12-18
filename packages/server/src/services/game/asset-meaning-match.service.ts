@@ -8,7 +8,6 @@
 // (Nemotron-3.5-Embed), a background is embedded as its picture together with that text, so it is found by what it
 // shows even when its name and notes say little.
 import { sha256Hex } from "../../utils/sha256.js";
-import { join } from "node:path";
 import {
   ASSET_MEANING_MATCH_SETTINGS_KEY,
   assetKeywordScore,
@@ -39,7 +38,6 @@ import {
 import { resolveDefaultEmbeddingSource } from "../memory-recall-embedding.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import {
-  GAME_ASSETS_DIR,
   gameAssetEntry,
   realGameAssetPath,
   getAssetManifest,
@@ -50,7 +48,7 @@ import {
   type GameAssetMeta,
 } from "./asset-manifest.service.js";
 
-const VECTORS_PATH = join(GAME_ASSETS_DIR, ".meaning-vectors.json");
+const VECTORS_PATH = dataPath(DATA_DIR, "gameAssets", ".meaning-vectors.json");
 const USER_BACKGROUNDS_DIR = dataPath(DATA_DIR, "backgrounds");
 const USER_BACKGROUND_PREFIX = "__user_bg__/";
 const MEANING_CATEGORIES: readonly AssetTagCategory[] = ["sfx", "ambient", "music", "backgrounds"];
@@ -323,9 +321,9 @@ function backgroundFile(entry: AssetEntry): { path: string; stamp: string } | nu
     const path = entry.path.startsWith(USER_BACKGROUND_PREFIX)
       ? realPathInAppFolder(
           USER_BACKGROUNDS_DIR,
-          join(USER_BACKGROUNDS_DIR, entry.path.slice(USER_BACKGROUND_PREFIX.length)),
+          dataPath(DATA_DIR, "backgrounds", entry.path.slice(USER_BACKGROUND_PREFIX.length)),
         )
-      : realGameAssetPath(join(GAME_ASSETS_DIR, entry.path));
+      : realGameAssetPath(dataPath(DATA_DIR, "gameAssets", entry.path));
     const info = fileInfoSync(path);
     return info.isFile ? { path, stamp: `${info.size}:${Math.round(info.mtimeMs)}` } : null;
   } catch {

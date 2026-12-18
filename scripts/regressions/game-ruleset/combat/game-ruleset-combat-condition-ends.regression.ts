@@ -3,8 +3,6 @@
  * Person and Hypnotic Pattern. Harm still resolves in full; damage saves use the applying DC.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -25,6 +23,7 @@ import {
 } from "../../../../packages/shared/src/index.js";
 import { fiveEText, getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
 import { rulesetOptionLabel } from "../../../../packages/client/src/lib/ruleset-combat-menu.js";
+import { readPublishedRulesetSchema } from "../../fixtures/ruleset-schema.js";
 
 const spell = (id: string, mechanics: Record<string, unknown>): RulesetCatalogEntry =>
   ({
@@ -626,9 +625,7 @@ const harm = (condition: string, actions = [bite], faces = [10], source = "corwi
     "damaged",
     "harmed-by-source-side",
   ]);
-  const editor = JSON.parse(
-    readFileSync(fileURLToPath(new URL("../../../../docs/extending/ruleset.schema.json", import.meta.url)), "utf8"),
-  );
+  const editor = readPublishedRulesetSchema();
   const condition = editor.properties.combat.properties.conditions.items.properties;
   assert.deepEqual(condition.endsWhen.items.enum, [
     "damaged",

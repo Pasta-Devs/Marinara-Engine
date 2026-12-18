@@ -16,6 +16,7 @@ import { api, ApiError, getPrivilegedActionErrorMessage } from "../../../lib/api
 import { isPersistentProfessorMariContext } from "../../../lib/professor-mari-presentation";
 import { type MariComposerReference, type MariPermissionsMode } from "@marinara-engine/shared";
 import { NARROW_PHONE_QUERY, useMatchMedia } from "../../../hooks/use-match-media";
+import { uiLocale } from "../../../lib/format";
 
 export const PROFESSOR_MARI_DRAFT_KEY = "__home_professor_mari__";
 export const PROFESSOR_MARI_ERROR_TOAST_DURATION_MS = 120_000;
@@ -320,13 +321,18 @@ export function getProfessorMariMessageContext(message: Message): ProfessorMariA
   return extra.professorMariContext ?? null;
 }
 
-// One formatter for every row: building it per message per render cost ~1 ms each on a long chat.
-const mariMessageTimeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+// One formatter for every row, rebuilt when the UI language changes: building it per message per render cost
+// ~1 ms each on a long chat.
+let mariMessageTimeFormat: { locale: string | undefined; format: Intl.DateTimeFormat } | undefined;
 
 export function formatMariMessageTime(value: string): string | null {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return mariMessageTimeFormat.format(date);
+  const locale = uiLocale();
+  if (!mariMessageTimeFormat || mariMessageTimeFormat.locale !== locale) {
+    mariMessageTimeFormat = { locale, format: new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }) };
+  }
+  return mariMessageTimeFormat.format.format(date);
 }
 
 // #9340: one stand-in per context resource, so a memoized row (or the header) that shows a missing record

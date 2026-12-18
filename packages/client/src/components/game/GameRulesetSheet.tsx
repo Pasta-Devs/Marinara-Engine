@@ -60,6 +60,7 @@ import {
 import { ArtIcon } from "./ArtIcon";
 import { rulesetEffectPhrase } from "./RulesetItemPicker";
 import { RulesetSheetEditor } from "../rulesets/RulesetSheetEditor";
+import type { HostSheetBase } from "../../features/multiplayer/host-game-turn";
 import { stalePartySheet, useSavePartySheet } from "../../hooks/use-party-sheet";
 import { rulesetCheckValueText } from "../../lib/ruleset-resolution";
 import { rulesetConditionName } from "../../lib/ruleset-condition-name";
@@ -630,8 +631,9 @@ export interface GameRulesetSheetProps {
   cardName: string;
   envelope: RulesetSheetEnvelope | undefined;
   live: RulesetLiveState | undefined;
-  onLiveChange: (next: RulesetLiveState) => void;
-  onEnvelopeSave: (next: RulesetSheetEnvelope) => Promise<void> | void;
+  onLiveChange: (next: RulesetLiveState) => Promise<void> | void;
+  sheetBase?: HostSheetBase;
+  onEnvelopeSave: (next: RulesetSheetEnvelope, base?: HostSheetBase) => Promise<void> | void;
   readOnly?: boolean;
   /** The sheet can be edited, but its live state is played elsewhere (the party's shared sheet). */
   buildOnly?: boolean;
@@ -665,6 +667,7 @@ export function GameRulesetSheet({
   live,
   onLiveChange,
   onEnvelopeSave,
+  sheetBase,
   readOnly: locked = false,
   buildOnly = false,
   draftNotice,
@@ -675,7 +678,8 @@ export function GameRulesetSheet({
   onRestOffers,
   startEditing: openEditing = false,
 }: GameRulesetSheetProps) {
-  const readOnly = locked || buildOnly;
+  const [savingLive, setSavingLive] = useState(false);
+  const readOnly = locked || buildOnly || savingLive;
   // In a fight on screen the sheet is read as it stands: only what play spends (points, slots,
   // wounds) is still moved here, and the rest waits for the fight to end.
   const inFight = useCombatScreenStore((state) => state.round !== null || state.tacticalShowing);
@@ -683,11 +687,9 @@ export function GameRulesetSheet({
   const { t: localizeUi } = useUiTranslation();
   const text = useSheetRulesetText(definition);
   const [tab, setTab] = useState<string | null>(null);
-  const [draft, setDraft] = useState<RulesetSheetEnvelope | null>(null);
+  const [draft, setDraft] = useState<{ envelope: RulesetSheetEnvelope; sheetBase?: HostSheetBase } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [restNotice, setRestNotice] = useState<string | null>(null);
-  // A rest the Engine takes is one at a time: a second click would rest (and roll recharges) again.
-  const [resting, setResting] = useState(false);
   // The dice a rest spends to heal first (a Short rest's hit dice), picked pool by pool before it.
   const [restDice, setRestDice] = useState<Record<string, number>>({});
   // What each rest offers to use as it ends (1.789), by rest, and what the player picked of it: on or
@@ -773,14 +775,24 @@ export function GameRulesetSheet({
     }),
   );
 
+  // Both kinds of rest can change the pools. Keep the controls locked until the new values
+  // arrive, and only announce recovery the server saved. The caller reports a failed write.
+  const waitForLive = (write: Promise<string | null>) => {
+    setRestNotice(null);
+    setSavingLive(true);
+    void write.then(setRestNotice, () => undefined).finally(() => setSavingLive(false));
+  };
+
   /** Every change a player makes takes the same route a Game Master command does. */
   const apply = (op: RulesetSheetOp) => {
     if (readOnly) return;
     // What they hold counts, as a Game Master's command's does: an Amulet of Health's hit points.
     const result = applyRulesetSheetOp(definition, build, live, op, undefined, items);
     if (!result.ok) return;
-    setRestNotice(op.op === "rest" ? result.now : null);
-    onLiveChange(result.live);
+    const notice = op.op === "rest" ? result.now : null;
+    const pending = onLiveChange(result.live);
+    if (pending) waitForLive(pending.then(() => notice));
+    else setRestNotice(notice);
   };
 
   /** Typing a pool value straight in is the same move as spending or restoring the difference, so
@@ -923,7 +935,7 @@ export function GameRulesetSheet({
   const startEditing = () => {
     // Labelled with this layout, and never older than the sheet already was. Everything else the
     // envelope carries (the guided builder's choices) goes along, or re-picking would grant twice.
-    setDraft({ ...envelope, v: rulesetSheetStamp(definition, envelope), build });
+    setDraft({ envelope: { ...envelope, v: rulesetSheetStamp(definition, envelope), build }, sheetBase });
     setRestNotice(null);
     onDraftStart?.();
   };
@@ -940,7 +952,7 @@ export function GameRulesetSheet({
     if (!draft || isSaving) return;
     setIsSaving(true);
     try {
-      await onEnvelopeSave(draft);
+      await onEnvelopeSave(draft.envelope, draft.sheetBase);
       setDraft(null);
     } catch {
       // The host reports the failure; the draft stays open so nothing typed is lost.
@@ -1008,8 +1020,8 @@ export function GameRulesetSheet({
           <RulesetSheetEditor
             definition={definition}
             layerOptions={layerOptions}
-            envelope={draft}
-            onChange={setDraft}
+            envelope={draft.envelope}
+            onChange={(next) => setDraft({ ...draft, envelope: next })}
             live={live}
             items={items}
           />
@@ -1498,9 +1510,9 @@ export function GameRulesetSheet({
                       <button
                         key={rest.id}
                         type="button"
-                        disabled={settled || resting}
+                        disabled={settled}
                         onClick={() => {
-                          if (settled || resting) return;
+                          if (settled) return;
                           const owns = new Set(rulesetRestDiceEntries(rest.dice).map((entry) => entry.pool));
                           const picked = Object.fromEntries(
                             Object.entries(restDice).filter(([pool, count]) => owns.has(pool) && count > 0),
@@ -1516,13 +1528,7 @@ export function GameRulesetSheet({
                               .map(([pool, count]) => ({ pool, count }));
                             return chosen?.on && pools.length > 0 ? [{ name: offer.name, recover: pools }] : [];
                           });
-                          setResting(true);
-                          void onRest(rest.id, diceFrom, recover.length > 0 ? recover : undefined)
-                            .then((now) => {
-                              if (now !== null) setRestNotice(now);
-                            })
-                            .catch(() => undefined)
-                            .finally(() => setResting(false));
+                          waitForLive(onRest(rest.id, diceFrom, recover.length > 0 ? recover : undefined));
                         }}
                         aria-label={localizeUi("game.ruleset.sheet.restAria", {
                           name: text(rest.label),
@@ -1540,19 +1546,14 @@ export function GameRulesetSheet({
                       {restDicePools.map((pool) => (
                         <label key={pool.key} className="flex items-center gap-1 text-[0.6875rem]">
                           <span>{text(pool.label)}</span>
-                          <input
-                            type="number"
+                          <DraftNumberInput
                             min={0}
                             max={pool.value}
                             value={restDice[pool.key] ?? 0}
-                            onChange={(event) => {
-                              const count = Math.min(
-                                Math.max(Math.trunc(Number(event.target.value) || 0), 0),
-                                pool.value,
-                              );
-                              setRestDice((current) => ({ ...current, [pool.key]: count }));
-                            }}
-                            aria-label={localizeUi("game.ruleset.sheet.restDiceAria", {
+                            allowEmpty
+                            commitOnValidChange
+                            onCommit={(count) => setRestDice((current) => ({ ...current, [pool.key]: count ?? 0 }))}
+                            ariaLabel={localizeUi("game.ruleset.sheet.restDiceAria", {
                               name: text(pool.label),
                               who: cardName,
                             })}
@@ -1587,19 +1588,16 @@ export function GameRulesetSheet({
                                 {offer.pools.map((pool) => (
                                   <label key={pool.key} className="flex items-center gap-1">
                                     <span>{text(pool.label)}</span>
-                                    <input
-                                      type="number"
+                                    <DraftNumberInput
                                       min={0}
                                       max={pool.spent}
                                       value={chosen.counts[pool.key] ?? 0}
-                                      onChange={(event) => {
-                                        const count = Math.min(
-                                          Math.max(Math.trunc(Number(event.target.value) || 0), 0),
-                                          pool.spent,
-                                        );
-                                        set({ counts: { ...chosen.counts, [pool.key]: count } });
-                                      }}
-                                      aria-label={localizeUi("game.ruleset.sheet.restRecoverAria", {
+                                      allowEmpty
+                                      commitOnValidChange
+                                      onCommit={(count) =>
+                                        set({ counts: { ...chosen.counts, [pool.key]: count ?? 0 } })
+                                      }
+                                      ariaLabel={localizeUi("game.ruleset.sheet.restRecoverAria", {
                                         name: text(pool.label),
                                         feature: text(offer.name),
                                         who: cardName,

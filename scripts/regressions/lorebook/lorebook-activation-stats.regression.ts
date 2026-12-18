@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { createServer } from "node:http";
 import { mock } from "node:test";
 import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 // Covers lorebook activation statistics: batched writes, the generation hook,
 // cascade on entry delete, and failure safety.
@@ -19,7 +19,7 @@ const previous = {
   MARINARA_FILE_STORAGE_DIR: process.env.MARINARA_FILE_STORAGE_DIR,
 };
 let app: Awaited<ReturnType<typeof import("../../../packages/server/src/app.js").buildApp>> | null = null;
-let provider: ReturnType<typeof createServer> | null = null;
+let provider: Awaited<ReturnType<typeof startFakeProvider>> | null = null;
 let db: Awaited<
   ReturnType<typeof import("../../../packages/server/src/db/file-backed-store.js").createFileNativeDB>
 > | null = null;
@@ -119,23 +119,18 @@ try {
 
   // Exercise the real generation route with the same local SSE-provider pattern as other lorebook proofs.
   const prompts: string[] = [];
-  provider = createServer(async (req, res) => {
-    const chunks: Buffer[] = [];
-    for await (const chunk of req) chunks.push(Buffer.from(chunk));
-    prompts.push(Buffer.concat(chunks).toString());
+  provider = await startFakeProvider((_req, res, body) => {
+    prompts.push(body);
     res.writeHead(200, { "content-type": "text/event-stream" });
     res.end(
       `data: ${JSON.stringify({ choices: [{ delta: { content: "Welcome to Valdenmoor." } }] })}\n\n` +
         `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
     );
   });
-  await new Promise<void>((resolve) => provider!.listen(0, "127.0.0.1", resolve));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
   const connection = await request("POST", "/api/connections", {
     name: "Stats fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: "fixture",
     maxContext: 8192,
@@ -222,9 +217,7 @@ try {
   mock.restoreAll();
   await app?.close();
   await db?._fileStore.close();
-  if (provider?.listening) {
-    await new Promise<void>((resolve, reject) => provider!.close((error) => (error ? reject(error) : resolve())));
-  }
+  await provider?.close();
   for (const [key, value] of Object.entries(previous)) {
     if (value === undefined) delete process.env[key];
     else process.env[key] = value;

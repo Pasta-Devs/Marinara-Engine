@@ -3,8 +3,8 @@ import { getRoleplayCommandActivity, type Message } from "@marinara-engine/share
 import { api } from "../lib/api-client";
 import { parseMessageExtraRecord } from "../lib/chat-message-extra";
 import { chatKeys, forgetUnchangedMessageContentEdit } from "./use-chats";
-import { advancedMemoryKeys } from "./use-advanced-memory";
 import { lorebookKeys } from "./use-lorebooks";
+import { advancedMemoryKeys } from "../lib/chat-keys";
 
 const ROLEPLAY_HTML_MUTATION_KEY = ["roleplay-html"];
 
@@ -67,7 +67,7 @@ export function useRestoreRoleplayInterrupt(chatId: string) {
             ...restoredMessages.map((row) => row.id),
             ...(receipt ? [receipt.targetMessageId] : []),
           ]),
-        ].map((messageId) => qc.invalidateQueries({ queryKey: [...chatKeys.all, "swipes", messageId] })),
+        ].map((messageId) => qc.invalidateQueries({ queryKey: chatKeys.swipes(messageId) })),
       ]);
     },
   });

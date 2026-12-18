@@ -15,7 +15,11 @@ import {
 import { createConnection, createServer, type Server, type Socket } from "node:net";
 import { hostname, networkInterfaces, uptime } from "node:os";
 import { join, resolve, sep } from "node:path";
-import { getWindowsBootIdCachePath, isWindowsBootIdCacheEnabled } from "../config/runtime-config.js";
+import {
+  getWindowsBootIdCachePath,
+  isWindowsBootIdCacheEnabled,
+  isWriterLeaseDockerFlagSet,
+} from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
 import { sha256Hex } from "../utils/sha256.js";
 import { sleep } from "../utils/sleep.js";
@@ -669,7 +673,7 @@ export async function acquireWriterLease(
   // make PID ownership uncertain. Reuse the kernel-owned socket proof,
   // scoped to this boot; Termux enables it only for its app-private HOME.
   const useLiveness =
-    (process.platform === "linux" && process.env.MARINARA_DOCKER === "true") || isTermuxPrivateHomeStorage(rootDir);
+    (process.platform === "linux" && isWriterLeaseDockerFlagSet()) || isTermuxPrivateHomeStorage(rootDir);
   const writerScopeId =
     testHooks?.writerLeaseScopeId ??
     (useLiveness && writerBootId ? sha256Hex(`marinara-writer-lease-boot\n${writerBootId}`) : null);

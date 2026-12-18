@@ -64,9 +64,12 @@ export const SETTINGS_FIELD_INPUT_CLASS =
   "w-full min-w-0 rounded-lg bg-[var(--background)] px-3 py-2 text-xs font-normal text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]";
 /** A short note under a setting or a field. */
 export const SETTINGS_HINT_CLASS = "text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]";
-/** A full-width chrome field at body size (the voice cards: Text to Speech, Speech to Text). */
-export const SETTINGS_CHROME_FIELD_CLASS =
-  "mari-chrome-field w-full px-3 py-2.5 text-sm placeholder:text-[var(--muted-foreground)]";
+/**
+ * A full-width chrome field at body size (the voice cards: Text to Speech, Speech to Text): `Input` with this class.
+ */
+export const SETTINGS_CHROME_INPUT_CLASS = "w-full px-3 py-2.5 text-sm placeholder:text-[var(--muted-foreground)]";
+/** The same field's classes for a control that is not an `Input`, such as `Select` or `DraftNumberInput`. */
+export const SETTINGS_CHROME_FIELD_CLASS = `mari-chrome-field ${SETTINGS_CHROME_INPUT_CLASS}`;
 
 /** Focus changes visibility only: existing controls and their draft state stay mounted. */
 export const SettingsFocusContext = createContext<string | null>(null);

@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import {
   approvePersonalExtensionSchema,
@@ -24,6 +23,7 @@ import {
   type PersonalExtensionCapability,
   type PersonalExtensionCharacterSnapshot,
   type PersonalExtensionPersonaSnapshot,
+  bytesToBase64,
 } from "@marinara-engine/shared";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { EXTENSION_REVISION_HISTORY_RATE_LIMIT } from "../middleware/rate-limit.js";
@@ -1390,7 +1390,7 @@ export async function personalExtensionsRoutes(app: FastifyInstance) {
     ) {
       return reply.status(404).send("Not Found");
     }
-    const nonce = randomBytes(18).toString("base64");
+    const nonce = bytesToBase64(crypto.getRandomValues(new Uint8Array(18)));
     reply.type("text/html; charset=utf-8");
     reply.header("Cache-Control", "no-store");
     reply.header("X-Frame-Options", "SAMEORIGIN");

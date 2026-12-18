@@ -91,6 +91,7 @@ import { COMBAT_NARRATION_MAX_BEATS, type CombatNarrationBeat } from "@marinara-
 import type { TFunction } from "i18next";
 import { Spinner } from "../ui/Spinner";
 import { NARROW_PHONE_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import { useDismiss } from "../../hooks/use-dismiss";
 
 // `combatant.sprite` is populated either from a real avatar URL (player party,
 // from the character sheet's `avatarUrl`) or from the encounter LLM, which is
@@ -2091,16 +2092,10 @@ export function GameCombatUI({
   }, [phase, actionMenuIndex, handleActionSelect, playSfx, actionMenu, rulesetFight]);
 
   // Mobile layout state
-  // Keyboard parity for tablets / external keyboards: Escape dismisses the drawer
-  // (matches the existing close button + backdrop tap behavior).
-  useEffect(() => {
-    if (!openDrawer) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpenDrawer(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [openDrawer]);
+  // Keyboard parity for tablets / external keyboards: Escape dismisses the drawer, like its close button and a tap on
+  // its backdrop. The backdrop is the press outside, and the drawer never closed on Back.
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+  useDismiss(drawerRef, !!openDrawer, () => setOpenDrawer(null), { outsideClick: false, back: false });
 
   // Render
 
@@ -2809,6 +2804,7 @@ export function GameCombatUI({
         {/* Slide-up drawer */}
         {openDrawer && (
           <div
+            ref={drawerRef}
             className="absolute inset-0 z-40 flex flex-col bg-black/55 backdrop-blur-sm animate-in fade-in duration-150"
             onClick={() => setOpenDrawer(null)}
           >

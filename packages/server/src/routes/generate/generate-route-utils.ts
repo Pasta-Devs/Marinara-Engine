@@ -21,8 +21,10 @@ import {
   personaStatTrackerLockPrefix,
   type TrackerFieldLocks,
   type TrackerHiddenFields,
+  escapeRegExp,
   extractCharacterCardCastMembers,
   findTrackerCharacterRowByDriftedId,
+  finiteNumberOrNull,
   isGamePartyNpcId,
   normalizeTextForMatch,
   TRACKER_NPC_ID_PREFIX,
@@ -59,6 +61,7 @@ import {
 import { isMessageHiddenFromAI } from "../../services/generation/message-history.js";
 import type { SimpleMessage } from "../../services/generation/prompt-message-assembly.js";
 import { newId } from "../../utils/id-generator.js";
+import { isRecord } from "../../utils/large-json.js";
 
 export { resolveBaseUrl } from "../../services/generation/connection-base-url.js";
 export { createLocalSidecarGenerationConnection } from "../../services/generation/local-sidecar-generation-connection.js";
@@ -154,13 +157,9 @@ function createEmptyPlayerStats(): PlayerStats {
   return { stats: [], attributes: null, skills: {}, inventory: [], activeQuests: [], status: "" };
 }
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function extractPatchRecord(patch: Record<string, unknown>, field: string): Record<string, unknown> | null {
   const value = patch[field];
-  return isPlainRecord(value) ? value : null;
+  return isRecord(value) ? value : null;
 }
 
 function extractPatchArray<T>(patch: Record<string, unknown>, field: string, fallback: T[]): T[] {
@@ -445,7 +444,7 @@ function buildPersonaCustomFieldsUpdate(
   const updates = new Map<string, string>();
   const seen = new Set<string>();
   // An envelope is told apart by its array members, so a field named "updates" or "removed" still updates.
-  const entries = !isPlainRecord(input)
+  const entries = !isRecord(input)
     ? []
     : Array.isArray(input.updates) || Array.isArray(input.removed)
       ? Array.isArray(input.updates)
@@ -560,14 +559,10 @@ export function parseSnapshotPlayerStats(snapshot: { playerStats?: unknown } | n
   if (!raw) return createEmptyPlayerStats();
   try {
     const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-    return isPlainRecord(parsed) ? (parsed as unknown as PlayerStats) : createEmptyPlayerStats();
+    return isRecord(parsed) ? (parsed as unknown as PlayerStats) : createEmptyPlayerStats();
   } catch {
     return createEmptyPlayerStats();
   }
-}
-
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 export interface CharacterIdentity {
@@ -642,7 +637,7 @@ function prefixSpeakerName(content: string, speakerName: string): string {
   const speaker = speakerName.trim();
   if (!speaker) return content;
   const trimmed = content.trim();
-  const alreadyPrefixed = new RegExp(`^${escapeRegex(speaker)}\\s*:`, "i").test(trimmed);
+  const alreadyPrefixed = new RegExp(`^${escapeRegExp(speaker)}\\s*:`, "i").test(trimmed);
   if (alreadyPrefixed) return trimmed;
   return trimmed ? `${speaker}: ${trimmed}` : `${speaker}:`;
 }
@@ -701,7 +696,7 @@ export function canUseMessageForUserRegeneration(input: {
 function parsePromptAttachments(extra: unknown): PromptAttachment[] | undefined {
   const rawAttachments = parseExtra(extra).attachments;
   if (!Array.isArray(rawAttachments)) return undefined;
-  const attachments = rawAttachments.filter(isPromptAttachment);
+  const attachments = rawAttachments.filter(isRecord) as PromptAttachment[];
   return attachments.length ? attachments : undefined;
 }
 
@@ -711,10 +706,6 @@ export function resolveUserRegenerationPersistentAttachments(message: {
 }): PromptAttachment[] | undefined {
   if (message.role !== "user") return undefined;
   return parsePromptAttachments(message.extra);
-}
-
-function isPromptAttachment(value: unknown): value is PromptAttachment {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 /**
@@ -960,7 +951,7 @@ function isNpcTrackerAvatarPath(value: unknown): value is string {
 }
 
 function isTrackerAvatarCrop(value: unknown): value is Record<string, unknown> {
-  if (!isPlainRecord(value)) return false;
+  if (!isRecord(value)) return false;
 
   const hasCurrentShape =
     typeof value.srcX === "number" &&
@@ -999,12 +990,12 @@ function mergeTrackerStats(previous: unknown, next: unknown) {
   if (!Array.isArray(previous) || previous.length === 0) return next;
   const nextStats = Array.isArray(next) ? next : [];
   const nextNames = new Set(
-    nextStats.map((stat) => normalizeTextForMatch(isPlainRecord(stat) ? stat.name : "")).filter(Boolean),
+    nextStats.map((stat) => normalizeTextForMatch(isRecord(stat) ? stat.name : "")).filter(Boolean),
   );
   return [
     ...nextStats,
     ...previous.filter((stat) => {
-      const name = normalizeTextForMatch(isPlainRecord(stat) ? stat.name : "");
+      const name = normalizeTextForMatch(isRecord(stat) ? stat.name : "");
       return name && !nextNames.has(name);
     }),
   ];
@@ -1022,7 +1013,7 @@ export function collectLatestTrackerCharacterHistory(
   for (const snapshot of snapshots) {
     const characters = parseJsonField<unknown[]>(snapshot.presentCharacters, []);
     for (const value of characters) {
-      if (!isPlainRecord(value)) continue;
+      if (!isRecord(value)) continue;
       const id = trackerCharacterIdKey(value);
       const name = trackerCharacterNameKey(value);
       if ((id && seenIds.has(id)) || (!id && name && seenNames.has(name))) continue;
@@ -1504,11 +1495,11 @@ function foldLockedNpcValues(
 ) {
   if (Array.isArray(npc.stats)) {
     const stats = (Array.isArray(merged.stats) ? merged.stats : []).map((stat) =>
-      isPlainRecord(stat) ? { ...stat } : stat,
+      isRecord(stat) ? { ...stat } : stat,
     ) as Array<Record<string, unknown>>;
     const cardHadStats = Array.isArray(merged.stats) && merged.stats !== npc.stats;
     npc.stats.forEach((npcStat, statIndex) => {
-      if (!isPlainRecord(npcStat)) return;
+      if (!isRecord(npcStat)) return;
       const name = normalizeTextForMatch(npcStat.name);
       const targetIndex = name ? stats.findIndex((stat) => normalizeTextForMatch(stat?.name) === name) : -1;
       if (targetIndex < 0) {
@@ -1526,8 +1517,8 @@ function foldLockedNpcValues(
     });
     merged.stats = stats;
   }
-  if (isPlainRecord(npc.customFields)) {
-    const fields: Record<string, unknown> = isPlainRecord(merged.customFields) ? { ...merged.customFields } : {};
+  if (isRecord(npc.customFields)) {
+    const fields: Record<string, unknown> = isRecord(merged.customFields) ? { ...merged.customFields } : {};
     for (const [name, value] of Object.entries(npc.customFields)) {
       const npcLocked = (["name", "value"] as const).some((field) =>
         isTrackerFieldLocked(locks, characterCustomFieldTrackerLockKey(npcRef, index, name, field)),
@@ -1741,10 +1732,6 @@ export function buildTrackerCharacterLookup(characters: Array<Record<string, unk
 
 const PORTRAIT_FRAMING_FIELDS = ["portraitFocusX", "portraitFocusY", "portraitZoom"] as const;
 
-function finitePortraitNumberOrNull(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
 function normalizedScenePortraitOrNull(row: Record<string, unknown> | null): string | null {
   return row && isNpcTrackerAvatarPath(row.scenePortraitPath) ? row.scenePortraitPath.trim() : null;
 }
@@ -1772,8 +1759,8 @@ export function mergeLiveTrackerPortraitChanges(
       else delete character.scenePortraitPath;
     }
     for (const field of PORTRAIT_FRAMING_FIELDS) {
-      const preVal = finitePortraitNumberOrNull(preRow?.[field]);
-      const liveVal = finitePortraitNumberOrNull(liveRow[field]);
+      const preVal = finiteNumberOrNull(preRow?.[field]);
+      const liveVal = finiteNumberOrNull(liveRow[field]);
       if (sceneChanged || liveVal !== preVal) {
         if (liveVal !== null) character[field] = liveVal;
         else delete character[field];
@@ -1807,8 +1794,8 @@ export function preserveTrackerCharacterUiFields(
     const previousAvatarPath = previous?.avatarPath;
     const previousAvatarCrop = previous?.avatarCrop;
     const previousScenePortraitPath = previous?.scenePortraitPath;
-    const previousCustomFields = isPlainRecord(previous?.customFields) ? previous.customFields : null;
-    const nextCustomFields = isPlainRecord(character.customFields) ? character.customFields : null;
+    const previousCustomFields = isRecord(previous?.customFields) ? previous.customFields : null;
+    const nextCustomFields = isRecord(character.customFields) ? character.customFields : null;
     if (previousCustomFields) {
       // Character custom fields are user-defined tracker structure. Merge model
       // values over it so an omitted field cannot erase the user's configuration.

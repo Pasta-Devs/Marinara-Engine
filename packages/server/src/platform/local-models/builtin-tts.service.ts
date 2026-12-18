@@ -28,7 +28,7 @@ import {
   normalizeBuiltinTtsVoice,
 } from "../../services/sidecar/builtin-tts-voices.js";
 import { logger } from "../../lib/logger.js";
-import { writeFileAtomicSync } from "../../utils/atomic-write.js";
+import { writeFileAtomicSync } from "../atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../data-layout.js";
 import { pcm16ToWav } from "../../utils/wav.js";

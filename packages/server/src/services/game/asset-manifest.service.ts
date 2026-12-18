@@ -10,7 +10,7 @@ import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder, realPathInRealFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
-import { writeFileAtomicSync } from "../../utils/atomic-write.js";
+import { writeFileAtomicSync } from "../../platform/atomic-write.js";
 
 export const GAME_ASSETS_DIR = dataPath(DATA_DIR, "gameAssets");
 const USER_BACKGROUNDS_DIR = dataPath(DATA_DIR, "backgrounds");

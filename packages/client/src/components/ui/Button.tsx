@@ -5,6 +5,7 @@ const VARIANT_CLASS = {
   primary: "mari-chrome-control--primary",
   danger: "mari-chrome-control--danger",
   card: "mari-chrome-control--card",
+  chip: "mari-chrome-control--chip",
 } as const;
 
 const SIZE_CLASS = {
@@ -16,7 +17,8 @@ const SIZE_CLASS = {
 export interface ButtonProps extends ComponentPropsWithRef<"button"> {
   /**
    * `primary` for a panel's main action, `danger` for a destructive one, `card` for a one-of-N choice card (title,
-   * description, optional preview; `aria-pressed` gives the chosen look). Leave it out for the plain control.
+   * description, optional preview; `aria-pressed` gives the chosen look), `chip` for a token chip with tighter sides,
+   * such as a prompt variable (pair it with `size="small"`). Leave it out for the plain control.
    */
   variant?: keyof typeof VARIANT_CLASS;
   /** The shorter chrome heights, or `icon` for a square at the small height. Leave it out for the regular height. */

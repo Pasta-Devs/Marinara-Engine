@@ -28,11 +28,8 @@ import {
   previewSpriteSheetPrompts,
   SpriteGenerationTimeoutError,
 } from "../services/sprites/sprite-generation.js";
-import {
-  prepareAnimatedExpressions,
-  previewAnimatedExpressionPrompts,
-  resolveFfmpegCommand,
-} from "../services/sprites/sprite-animated.js";
+import { prepareAnimatedExpressions, previewAnimatedExpressionPrompts } from "../services/sprites/sprite-animated.js";
+import { resolveFfmpegCommand } from "../platform/ffmpeg-gif.js";
 import {
   listSpriteCatalog,
   readSpriteCatalog,

@@ -1,5 +1,5 @@
 // Diagnostic: disk save failure and quarantined-table banner (#10340)
-// Reads the signed-in /api/health storage section (reusing the shared ["health"]
+// Reads the signed-in /api/health storage section (reusing the shared healthKeys.all
 // query) so failed disk writes (for example ENOSPC on a full disk) and
 // startup-quarantined tables warn the user immediately instead of failing only
 // in the server log.
@@ -10,6 +10,7 @@ import { api, isRequestTimeoutError, requestTimeoutSignal } from "../../lib/api-
 import { executeStateNavigation } from "../../lib/state-navigation";
 import type { AppBannerCandidate } from "../ui/AppBanner";
 import { selectStorageBannerState, type StorageHealthInfo } from "./storage-health-banner";
+import { healthKeys } from "../../lib/query-keys";
 
 const STORAGE_HEALTH_POLL_MS = 30_000;
 const STORAGE_HEALTH_TIMEOUT_MS = 10_000;
@@ -21,7 +22,7 @@ type HealthWithStorage = {
 export function useStorageHealthBanner(): AppBannerCandidate | null {
   const { t, i18n } = useTranslation();
   const { data, refetch } = useQuery<HealthWithStorage>({
-    queryKey: ["health"],
+    queryKey: healthKeys.all,
     queryFn: ({ signal }) => api.get("/health", { signal: requestTimeoutSignal(STORAGE_HEALTH_TIMEOUT_MS, signal) }),
     staleTime: 25_000,
     refetchInterval: STORAGE_HEALTH_POLL_MS,

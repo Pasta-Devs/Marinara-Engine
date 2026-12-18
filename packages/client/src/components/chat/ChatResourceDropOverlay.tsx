@@ -709,7 +709,7 @@ export function ChatResourceDropOverlay({ chat }: { chat: Chat }) {
       {overlay &&
         createPortal(
           <div
-            className={`mari-chat-drop-zone pointer-events-none fixed z-[10010] flex items-center justify-center p-8 ${
+            className={`mari-chat-drop-zone pointer-events-none fixed z-(--mari-layer-drop-zone) flex items-center justify-center p-8 ${
               overlay.action.type === "blocked"
                 ? "mari-chat-drop-zone--blocked"
                 : CHAT_RESOURCE_ACTION_ACCENT_CLASS[overlay.action.type]

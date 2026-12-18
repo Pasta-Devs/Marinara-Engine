@@ -1,5 +1,6 @@
 // A card's media files on disk (#10605): its gallery folders in both libraries, the pictures "Clean up" keeps for
-// "Undo clean up", its uploaded gallery videos and their manifest, avatar files, and the files a card export reads.
+// "Undo clean up", its uploaded gallery videos and their manifest (through media stores at the library video
+// folders), avatar files, and the files a card export reads.
 // The card routes' logic in services/characters calls these; nothing here answers a request.
 import { copyFile, writeFile, mkdir, readFile, readdir, stat, unlink } from "node:fs/promises";
 import { basename, extname, join, resolve, sep } from "node:path";
@@ -10,7 +11,7 @@ import type { DB } from "../db/connection.js";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { DATA_FOLDERS, dataPath } from "./data-layout.js";
 import { DataUrl } from "../utils/export-stream.js";
-import { assertInsideDir, isAllowedImageBuffer, resolveInside } from "../utils/security.js";
+import { isAllowedImageBuffer, resolveInside } from "../utils/security.js";
 import {
   validateImageAssetFile,
   validateVideoAssetFile,
@@ -28,19 +29,17 @@ import {
 } from "../services/image/gallery-file-lifecycle.js";
 import { parseThumbnailWidth, resolveThumbPath } from "../services/image/image-thumbnail.js";
 import { openMediaStore } from "./media-store.js";
-import { removeUnattachedAvatarFile } from "../services/image/avatar-file-lifecycle.js";
 import { GALLERY_VIDEO_ROOTS } from "../services/storage/card-library-folders.js";
 import { type CardRefusal, refuse } from "../services/characters/card-refusal.js";
 
 const CHARACTER_GALLERY_ROOT = dataPath(DATA_DIR, "gallery", "characters");
 const PERSONA_GALLERY_ROOT = dataPath(DATA_DIR, "gallery", "personas");
-const AVATAR_ROOT = dataPath(DATA_DIR, "avatars");
 export const ALLOWED_GALLERY_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 
 /** An uploaded file as the multipart reader hands it over: its name, its bytes as a stream and the fields sent with it. */
 export type UploadedFilePart = {
   filename: string;
-  file: NodeJS.ReadableStream & { truncated?: boolean };
+  file: NodeJS.ReadableStream & AsyncIterable<Uint8Array> & { truncated?: boolean };
   fields: unknown;
 };
 
@@ -95,21 +94,30 @@ export async function ensureCardGalleryDir(id: string, library: string | null | 
   return { dir, folder: `${folder}/${id}` };
 }
 
-function ensureGalleryVideoDir(root: string, entityId: string) {
+/**
+ * The uploaded videos of one library, `root` being its video folder (services/storage/card-library-folders.ts): a store
+ * at that folder, so a card's id names a folder in it only.
+ */
+function galleryVideoStore(root: string) {
+  return openMediaStore("gallery", root);
+}
+
+/** A card's video folder in its library's video store. Throws for an id that can't be a folder name. */
+function galleryVideoFolder(entityId: string) {
   if (isUnsafePathSegment(entityId)) {
     throw new Error("Invalid gallery video id");
   }
-  return resolveInside(root, entityId);
-}
-
-function galleryVideoManifestPath(root: string, entityId: string) {
-  return assertInsideDir(root, join(ensureGalleryVideoDir(root, entityId), "manifest.json"));
+  return entityId;
 }
 
 export async function readGalleryVideoManifest(root: string, entityId: string): Promise<GalleryVideoManifest> {
   try {
-    const raw = await readFile(galleryVideoManifestPath(root, entityId), "utf8");
-    const parsed = JSON.parse(raw) as Partial<GalleryVideoManifest>;
+    const bytes = await galleryVideoStore(root).read(`${galleryVideoFolder(entityId)}/manifest.json`);
+    if (!bytes) return { version: 1, videos: [] };
+    // ignoreBOM keeps a leading byte-order mark in the text, as Node's UTF-8 reading did.
+    const parsed = JSON.parse(
+      new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes),
+    ) as Partial<GalleryVideoManifest>;
     return {
       version: 1,
       videos: Array.isArray(parsed.videos)
@@ -131,9 +139,10 @@ export async function readGalleryVideoManifest(root: string, entityId: string): 
 }
 
 async function writeGalleryVideoManifest(root: string, entityId: string, manifest: GalleryVideoManifest) {
-  const dir = ensureGalleryVideoDir(root, entityId);
-  await mkdir(dir, { recursive: true });
-  await writeFile(galleryVideoManifestPath(root, entityId), JSON.stringify(manifest, null, 2));
+  await galleryVideoStore(root).write(
+    `${galleryVideoFolder(entityId)}/manifest.json`,
+    JSON.stringify(manifest, null, 2),
+  );
 }
 
 export async function removeGalleryVideoClip(root: string, entityId: string, clipId: string) {
@@ -142,11 +151,8 @@ export async function removeGalleryVideoClip(root: string, entityId: string, cli
   const manifest = await readGalleryVideoManifest(root, entityId);
   const entry = manifest.videos.find((video) => video.id === videoId);
   if (!entry) return false;
-  const dir = ensureGalleryVideoDir(root, entityId);
-  const filePath = resolveInside(dir, entry.filename);
-  await unlink(filePath).catch((error: NodeJS.ErrnoException) => {
-    if (error.code !== "ENOENT") throw error;
-  });
+  // A missing file is no error: the manifest entry still goes.
+  galleryVideoStore(root).removeSync(`${galleryVideoFolder(entityId)}/${entry.filename}`);
   await writeGalleryVideoManifest(root, entityId, {
     version: 1,
     videos: manifest.videos.filter((video) => video.id !== videoId),
@@ -156,9 +162,10 @@ export async function removeGalleryVideoClip(root: string, entityId: string, cli
 
 /** One uploaded gallery video of the card in `videoRoot`, validated; null when there is none. */
 export async function openGalleryVideoFile(videoRoot: string, id: string, filename: string) {
-  const filePath = resolveInside(ensureGalleryVideoDir(videoRoot, id), filename);
-  if (!existsSync(filePath)) return null;
-  return validateVideoAssetFile(filePath, filename);
+  const videos = galleryVideoStore(videoRoot);
+  const path = `${galleryVideoFolder(id)}/${filename}`;
+  if (!videos.existsSync(path)) return null;
+  return validateVideoAssetFile(videos.pathOf(path), filename);
 }
 
 /** Save one uploaded gallery video and its manifest entry in `videoRoot`. Call under `withCardLock(id)`. */
@@ -170,18 +177,22 @@ export async function writeUploadedGalleryVideo(
   const ext = extname(data.filename).toLowerCase();
   const videoId = newId();
   const filename = `${videoId}${ext}`;
-  let filePath: string;
+  const videos = galleryVideoStore(videoRoot);
+  const path = `${id}/${filename}`;
   try {
-    const dir = ensureGalleryVideoDir(videoRoot, id);
-    await mkdir(dir, { recursive: true });
-    filePath = resolveInside(dir, filename);
+    galleryVideoFolder(id);
+    // Streamed to a temporary name as it arrives, then renamed into place.
+    await videos.write(path, data.file);
   } catch (error) {
     data.file.resume();
     throw error;
   }
-  await pipeline(data.file, createWriteStream(filePath));
   if (isMultipartFileTruncated(data)) {
-    await unlink(filePath).catch(() => undefined);
+    try {
+      videos.removeSync(path);
+    } catch {
+      // Best effort, as before: the upload is refused either way.
+    }
     return "too-large";
   }
 
@@ -399,10 +410,7 @@ export async function removeCardGalleryFolders(db: DB, id: string) {
     );
     if (!used.some(Boolean)) rmSync(galleryDir, { recursive: true, force: true });
   }
-  for (const videoRoot of Object.values(GALLERY_VIDEO_ROOTS)) {
-    const videoDir = resolveInside(videoRoot, id);
-    if (existsSync(videoDir)) rmSync(videoDir, { recursive: true, force: true });
-  }
+  for (const videoRoot of Object.values(GALLERY_VIDEO_ROOTS)) await galleryVideoStore(videoRoot).remove(id);
 }
 
 async function listCleanUpOriginalIds(galleryDir: string): Promise<Set<string>> {
@@ -522,29 +530,16 @@ export async function copyGalleryImageToAvatar(
   galleryFilePath: string,
   sourceImageId: string,
 ): Promise<string> {
-  const galleryRoot = dataPath(DATA_DIR, "gallery");
-  const sourcePath = resolveInside(galleryRoot, galleryFilePath);
-  const imageBuffer = await readFile(sourcePath);
-  const imageInfo = isAllowedImageBuffer(imageBuffer, extname(sourcePath));
+  const gallery = openMediaStore("gallery");
+  const imageBuffer = await gallery.read(galleryFilePath);
+  if (!imageBuffer) throw new Error("Gallery image not found");
+  const imageInfo = isAllowedImageBuffer(imageBuffer, extname(gallery.pathOf(galleryFilePath)));
   if (!imageInfo) throw new Error("Unsupported or invalid gallery image");
 
-  await mkdir(AVATAR_ROOT, { recursive: true });
   const filename = `${entityKind}-${entityId}.gallery64.${Buffer.from(sourceImageId).toString("base64url")}.${newId()}.${imageInfo.ext}`;
-  const avatarFilePath = resolveInside(AVATAR_ROOT, filename);
-  try {
-    await writeFile(avatarFilePath, imageBuffer);
-  } catch (error) {
-    await removeUnattachedAvatarFile({ filePath: avatarFilePath });
-    throw error;
-  }
+  // Atomic: a write that fails leaves nothing at the name to clean up.
+  await openMediaStore("avatars").write(filename, imageBuffer);
   return `/api/avatars/file/${filename}`;
-}
-
-/** Write an uploaded avatar picture as `filename` in the avatars folder, making the folder first. */
-export async function writeAvatarFile(avatarsDir: string, filename: string, bytes: Uint8Array) {
-  await mkdir(avatarsDir, { recursive: true });
-  const filepath = resolveInside(avatarsDir, filename);
-  await writeFile(filepath, bytes);
 }
 
 /** The card's avatar as PNG bytes for a PNG card: as stored when it is a PNG, converted otherwise, else a blank PNG. */

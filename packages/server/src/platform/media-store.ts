@@ -2,13 +2,14 @@
 // use (folder-file-store.ts). Paths are relative to the folder, and one that leads out of it is refused, as
 // resolveInside refused it before. A link at a name is followed where the image code followed it before; the members
 // that remove or list in the real folder hold their path to the folder's real place, as realPathInAppFolder does.
-// lstatSync looks at a link itself, for the callers that refuse one (the preview cache, the sprite folders).
+// lstatSync looks at a link itself, for the callers that refuse one (the preview cache, the sprite folders), and
+// openInRealFolder opens a file only while its real place is inside the folder's real place (the avatar model files).
 // The *Sync members keep synchronous callers (a gallery save, a staged Noodle image) synchronous.
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, type Stats } from "node:fs";
-import { mkdir, readdir, stat, unlink } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { mkdir, open, readdir, realpath, stat, unlink, type FileHandle } from "node:fs/promises";
+import { basename, dirname, join, sep } from "node:path";
 import { realPathInAppFolder } from "../utils/app-folder.js";
-import { renameWithRetrySync, writeFileAtomic, writeFileAtomicSync } from "../utils/atomic-write.js";
+import { renameWithRetrySync, writeFileAtomic, writeFileAtomicSync } from "./atomic-write.js";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { resolveInside } from "../utils/security.js";
 import { dataPath, type DataFolder } from "./data-layout.js";
@@ -93,6 +94,11 @@ export interface MediaStore extends FolderFileStore {
    * when it does not exist. Throws MediaFolderEscapeError when the folder is a link or behind one.
    */
   realFileNames(): Promise<string[]>;
+  /**
+   * Opens the file at `path` for reading, links followed, only while its real place is inside the store's real
+   * folder. Null when it is not, or nothing can be opened there. The caller checks what it opened and closes it.
+   */
+  openInRealFolder(path: string): Promise<FileHandle | null>;
 }
 
 async function statOrNull(path: string): Promise<Stats | null> {
@@ -210,6 +216,16 @@ export function openMediaStore(folder: MediaFolder, root: string = dataPath(DATA
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
         throw error;
+      }
+    },
+    async openInRealFolder(path) {
+      try {
+        const realRoot = await realpath(root);
+        const realPath = await realpath(pathOf(path));
+        if (!realPath.startsWith(realRoot + sep)) return null;
+        return await open(realPath, "r");
+      } catch {
+        return null;
       }
     },
   };

@@ -88,7 +88,7 @@ import {
   type SeasonalThemeId,
   type SeasonalYears,
 } from "../lib/seasonal-themes";
-import { matchesMediaQuery } from "../hooks/use-match-media";
+import { LG_UP_QUERY, matchesMediaQuery } from "../hooks/use-match-media";
 
 export type Panel =
   | "chat"
@@ -2504,7 +2504,7 @@ export const SIDEBAR_PANEL_FLOAT: PanelFloat = Object.freeze({
 });
 
 /** Floating panels need a computer-sized screen, like Prof. Mari's (#10004). */
-export const PANEL_FLOAT_MEDIA = "(min-width: 1024px)";
+export const PANEL_FLOAT_MEDIA = LG_UP_QUERY;
 
 /**
  * Panels float on a computer-wide screen that is not in the phone shell: there the sidebar is a full-screen sheet,

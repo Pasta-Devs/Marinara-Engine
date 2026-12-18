@@ -82,7 +82,8 @@ export function readTextFileSync(path: string): string {
   return readFileSync(path, "utf8");
 }
 
-export function readTextFile(path: string): Promise<string> {
+/** `path` may also be a file URL, such as a bundled file found from `import.meta.url`. */
+export function readTextFile(path: string | URL): Promise<string> {
   return readFile(path, "utf8");
 }
 

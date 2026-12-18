@@ -101,6 +101,17 @@ try {
   );
   await writeFile(uiPackPath("pl"), "broken");
   assert.equal(await readUIPack("pl"), null, "corrupt local packs also fall back cleanly");
+
+  // The client shows numbers and dates in the UI language, not the browser's (#9399), and follows a switch.
+  const { i18n } = await import("../../../packages/client/src/localization/engine-i18n.ts");
+  const { formatDate, formatNumber } = await import("../../../packages/client/src/lib/format.ts");
+  const localNoon = new Date(2026, 4, 10, 12).toISOString();
+  await i18n.init({ lng: "de", resources: {} });
+  assert.equal(formatNumber(1234.5), "1.234,5");
+  assert.equal(formatDate(localNoon), "10. Mai 2026");
+  await i18n.changeLanguage("en");
+  assert.equal(formatNumber(1234.5), "1,234.5");
+  assert.equal(formatDate(localNoon), "May 10, 2026");
   console.info(
     "UI language packs: explicit installs, local fallback, preserved bytes, safe refresh and validation passed.",
   );

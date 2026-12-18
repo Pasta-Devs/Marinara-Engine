@@ -1,5 +1,4 @@
 import { sha256Hex } from "../../utils/sha256.js";
-import { dirname } from "node:path";
 import { z } from "zod";
 import {
   APP_VERSION,
@@ -32,7 +31,7 @@ import {
   PACKAGE_ARCHIVE_BUDGET,
   validatePackageArchiveEntries,
 } from "../capability-packages/package-manager.service.js";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
+import { writeFileAtomic } from "../../platform/atomic-write.js";
 import {
   buildRepositoryAgentInput,
   changedFields,
@@ -275,7 +274,7 @@ async function readRegistry() {
 }
 
 async function writeRegistry(repositories: CustomAgentRepository[]) {
-  await makeFolder(dirname(REGISTRY_FILE));
+  await makeFolder(dataPath(DATA_DIR, "agents"));
   await writeFileAtomic(REGISTRY_FILE, JSON.stringify({ schemaVersion: 1, repositories }, null, 2), { mode: 0o600 });
 }
 

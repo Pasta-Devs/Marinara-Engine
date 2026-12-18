@@ -4,8 +4,6 @@
  * fall lands as before. Each fall from an area is asked about separately, even across a save/load.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import {
   RULESET_PASS_OPTION,
   applyRulesetCombatChoice,
@@ -27,6 +25,7 @@ import {
 } from "../../../../packages/shared/src/index.js";
 import { fiveEText, getCapabilityPackageInstallIssue, parsed } from "../../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../../fixtures/temp-store.js";
+import { readPublishedRulesetSchema } from "../../fixtures/ruleset-schema.js";
 
 const store = makeTempStore("falls");
 const { rulesetWindowTargetOf } =
@@ -503,9 +502,7 @@ try {
   }
   // ── The editor schema says the same thing, for both moment shapes ──
   {
-    const schema = JSON.parse(
-      readFileSync(fileURLToPath(new URL("../../../../docs/extending/ruleset.schema.json", import.meta.url)), "utf8"),
-    );
+    const schema = readPublishedRulesetSchema();
     let main = 0,
       also = 0,
       conditions = 0;

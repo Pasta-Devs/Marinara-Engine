@@ -53,13 +53,14 @@ import { DraftNumberInput } from "../../ui/DraftNumberInput";
 import { HelpTooltip } from "../../ui/HelpTooltip";
 import { Select } from "../../ui/Select";
 import { Slider } from "../../ui/Slider";
-import { SETTINGS_CHROME_FIELD_CLASS, SettingsCheckbox } from "./SettingControls";
+import { SETTINGS_CHROME_FIELD_CLASS, SETTINGS_CHROME_INPUT_CLASS, SettingsCheckbox } from "./SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ApiError } from "../../../lib/api-client";
 import { useUIStore } from "../../../stores/ui.store";
 import { Spinner } from "../../ui/Spinner";
 import { Checkbox } from "../../ui/Checkbox";
 import { Button } from "../../ui/Button";
+import { Input } from "../../ui/Input";
 
 // Sub-components
 
@@ -543,12 +544,12 @@ export function CustomizableVoiceInput({
   const listId = useId();
   return (
     <div className="min-w-0 flex-1">
-      <input
+      <Input
         type="text"
         list={listId}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={cn(SETTINGS_CHROME_FIELD_CLASS, compact && "py-2 text-xs")}
+        className={cn(SETTINGS_CHROME_INPUT_CLASS, compact && "py-2 text-xs")}
         placeholder={placeholder}
         aria-label={ariaLabel}
         autoComplete="off"
@@ -631,11 +632,11 @@ function PocketTTSVoiceControl({
           className={cn(SETTINGS_CHROME_FIELD_CLASS, "cursor-pointer")}
         />
       </div>
-      <input
+      <Input
         aria-label={inputLabel}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={SETTINGS_CHROME_FIELD_CLASS}
+        className={SETTINGS_CHROME_INPUT_CLASS}
         placeholder={localizeUi("ui.panels.pocketttsvoicecontrol.voiceIdUrlOrPath")}
       />
     </div>

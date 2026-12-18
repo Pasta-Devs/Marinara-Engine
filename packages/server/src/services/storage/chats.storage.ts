@@ -1,6 +1,11 @@
-import { isDeepStrictEqual } from "node:util";
-import { currentRoomGeneration, resolveRoomGenerationPolicy } from "../multiplayer/generation-policy.js";
+import { isDeepStrictEqual } from "../../platform/deep-equal.js";
+import {
+  assertRoomRepliesRemovable,
+  currentRoomGeneration,
+  resolveRoomGenerationPolicy,
+} from "../multiplayer/generation-policy.js";
 import { hasChatMetadataSecretMask, sealChatMetadataSecrets } from "../../utils/stored-secrets.js";
+import { isRecord, parseJsonRecord } from "../../utils/large-json.js";
 import {
   eq,
   ne,
@@ -46,8 +51,7 @@ import {
 import { newId, now } from "../../utils/id-generator.js";
 import { parseSourceMessageRefs } from "./lorebook-provenance.js";
 import { removeSwipeKeyedRows } from "./swipe-state.js";
-import { existsSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { pathExists, removeFolderSync } from "../../platform/files.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
 import {
@@ -100,9 +104,6 @@ import { galleryFileHasReferences, unlinkGalleryFileIfUnreferenced } from "../im
 
 import { createAppSettingsStorage } from "./app-settings.storage.js";
 
-const GALLERY_DIR = dataPath(DATA_DIR, "gallery");
-const GAME_SCENE_VIDEOS_DIR = dataPath(DATA_DIR, "gameSceneVideos");
-
 /** Total character budget for durable conversation notes per roleplay chat. Oldest pruned on insert. */
 export const CONVERSATION_NOTES_BUDGET_CHARS = 4000;
 
@@ -140,7 +141,7 @@ export function takeSummaryEntries(metadata: MetadataPatch): unknown[] | null | 
 }
 
 function summaryEntryId(entry: unknown): string | null {
-  return isPlainRecord(entry) && typeof entry.id === "string" && entry.id ? entry.id : null;
+  return isRecord(entry) && typeof entry.id === "string" && entry.id ? entry.id : null;
 }
 
 /**
@@ -197,7 +198,8 @@ export function metadataTextWithSummaryEntries(metadata: string, entryTexts: rea
     [SUMMARY_ENTRIES_KEY]: Array.isArray(left) ? mergeSummaryEntryLists(stored, left) : stored,
   });
 }
-type RoomMetadataKey = "multiplayerCharacterMemories" | "multiplayerGameAppliedMessages" | "multiplayerGameTurn";
+type RoomMetadataKey =
+  "multiplayerGamePending" | "multiplayerCharacterMemories" | "multiplayerGameAppliedMessages" | "multiplayerGameTurn";
 
 function protectRoomMetadata(patch: MetadataPatch, allowed: readonly RoomMetadataKey[] = []): void {
   for (const key of Object.keys(patch)) {
@@ -401,14 +403,10 @@ function parseMetadata(raw: unknown): MetadataPatch {
   return typeof raw === "object" ? (raw as MetadataPatch) : {};
 }
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 function mergeConversationStatusOverrides(current: unknown, incoming: unknown): unknown {
   if (incoming === null) return null;
   if (incoming === undefined) return current;
-  if (isPlainRecord(current) && isPlainRecord(incoming)) {
+  if (isRecord(current) && isRecord(incoming)) {
     const merged = { ...current, ...incoming };
     // Strip null tombstones (explicit deletion signals from the client)
     for (const key of Object.keys(merged)) {
@@ -426,11 +424,11 @@ export function exclusiveMemoryRecallPatch(current: MetadataPatch, patch: Metada
   if (patch.advancedMemory === current.advancedMemory && patch.enableMemoryRecall === current.enableMemoryRecall) {
     return patch; // An updater spreading unchanged settings is not an explicit mode choice.
   }
-  if (isPlainRecord(patch.advancedMemory) && patch.advancedMemory.enabled === true) {
+  if (isRecord(patch.advancedMemory) && patch.advancedMemory.enabled === true) {
     return { ...patch, enableMemoryRecall: false };
   }
   const advancedMemory = Object.hasOwn(patch, "advancedMemory") ? patch.advancedMemory : current.advancedMemory;
-  if (patch.enableMemoryRecall === true && isPlainRecord(advancedMemory) && advancedMemory.enabled === true) {
+  if (patch.enableMemoryRecall === true && isRecord(advancedMemory) && advancedMemory.enabled === true) {
     return { ...patch, advancedMemory: { ...advancedMemory, enabled: false } };
   }
   return patch;
@@ -477,7 +475,7 @@ export const METADATA_WRITE_ORDINALS_KEY = "metadataWriteOrdinals";
  *  whole-blob `updateMetadata`, and only positive safe integers are usable ordinals. */
 function readOrdinalMirror(value: unknown): Map<string, number> {
   const entries = new Map<string, number>();
-  if (!isPlainRecord(value)) return entries;
+  if (!isRecord(value)) return entries;
   for (const [key, ordinal] of Object.entries(value)) {
     if (key === METADATA_WRITE_ORDINALS_KEY) continue;
     if (typeof ordinal === "number" && Number.isSafeInteger(ordinal) && ordinal > 0) entries.set(key, ordinal);
@@ -689,7 +687,7 @@ export type ConversationPresenceState = {
 
 /** Cheap structural compare, so a resolve that changes nothing skips the metadata write. */
 function sameOverrides(current: unknown, next: Record<string, ConversationStatusOverride>): boolean {
-  const currentMap = isPlainRecord(current) ? current : {};
+  const currentMap = isRecord(current) ? current : {};
   const keys = Object.keys(next);
   if (keys.length !== Object.keys(currentMap).length) return false;
   return keys.every((key) => JSON.stringify(currentMap[key]) === JSON.stringify(next[key]));
@@ -732,7 +730,7 @@ function readCharacterStatusOverride(rawData: unknown): ConversationStatusOverri
 }
 
 function isValidLegacyStatusOverride(value: unknown): value is ConversationStatusOverride {
-  if (!isPlainRecord(value)) return false;
+  if (!isRecord(value)) return false;
   const status = value.status;
   return (
     (status === "online" || status === "idle" || status === "dnd" || status === "offline") &&
@@ -742,7 +740,7 @@ function isValidLegacyStatusOverride(value: unknown): value is ConversationStatu
 }
 
 function isValidLegacySchedule(value: unknown): value is WeekSchedule {
-  if (!isPlainRecord(value) || typeof value.weekStart !== "string" || !isPlainRecord(value.days)) return false;
+  if (!isRecord(value) || typeof value.weekStart !== "string" || !isRecord(value.days)) return false;
   if (
     typeof value.inactivityThresholdMinutes !== "number" ||
     !Number.isFinite(value.inactivityThresholdMinutes) ||
@@ -759,7 +757,7 @@ function isValidLegacySchedule(value: unknown): value is WeekSchedule {
       Array.isArray(day) &&
       day.every(
         (block) =>
-          (isPlainRecord(block) &&
+          (isRecord(block) &&
             typeof block.time === "string" &&
             typeof block.activity === "string" &&
             block.status === "online") ||
@@ -800,19 +798,6 @@ function serializeJsonField(value: unknown, fallback: Record<string, unknown>) {
   return typeof value === "string" ? value : JSON.stringify(value);
 }
 
-function parseExtraRecord(value: unknown): Record<string, unknown> {
-  if (!value) return {};
-  if (typeof value === "string") {
-    try {
-      const parsed = JSON.parse(value);
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 /**
  * A user message saved from now on holds the text as typed, so the client draws it through Only Display and Both
  * regex scripts. Older messages lack the flag: those scripts were already written into their text when sent.
@@ -823,7 +808,7 @@ function withUserDisplayRegexFlag(role: string, extra: Record<string, unknown>):
 }
 
 function freshSwipeMessageExtra(value: unknown): Record<string, unknown> {
-  const current = parseExtraRecord(value);
+  const current = parseJsonRecord(value);
   const next: Record<string, unknown> = {
     displayText: null,
     isGenerated: typeof current.isGenerated === "boolean" ? current.isGenerated : true,
@@ -1075,17 +1060,17 @@ export function createChatsStorage(db: DB) {
     const ids = parseCharacterIds(chat.characterIds);
     const rows = ids.length ? await characterStorage.getByIds(ids) : [];
     const roster = rows.flatMap((row) => {
-      const name = parseExtraRecord(row.data).name;
+      const name = parseJsonRecord(row.data).name;
       return typeof name === "string" ? [{ id: row.id, name }] : [];
     });
-    const metadata = parseExtraRecord(chat.metadata);
+    const metadata = parseJsonRecord(chat.metadata);
     // The same identity and "User" fallback a generated reply's whispers resolve against.
     const identity = persona ? await resolveChatUserIdentity(characterStorage, chat) : null;
     const recipientPersona = persona ? { id: identity?.id ?? "user", name: identity?.name ?? "User" } : undefined;
     return (content: string, extra: unknown) =>
       prepareUserRoleplayCommands({
         content,
-        extra: parseExtraRecord(extra),
+        extra: parseJsonRecord(extra),
         metadata,
         characters: roster,
         persona: recipientPersona,
@@ -1207,14 +1192,14 @@ export function createChatsStorage(db: DB) {
     if (messageId === state.keep) return;
     const message = await readMessage(messageId);
     if (!message) return;
-    const compacted = compactLorebookScanInExtra(parseExtraRecord(message.extra));
+    const compacted = compactLorebookScanInExtra(parseJsonRecord(message.extra));
     if (compacted)
       await db
         .update(messages)
         .set({ extra: JSON.stringify(compacted) })
         .where(eq(messages.id, messageId));
     for (const swipe of await readSwipes(messageId)) {
-      const compactedSwipe = compactLorebookScanInExtra(parseExtraRecord(swipe.extra));
+      const compactedSwipe = compactLorebookScanInExtra(parseJsonRecord(swipe.extra));
       if (compactedSwipe)
         await db
           .update(messageSwipes)
@@ -1223,7 +1208,7 @@ export function createChatsStorage(db: DB) {
     }
   }
   const receipts = (extra: unknown) =>
-    getRoleplayCommandActivity(parseExtraRecord(extra)).flatMap((activity) => {
+    getRoleplayCommandActivity(parseJsonRecord(extra)).flatMap((activity) => {
       const receipt = readRoleplayInterruption(activity.interruption);
       return activity.command.type === "interrupt" && receipt && !activity.deleted && !activity.error ? [receipt] : [];
     });
@@ -1243,7 +1228,7 @@ export function createChatsStorage(db: DB) {
         db.select({ extra: messages.extra, chatId: messages.chatId }).from(messages).where(inArray(messages.id, ids)),
         db.select({ extra: messageSwipes.extra }).from(messageSwipes).where(inArray(messageSwipes.messageId, ids)),
       ]);
-      if ([...owners, ...swipes].some((row) => parseExtraRecord(row.extra).rulesetAdvancement)) {
+      if ([...owners, ...swipes].some((row) => parseJsonRecord(row.extra).rulesetAdvancement)) {
         for (const owner of owners) advancementChats.add(owner.chatId);
       }
       return [...owners, ...swipes].flatMap((row) => receipts(row.extra).map((receipt) => receipt.targetMessageId));
@@ -1280,7 +1265,7 @@ export function createChatsStorage(db: DB) {
         .slice(0, index)
         .reverse()
         .find((row) => {
-          const extra = parseExtraRecord(row.extra);
+          const extra = parseJsonRecord(row.extra);
           return (
             (row.role === "user" || row.role === "assistant") &&
             extra.commandOnly !== true &&
@@ -1295,12 +1280,12 @@ export function createChatsStorage(db: DB) {
     if (!swipe) throw new RoleplayInterruptionConflictError("The response swipe no longer exists.");
     await db
       .update(messageSwipes)
-      .set({ extra: JSON.stringify({ ...parseExtraRecord(swipe.extra), ...extra }) })
+      .set({ extra: JSON.stringify({ ...parseJsonRecord(swipe.extra), ...extra }) })
       .where(eq(messageSwipes.id, swipe.id));
     if (owner.activeSwipeIndex === swipeIndex)
       await db
         .update(messages)
-        .set({ extra: JSON.stringify({ ...parseExtraRecord(owner.extra), ...extra }) })
+        .set({ extra: JSON.stringify({ ...parseJsonRecord(owner.extra), ...extra }) })
         .where(eq(messages.id, owner.id));
     noteLorebookScanSaved(owner.chatId, owner.id, owner.role, owner.createdAt, extra.lorebookScan);
   }
@@ -1360,7 +1345,7 @@ export function createChatsStorage(db: DB) {
     {
       name: "ruleset advancement",
       async reconcile(owner, restore, { excluded }) {
-        if (!parseExtraRecord(owner.extra).rulesetAdvancement) return [];
+        if (!parseJsonRecord(owner.extra).rulesetAdvancement) return [];
         const { reconcileGameRulesetAdvancement } = await import("../game/ruleset-sheet-turn.service.js");
         await reconcileGameRulesetAdvancement(db, owner, restore, excluded);
         return [];
@@ -1398,8 +1383,8 @@ export function createChatsStorage(db: DB) {
         // The shown swipe's row holds the same record (generate writes both); it is the fallback when the message
         // row lacks it, and what trash restore and branching read.
         const changes =
-          parseExtraRecord(owner.extra).macroVariableChanges ??
-          parseExtraRecord((await readSwipes(owner.id)).find((swipe) => swipe.index === owner.activeSwipeIndex)?.extra)
+          parseJsonRecord(owner.extra).macroVariableChanges ??
+          parseJsonRecord((await readSwipes(owner.id)).find((swipe) => swipe.index === owner.activeSwipeIndex)?.extra)
             .macroVariableChanges;
         if (!changes) return [];
         const record = {
@@ -1420,7 +1405,7 @@ export function createChatsStorage(db: DB) {
       // record on the message row and the swipe row together.
       name: "lorebook timing",
       async reconcile(owner, restore, { variables }) {
-        const lorebookTiming = parseExtraRecord(owner.extra).lorebookTimingChanges;
+        const lorebookTiming = parseJsonRecord(owner.extra).lorebookTimingChanges;
         if (!variables || !lorebookTiming) return [];
         (restore ? variables.undo : variables.redo).push({
           chatId: owner.chatId,
@@ -1766,7 +1751,7 @@ export function createChatsStorage(db: DB) {
     cachedOverrides: unknown,
     activeCharacterIds: readonly string[],
   ): Promise<void> {
-    if (!isPlainRecord(cachedOverrides)) return;
+    if (!isRecord(cachedOverrides)) return;
     const activeIds = new Set(activeCharacterIds);
     const characterIds = Object.keys(cachedOverrides).filter((characterId) => activeIds.has(characterId));
     if (characterIds.length === 0) return;
@@ -1813,8 +1798,8 @@ export function createChatsStorage(db: DB) {
           .map((image) => galleryFileHasReferences(db, image.filePath)),
       )
     ).some(Boolean);
-    const galleryDir = join(GALLERY_DIR, chatId);
-    if (!hasSharedLocalFile && existsSync(galleryDir)) rmSync(galleryDir, { recursive: true, force: true });
+    const galleryDir = dataPath(DATA_DIR, "gallery", chatId);
+    if (!hasSharedLocalFile && pathExists(galleryDir)) removeFolderSync(galleryDir);
   }
 
   async function removeChatDatabaseRecords(database: DB, chatId: string): Promise<string[]> {
@@ -1873,13 +1858,13 @@ export function createChatsStorage(db: DB) {
       )
     ).some(Boolean);
     const directories = [
-      ...(hasSharedLocalFile ? [] : [join(GALLERY_DIR, chatId)]),
-      join(GAME_SCENE_VIDEOS_DIR, chatId),
+      ...(hasSharedLocalFile ? [] : [dataPath(DATA_DIR, "gallery", chatId)]),
+      dataPath(DATA_DIR, "gameSceneVideos", chatId),
     ];
     for (const directory of directories) {
-      if (!existsSync(directory)) continue;
+      if (!pathExists(directory)) continue;
       try {
-        rmSync(directory, { recursive: true, force: true });
+        removeFolderSync(directory);
       } catch (error) {
         logger.warn(error, "Failed to remove files after deleting chat %s", chatId);
       }
@@ -2100,7 +2085,7 @@ export function createChatsStorage(db: DB) {
       if (hasConversationSchedules(meta.characterSchedules)) {
         await hoistLegacyChatSchedules(meta.characterSchedules, characterIds);
       }
-      if (isPlainRecord(meta.conversationStatusOverrides) && Object.keys(meta.conversationStatusOverrides).length > 0) {
+      if (isRecord(meta.conversationStatusOverrides) && Object.keys(meta.conversationStatusOverrides).length > 0) {
         await hoistLegacyChatOverrides(meta.conversationStatusOverrides, characterIds);
       }
 
@@ -2110,11 +2095,11 @@ export function createChatsStorage(db: DB) {
       for (const [characterId, override] of Object.entries(cardOverrides)) {
         if (override) statusOverrides[characterId] = override;
       }
-      const cachedOverrides = isPlainRecord(meta.conversationStatusOverrides)
+      const cachedOverrides = isRecord(meta.conversationStatusOverrides)
         ? Object.fromEntries(Object.entries(meta.conversationStatusOverrides).filter(([, value]) => value != null))
         : {};
       if (!sameOverrides(cachedOverrides, statusOverrides)) {
-        const staleKeys = isPlainRecord(meta.conversationStatusOverrides)
+        const staleKeys = isRecord(meta.conversationStatusOverrides)
           ? Object.keys(meta.conversationStatusOverrides).filter((key) => !(key in cardOverrides))
           : [];
         await this.patchMetadata(
@@ -2718,8 +2703,8 @@ export function createChatsStorage(db: DB) {
         await db.delete(gameDicePools).where(eq(gameDicePools.chatId, chat.id));
         await db.delete(gameWorldSnapshots).where(eq(gameWorldSnapshots.chatId, chat.id));
         await cleanupChatGallery(chat.id);
-        const videoDir = join(GAME_SCENE_VIDEOS_DIR, chat.id);
-        if (existsSync(videoDir)) rmSync(videoDir, { recursive: true, force: true });
+        const videoDir = dataPath(DATA_DIR, "gameSceneVideos", chat.id);
+        if (pathExists(videoDir)) removeFolderSync(videoDir);
       }
 
       await db.delete(chats).where(eq(chats.groupId, groupId));
@@ -2883,7 +2868,7 @@ export function createChatsStorage(db: DB) {
       const prepare = input.role === "user" ? await userRoleplayPreparer(input.chatId) : null;
       const prepared = prepare?.(input.content, input.extra);
       const content = prepared?.content ?? input.content;
-      const extra = withUserDisplayRegexFlag(input.role, prepared?.extra ?? parseExtraRecord(input.extra));
+      const extra = withUserDisplayRegexFlag(input.role, prepared?.extra ?? parseJsonRecord(input.extra));
       const id = newId();
       const resolvedTimestamp = resolveTimestamps(timestampOverrides).createdAt;
       const explicitTimestamp = normalizeTimestampOverrides(timestampOverrides)?.createdAt;
@@ -3027,7 +3012,7 @@ export function createChatsStorage(db: DB) {
               ? prepareUser?.(
                   swipe.content,
                   swipe.index === (input.activeSwipeIndex ?? 0)
-                    ? { ...parseExtraRecord(swipe.extra), ...parseExtraRecord(input.extra) }
+                    ? { ...parseJsonRecord(swipe.extra), ...parseJsonRecord(input.extra) }
                     : swipe.extra,
                 )
               : null;
@@ -3102,7 +3087,7 @@ export function createChatsStorage(db: DB) {
                 throw new RoleplayInterruptionConflictError(
                   "The preceding message changed before the interruption was saved.",
                 );
-              const targetExtra = parseExtraRecord(target.extra);
+              const targetExtra = parseJsonRecord(target.extra);
               if (
                 targetExtra.hiddenFromAI === true ||
                 (Array.isArray(targetExtra.hiddenFromAICharacterIds) &&
@@ -3146,7 +3131,7 @@ export function createChatsStorage(db: DB) {
         if (!owner) return { message: null, restoredMessages: [] };
         if (options.swipeIndex !== undefined && options.swipeIndex !== owner.activeSwipeIndex)
           throw new RoleplayInterruptionConflictError("The selected response swipe changed.");
-        const activity = getRoleplayCommandActivity(parseExtraRecord(owner.extra)).map((item) => ({ ...item }));
+        const activity = getRoleplayCommandActivity(parseJsonRecord(owner.extra)).map((item) => ({ ...item }));
         const restoredMessages: MessageRow[] = [];
         for (let index = 0; index < activity.length; index++) {
           if (options.activityIndex !== undefined && options.activityIndex !== index) continue;
@@ -3238,8 +3223,8 @@ export function createChatsStorage(db: DB) {
       for (const owner of rows) {
         for (const swipe of swipesByMessageId.get(owner.id) ?? []) {
           const extra = {
-            ...parseExtraRecord(swipe.extra),
-            ...(swipe.index === owner.activeSwipeIndex ? parseExtraRecord(owner.extra) : {}),
+            ...parseJsonRecord(swipe.extra),
+            ...(swipe.index === owner.activeSwipeIndex ? parseJsonRecord(owner.extra) : {}),
           };
           const activity = getRoleplayCommandActivity(extra).map((item) => ({ ...item }));
           let changed = false;
@@ -3295,7 +3280,7 @@ export function createChatsStorage(db: DB) {
         // text it was anchored to. Commands typed into this edit come last and already point into the new text.
         const typedCount = prepared
           ? getRoleplayCommandActivity(prepared.extra).length -
-            getRoleplayCommandActivity(parseExtraRecord(existing?.extra)).length
+            getRoleplayCommandActivity(parseJsonRecord(existing?.extra)).length
           : 0;
         const editedExtra = (extra: Record<string, unknown>, before: string) => {
           // Save the edited turn and its voice together, even if the next connection attempt fails.
@@ -3321,7 +3306,7 @@ export function createChatsStorage(db: DB) {
         // anchors keep theirs: their `content` is empty by design and the raw copy is the
         // message's only text. Written directly rather than via updateMessageExtra, which
         // shares this queue key and would deadlock.
-        const existingExtra = parseExtraRecord(existing?.extra);
+        const existingExtra = parseJsonRecord(existing?.extra);
         const clearCommandContent =
           typeof existingExtra.conversationCommandContent === "string" &&
           existingExtra.conversationCommandContent.trim() !== "" &&
@@ -3355,7 +3340,7 @@ export function createChatsStorage(db: DB) {
               const swipePatch: Record<string, unknown> = { content };
               // With typed commands the swipe takes the message's list, anchored to the message's text;
               // otherwise it keeps its own list, anchored to its own text.
-              const swipeBase = { ...parseExtraRecord(activeSwipe.extra), ...prepared?.extra };
+              const swipeBase = { ...parseJsonRecord(activeSwipe.extra), ...prepared?.extra };
               const swipeExtra = editedExtra(
                 swipeBase,
                 prepared || typeof activeSwipe.content !== "string" ? (existing?.content ?? "") : activeSwipe.content,
@@ -3402,7 +3387,7 @@ export function createChatsStorage(db: DB) {
             if (!msg || msg.chatId !== owner.chatId) return null;
             const swipes = await readSwipes(id);
             if (swipeIndex !== undefined && !swipes.some((swipe) => swipe.index === swipeIndex)) return null;
-            const previousExtra = parseExtraRecord(msg.extra);
+            const previousExtra = parseJsonRecord(msg.extra);
             await db
               .update(messages)
               .set({
@@ -3418,7 +3403,7 @@ export function createChatsStorage(db: DB) {
                 .update(messageSwipes)
                 .set({
                   extra: JSON.stringify({
-                    ...parseExtraRecord(swipe.extra),
+                    ...parseJsonRecord(swipe.extra),
                     ...(swipe.index === (swipeIndex ?? msg.activeSwipeIndex) ? partial : {}),
                     ...sharedExtra,
                   }),
@@ -3429,7 +3414,7 @@ export function createChatsStorage(db: DB) {
               msg.chatId,
               (metadata) => {
                 if (!Object.prototype.hasOwnProperty.call(partial, "isConversationStart")) return {};
-                const state = parseExtraRecord(metadata.advancedMemoryState);
+                const state = parseJsonRecord(metadata.advancedMemoryState);
                 if (!Array.isArray(state.contextStarts) || !state.contextStarts.length) return {};
                 // A new manual shared flag replaces the automatic window. Unchecking
                 // the automatic flag itself clears it through this same control.
@@ -3437,7 +3422,7 @@ export function createChatsStorage(db: DB) {
                   partial.isConversationStart === true && previousExtra.isConversationStart !== true
                     ? []
                     : state.contextStarts.filter((raw) => {
-                        const start = parseExtraRecord(raw);
+                        const start = parseJsonRecord(raw);
                         return start.messageId !== id && start.sceneStartMessageId !== id;
                       });
                 if (contextStarts.length === state.contextStarts.length) return {};
@@ -3474,7 +3459,7 @@ export function createChatsStorage(db: DB) {
       return withPatchQueue(messageExtraPatchQueues, id, async () => {
         const msg = await this.getMessage(id);
         if (!msg) return null;
-        const existing = parseExtraRecord(msg.extra);
+        const existing = parseJsonRecord(msg.extra);
         const partial = typeof update === "function" ? update(existing) : update;
         if (!partial) return msg;
         const merged = { ...existing, ...partial };
@@ -3486,7 +3471,7 @@ export function createChatsStorage(db: DB) {
         const swipes = await this.getSwipes(id);
         const activeSwipe = swipes.find((s: any) => s.index === msg.activeSwipeIndex);
         if (activeSwipe) {
-          const swipeExtra = parseExtraRecord(activeSwipe.extra);
+          const swipeExtra = parseJsonRecord(activeSwipe.extra);
           await db
             .update(messageSwipes)
             .set({ extra: JSON.stringify({ ...swipeExtra, ...partial }) })
@@ -3513,7 +3498,7 @@ export function createChatsStorage(db: DB) {
 
         const swipes = await this.getSwipes(id);
         for (const swipe of swipes) {
-          const swipeExtra = parseExtraRecord(swipe.extra);
+          const swipeExtra = parseJsonRecord(swipe.extra);
           const partial = update(swipeExtra);
           if (!partial) continue;
           await db
@@ -3523,7 +3508,7 @@ export function createChatsStorage(db: DB) {
           changed = true;
         }
 
-        const msgExtra = parseExtraRecord(msg.extra);
+        const msgExtra = parseJsonRecord(msg.extra);
         const msgPartial = update(msgExtra);
         if (msgPartial) {
           await db
@@ -3556,14 +3541,14 @@ export function createChatsStorage(db: DB) {
         const targetSwipe = swipes.find((s: any) => s.index === swipeIndex);
         if (!targetSwipe) return null;
 
-        const swipeExtra = parseExtraRecord(targetSwipe.extra);
+        const swipeExtra = parseJsonRecord(targetSwipe.extra);
         // A delayed automatic translation must not replace an edit or a translation the user hid.
         if (
           expectedContent !== undefined &&
           (targetSwipe.content !== expectedContent || swipeExtra.translationHidden === true)
         )
           return null;
-        const msgExtra = parseExtraRecord(msg.extra);
+        const msgExtra = parseJsonRecord(msg.extra);
         // A function reads each row's own extra, so neither copy loses what only it holds.
         const partial = typeof update === "function" ? update(swipeExtra) : update;
         if (!partial) return msg;
@@ -3600,7 +3585,7 @@ export function createChatsStorage(db: DB) {
       return withPatchQueue(messageExtraPatchQueues, id, async () => {
         const swipe = (await this.getSwipes(id)).find((row: any) => row.index === swipeIndex);
         if (!swipe) return null;
-        const next = update(getRoleplayCommandActivity(parseExtraRecord(swipe.extra)));
+        const next = update(getRoleplayCommandActivity(parseJsonRecord(swipe.extra)));
         if (!next) return null;
         return this.updateMessageExtraForSwipe(
           id,
@@ -3620,14 +3605,14 @@ export function createChatsStorage(db: DB) {
         const swipes = await this.getSwipes(id);
         const targetSwipe = swipes.find((swipe: any) => swipe.index === swipeIndex);
         if (!targetSwipe) return false;
-        const swipeExtra = parseExtraRecord(targetSwipe.extra);
+        const swipeExtra = parseJsonRecord(targetSwipe.extra);
         if (swipeExtra[key] && typeof swipeExtra[key] === "object") return false;
         await db
           .update(messageSwipes)
           .set({ extra: JSON.stringify({ ...swipeExtra, [key]: value }) })
           .where(and(eq(messageSwipes.messageId, id), eq(messageSwipes.id, targetSwipe.id)));
         if (msg.activeSwipeIndex === swipeIndex) {
-          const messageExtra = parseExtraRecord(msg.extra);
+          const messageExtra = parseJsonRecord(msg.extra);
           await db
             .update(messages)
             .set({ extra: JSON.stringify({ ...messageExtra, [key]: value }) })
@@ -3666,7 +3651,7 @@ export function createChatsStorage(db: DB) {
       const uniqueIds = Array.from(new Set(messageIds));
       const extraEntries = Object.entries(extra);
       const patchExtraJson = (rawExtra: unknown): { next: string; hiddenChanged: boolean } | null => {
-        const previous = parseExtraRecord(rawExtra);
+        const previous = parseJsonRecord(rawExtra);
         const hiddenChanged = (previous.hiddenFromAI === true) !== hidden;
         const extraChanged = extraEntries.some(([key, value]) =>
           value === undefined ? Object.prototype.hasOwnProperty.call(previous, key) : previous[key] !== value,
@@ -3692,7 +3677,7 @@ export function createChatsStorage(db: DB) {
                 hidden &&
                 id &&
                 options.respectManualIds?.has(id) &&
-                parseExtraRecord(row.extra).visibilityManual === true
+                parseJsonRecord(row.extra).visibilityManual === true
               ) {
                 return null;
               }
@@ -3739,7 +3724,7 @@ export function createChatsStorage(db: DB) {
       >();
 
       for (const row of userRows) {
-        const extra = parseExtraRecord(row.extra);
+        const extra = parseJsonRecord(row.extra);
         const snapshot = extra.personaSnapshot as
           | {
               personaId?: unknown;
@@ -3804,7 +3789,7 @@ export function createChatsStorage(db: DB) {
         .where(and(eq(messages.chatId, chatId), eq(messages.role, "user")));
 
       const matchesScope = (row: { extra: unknown }) => {
-        const extra = parseExtraRecord(row.extra);
+        const extra = parseJsonRecord(row.extra);
         const snapshot = extra.personaSnapshot as
           | {
               personaId?: unknown;
@@ -3842,7 +3827,7 @@ export function createChatsStorage(db: DB) {
         const swipes = await this.listSwipesByMessageIds(inScopeIds);
         const swipesByMessageId = new Map<string, typeof swipes>();
         for (const swipe of swipes) {
-          parseExtraRecord(swipe.extra);
+          parseJsonRecord(swipe.extra);
           const messageSwipesForId = swipesByMessageId.get(swipe.messageId) ?? [];
           messageSwipesForId.push(swipe);
           swipesByMessageId.set(swipe.messageId, messageSwipesForId);
@@ -3850,14 +3835,14 @@ export function createChatsStorage(db: DB) {
         const backups = new Map(
           inScopeIds.map((id) => {
             const row = userRowsById.get(id)!;
-            const messageExtra = parseExtraRecord(row.extra);
+            const messageExtra = parseJsonRecord(row.extra);
             return [
               id,
               {
                 messagePersonaSnapshot: messageExtra.personaSnapshot,
                 swipes: (swipesByMessageId.get(id) ?? []).map((swipe) => ({
                   index: swipe.index,
-                  personaSnapshot: parseExtraRecord(swipe.extra).personaSnapshot,
+                  personaSnapshot: parseJsonRecord(swipe.extra).personaSnapshot,
                 })),
               },
             ] as const;
@@ -3865,7 +3850,7 @@ export function createChatsStorage(db: DB) {
         );
         const updateMessageSnapshot = async (id: string, personaSnapshot: unknown) => {
           const row = await db.select({ extra: messages.extra }).from(messages).where(eq(messages.id, id)).limit(1);
-          const existing = parseExtraRecord(row[0]?.extra);
+          const existing = parseJsonRecord(row[0]?.extra);
           await db
             .update(messages)
             .set({ extra: JSON.stringify({ ...existing, personaSnapshot }) })
@@ -3879,7 +3864,7 @@ export function createChatsStorage(db: DB) {
             .limit(1);
           const row = rows[0];
           if (!row) return;
-          const existing = parseExtraRecord(row.extra);
+          const existing = parseJsonRecord(row.extra);
           await db
             .update(messageSwipes)
             .set({ extra: JSON.stringify({ ...existing, personaSnapshot }) })
@@ -3941,7 +3926,7 @@ export function createChatsStorage(db: DB) {
       return withPatchQueue(messageExtraPatchQueues, id, async () => {
         const msg = await this.getMessage(id);
         if (!msg) return null;
-        const existing = parseExtraRecord(msg.extra);
+        const existing = parseJsonRecord(msg.extra);
         const attachments = Array.isArray(existing.attachments) ? existing.attachments : [];
         const merged = { ...existing, attachments: [...attachments, attachment] };
         await db
@@ -3957,7 +3942,7 @@ export function createChatsStorage(db: DB) {
       return withPatchQueue(messageExtraPatchQueues, id, async () => {
         const msg = await this.getMessage(id);
         if (!msg || (msg.activeSwipeIndex ?? 0) !== swipeIndex) return null;
-        const existing = parseExtraRecord(msg.extra);
+        const existing = parseJsonRecord(msg.extra);
         const attachments = Array.isArray(existing.attachments) ? existing.attachments : [];
         const merged = { ...existing, attachments: [...attachments, attachment] };
         await db
@@ -3977,6 +3962,7 @@ export function createChatsStorage(db: DB) {
       const variables = newVariableReplay();
       const removedEntries = await withInterruptionQueue([id], async (locked) => {
         const existing = await this.getMessage(id);
+        if (existing) assertRoomRepliesRemovable(parseMetadata((await this.getById(existing.chatId))?.metadata), [id]);
         await hideShownSwipe(existing, { locked, variables });
         if (existing) await deleteGameStateForMessages([id], [existing.chatId]);
         await db.delete(messages).where(eq(messages.id, id));
@@ -4108,6 +4094,11 @@ export function createChatsStorage(db: DB) {
               ? and(inArray(messages.id, chunk), eq(messages.chatId, chatId))
               : inArray(messages.id, chunk);
             const existingRows = await db.select().from(messages).where(condition);
+            // The reply and marker are saved together. Recheck under this deletion's
+            // transaction before any swipe, advancement or tracker changes are undone.
+            const owners = new Set(existingRows.map((row) => row.chatId));
+            for (const owner of owners)
+              assertRoomRepliesRemovable(parseMetadata((await this.getById(owner))?.metadata), ids);
             // Recovery snapshots share the deletion's queues and transaction, so queued edits
             // are captured and a failed delete cannot leave a second copy in the trash.
             await beforeDelete?.(existingRows);
@@ -4126,13 +4117,13 @@ export function createChatsStorage(db: DB) {
                 .filter(
                   (swipe) =>
                     swipe.index === shownIndexById.get(swipe.messageId) &&
-                    parseExtraRecord(swipe.extra).macroVariableChanges,
+                    parseJsonRecord(swipe.extra).macroVariableChanges,
                 )
                 .map((swipe) => swipe.messageId),
             );
             for (const row of existingRows
               .filter((row) => {
-                const extra = parseExtraRecord(row.extra);
+                const extra = parseJsonRecord(row.extra);
                 return (
                   extra.rulesetAdvancement ||
                   extra.macroVariableChanges ||
@@ -4229,7 +4220,7 @@ export function createChatsStorage(db: DB) {
         // so its thinking/generationInfo isn't lost when we switch away
         // (skip when silent — greeting swipes don't need backfill)
         if (!silent && msg) {
-          const msgExtra = parseExtraRecord(msg.extra);
+          const msgExtra = parseJsonRecord(msg.extra);
           const activeSwipe = existing.find((s: any) => s.index === msg.activeSwipeIndex);
           if (activeSwipe) {
             await db
@@ -4288,11 +4279,11 @@ export function createChatsStorage(db: DB) {
         // Before switching, save current message content and extra onto the outgoing swipe.
         const msg = await this.getMessage(messageId);
         if (msg) {
-          const msgExtra = parseExtraRecord(msg.extra);
+          const msgExtra = parseJsonRecord(msg.extra);
           const outgoingSwipe = swipes.find((s: any) => s.index === msg.activeSwipeIndex);
           if (outgoingSwipe) {
             // The hide above undid a record only the swipe's row held; keep it there so showing it again redoes it.
-            const swipeVariables = parseExtraRecord(outgoingSwipe.extra).macroVariableChanges;
+            const swipeVariables = parseJsonRecord(outgoingSwipe.extra).macroVariableChanges;
             if (msgExtra.macroVariableChanges == null && swipeVariables != null)
               msgExtra.macroVariableChanges = swipeVariables;
             await db
@@ -4303,7 +4294,7 @@ export function createChatsStorage(db: DB) {
         }
 
         // Sync the target swipe's extra onto the message.
-        const swipeExtra = parseExtraRecord(target.extra);
+        const swipeExtra = parseJsonRecord(target.extra);
         await db
           .update(messages)
           .set({
@@ -4354,7 +4345,7 @@ export function createChatsStorage(db: DB) {
         if (!target || swipes.length <= 1) return null;
 
         const remaining = swipes.filter((s: any) => s.index !== index);
-        const currentExtra = parseExtraRecord(msg.extra);
+        const currentExtra = parseJsonRecord(msg.extra);
 
         const activeSwipeRemoved = msg.activeSwipeIndex === index;
         if (activeSwipeRemoved) await hideShownSwipe(msg, { locked, variables });
@@ -4369,7 +4360,7 @@ export function createChatsStorage(db: DB) {
           const replacement = remaining[index] ?? remaining[remaining.length - 1];
           if (replacement) {
             nextContent = replacement.content;
-            nextExtra = parseExtraRecord(replacement.extra);
+            nextExtra = parseJsonRecord(replacement.extra);
           }
         }
 
@@ -4483,7 +4474,7 @@ export function createChatsStorage(db: DB) {
         const swipes = await this.getSwipes(messageId);
         const target = swipes.find((s: any) => s.index === swipeIndex);
         if (!target) return;
-        const existing = parseExtraRecord(target.extra);
+        const existing = parseJsonRecord(target.extra);
         await db
           .update(messageSwipes)
           .set({ extra: JSON.stringify({ ...existing, ...partial }) })

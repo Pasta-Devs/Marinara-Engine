@@ -1,23 +1,19 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer, type ServerResponse } from "node:http";
-import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import type { ServerResponse } from "node:http";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // #10341: generating a Game map waits for the model, and the chat can be saved in the meantime (a Chat Settings
 // change). The map is now added to the chat as it is when the map arrives, so that change stays. Moving on the map
 // reads and writes inside the same per-chat metadata queue. Checked through the real routes, on a fresh database in
 // a temporary folder, against a local model that answers only when the test lets it.
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-map-generate-keeps-chat-changes-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("map-generate-keeps-chat-changes");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const { gameRoutes } = await import("../../../packages/server/src/routes/game.routes.js");
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
@@ -59,24 +55,18 @@ function reply(response: ServerResponse, stream: boolean) {
   );
 }
 
-const server = createServer((request, response) => {
-  let body = "";
-  request.on("data", (part) => (body += part));
-  request.on("end", () => {
-    if (request.url !== "/v1/chat/completions") return void response.writeHead(404).end();
-    const stream = (() => {
-      try {
-        return Boolean((JSON.parse(body) as { stream?: unknown }).stream);
-      } catch {
-        return false;
-      }
-    })();
-    modelReached();
-    void mayAnswer.then(() => reply(response, stream));
-  });
+const server = await startFakeProvider((request, response, body) => {
+  if (request.url !== "/v1/chat/completions") return void response.writeHead(404).end();
+  const stream = (() => {
+    try {
+      return Boolean((JSON.parse(body) as { stream?: unknown }).stream);
+    } catch {
+      return false;
+    }
+  })();
+  modelReached();
+  void mayAnswer.then(() => reply(response, stream));
 });
-await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
-const { port } = server.address() as AddressInfo;
 
 const db = await getDB();
 const app = Fastify();
@@ -86,7 +76,7 @@ try {
   const connection = await createConnectionsStorage(db).create({
     name: "Map maker",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${port}/v1`,
+    baseUrl: `${server.origin}/v1`,
     model: "map-maker",
     apiKey: "",
   });
@@ -159,7 +149,6 @@ try {
   console.log("map-generate-keeps-chat-changes: ok");
 } finally {
   await app.close();
-  server.close();
-  await closeDB?.();
-  rmSync(dataDir, { recursive: true, force: true });
+  await server.close();
+  await store.remove();
 }

@@ -12,6 +12,7 @@ import {
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
 import { getCapabilityPackageInstallIssue, manifest } from "../fixtures/ruleset-harness.js";
+import { readPublishedRulesetSchema } from "../fixtures/ruleset-schema.js";
 
 const readSource = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
 const baseText = readSource("docs/development/ruleset-5e-2014.example.json");
@@ -67,7 +68,7 @@ const findCombatStyles = (node: unknown): Record<string, unknown> | undefined =>
   }
   return undefined;
 };
-const publishedStyles = findCombatStyles(JSON.parse(readSource("docs/extending/ruleset.schema.json")));
+const publishedStyles = findCombatStyles(readPublishedRulesetSchema());
 assert.equal(publishedStyles?.uniqueItems, true);
 assert.deepEqual(publishedStyles?.contains, { enum: [...BUILT_IN_GAME_COMBAT_STYLES] });
 

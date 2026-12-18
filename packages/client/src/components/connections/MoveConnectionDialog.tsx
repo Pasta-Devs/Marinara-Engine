@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import type { ConnectionAccountListItem } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
 import { cn } from "../../lib/utils";
-import { useMoveConnection } from "../../hooks/use-connections";
+import { useMoveConnection, connectionKeys } from "../../hooks/use-connections";
 import { useCatalogSearch, useSplitModel } from "../../hooks/use-connection-accounts";
 import { Modal } from "../ui/Modal";
 import { ListFrame } from "./ListFrame";
@@ -179,7 +179,7 @@ function ModelStep({
 }) {
   const { t } = useTranslation();
   const plan = useQuery({
-    queryKey: ["connections", "move-candidates", row.id, target.id],
+    queryKey: connectionKeys.moveCandidates(row.id, target.id),
     queryFn: () =>
       api.get<MovePlan>(`/connections/${row.id}/move-candidates?accountId=${encodeURIComponent(target.id)}`),
   });

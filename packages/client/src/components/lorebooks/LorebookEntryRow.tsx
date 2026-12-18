@@ -75,6 +75,7 @@ import type {
 import { ExpandableTextarea, FieldGroup, KeysEditor, NumberField, ToggleButton } from "./LorebookFormFields";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { MariFieldReview } from "../characters/MariFieldReview";
+import { formatNumber, uiLocale } from "../../lib/format";
 
 /** The open entry drawer's unsaved form, for Professor Mari's in-field review in the lorebook editor. */
 export interface LorebookEntryDraft {
@@ -217,7 +218,7 @@ const MATCHING_SOURCE_OPTIONS: Array<{ value: LorebookMatchingSource; label: str
   { value: "persona_tags", label: "Persona tags" },
 ];
 
-// The triggers the server sends (lorebook-generation-runtime.ts, dry-run-route.ts, lorebooks.routes.ts test
+// The triggers the server sends (lorebook-generation-runtime.ts, prepare-dry-run.ts, lorebooks.routes.ts test
 // scan, game.routes.ts setup). `key` names `ui.lorebooks.contextfilters.trigger<Key>` and its `…Help` line.
 // "lorebook_assistant" was listed here but is never sent; a saved one still shows so it can be removed.
 const GENERATION_TRIGGER_OPTIONS: Array<{ value: string; key: string }> = [
@@ -855,11 +856,15 @@ export function LorebookEntryRow({
             className="shrink-0 rounded px-1 text-[0.625rem] tabular-nums text-[var(--muted-foreground)]"
             title={localizeUi("lorebook.editor.stats.firedTitle", {
               count: activationStat.count,
-              date: activationStat.lastActivatedAt ? new Date(activationStat.lastActivatedAt).toLocaleString() : "",
+              date: activationStat.lastActivatedAt
+                ? new Date(activationStat.lastActivatedAt).toLocaleString(uiLocale())
+                : "",
             })}
             aria-label={localizeUi("lorebook.editor.stats.firedTitle", {
               count: activationStat.count,
-              date: activationStat.lastActivatedAt ? new Date(activationStat.lastActivatedAt).toLocaleString() : "",
+              date: activationStat.lastActivatedAt
+                ? new Date(activationStat.lastActivatedAt).toLocaleString(uiLocale())
+                : "",
             })}
           >
             {localizeUi("lorebook.editor.stats.firedShort", { count: activationStat.count })}
@@ -1107,11 +1112,11 @@ export function LorebookEntryRow({
               !compact && "lg:inline-flex",
             )}
             title={localizeUi("ui.lorebooks.lorebookentryrow.value1TokensEstimated", {
-              value1: estimateTextTokens(entry.content).toLocaleString(),
+              value1: formatNumber(estimateTextTokens(entry.content)),
             })}
           >
             <Hash size="0.5625rem" />
-            {estimateTextTokens(entry.content).toLocaleString()}
+            {formatNumber(estimateTextTokens(entry.content))}
           </span>
         </div>
 
@@ -2074,7 +2079,7 @@ function ExpandedDrawer({
           }
         />
         <p className="mt-1 flex items-center gap-1 text-[0.625rem] text-[var(--muted-foreground)]">
-          <Hash size="0.5625rem" />~{estimateTextTokens(form.content ?? "").toLocaleString()}{" "}
+          <Hash size="0.5625rem" />~{formatNumber(estimateTextTokens(form.content ?? ""))}{" "}
           {localizeUi("ui.lorebooks.expandeddrawer.tokens")}
         </p>
       </FieldGroup>

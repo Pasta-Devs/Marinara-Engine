@@ -5,7 +5,7 @@
 import { constants, type Stats } from "node:fs";
 import { lstat, mkdir, open, readdir, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { renameWithRetry, writeFileAtomic } from "../utils/atomic-write.js";
+import { renameWithRetry, writeFileAtomic } from "./atomic-write.js";
 import { planFileAnswer } from "../utils/media-file-security.js";
 
 export type FolderFileInfo = {
@@ -18,15 +18,23 @@ export type FolderFileInfo = {
   lastModified: number;
 };
 
+export type FolderFileWriteOptions = {
+  /** Owner-only (0600) where the system has such modes; Windows keeps its own access rules. */
+  private?: boolean;
+};
+
+/** The mode of a private file: read and write for its owner only. */
+const PRIVATE_FILE_MODE = 0o600;
+
 export interface FolderFileStore {
   /** The file's bytes, or null when there is none. */
   read(path: string): Promise<Uint8Array | null>;
   /** The file as UTF-8 text, or null when there is none. */
   readText(path: string): Promise<string | null>;
   /** Replaces the whole file at once: a reader sees the old or the new content. Creates its folders. */
-  write(path: string, data: Uint8Array | string): Promise<void>;
+  write(path: string, data: Uint8Array | string, options?: FolderFileWriteOptions): Promise<void>;
   /** Adds to the end of the file, creating it and its folders. Not atomic: use it for logs. */
-  append(path: string, data: Uint8Array | string): Promise<void>;
+  append(path: string, data: Uint8Array | string, options?: FolderFileWriteOptions): Promise<void>;
   /** Renames a file or folder inside the store, replacing a file at `to`. */
   move(from: string, to: string): Promise<void>;
   /** Deletes a file or a whole folder. False when there was nothing to delete. */
@@ -129,16 +137,20 @@ export function openFolderFileStore(options: FolderFileStoreOptions): FolderFile
       const bytes = await read(path);
       return bytes ? new TextDecoder().decode(bytes) : null;
     },
-    async write(path, data) {
+    async write(path, data, writeOptions) {
       const { absolute } = await locate(path);
       await mkdir(dirname(absolute), { recursive: true });
-      await writeFileAtomic(absolute, data);
+      await writeFileAtomic(absolute, data, { mode: writeOptions?.private ? PRIVATE_FILE_MODE : undefined });
     },
-    async append(path, data) {
+    async append(path, data, writeOptions) {
       const { absolute } = await locate(path);
       await mkdir(dirname(absolute), { recursive: true });
-      const handle = await open(absolute, constants.O_WRONLY | constants.O_CREAT | constants.O_APPEND | openFlags);
+      const mode = writeOptions?.private ? PRIVATE_FILE_MODE : undefined;
+      const flags = constants.O_WRONLY | constants.O_CREAT | constants.O_APPEND | openFlags;
+      const handle = await open(absolute, flags, mode);
       try {
+        // The mode above applies only to a file this call creates; one that was there already is made private too.
+        if (mode !== undefined) await handle.chmod(mode);
         await handle.writeFile(data);
       } finally {
         await handle.close();

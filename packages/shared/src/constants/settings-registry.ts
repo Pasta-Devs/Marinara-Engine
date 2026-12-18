@@ -333,7 +333,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     tab: "advanced",
     label: "Multiplayer",
     description: "Optional shared roleplay, conversation and game sessions.",
-    aliases: ["multiplayer wip", "host", "join", "players", "invite", "shared", "online"],
+    aliases: ["party", "host", "join", "players", "invite", "shared", "online"],
   },
   {
     id: "features",

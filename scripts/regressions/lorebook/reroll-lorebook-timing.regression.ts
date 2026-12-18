@@ -1,29 +1,24 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // A reroll (regenerate / new swipe) is another take on the same reply, not a new turn: it must leave the chat's
 // lorebook sticky, cooldown, delay and ephemeral counters where the original reply left them (#10187).
-const dir = mkdtempSync(join(tmpdir(), "marinara-reroll-lore-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("reroll-lore");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
 
-const provider = createServer(async (request, response) => {
-  for await (const _chunk of request) void _chunk;
+const provider = await startFakeProvider((_request, response) => {
   const content = "The lantern sways.";
   response.writeHead(200, { "content-type": "text/event-stream" });
   response.end(
@@ -37,13 +32,10 @@ const app = Fastify();
 app.decorate("db", db);
 await app.register(generateRoutes, { prefix: "/api/generate" });
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Local reroll lore fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: "fixture",
     maxContext: 32768,
@@ -114,10 +106,8 @@ try {
   assert.equal(nextTurn.entryTimingStates?.[ids.sticky!]?.stickyCount, 2, "The next turn counts the sticky hold down");
   assert.equal(nextTurn.entryTimingStates?.[ids.cooldown!]?.cooldownRemaining, 2, "The next turn counts cooldown down");
 } finally {
-  provider.closeAllConnections();
-  await new Promise<void>((done) => provider.close(() => done()));
+  await provider.close();
   await app.close();
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await store.remove();
 }
 console.log("Rerolls leave lorebook sticky, cooldown, delay and ephemeral counters where the turn left them.");

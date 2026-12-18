@@ -18,20 +18,28 @@ import { keepsCodexDefaultEffort, parseStoredGenerationParameters } from "./gene
 import { resolveModelAccessPolicy } from "./model-access-policy.js";
 import { sentOutputBudget } from "./empty-response-reason.js";
 import { applyChatModelOverride, readChatModelOverride } from "./connection-resolution.js";
-import { buildGenerationPromptPresetCandidates } from "../../routes/generate/prompt-preset-selection.js";
+import {
+  buildGenerationPromptPresetCandidates,
+  type PromptPresetCandidate,
+} from "../../routes/generate/prompt-preset-selection.js";
 import { resolveBaseUrl } from "./connection-base-url.js";
 import { parseExtra } from "./prompt-attachments.js";
 
 type PromptPresetLookup = Pick<ReturnType<typeof createPromptsStorage>, "getById">;
 
-/** The first saved preset among generation's candidates, and which candidate it was (`request`, `connection` or `chat`). */
+/**
+ * The first saved preset among generation's candidates, and which candidate it was (`request`, `connection` or `chat`).
+ * `onMissing` hears each candidate passed over because no preset has its id.
+ */
 export async function findGenerationPromptPreset(
   presets: PromptPresetLookup,
   args: Parameters<typeof buildGenerationPromptPresetCandidates>[0],
+  onMissing?: (candidate: PromptPresetCandidate) => void,
 ) {
   for (const candidate of buildGenerationPromptPresetCandidates(args)) {
     const preset = await presets.getById(candidate.id);
     if (preset) return { preset, source: candidate.source };
+    onMissing?.(candidate);
   }
   return null;
 }

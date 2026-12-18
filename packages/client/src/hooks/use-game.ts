@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ApiError, api, isJsonRepairApiError, postGameStream } from "../lib/api-client";
 import { captureChatMetadataVersion, chatKeys, guardServerChatSnapshot } from "./use-chats";
+import { multiplayerKeys } from "./use-multiplayer";
 import { lorebookKeys } from "./use-lorebooks";
 import {
   clearPendingHudWidgetPersist,
@@ -64,6 +65,15 @@ export const gameKeys = {
   town: (chatId: string) => [...gameKeys.all, "town", chatId] as const,
   worldJournal: (chatId: string) => [...gameKeys.all, "world-journal", chatId] as const,
   dungeonMap: (chatId: string) => [...gameKeys.all, "dungeon-map", chatId] as const,
+  journal: (chatId: string) => [...gameKeys.all, "journal", chatId] as const,
+  /** Under the world journal's key, so its refreshes reach it, but never the same entry: this one keeps only the
+   *  story's part, which the World tab's query must not read as its journal. */
+  storyJournal: (chatId: string | null, turnKey: string | null) =>
+    [...gameKeys.all, "world-journal", chatId, turnKey, "story"] as const,
+  sceneVideos: (chatId: string | null) => [...gameKeys.all, "scene-videos", chatId] as const,
+  sessionReplay: (sessionChatId: string) => [...gameKeys.all, "session-replay", sessionChatId] as const,
+  marinaraUpgradePreview: (chatId: string) =>
+    [...gameKeys.all, "marinara", "upgrade-legacy", "preview", chatId] as const,
 };
 
 // Types
@@ -383,22 +393,29 @@ export function useStartSession() {
       });
     },
     onSuccess: (res, variables) => {
-      useGameAssetStore.getState().resetPlaybackState();
-      store.getState().setActiveGame(variables.gameId, res.sessionChat.id, null);
-      store.getState().setSessionNumber(res.sessionNumber);
+      // The stream can return the storage row with JSON metadata. The lobby needs the saved setup on first mount.
+      const sessionChat = patchChatMetadata(res.sessionChat, {})!;
+      if (sessionChat.metadata.multiplayer?.role === "host") {
+        void qc.invalidateQueries({ queryKey: multiplayerKeys.host, exact: true });
+      }
       // Deliberately unguarded (#5641): the session chat id is unknown until
       // the response arrives, and a chat being started/switched to has no
       // concurrent local metadata edits to protect.
-      qc.setQueryData(chatKeys.detail(res.sessionChat.id), res.sessionChat);
+      qc.setQueryData(chatKeys.detail(sessionChat.id), sessionChat);
       const chatStore = useChatStore.getState();
-      chatStore.setActiveChatId(res.sessionChat.id);
-      chatStore.setActiveChat(res.sessionChat);
+      if (chatStore.activeChatId === variables.sourceChatId) {
+        useGameAssetStore.getState().resetPlaybackState();
+        store.getState().setActiveGame(variables.gameId, sessionChat.id, null);
+        store.getState().setSessionNumber(res.sessionNumber);
+        chatStore.setActiveChatId(sessionChat.id);
+        chatStore.setActiveChat(sessionChat);
+      }
       toast.success(`Session ${res.sessionNumber} is ready.`, {
         id: `game-session-start:${variables.gameId}`,
       });
       qc.invalidateQueries({ queryKey: chatKeys.list() });
       qc.invalidateQueries({ queryKey: gameKeys.sessions(variables.gameId) });
-      qc.invalidateQueries({ queryKey: chatKeys.messages(res.sessionChat.id) });
+      qc.invalidateQueries({ queryKey: chatKeys.messages(sessionChat.id) });
     },
     onError: (err, variables) => {
       console.error("[startSession] Error:", err);
@@ -766,7 +783,7 @@ export function useMoveOnMap() {
         store.getState().setCurrentMap(res.map);
       }
       qc.invalidateQueries({ queryKey: chatKeys.detail(variables.chatId) });
-      qc.invalidateQueries({ queryKey: [...gameKeys.all, "journal", variables.chatId] });
+      qc.invalidateQueries({ queryKey: gameKeys.journal(variables.chatId) });
     },
   });
 }
@@ -1057,7 +1074,7 @@ export function useUpdateReputation() {
     onSuccess: (res, variables) => {
       store.getState().setNpcs(res.npcs as any[]);
       qc.invalidateQueries({ queryKey: chatKeys.detail(variables.chatId) });
-      qc.invalidateQueries({ queryKey: [...gameKeys.all, "journal", variables.chatId] });
+      qc.invalidateQueries({ queryKey: gameKeys.journal(variables.chatId) });
     },
   });
 }

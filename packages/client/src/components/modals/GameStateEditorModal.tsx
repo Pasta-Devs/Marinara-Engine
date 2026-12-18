@@ -21,6 +21,7 @@ import { chatKeys } from "../../hooks/use-chats";
 import { useChatStore } from "../../stores/chat.store";
 import { useGameStateStore } from "../../stores/game-state.store";
 import { Spinner } from "../ui/Spinner";
+import { agentKeys } from "../../hooks/use-agents";
 
 interface GameStateEditorModalProps {
   open: boolean;
@@ -232,7 +233,7 @@ export function GameStateEditorModal({ open, onClose, chatId, initialSectionId }
       });
       const saved = await api.get<GameState | null>(`/chats/${chatId}/game-state`);
       qc.setQueryData(queryKey, saved);
-      void qc.invalidateQueries({ queryKey: ["agent-suite", "game-state", chatId] });
+      void qc.invalidateQueries({ queryKey: agentKeys.suiteGameState(chatId) });
       if (useChatStore.getState().activeChatId === chatId) useGameStateStore.getState().setGameState(saved);
       toast.success(localizeUi("ui.stateEditor.gameState.saved"));
     },

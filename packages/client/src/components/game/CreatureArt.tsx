@@ -17,11 +17,12 @@ import {
 } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
 import { REDUCED_MOTION_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
+import { gamePackKeys } from "../../lib/query-keys";
 
 /** The creature pack chosen in the library, or none (none chosen, none stored, or one that does not read). */
 export function useCreaturePack(): CreaturePack | null {
   const { data } = useQuery({
-    queryKey: ["game", "creature-pack"],
+    queryKey: gamePackKeys.creatures,
     queryFn: async () => {
       try {
         const answer = await api.get<{ pack: unknown }>("/game-tile-packs/creatures");

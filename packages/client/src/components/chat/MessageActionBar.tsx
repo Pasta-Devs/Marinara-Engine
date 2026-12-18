@@ -269,8 +269,9 @@ function MessageMoreActions({
         side="top"
         align={align === "right" ? "end" : "start"}
         gap={7}
-        // Under the popups its rows open (marks, emoji picker: 9999; Popover: 10050), so they cover it.
-        zIndex={9998}
+        // One step under the popups its rows open (marks and the emoji picker on the popup layer, Popover on the picker
+        // layer), so they cover it.
+        zIndex="calc(var(--mari-layer-popup) - 1)"
         role="dialog"
         aria-label={label}
         className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-[min(26rem,70dvh)] w-[min(19rem,calc(100vw-1rem))] rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] text-[var(--foreground)]"
@@ -382,7 +383,7 @@ export function MessageActionsContextMenu({
       role="dialog"
       aria-label={t("chat.message.actions.more")}
       data-component="MessageActionsContextMenu"
-      style={{ position: "fixed", left: pos.left, top: pos.top, zIndex: 9998 }}
+      style={{ position: "fixed", left: pos.left, top: pos.top, zIndex: "calc(var(--mari-layer-popup) - 1)" }}
       className="mari-context-menu marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-[min(26rem,calc(var(--mari-visual-viewport-height,100dvh)-0.5rem))] w-[min(19rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-1.5 text-[var(--foreground)] shadow-xl animate-fade-in-up"
       onClick={(event) => event.stopPropagation()}
       onContextMenu={(event) => event.preventDefault()}

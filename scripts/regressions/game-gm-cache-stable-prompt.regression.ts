@@ -171,3 +171,8 @@ const guidedSetup = buildSetupPrompt({
 });
 assert.match(guidedSetup, /<game_opening>[\s\S]*ask for asylum\.[\s\S]*storyArc begins from this situation/);
 assert.ok(!buildSetupPrompt({}).includes("<game_opening>"), "a game with no intro sends no opening block");
+
+const partySetup = buildSetupPrompt({ playerName: "Luna", guestPlayerNames: ["Rowan"], partyNames: ["Guide"] });
+assert.match(partySetup, /Allowed characterCards names: Luna, Rowan, Guide\n/);
+assert.match(partySetup, /Allowed partyArcs names: Guide\n/);
+assert.match(partySetup, /Hard rule: characterCards .*host player.*guest players.*starting party members/);
