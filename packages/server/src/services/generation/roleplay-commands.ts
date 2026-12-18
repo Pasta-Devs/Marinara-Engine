@@ -870,9 +870,14 @@ export function buildRoleplayPersonalContext(args: {
   characters: readonly { id: string; name: string }[];
   characterId: string | null;
   individual: boolean;
+  /**
+   * A Merged group reply, as the caller reads it from the roster: a cast whose cards don't all resolve
+   * (`characters` shorter than the roster) is still Merged.
+   */
+  merged: boolean;
   format: WrapFormat;
 }): string {
-  const merged = args.characters.length > 1 && !args.individual;
+  const merged = args.merged && !args.individual;
   if (!merged && !args.characterId) return "";
   const inactive = new Set(Array.isArray(args.metadata.inactiveCharacterIds) ? args.metadata.inactiveCharacterIds : []);
   const activeCharacters = args.characters.filter((character) => !inactive.has(character.id));

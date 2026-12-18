@@ -10070,6 +10070,7 @@ export function createGenerationRunner(
               characters: personalCharacters,
               characterId: roleplayPrivateAvailable ? targetCharId : null,
               individual: usesIndividualGroupGeneration,
+              merged: roleplayMergedNarrator,
               format: wrapFormat,
             });
             appendRoleplayPromptTail(

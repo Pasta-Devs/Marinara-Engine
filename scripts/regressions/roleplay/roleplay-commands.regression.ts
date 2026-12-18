@@ -474,6 +474,7 @@ for (const format of ["xml", "markdown", "none"] as const) {
       characters,
       characterId,
       individual: true,
+      merged: false,
       format,
     });
   assert.match(context("alice"), /ALICE_LIE/u);
@@ -624,6 +625,7 @@ const mergedContext = buildRoleplayPersonalContext({
   characters,
   characterId: "alice",
   individual: false,
+  merged: true,
   format: "xml",
 });
 assert.match(mergedContext, /^Private notes\. You narrate and voice every character/u);
@@ -679,6 +681,7 @@ const notesFor = (characterId: string | null, individual: boolean, overrides = {
     characters,
     characterId,
     individual,
+    merged: !individual,
     format: "markdown",
   });
 for (const narratorId of ["narrator", undefined]) {
@@ -698,6 +701,32 @@ for (const narratorId of ["narrator", undefined]) {
 assert.match(notesFor("bob", true), /BOB_PLAN/u);
 assert.doesNotMatch(notesFor("bob", true), /NARRATOR_THREAD|USER_PLAN/u);
 assert.equal(notesFor("alice", true), "", "Alice keeps none of the narrator's or Bob's notes");
+// The roster decides Merged, not how many cards resolved: one deleted card must not hide every note.
+const oneResolved = buildRoleplayPersonalContext({
+  messages: mergedHistory,
+  metadata,
+  characters: [{ id: "bob", name: "Bob" }],
+  characterId: null,
+  individual: false,
+  merged: true,
+  format: "markdown",
+});
+assert.match(oneResolved, /NARRATOR_THREAD/u);
+assert.match(oneResolved, /Known only to Bob\.\n\nBOB_PLAN/u);
+assert.match(oneResolved, /USER_PLAN/u);
+assert.equal(
+  buildRoleplayPersonalContext({
+    messages: mergedHistory,
+    metadata,
+    characters,
+    characterId: null,
+    individual: false,
+    merged: false,
+    format: "markdown",
+  }),
+  "",
+  "a reply that is neither Merged nor targeted reads no notes",
+);
 assert.equal(notesFor("alice", true, { roleplayCommandNarratorId: undefined }), "");
 assert.match(notesFor("narrator", true), /### Narrator's Personal Notes\nNARRATOR_THREAD/u);
 assert.match(notesFor("narrator", true), /BOB_PLAN/u);

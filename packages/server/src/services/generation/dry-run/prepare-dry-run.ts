@@ -1688,6 +1688,7 @@ export async function prepareDryRun(
         characters: personalCharacters,
         characterId: target,
         individual,
+        merged: allCharacterIds.length > 1 && !individual,
         format: wrapFormat,
       }),
       buildRoleplayCommandsReminder({

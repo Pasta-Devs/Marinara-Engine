@@ -151,10 +151,12 @@ export function getRoleplayPrivateCommands(extra: Record<string, unknown>): Owne
     ({ command, deleted, error, noteOwner }): OwnedRoleplayPrivateCommand[] => {
       if (error) return [];
       const owner = typeof noteOwner === "string" && noteOwner ? { owner: noteOwner } : {};
-      if (command.type === "notes") return [{ ...(deleted ? { type: "dismiss_notes" as const } : command), ...owner }];
-      if (command.type === "memory")
-        return [{ ...(deleted ? { type: "dismiss_memory" as const, id: command.id } : command), ...owner }];
-      return command.type === "dismiss_notes" || command.type === "dismiss_memory" ? [{ ...command, ...owner }] : [];
+      let current: RoleplayPrivateCommand;
+      if (command.type === "notes") current = deleted ? { type: "dismiss_notes" } : command;
+      else if (command.type === "memory") current = deleted ? { type: "dismiss_memory", id: command.id } : command;
+      else if (command.type === "dismiss_notes" || command.type === "dismiss_memory") current = command;
+      else return [];
+      return [{ ...current, ...owner }];
     },
   );
 }
