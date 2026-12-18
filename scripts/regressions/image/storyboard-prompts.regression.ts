@@ -300,7 +300,7 @@ const cases: RegressionCase[] = [
       );
 
       const generateRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
         "utf8",
       );
       assert.match(generateRouteSource, /shouldSuppressIllustratorForegroundForStoryboard\(\{/u);

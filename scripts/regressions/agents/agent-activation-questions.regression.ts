@@ -149,7 +149,10 @@ assert.deepEqual(
   filterLanguageGenerationConnections([{ provider: "decision" }, { provider: "audio" }, { provider: "openrouter" }]),
   [{ provider: "openrouter" }],
 );
-const source = readFileSync(new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url), "utf8");
+const source = readFileSync(
+  new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
+  "utf8",
+);
 const builtInsIndex = source.indexOf("const builtInAgentTypes");
 const cadenceIndex = source.indexOf("shouldSkipAgentByMessageInterval({", builtInsIndex);
 const questionGateIndex = source.indexOf("const inactivePreGenerationQuestionIds");

@@ -58,7 +58,7 @@ const db = await getDB();
 const chats = createChatsStorage(db);
 const app = Fastify();
 app.decorate("db", db);
-let generate: import("../../packages/server/src/routes/generate.routes.js").GenerationRunner | undefined;
+let generate: import("../../packages/server/src/services/generation/run-generation.js").GenerationRunner | undefined;
 await app.register(generateRoutes, {
   prefix: "/api/generate",
   onRunnerReady: (runner) => {

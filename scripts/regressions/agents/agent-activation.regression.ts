@@ -25,7 +25,7 @@ assert.equal(
 );
 
 const generateRouteSource = readFileSync(
-  join(repositoryRoot, "packages/server/src/routes/generate.routes.ts"),
+  join(repositoryRoot, "packages/server/src/services/generation/run-generation.ts"),
   "utf8",
 ).replace(/\r\n/gu, "\n");
 assert.match(

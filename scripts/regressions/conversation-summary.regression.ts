@@ -199,7 +199,7 @@ assert.match(
 );
 
 const generateRouteSource = await readFile(
-  new URL("../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+  new URL("../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
   "utf8",
 );
 assert.match(

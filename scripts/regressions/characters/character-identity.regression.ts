@@ -76,7 +76,10 @@ assert.equal(
   "A missing selected character identity must not fall back to the global Persona",
 );
 
-const generateSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/generate.routes.ts"), "utf8");
+const generateSource = readFileSync(
+  join(repositoryRoot, "packages/server/src/services/generation/run-generation.ts"),
+  "utf8",
+);
 const dryRunSource = readFileSync(
   join(repositoryRoot, "packages/server/src/services/generation/dry-run/prepare-dry-run.ts"),
   "utf8",

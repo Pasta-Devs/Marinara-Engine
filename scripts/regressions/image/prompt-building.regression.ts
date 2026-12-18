@@ -385,7 +385,7 @@ const cases: RegressionCase[] = [
       // Writer paths pass the active grammar to cleanup before configured text is added.
       const routeSource = (path: string) =>
         readFileSync(new URL(`../../../packages/server/src/${path}`, import.meta.url), "utf8");
-      const generateRoute = routeSource("routes/generate.routes.ts");
+      const generateRoute = routeSource("services/generation/run-generation.ts");
       assert.match(
         generateRoute,
         /const writerPrompt = removeCopiedPromptGuidance\(imagePrompt, writerGuidance, \{ promptMode \}\);/u,

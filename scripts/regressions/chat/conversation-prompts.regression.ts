@@ -161,7 +161,7 @@ const cases: RegressionCase[] = [
     name: "character advanced prompts stay wired into Conversation and Game runtime assembly",
     run() {
       const generateRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
         "utf8",
       );
       const dryRunRouteSource = readFileSync(
@@ -731,7 +731,7 @@ const cases: RegressionCase[] = [
       assert.equal(contextSource.includes(instruction), false);
 
       const routeSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
         "utf8",
       );
       assert.match(routeSource, /groupTurnPromptEnabled && chatMode === "roleplay"/u);
@@ -813,7 +813,7 @@ const cases: RegressionCase[] = [
     name: "Conversation reaction syntax is advertised only inside Commands",
     run() {
       const routeSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
         "utf8",
       );
       const commandSource = readFileSync(

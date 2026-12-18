@@ -71,7 +71,7 @@ for (const [path, expression] of [
     'estimateTextTokens(selectedContextSources.map((source) => source.content).join(""))',
   ],
   [
-    "packages/server/src/routes/generate.routes.ts",
+    "packages/server/src/services/generation/run-generation.ts",
     'estimateTextTokens((assembled.lorebookActivatedEntries ?? []).map((entry) => entry.content).join(""))',
   ],
   [

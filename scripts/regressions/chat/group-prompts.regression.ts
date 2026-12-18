@@ -243,7 +243,7 @@ const cases: RegressionCase[] = [
     name: "manual group generation does not inject a duplicate recent transcript prompt",
     run() {
       const routeSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
         "utf8",
       );
       const forbiddenFragments = [
@@ -254,7 +254,7 @@ const cases: RegressionCase[] = [
       ];
 
       for (const fragment of forbiddenFragments) {
-        assert.equal(routeSource.includes(fragment), false, `${fragment} must not be present in generate.routes.ts`);
+        assert.equal(routeSource.includes(fragment), false, `${fragment} must not be present in run-generation.ts`);
       }
     },
   },

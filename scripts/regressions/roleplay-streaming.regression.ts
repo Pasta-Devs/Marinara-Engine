@@ -98,7 +98,7 @@ assert.deepEqual(resolveMessageReasoningDisplay({ generationInfo: { tokensReason
 });
 
 const generateRouteSource = readSourceText(
-  new URL("../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+  new URL("../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
   "utf8",
 );
 // The tool-call rounds live in their own module (#7573).
