@@ -1,4 +1,4 @@
-import { extname } from "node:path";
+import { extname } from "../../platform/host-path.js";
 import { fileInfo, readFileBytes } from "../../platform/files.js";
 import { resolveStoredAvatarFile } from "../image/avatar-file-lifecycle.js";
 import { bytesToBase64 } from "@marinara-engine/shared";

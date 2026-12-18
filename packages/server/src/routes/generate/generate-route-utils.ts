@@ -1,4 +1,4 @@
-import { isDeepStrictEqual } from "node:util";
+import { isDeepStrictEqual } from "../../platform/deep-equal.js";
 import {
   applyTrackerFieldLocksToGameStatePatch,
   characterCustomFieldTrackerLockKey,

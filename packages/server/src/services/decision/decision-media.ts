@@ -13,7 +13,7 @@
  * still gets the text alone. Each reference loads lazily, so a gate pays nothing for
  * pictures it was not asked to look at.
  */
-import { extname, join } from "node:path";
+import { extname, join } from "../../platform/host-path.js";
 import {
   MAX_DECISION_CLIPS,
   MAX_DECISION_PICTURES,

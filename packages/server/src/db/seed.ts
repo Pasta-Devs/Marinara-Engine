@@ -23,8 +23,7 @@ import {
   type ChatPresetSettings,
   type PresetChoiceRemaps,
 } from "@marinara-engine/shared";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { dirname, fileURLToPath, join } from "../platform/host-path.js";
 import { sha256Hex } from "../utils/sha256.js";
 import { readTextFileSync } from "../platform/files.js";
 import { eq, inArray } from "./file-query.js";

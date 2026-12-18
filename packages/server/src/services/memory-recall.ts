@@ -7,7 +7,7 @@ import { eq, desc, and, gt, inArray, isNotNull, isNull, lt } from "../db/file-qu
 import type { DB } from "../db/connection.js";
 import { chats, messages, memoryChunks } from "../db/schema/index.js";
 import { newId, now } from "../utils/id-generator.js";
-import { localEmbed } from "./local-embedder.js";
+import { localEmbed } from "../platform/local-models/local-embedder.js";
 import { isEmbeddingVector } from "./llm/embedding-vector.js";
 import { logger } from "../lib/logger.js";
 import { parseRoleplayUserCommands } from "./generation/roleplay-commands.js";

@@ -32,7 +32,8 @@ import type {
 } from "@marinara-engine/shared";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
-import { createFolder, pathExists, removeFile, writeFileBytes } from "../../platform/import-files.js";
+import { createFolder, pathExists, removeFile } from "../../platform/import-files.js";
+import { writeFileBytes } from "../../platform/files.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
 import { parseJsonBytes } from "../../utils/large-json.js";
 import { openZipArchive, type ZipArchive } from "../../lib/zip-reader.js";

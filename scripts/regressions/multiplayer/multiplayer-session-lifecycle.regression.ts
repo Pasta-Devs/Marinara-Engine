@@ -26,8 +26,8 @@ const { createFileNativeDB } = await import("../../../packages/server/src/db/fil
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { MultiplayerService, decodeMultiplayerInvite, encodeMultiplayerInvite } =
   await import("../../../packages/server/src/services/multiplayer/service.js");
-const { startMultiplayerPeerServer } = await import("../../../packages/server/src/services/multiplayer/peer-server.js");
-const { requestMultiplayerPeer } = await import("../../../packages/server/src/services/multiplayer/peer-client.js");
+const { startMultiplayerPeerServer } = await import("../../../packages/server/src/platform/multiplayer/peer-server.js");
+const { requestMultiplayerPeer } = await import("../../../packages/server/src/platform/multiplayer/peer-client.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const hostDb = await getDB();

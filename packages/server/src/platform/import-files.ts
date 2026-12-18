@@ -1,7 +1,7 @@
 // The files an import reads and writes: the SillyTavern folder a bulk import scans and reads, and the pictures and
 // files the importers write into the data folder. services/import decides what to read, what it means and where it
 // goes; this module only touches the disk.
-import { copyFile, lstat, mkdir, open, readdir, readFile, stat, unlink, writeFile } from "node:fs/promises";
+import { copyFile, lstat, mkdir, open, readdir, readFile, stat, unlink } from "node:fs/promises";
 import { existsSync, readdirSync } from "node:fs";
 import { extname, join, resolve, sep } from "node:path";
 
@@ -31,10 +31,6 @@ export async function fileTimes(path: string): Promise<{ mtime: Date }> {
 
 export async function createFolder(dir: string): Promise<void> {
   await mkdir(dir, { recursive: true });
-}
-
-export function writeFileBytes(path: string, bytes: Uint8Array): Promise<void> {
-  return writeFile(path, bytes);
 }
 
 export function copyFileTo(source: string, destination: string): Promise<void> {

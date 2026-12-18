@@ -1,4 +1,4 @@
-import { extname, relative } from "node:path";
+import { extname, relative } from "../../platform/host-path.js";
 import type { DB } from "../../db/connection.js";
 import { inArray } from "../../db/file-query.js";
 import { isLazyUnitTable } from "../../db/file-backed-store.js";

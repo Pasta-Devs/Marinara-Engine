@@ -2,7 +2,7 @@
 // chat-metadata keys before it is written. Each allow-listed key has its own
 // check; names can't change, because cards, NPCs, the party, live sheets and
 // bags all find each other by name.
-import { isDeepStrictEqual } from "node:util";
+import { isDeepStrictEqual } from "../../platform/deep-equal.js";
 import {
   normalizeCharacterLookupName,
   readRulesetSheetEnvelope,

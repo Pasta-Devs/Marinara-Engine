@@ -5,8 +5,8 @@ import {
 } from "../services/image/entity-image-variants.js";
 import type { FastifyInstance } from "fastify";
 import { sha256Hex } from "../utils/sha256.js";
-import { mkdir, writeFile, unlink } from "node:fs/promises";
-import { basename, join, extname } from "node:path";
+import { makeFolder, removeFile, writeFileBytes } from "../platform/files.js";
+import { basename, join, extname } from "../platform/host-path.js";
 import { getSharp } from "../services/image/sharp-runtime.js";
 import { readGalleryTagPayload } from "../services/image/gallery-tag-payload.js";
 import {
@@ -138,10 +138,10 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
         }
         const sharp = await getSharp();
         const dimensions = await sharp(bytes).metadata();
-        await mkdir(dir, { recursive: true });
+        await makeFolder(dir);
         let committed = false;
         try {
-          await writeFile(path, bytes);
+          await writeFileBytes(path, bytes);
           const fields = { filePath, width: dimensions.width, height: dimensions.height };
           const image =
             existing ??
@@ -152,7 +152,7 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
           committed = true;
           return present(image, entity.id);
         } catch (error) {
-          if (!committed) await unlink(path).catch(() => undefined);
+          if (!committed) await removeFile(path).catch(() => undefined);
           throw error;
         }
       });
@@ -310,10 +310,10 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
             fallback,
           });
           signal.throwIfAborted();
-          await mkdir(dir, { recursive: true });
+          await makeFolder(dir);
           const filename = `${newId()}.${generated.ext}`;
           savedPath = join(dir, filename);
-          await writeFile(savedPath, Buffer.from(generated.base64, "base64"));
+          await writeFileBytes(savedPath, Buffer.from(generated.base64, "base64"));
           signal.throwIfAborted();
           const tag = readGalleryTagPayload(
             { customKind: original!.customKind, customName: original!.customName },
@@ -358,7 +358,7 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
           savedPath = undefined;
           return present(image, entity.id);
         } catch (error) {
-          if (savedPath) await unlink(savedPath).catch(() => undefined);
+          if (savedPath) await removeFile(savedPath).catch(() => undefined);
           if (error instanceof NovelAiEditInputError) return reply.status(400).send({ error: error.message });
           if (error instanceof ImageFileOutputRequiredError) {
             return reply.status(400).send({

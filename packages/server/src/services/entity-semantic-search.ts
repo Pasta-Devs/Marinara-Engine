@@ -13,7 +13,7 @@
 // user which one — never a silent wrong guess.
 import { normalizeTextForMatch } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
-import { localEmbed } from "./local-embedder.js";
+import { localEmbed } from "../platform/local-models/local-embedder.js";
 import { calibrateLorebookSimilarity, cosineSimilarity, lorebookSimilarityBaseline } from "./lorebook/embeddings.js";
 import { embedMemoryRecallTexts, type MemoryRecallEmbeddingOptions } from "./memory-recall.js";
 
