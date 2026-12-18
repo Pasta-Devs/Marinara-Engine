@@ -25455,6 +25455,9 @@ function builderChoicesIssues(
     return peers;
   };
   const seen = new Map<string, string>();
+  const unreadCatalogs = (definition.catalogs ?? []).some(
+    (catalog) => (catalog.asset && !catalog.entries) || catalog.from,
+  );
   const catalogById = new Map((definition.catalogs ?? []).map((catalog) => [catalog.id, catalog]));
   const hasFilter = (entry: RulesetCatalogEntry, filterId: string, value: string | number) => {
     const have = entry.filters?.[filterId];
@@ -25543,6 +25546,31 @@ function builderChoicesIssues(
     choice.onDuplicate
       ? definition.sheet[choice.what].map((entry) => entry.id)
       : (choice.from ?? definition.sheet[choice.what].map((entry) => entry.id));
+  // Every entry a catalog step can offer, and every entry their grants give in turn: what a pick can reach.
+  const reachable = new Set(
+    steps.flatMap((step) =>
+      step.kind === "catalog"
+        ? chained(stepOffers(step).map((entry) => ({ catalog: step.catalog, entry }))).map((each) => each.entry)
+        : [],
+    ),
+  );
+  // A stacked copy applies its grants again each time it is given, so one that gives back the entry that
+  // gives it would never end.
+  for (const [catalogIndex, catalog] of (definition.catalogs ?? []).entries())
+    for (const [entryIndex, entry] of (catalog.entries ?? []).entries())
+      entry.grants?.entries?.add?.forEach((given, addIndex) => {
+        if (!given.stacks || !given.applyGrants) return;
+        const back = (catalogById.get(given.catalog)?.entries ?? []).some(
+          (each) =>
+            given.ids.includes(each.id) &&
+            chained([{ catalog: given.catalog, entry: each }]).some((found) => found.entry === entry),
+        );
+        if (back)
+          add(
+            ["catalogs", catalogIndex, "entries", entryIndex, "grants", "entries", "add", addIndex, "stacks"],
+            "A stacked grant whose entries give back the entry that gives them never ends",
+          );
+      });
   type Writes = Record<"abilities" | "fields" | "skills" | "saves" | "lists", Set<string>>;
   const ratingWritesInto = (writes: Writes) => (target: RulesetBuilderRatingTarget) => {
     if ("ability" in target) writes.abilities.add(target.ability);
@@ -25618,7 +25646,7 @@ function builderChoicesIssues(
           for (const choice of entry.grants?.trained?.choose ?? [])
             for (const id of choiceIds(choice)) changes[hostIndex]![choice.what].add(id);
           // What a later grant raises is what the choices shown here hold (1.870).
-          for (const ref of entry.grants?.trained?.fromChoices ?? [])
+          for (const ref of reachable.has(entry) ? (entry.grants?.trained?.fromChoices ?? []) : [])
             for (const choice of trainedChoices.get(ref) ?? [])
               for (const id of choiceIds(choice)) changes[hostIndex]![choice.what].add(id);
         }
@@ -25631,7 +25659,7 @@ function builderChoicesIssues(
               for (const id of definition.catalogs?.find((each) => each.id === choice.catalog)?.feeds ?? [])
                 changes[hostIndex]!.lists.add(id);
               // Chosen here, an entry whose grants apply writes all it grants (1.870).
-              if (choice.applyGrants)
+              if (choice.applyGrants && reachable.has(entry))
                 for (const given of chained(
                   choiceCandidates(choice).map((each) => ({ catalog: choice.catalog, entry: each })),
                 ))
@@ -25743,7 +25771,7 @@ function builderChoicesIssues(
       }
       // An entry a grant gives whose own grants apply (1.870) offers its choices under this step too.
       const own = new Set((catalog?.entries ?? []).map((entry) => `${step.catalog}/${entry.id}`));
-      for (const given of chained((catalog?.entries ?? []).map((entry) => ({ catalog: step.catalog, entry })))) {
+      for (const given of chained(stepOffers(step).map((entry) => ({ catalog: step.catalog, entry })))) {
         if (own.has(`${given.catalog}/${given.entry.id}`)) continue;
         const givenCatalog = definition.catalogs?.findIndex((each) => each.id === given.catalog) ?? -1;
         const givenIndex = definition.catalogs?.[givenCatalog]?.entries?.indexOf(given.entry) ?? -1;
@@ -25771,14 +25799,17 @@ function builderChoicesIssues(
           seen.set(key, kind);
         }
       });
-    // A grant raises what an earlier skill or save choice holds (1.870), so it must name one.
+    // A grant raises what an earlier skill or save choice holds (1.870), so it must name one. With a
+    // catalog file not read in this pass, the choice may be in it: the check waits for the pass that
+    // reads every file.
     if (step.kind === "catalog")
-      for (const { entry } of chained(
-        (catalogById.get(step.catalog)?.entries ?? []).map((entry) => ({ catalog: step.catalog, entry })),
-      ))
+      for (const entry of new Set([
+        ...(catalogById.get(step.catalog)?.entries ?? []),
+        ...chained(stepOffers(step).map((entry) => ({ catalog: step.catalog, entry }))).map((each) => each.entry),
+      ]))
         entry.grants?.trained?.fromChoices?.forEach((ref, refIndex) => {
           const kind = seen.get(ref);
-          if (kind === "skills" || kind === "saves") return;
+          if (kind === "skills" || kind === "saves" || unreadCatalogs) return;
           const catalogIndex = definition.catalogs?.findIndex((each) => each.entries?.includes(entry)) ?? -1;
           const entryIndex = definition.catalogs?.[catalogIndex]?.entries?.indexOf(entry) ?? -1;
           add(

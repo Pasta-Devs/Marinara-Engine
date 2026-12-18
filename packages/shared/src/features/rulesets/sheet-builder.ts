@@ -941,9 +941,10 @@ export interface RulesetBuilderGrant {
   given?: true;
 }
 
-/** How deep a chain of entries whose grants apply is followed: a feat a thesis gives, and what that feat
- *  gives in turn. */
-const RULESET_BUILDER_GRANT_DEPTH = 6;
+/** The most rounds a chain of entries whose grants apply is followed for. Every chain a valid ruleset
+ *  holds ends on its own, since an entry applies once unless a grant `stacks` it and a stacked grant may
+ *  never give back the entry that gives it; this only bounds a ruleset read without its checks. */
+const RULESET_BUILDER_GRANT_ROUNDS = 64;
 
 /** Whether any entry gives entries whose own grants apply (1.870), per set of catalogs. */
 const chainsGrants = new WeakMap<RulesetCatalogEntriesById, boolean>();
@@ -1000,7 +1001,7 @@ function builderGranting(
   // Each round reads the choices the grants found so far offer, so a chain is followed one link a round
   // until nothing new turns up.
   let granting = picked;
-  for (let round = 0; round < RULESET_BUILDER_GRANT_DEPTH; round++) {
+  for (let round = 0; round < RULESET_BUILDER_GRANT_ROUNDS; round++) {
     const next = [...picked, ...givenEntries(definition, state, catalogs, build, granting, seen)];
     const same =
       next.length === granting.length &&
@@ -1815,12 +1816,16 @@ function desired(
   }
   // Entries given outright (1.788): an elf's Common and Elvish. A grant that `stacks` (1.870) writes its
   // own copy however many others give the entry: Multilingual from a background and from a lineage.
-  for (const { entry } of granting)
-    for (const given of entry.grants?.entries?.add ?? [])
-      for (const id of given.ids) {
-        const ref = catalogRowRef(given.catalog, id);
-        if ((catalogs[given.catalog] ?? []).some((each) => each.id === id) && (given.stacks || !out.rows.includes(ref)))
-          out.rows.push(ref);
+  // Ordinary grants first, so a stacked copy never stands in for one, whichever giver comes first.
+  for (const stacked of [false, true])
+    for (const { entry } of granting)
+      for (const given of entry.grants?.entries?.add ?? []) {
+        if (!!given.stacks !== stacked) continue;
+        for (const id of given.ids) {
+          const ref = catalogRowRef(given.catalog, id);
+          if ((catalogs[given.catalog] ?? []).some((each) => each.id === id) && (stacked || !out.rows.includes(ref)))
+            out.rows.push(ref);
+        }
       }
   // An improvement check that raised an ability (1.209) stays an increase while its step shows.
   for (const step of definition.sheet.builder?.steps ?? []) {
@@ -2490,7 +2495,7 @@ function applyRulesetBuilderLegacy(
 
   // Rows: an entry's rows go when it is unpicked and come when it is picked, once for each copy the
   // builder wants (a grant that `stacks` wants one more, 1.870). A row the player had already added from
-  // the catalog is theirs, and stands for one copy.
+  // the catalog is theirs: it stands for one copy, and taking the builder's copies back leaves it.
   let lists: RulesetSheetBuild["lists"] = { ...build.lists };
   const tally = (refs: readonly string[]) => {
     const counts = new Map<string, number>();
@@ -2499,15 +2504,6 @@ function applyRulesetBuilderLegacy(
   };
   const wantedRows = tally(want.rows);
   const owned = tally(previous.rows);
-  const gone = new Set([...owned.keys()].filter((ref) => !wantedRows.has(ref)));
-  if (gone.size > 0) {
-    lists = Object.fromEntries(
-      Object.entries(lists).map(([listId, rows]) => [
-        listId,
-        Array.isArray(rows) ? rows.filter((row) => !gone.has(String(row?.[RULESET_CATALOG_ROW_KEY] ?? ""))) : rows,
-      ]),
-    );
-  }
   const entriesByRef = new Map<string, RulesetCatalogEntry>();
   const stampsByRef = new Map<string, Record<string, Scalar>>();
   for (const { step, entry, catalog, given } of rulesetBuilderGranting(definition, state, catalogs, readingBuild)) {
@@ -2531,7 +2527,7 @@ function applyRulesetBuilderLegacy(
         const entry = (catalogs[given.catalog] ?? []).find((each) => each.id === id);
         if (entry) entriesByRef.set(catalogRowRef(given.catalog, id), entry);
       }
-  // The rows one copy of an entry writes to each list.
+  // The rows one copy of an entry writes to each list; one a list for an entry no longer known.
   const rowsPerList = (ref: string) => {
     const entry = entriesByRef.get(ref);
     const perList = new Map<string, number>();
@@ -2539,7 +2535,7 @@ function applyRulesetBuilderLegacy(
       perList.set(list, (perList.get(list) ?? 0) + 1);
     return perList;
   };
-  // The copies of an entry on the sheet: the most any list it writes to holds.
+  // The copies of an entry on the sheet: the most any list holds.
   const copiesOf = (ref: string) => {
     const perList = rowsPerList(ref);
     return Math.max(
@@ -2551,15 +2547,13 @@ function applyRulesetBuilderLegacy(
       ),
     );
   };
-  // Fewer copies wanted than written: the latest copies go, from every list they wrote to.
-  for (const [ref, had] of owned) {
-    const keep = wantedRows.get(ref) ?? 0;
-    if (keep === 0 || keep >= had) continue;
+  // The latest `count` copies of an entry go, from every list they wrote to.
+  const dropCopies = (ref: string, count: number) => {
     const perList = rowsPerList(ref);
     lists = Object.fromEntries(
       Object.entries(lists).map(([listId, rows]) => {
         if (!Array.isArray(rows)) return [listId, rows];
-        let drop = (had - keep) * (perList.get(listId) ?? 1);
+        let drop = count * (perList.get(listId) ?? 1);
         const kept = [...rows]
           .reverse()
           .filter((row) => {
@@ -2573,12 +2567,21 @@ function applyRulesetBuilderLegacy(
         return [listId, kept];
       }),
     );
+  };
+  // What each entry's copies come to: the player's own (those past the builder's) stand for as many as
+  // they are, and the builder keeps or writes the rest. A copy the player took off the sheet stays off.
+  const target = new Map<string, number>();
+  for (const ref of new Set([...owned.keys(), ...wantedRows.keys()])) {
+    const had = owned.get(ref) ?? 0;
+    const players = Math.max(0, copiesOf(ref) - had);
+    const builders = Math.max(0, (wantedRows.get(ref) ?? 0) - players);
+    target.set(ref, builders);
+    if (had > builders) dropCopies(ref, had - builders);
   }
-  for (const [ref, count] of wantedRows) {
-    const kept = Math.min(count, owned.get(ref) ?? 0);
+  for (const [ref, builders] of target) {
+    const kept = Math.min(builders, owned.get(ref) ?? 0);
     for (let copy = 0; copy < kept; copy++) next.rows.push(ref);
-    // Copies on the sheet past the builder's own are the player's, and each stands for one wanted.
-    let missing = count - kept - Math.max(0, copiesOf(ref) - kept);
+    let missing = builders - kept;
     const entry = entriesByRef.get(ref);
     if (!entry) continue;
     const catalogId = ref.slice(0, ref.indexOf("/"));

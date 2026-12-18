@@ -15,6 +15,7 @@ import {
   rulesetBuilderRemaining,
   rulesetBuilderStepVisible,
   rulesetCatalogEntryIssues,
+  RULESET_CATALOG_ROW_KEY,
   type RulesetDefinition,
   type RulesetBuilderState,
   type RulesetCatalogEntriesById,
@@ -1023,6 +1024,45 @@ const once = applyRulesetBuilder(
   catalogsOf(unstackedDef),
 );
 assert.deepEqual(features(once), ["multilingual"], "without stacks the entry counts once");
+// A copy the player added stands for one; taking the sources back leaves it.
+const playerCopy = { ...defaultRulesetSheetBuild(chainDef) };
+playerCopy.lists = {
+  ...playerCopy.lists,
+  features: [{ name: "multilingual", [RULESET_CATALOG_ROW_KEY]: "talents/multilingual" }],
+};
+const withPlayer = chainBuild({ picks: { background: ["emissary"], lineage: ["angelkin"] } }, 1, {
+  build: playerCopy,
+  state: {},
+} as unknown as Built);
+assert.deepEqual(features(withPlayer), ["multilingual", "multilingual"], "the builder writes only the copy missing");
+assert.deepEqual(
+  features(chainBuild({ picks: { lineage: ["angelkin"] } }, 1, withPlayer)),
+  ["multilingual"],
+  "one source left: the player's copy covers it",
+);
+assert.deepEqual(features(chainBuild({ picks: {} }, 1, withPlayer)), ["multilingual"], "the player's copy stays");
+// One stacked giver and one ordinary giver make two copies, whichever comes first.
+for (const plainGiver of [0, 1]) {
+  const mixed = chainDoc();
+  delete mixed.catalogs.find((one: { id: string }) => one.id === "origins2").entries[plainGiver].grants.entries.add[0]
+    .stacks;
+  const mixedDef = parse(mixed);
+  const built = applyRulesetBuilder(
+    mixedDef,
+    defaultRulesetSheetBuild(mixedDef),
+    { picks: { background: ["emissary"], lineage: ["angelkin"] } },
+    catalogsOf(mixedDef),
+  );
+  assert.deepEqual(features(built), ["multilingual", "multilingual"], `plain giver ${plainGiver}`);
+}
+// A stacked grant whose entry gives back its giver would never end.
+const loop = chainDoc();
+loop.catalogs
+  .find((one: { id: string }) => one.id === "talents")
+  .entries.find((one: { id: string }) => one.id === "multilingual").grants.entries.add = [
+  { catalog: "talents", ids: ["multilingual"], applyGrants: true, stacks: true },
+];
+refuse(loop, /never ends/);
 
 // The skilled heritage: what its choice holds becomes expertise at 5th level, never lowered, nothing when empty.
 const skilled = (level: number, extra: RulesetBuilderState = {}) =>

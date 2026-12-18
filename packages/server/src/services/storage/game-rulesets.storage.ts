@@ -238,10 +238,17 @@ function assertStorableRuleset(input: PutGameRulesetInput): void {
   if (rowIssues.length) throw new RulesetRefusedError(`The ruleset is not usable: ${rowIssues.slice(0, 5).join("; ")}`);
   for (const catalog of complete.catalogs ?? []) {
     // What names entries of other catalogs: a creature's spells, an entry's amends (1.302), the
-    // weapons it conjures (1.306).
+    // weapons it conjures (1.306), the choices a grant raises and the entries whose grants it applies
+    // (1.870).
     if (
       !catalog.entries?.some(
-        (entry) => entry.creature?.spellcasting || entry.mechanics?.amends || entry.mechanics?.conjures,
+        (entry) =>
+          entry.creature?.spellcasting ||
+          entry.mechanics?.amends ||
+          entry.mechanics?.conjures ||
+          entry.grants?.trained?.fromChoices ||
+          entry.grants?.entries?.add?.some((given) => given.applyGrants) ||
+          entry.grants?.entries?.choose?.some((choice) => choice.applyGrants),
       )
     )
       continue;
