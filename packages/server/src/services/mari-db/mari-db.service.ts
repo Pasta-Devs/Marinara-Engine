@@ -9189,9 +9189,10 @@ export class MariDbService {
 
   /**
    * Repair an assistant/narrator reply without destroying the original. Reuses chat
-   * storage's addSwipe (the messages and message_swipes rows stay untouched; addSwipe only
-   * inserts a new swipe row and, when not silent, flips the message's activeSwipeIndex to it —
-   * see chats.storage.ts `addSwipe`), so the old reply is always still there as another swipe.
+   * storage's addSwipe, which inserts a new swipe row and, when not silent, shows it: the old
+   * swipe row keeps the message's extra, and the message takes the new content, extra and
+   * activeSwipeIndex (see chats.storage.ts `addSwipe`). So the old reply is always still there
+   * as another swipe.
    * Always produces a change card with Undo (every mode keeps a restore copy).
    */
   private async executeChatUpdateMessage(
