@@ -1694,6 +1694,7 @@ export async function prepareDryRun(
         metadata: chatMeta,
         characterId: allCharacterIds.length === 1 || individual ? target : null,
         privateAvailable: Boolean(target) && (allCharacterIds.length === 1 || individual),
+        mergedNarrator: allCharacterIds.length > 1 && !individual,
         availableAgentIds,
         format: wrapFormat,
         characterNames: personalCharacters.map((character) => character.name),

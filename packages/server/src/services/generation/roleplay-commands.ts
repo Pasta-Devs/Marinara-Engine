@@ -8,6 +8,7 @@ import {
   getRoleplayDocuments,
   getRoleplayCommandContentOffset,
   ROLEPLAY_COMMAND_KEYS,
+  ROLEPLAY_NARRATOR_NOTES_OWNER,
   normalizeChatSummaryEntries,
   readMessagePrivateNote,
   readMessagePrivateNoteRecipientId,
@@ -82,18 +83,23 @@ function readCommand(type: string, body: string): RoleplayCommand | null {
     return value.length <= limit ? value : "";
   };
   const content = field("content", type === "notes" ? 8_000 : type === "memory" ? 1_000 : 16_000);
+  // Only the Merged narrator's notes name a character; the save loop resolves it (resolveRoleplayNoteOwner).
+  const noteCharacter = () => {
+    const character = field("character", 200);
+    return character ? { character } : {};
+  };
   switch (type) {
     case "notes":
-      return content ? { type, content } : null;
+      return content ? { type, content, ...noteCharacter() } : null;
     case "dismiss_notes":
-      return { type };
+      return { type, ...noteCharacter() };
     case "memory": {
       const id = field("id", 80);
-      return id && content ? { type, id, content } : null;
+      return id && content ? { type, id, content, ...noteCharacter() } : null;
     }
     case "dismiss_memory": {
       const id = field("id", 80);
-      return id ? { type, id } : null;
+      return id ? { type, id, ...noteCharacter() } : null;
     }
     case "illustrate": {
       const subject = field("subject", 4_000);
@@ -421,6 +427,21 @@ const USER_NOTES_OWNER = Symbol("user personal notes");
 
 type PersonalState = { notes: string; reminders: Map<string, string> };
 type HistoryMessage = { id?: unknown; role?: unknown; characterId?: unknown; content?: unknown; extra?: unknown };
+
+/**
+ * Who a Merged narrator's note or reminder belongs to: the one chat character it names, or the narrator's own notepad
+ * when it names none. Null when the name matches no single character.
+ */
+export function resolveRoleplayNoteOwner(
+  command: { character?: string },
+  characters: readonly { id: string; name: string }[],
+): string | null {
+  const name = typeof command.character === "string" ? command.character.trim() : "";
+  if (!name) return ROLEPLAY_NARRATOR_NOTES_OWNER;
+  const key = normalizeCharacterLookupName(name);
+  const matches = characters.filter((character) => normalizeCharacterLookupName(character.name) === key);
+  return matches.length === 1 ? matches[0]!.id : null;
+}
 
 export function resolveRoleplayWhisperRecipient(
   name: string,
@@ -763,6 +784,8 @@ export function readRoleplayPersonalState(
   messages: readonly HistoryMessage[],
   audienceCharacterId?: string,
   summaryHiddenIds: ReadonlySet<string> = new Set(),
+  /** The selected narrator: the Merged narrator's own notepad is read as its notes. */
+  narratorId?: string | null,
 ): Map<string | symbol, PersonalState> {
   const states = new Map<string | symbol, PersonalState>();
   for (const message of messages) {
@@ -791,19 +814,24 @@ export function readRoleplayPersonalState(
       metadata.hiddenFromAICharacterIds.includes(audienceCharacterId)
     )
       continue;
-    const owner = message.role === "user" ? USER_NOTES_OWNER : message.characterId;
+    const messageOwner = message.role === "user" ? USER_NOTES_OWNER : message.characterId;
     if (
       (message.role !== "assistant" && message.role !== "user") ||
-      (typeof owner !== "string" && owner !== USER_NOTES_OWNER)
+      (typeof messageOwner !== "string" && messageOwner !== USER_NOTES_OWNER)
     )
       continue;
     const commands = getRoleplayPrivateCommands(metadata).filter(
       (command) => message.role !== "user" || command.type === "notes" || command.type === "dismiss_notes",
     );
     if (message.role === "user" && !commands.length) continue;
-    const state = states.get(owner) ?? { notes: "", reminders: new Map<string, string>() };
+    if (!states.has(messageOwner)) states.set(messageOwner, { notes: "", reminders: new Map<string, string>() });
     for (const command of commands) {
       if (!command || typeof command !== "object") continue;
+      // A Merged narrator's command carries its owner; the user's notes are always the user's own.
+      const named = message.role === "user" ? messageOwner : (command.owner ?? messageOwner);
+      const owner = named === ROLEPLAY_NARRATOR_NOTES_OWNER && narratorId ? narratorId : named;
+      const state = states.get(owner) ?? { notes: "", reminders: new Map<string, string>() };
+      states.set(owner, state);
       if (command.type === "notes" && typeof command.content === "string" && command.content.length <= 8_000)
         state.notes = command.content;
       if (command.type === "dismiss_notes") state.notes = "";
@@ -819,11 +847,15 @@ export function readRoleplayPersonalState(
       }
       if (command.type === "dismiss_memory" && typeof command.id === "string") state.reminders.delete(command.id);
     }
-    states.set(owner, state);
   }
   return states;
 }
 
+/**
+ * The private notes and reminders a reply may read. A solo or Individual character reads its own (the selected
+ * narrator reads everyone's); the Merged narrator voices everyone, so it reads every note, each marked with who
+ * knows it, plus its own narrator notes.
+ */
 export function buildRoleplayPersonalContext(args: {
   messages: readonly HistoryMessage[];
   metadata: Record<string, unknown>;
@@ -832,30 +864,38 @@ export function buildRoleplayPersonalContext(args: {
   individual: boolean;
   format: WrapFormat;
 }): string {
-  if (!args.characterId || (args.characters.length > 1 && !args.individual)) return "";
+  const merged = args.characters.length > 1 && !args.individual;
+  if (!merged && !args.characterId) return "";
   const inactive = new Set(Array.isArray(args.metadata.inactiveCharacterIds) ? args.metadata.inactiveCharacterIds : []);
   const activeCharacters = args.characters.filter((character) => !inactive.has(character.id));
+  const narratorId = args.metadata.roleplayCommandNarratorId;
   const narrator =
-    args.individual && activeCharacters.some((character) => character.id === args.metadata.roleplayCommandNarratorId)
-      ? args.metadata.roleplayCommandNarratorId
+    args.characters.length > 1 &&
+    typeof narratorId === "string" &&
+    activeCharacters.some((character) => character.id === narratorId)
+      ? narratorId
       : null;
   const summaryHiddenIds = new Set(
     normalizeChatSummaryEntries(args.metadata.summaryEntries).flatMap((entry) => entry.hiddenMessageIds ?? []),
   );
-  const states = readRoleplayPersonalState(args.messages, args.characterId, summaryHiddenIds);
+  const states = readRoleplayPersonalState(
+    args.messages,
+    merged ? undefined : args.characterId!,
+    summaryHiddenIds,
+    narrator,
+  );
+  const notesEnabled = isRoleplayCommandEnabled(args.metadata, "notes");
+  const memoryEnabled = isRoleplayCommandEnabled(args.metadata, "memory");
   const blocks: string[] = [];
-  for (const character of activeCharacters) {
-    if (character.id !== args.characterId && args.characterId !== narrator) continue;
-    const state = states.get(character.id);
-    if (!state) continue;
+  const addBlock = (name: string, state: PersonalState | undefined, withReminders = true, knownOnlyTo?: string) => {
     const lines: string[] = [];
-    if (isRoleplayCommandEnabled(args.metadata, "notes") && state.notes) lines.push(state.notes);
-    if (isRoleplayCommandEnabled(args.metadata, "memory") && state.reminders.size)
+    if (notesEnabled && state?.notes) lines.push(state.notes);
+    if (withReminders && memoryEnabled && state?.reminders.size)
       lines.push(
         "Pending reminders:\n" + [...state.reminders].map(([id, content]) => `- ${id}: ${content}`).join("\n"),
       );
-    if (!lines.length) continue;
-    const name = `${character.name}'s Personal Notes`;
+    if (!lines.length) return;
+    if (knownOnlyTo) lines.unshift(`Known only to ${knownOnlyTo}.`);
     blocks.push(
       args.format === "none"
         ? `${name}:\n${lines.join("\n\n")}`
@@ -863,18 +903,26 @@ export function buildRoleplayPersonalContext(args: {
           ? `### ${name}\n${lines.join("\n\n")}`
           : wrapContent(lines.join("\n\n"), name, args.format, 1),
     );
+  };
+  const userNotes = states.get(USER_NOTES_OWNER);
+  if (merged) {
+    addBlock("Narrator's Personal Notes", states.get(narrator ?? ROLEPLAY_NARRATOR_NOTES_OWNER));
+    for (const character of activeCharacters) {
+      if (character.id === narrator) continue;
+      addBlock(`${character.name}'s Personal Notes`, states.get(character.id), true, character.name);
+    }
+    addBlock("User's Personal Notes", userNotes, false, "the user");
+    if (!blocks.length) return "";
+    return [
+      "Private notes. You narrate and voice every character, so you see all of their notes, but each is known only to whoever it names. Do not reveal them to the reader, and let a character act only on their own notes and what they have learned in the story. Narrator's Personal Notes are your own. Use those intentions to create plausible opportunities, obstacles, and consequences. Do not guarantee success, control the players' choices, or expose secrets without in-world discovery.",
+      ...blocks,
+    ].join("\n\n");
   }
-  const userNotes = states.get(USER_NOTES_OWNER)?.notes;
-  if (args.characterId === narrator && isRoleplayCommandEnabled(args.metadata, "notes") && userNotes) {
-    const name = "User's Personal Notes";
-    blocks.push(
-      args.format === "none"
-        ? `${name}:\n${userNotes}`
-        : args.format === "markdown"
-          ? `### ${name}\n${userNotes}`
-          : wrapContent(userNotes, name, args.format, 1),
-    );
+  for (const character of activeCharacters) {
+    if (character.id !== args.characterId && args.characterId !== narrator) continue;
+    addBlock(`${character.name}'s Personal Notes`, states.get(character.id));
   }
+  if (args.characterId === narrator) addBlock("User's Personal Notes", userNotes, false);
   if (!blocks.length) return "";
   return [
     "Private character state, do not reveal those notes to the reader or treat them as knowledge other characters posses." +
@@ -888,6 +936,8 @@ export function buildRoleplayPersonalContext(args: {
 export function buildRoleplayCommandsReminder(args: {
   metadata: Record<string, unknown>;
   privateAvailable: boolean;
+  /** A Merged group reply: its narrator keeps notes and reminders for itself and for the characters it voices. */
+  mergedNarrator?: boolean;
   availableAgentIds: ReadonlySet<string>;
   format: WrapFormat;
   characterNames: string[];
@@ -934,9 +984,17 @@ export function buildRoleplayCommandsReminder(args: {
     lines.push(
       '- [music: mood="scene mood and musical direction"] asks Music DJ to change the soundtrack when the scene calls for it.',
     );
+  if (args.mergedNarrator && !args.privateAvailable && enabled("notes"))
+    lines.push(
+      '- [notes: content="brief private state and plans"] keeps your own narrator notes that guide future turns: open threads, planned twists, pacing, things to bring back later. Add character="name" to keep one character\'s private state instead: their unspoken thoughts, changed attitudes, secrets, and pending plans, known only to that character. Do not recap scenes or repeat chat history. Each owner has one set of notes; to edit them, send their full updated contents (with the same character, if any) to replace the previous ones. Keep only still-relevant details in 1–3 short bullets, under 80 words per set. [dismiss_notes] clears your own notes, [dismiss_notes: character="name"] a character\'s, when no longer needed.',
+    );
   if (args.privateAvailable && enabled("notes"))
     lines.push(
       '- [notes: content="brief private state and plans"] keeps private state that should guide future turns: reasoning decisions you want to pass to future turns, unspoken thoughts, changed attitudes, secrets, and pending plans. Do not recap scenes or repeat chat history. To edit existing notes, send their full updated contents to replace the previous ones. Keep only still-relevant details in 1–3 short bullets, under 80 words total. Notes are available to you and the narrator alone. [dismiss_notes] clears them when no longer needed.',
+    );
+  if (args.mergedNarrator && !args.privateAvailable && enabled("memory"))
+    lines.push(
+      '- [memory: id="short-stable-id" content="what to revisit and when"] adds or updates one of your own reminders; add character="name" for a reminder that only that character knows about. Keep it short; each owner can have up to three reminders at the same time; if you create more, their oldest one will be removed. [dismiss_memory: id="id"] (with the same character, if any) removes it when fulfilled or no longer relevant.',
     );
   if (args.privateAvailable && enabled("memory"))
     lines.push(
