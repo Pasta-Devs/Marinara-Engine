@@ -162,7 +162,7 @@ Expand an entry to read its notes. In **Edit**, change a note's text, pick who k
 
 When entries are combined, only the summary text is shortened. Their notes carry over unchanged, each labelled with the entry it came from, such as `Messages #12–#20 — The harbor`. Entries that hold more than 50 notes together can't be combined; delete some notes first.
 
-Turning **Private notes** off stops new notes. Notes already saved stay in their entries and still reach their characters; delete them in **Edit** to remove them. With Advanced Memory on, Chat Summary entries don't go into replies, so private notes reach no one.
+Turning **Private notes** off stops new notes. Notes already saved stay in their entries and still reach their characters; delete them in **Edit** to remove them. With Advanced Memory on, replies get the summaries through Advanced Memory, which uses only their shared text, so private notes reach no one.
 
 ### Semantic retrieval
 
@@ -176,6 +176,18 @@ To compare summaries with the conversation, Marinara turns each one into a vecto
 
 - **Vectorize N missing** makes the missing vectors now. Use it after turning Semantic retrieval on in a chat that already has summaries.
 - **Re-vectorize all** makes every vector again. Use it after the embedding model changes.
+
+### See which summaries a reply used
+
+**Active Context** in **Chat Settings** lists the summaries the latest reply was sent under **Chat Summary**, the way it lists lorebook entries. The count line says how many there are and about how many tokens they take. **Chat Summary** in the list at the top opens the Chat Summary panel.
+
+- **RECALLED**: an older summary that Semantic retrieval brought back, with its match score, for example `Vector 0.312`.
+- **RECENT**: one of the newest summaries, which Semantic retrieval always keeps.
+- **ALWAYS**: every enabled summary was sent, because Semantic retrieval is off, or it is on but couldn't choose (for example, with no embedding source).
+
+Recalled summaries come first, then the recent ones, as in the prompt. Each row shows the messages it covers, such as `#12–#40`, and a `Known only to …` line for each group of characters its private notes name. Select a row to read its text and notes. **Open** goes to that entry in the Chat Summary panel.
+
+A reply written by an older version of Marinara has no such record. Until the next reply, Active Context shows the summaries every reply gets and marks the list as an estimate; recalled summaries show up after that reply. With Advanced Memory on, Active Context shows one line instead of rows, because Advanced Memory decides what each reply gets.
 
 ### When messages change
 

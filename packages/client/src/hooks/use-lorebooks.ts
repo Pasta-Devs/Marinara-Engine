@@ -10,6 +10,7 @@ import {
 import { api, ApiError } from "../lib/api-client";
 import type {
   BulkUpdateLorebookEntriesInput,
+  ChatSummaryActiveContext,
   Lorebook,
   LorebookBulkEditInput,
   LorebookBulkEditResult,
@@ -696,6 +697,30 @@ export function useActiveLorebookEntries(chatId: string | null, enabled = false)
     enabled: !!chatId && enabled,
     staleTime: 30_000,
   });
+}
+
+/**
+ * The Chat Summary entries the latest Roleplay reply used (#11136). Its key sits under the Active Context key, so
+ * whatever refreshes the lorebook scan (a reply, a swipe, a summary edit) refreshes this too.
+ */
+export function useActiveChatSummaries(chatId: string | null, enabled = false) {
+  return useQuery({
+    queryKey: [...lorebookKeys.active(chatId), "summaries"],
+    queryFn: () => api.get<ChatSummaryActiveContext>(`/chats/${chatId}/summaries/active`),
+    enabled: !!chatId && enabled,
+    staleTime: 30_000,
+  });
+}
+
+/** Whether Active Context has a Chat Summary part to show for this answer. */
+export function hasActiveChatSummaryContent(data: ChatSummaryActiveContext | undefined) {
+  if (!data || data.status === "none") return false;
+  return data.entries.length > 0 || data.enabledCount > 0;
+}
+
+/** The count a Chat Summary source row shows: what the last reply used, or what Advanced Memory manages. */
+export function activeChatSummaryCount(data: ChatSummaryActiveContext) {
+  return data.status === "advanced-memory" ? data.enabledCount : data.entries.length;
 }
 
 /** Uploads only the image field; entry text and keyword drafts keep their own autosave. */

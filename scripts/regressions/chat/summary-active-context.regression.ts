@@ -324,6 +324,34 @@ try {
   await chats.patchMetadata(chat.id, { advancedMemory: { enabled: true } });
   assert.deepEqual(await active(), { status: "advanced-memory", entries: [], totalTokens: 0, enabledCount: 2 });
 
+  // Neither a reply under Advanced Memory nor an impersonated user turn saves a list.
+  const newMessagesAfter = async (generate: Record<string, unknown>) => {
+    const before = (await chats.listMessages(chat.id)).length;
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/generate/",
+      payload: { chatId: chat.id, ...generate },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    assert(!response.body.includes('"type":"error"'), response.body);
+    const added = (await chats.listMessages(chat.id)).slice(before);
+    assert(added.length > 0, "the run saved a message");
+    return added.map((message) => JSON.parse(String(message.extra ?? "{}")) as Record<string, unknown>);
+  };
+  await chats.createMessage({
+    chatId: chat.id,
+    role: "user",
+    characterId: null,
+    content: "Turn under Advanced Memory.",
+  });
+  for (const extra of await newMessagesAfter({})) {
+    assert.equal(extra.chatSummaryScan, undefined, "a reply under Advanced Memory saves no list");
+  }
+  await chats.patchMetadata(chat.id, { advancedMemory: { enabled: false } });
+  for (const extra of await newMessagesAfter({ impersonate: true })) {
+    assert.equal(extra.chatSummaryScan, undefined, "an impersonated turn saves no list");
+  }
+
   const conversation = await chats.create({ name: "Conversation", mode: "conversation", characterIds: [] });
   assert(conversation);
   assert.equal((await active(conversation.id)).status, "none");
