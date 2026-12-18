@@ -229,7 +229,7 @@ try {
 
   // The in-app updater runs `pnpm --filter @marinara-engine/client build` on Android under the
   // server's environment, so the build script itself must raise the heap.
-  const updates = readFileSync(join(repositoryRoot, "packages/server/src/routes/updates.routes.ts"), "utf8");
+  const updates = readFileSync(join(repositoryRoot, "packages/server/src/platform/update-checkout.ts"), "utf8");
   assert.match(
     updates,
     /if \(process\.platform === "android"\) \{[\s\S]{0,200}runPinnedPnpm\(root, \["--filter", "@marinara-engine\/client", "build"\]/u,

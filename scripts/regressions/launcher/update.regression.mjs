@@ -42,7 +42,10 @@ assert.match(
   "Plain pnpm fallbacks must delegate project commands to the packageManager pin",
 );
 
-for (const descriptorBearingPath of ["packages/server/src/routes/updates.routes.ts", "win/installer/installer.nsi"]) {
+for (const descriptorBearingPath of [
+  "packages/server/src/platform/update-checkout.ts",
+  "win/installer/installer.nsi",
+]) {
   const descriptorBearingSource = readFileSync(join(repositoryRoot, descriptorBearingPath), "utf8");
   assert.ok(
     descriptorBearingSource.includes(pinnedPnpmDescriptor),
@@ -83,7 +86,7 @@ for (const dynamicDescriptorPath of ["start-local.bat", "start.bat", "win/instal
 for (const runtimePath of [
   ".github/workflows/prealpha-platform-builds.yml",
   "Dockerfile.lite",
-  "packages/server/src/routes/updates.routes.ts",
+  "packages/server/src/platform/update-checkout.ts",
   "start-local.bat",
   "start-termux.sh",
   "start.bat",

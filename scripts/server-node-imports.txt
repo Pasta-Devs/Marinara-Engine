@@ -110,6 +110,7 @@ packages/server/src/platform/storage-blocked-server.ts
 packages/server/src/platform/taskbar-shortcut-migration.ts
 packages/server/src/platform/terminal.ts
 packages/server/src/platform/toapis-task-receipts.ts
+packages/server/src/platform/update-checkout.ts
 packages/server/src/platform/workspace-change-files.ts
 packages/server/src/platform/workspace-paths.ts
 packages/server/src/platform/workspace-shell-sandbox.ts
@@ -118,11 +119,9 @@ packages/server/src/platform/writer-lease.ts
 packages/server/src/platform/zip-stream.ts
 packages/server/src/platform/zlib.ts
 packages/server/src/routes/gallery.routes.ts
-packages/server/src/routes/game-assets.routes.ts
 packages/server/src/routes/game.routes.ts
 packages/server/src/routes/spotify-auth.routes.ts
 packages/server/src/routes/themes.routes.ts
-packages/server/src/routes/updates.routes.ts
 packages/server/src/services/audio/generative-audio.service.ts
 packages/server/src/services/image/image-generation.ts
 packages/server/src/services/image/image-thumbnail.ts
