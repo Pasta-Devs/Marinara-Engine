@@ -203,8 +203,10 @@ import {
 } from "../prompt-message-assembly.js";
 import {
   filterPromptMessagesForCharacterAudience,
+  insertBeforeFirstTurn,
   keptWindowStart,
   scopeIndividualGroupMessagesForTarget,
+  toProviderMessages,
 } from "../prompt-message-scope.js";
 import { resolveReasoningMacroValue } from "../provider-generation-runtime.js";
 import {
@@ -247,7 +249,6 @@ import {
 import { assembleDryRunPromptParts } from "./dry-run-prompt-parts.js";
 import {
   extensionPresetBlock,
-  insertBeforeFirstTurn,
   parsePresetChoices,
   wrapConversationHistoryAndLastMessageInPlace,
   type DryRunPromptMessage,
@@ -277,30 +278,6 @@ export type PreparedDryRun = {
   preview: ReturnType<typeof dryRunPromptPreview> | null;
   complete: (signal: AbortSignal, onToken?: (chunk: string) => Promise<void>) => Promise<ChatCompletionResult>;
 };
-
-type PromptMessageInput = {
-  role: "system" | "user" | "assistant";
-  content: string;
-  contextKind?: "prompt" | "history" | "injection";
-  scopedToUserRole?: boolean;
-  historyCacheBreakpoint?: boolean;
-  images?: string[];
-  files?: Array<{ type: string; data: string; filename?: string }>;
-  providerMetadata?: Record<string, unknown>;
-};
-
-function toProviderMessages(promptMessages: PromptMessageInput[]): ChatMessage[] {
-  return promptMessages.map((message) => ({
-    role: message.role,
-    content: message.content,
-    ...(message.contextKind ? { contextKind: message.contextKind } : {}),
-    ...(message.scopedToUserRole ? { scopedToUserRole: true } : {}),
-    ...(message.historyCacheBreakpoint ? { historyCacheBreakpoint: true } : {}),
-    ...(message.images?.length ? { images: message.images } : {}),
-    ...(message.files?.length ? { files: message.files } : {}),
-    ...(message.providerMetadata ? { providerMetadata: message.providerMetadata } : {}),
-  }));
-}
 
 function resolveDryRunLorebookTokenBudget(chatMeta: Record<string, unknown>): number | undefined {
   const raw = chatMeta.lorebookTokenBudget ?? chatMeta.generationLorebookTokenBudget;

@@ -205,7 +205,8 @@ try {
     );
     // A room's fight is set up around every player's own character.
     const { roomCharacterNames } = await import("../../../packages/server/src/services/multiplayer/fight-players.js");
-    const { withRoomCharacters } = await import("../../../packages/server/src/routes/encounter.routes.js");
+    const { withRoomCharacters } =
+      await import("../../../packages/server/src/services/game/combat-encounter-context.js");
     const named = roomCharacterNames({
       multiplayer: room(true),
       gameCharacterCards: [{ name: "Dace", multiplayerParticipantId: GUEST.id }],

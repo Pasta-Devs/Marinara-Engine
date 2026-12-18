@@ -1,4 +1,5 @@
 import { nameToXmlTag, normalizeTextForMatch, type CharacterMacroProfile, escapeRegExp } from "@marinara-engine/shared";
+import type { ChatMessage } from "../llm/base-provider.js";
 import type { PromptCardTexts } from "../prompt/card-text.js";
 import { pruneEmptyPromptWrappers } from "./runtime-agent-sections.js";
 
@@ -23,6 +24,26 @@ export type GenerationPromptMessage = {
   files?: Array<{ type: string; data: string; filename?: string }>;
   providerMetadata?: Record<string, unknown>;
 };
+
+/** The provider request's copy of prompt messages: role, content, and only the flags and attachments that are set. */
+export function toProviderMessages(promptMessages: GenerationPromptMessage[]): ChatMessage[] {
+  return promptMessages.map((message) => ({
+    role: message.role,
+    content: message.content,
+    ...(message.contextKind ? { contextKind: message.contextKind } : {}),
+    ...(message.scopedToUserRole ? { scopedToUserRole: true } : {}),
+    ...(message.historyCacheBreakpoint ? { historyCacheBreakpoint: true } : {}),
+    ...(message.images?.length ? { images: message.images } : {}),
+    ...(message.files?.length ? { files: message.files } : {}),
+    ...(message.providerMetadata ? { providerMetadata: message.providerMetadata } : {}),
+  }));
+}
+
+/** Puts the messages before the first user or assistant turn, or at the end when there is none. */
+export function insertBeforeFirstTurn<T extends { role: string }>(messages: T[], ...inserted: T[]): void {
+  const firstTurn = messages.findIndex((message) => message.role === "user" || message.role === "assistant");
+  messages.splice(firstTurn >= 0 ? firstTurn : messages.length, 0, ...inserted);
+}
 
 type CharacterPromptScopeInfo = {
   id: string;

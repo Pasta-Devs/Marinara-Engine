@@ -175,7 +175,6 @@ packages/server/src/services/multiplayer/service.ts
 packages/server/src/services/professor-mari/workspace-commands.ts
 packages/server/src/services/spotify/game-spotify-music.service.ts
 packages/server/src/services/sprites/sprite-files.ts
-packages/server/src/services/storage/chats.storage.ts
 packages/server/src/services/storage/connection-accounts.storage.ts
 packages/server/src/services/tools/tool-executor.ts
 packages/server/src/services/video/chat-video-generation.ts
