@@ -4107,15 +4107,30 @@ function parentsFirst<T extends RulesetCombatApplies>(ctx: RulesetCombatContext,
 
 /** The entry of `condition` that `source` holds on `target` and that was not there in `had`: the one an
  *  application just put on, which may wait beneath an older one of theirs (1.860). Where none went on, as a
- *  number that changed nothing, their entry that was there already. */
+ *  number that changed nothing, their entry that was there already; none where it was refused (a chance
+ *  missed, an immunity, one of a group already held). */
 function entryPutOn(
+  ctx: RulesetCombatContext,
   target: RulesetCombatant,
   condition: string,
   source: string,
   had: ReadonlySet<RulesetTrackedCondition>,
+  /** Where the events of that application start. */
+  from: number,
 ): RulesetTrackedCondition | undefined {
   const theirs = rulesetAllEntries(target).filter((one) => one.condition === condition && one.source === source);
-  return theirs.find((one) => !had.has(one)) ?? theirs[0];
+  const fresh = theirs.find((one) => !had.has(one));
+  if (fresh) return fresh;
+  const already = ctx.events
+    .slice(from)
+    .some(
+      (event) =>
+        event.type === "condition" &&
+        event.targetId === target.id &&
+        event.condition === condition &&
+        event.reason === "already",
+    );
+  return already ? theirs[0] : undefined;
 }
 
 function holdsNumber(ctx: RulesetCombatContext, condition: string): boolean {
@@ -6527,6 +6542,8 @@ function storeChoice(
     });
   }
   spendAvailability(ctx, working, action);
+  // Its budget too, as casting it would spend.
+  if (option.budget) payForChoice(ctx, working, option.budget, option.price);
   if (!storeInto(ctx, working, action, holder, place.item, level)) {
     return refusal(state, choice.actorId, "bad-target", option.id);
   }
@@ -15410,10 +15427,19 @@ function resolveStandard(
     // A thief who has moved no more than half their speed hides with advantage, and a ranger
     // standing still adds what that is worth (1.292).
     const traits = rulesetHidingTraits(ctx.definition, actor);
+    // Where walking is bought with actions, a turn starts with none and buys whole allowances, so what
+    // is left says nothing of what was walked: the cells walked this turn do.
+    const walked =
+      actor.movement === undefined
+        ? undefined
+        : rulesetMovementCostBudget(ctx.combat)
+          ? Math.max(0, (actor.trail?.length ?? 1) - 1)
+          : actor.movement - (actor.movementLeft ?? 0);
     const slow =
       traits.slow &&
       actor.movement !== undefined &&
-      actor.movement - (actor.movementLeft ?? 0) <= Math.floor(actor.movement / 2);
+      walked !== undefined &&
+      walked <= Math.floor(actor.movement / 2);
     const check = hidingCheck(
       ctx,
       actor,
@@ -17994,7 +18020,9 @@ function resolveActionBodyIn(
         // On its putter's clock, kept up in their own turn, the end of this one does not count.
         const startsNext =
           entry.clockOf === "source" && !entry.clock && rulesetOnOwnTurn(ctx.state, actor) && ctx.ticking !== actor.id;
-        entry.rounds = startsNext ? rounds + 1 : rounds;
+        const fresh = startsNext ? rounds + 1 : rounds;
+        // Started again as its own put it on, never cut back below a longer clock a charge gave it.
+        entry.rounds = typeof entry.rounds === "number" && entry.rounds > fresh ? entry.rounds : fresh;
         ctx.events.push({
           type: "sustained",
           actorId: actor.id,
@@ -19867,6 +19895,9 @@ function applyActionConditions(
   payWith: string | undefined,
   steps: number,
 ): void {
+  // Held by a concentration its own blow has already broken (its caster caught in it): over, so
+  // nothing of it goes on.
+  if (action.concentration && actor.concentrating?.actionId !== action.id) return;
   // Its health as it lands (1.450), read once: Divine Word's tiers.
   const healthNow = healthOf(ctx, target).value;
   // Not while its applier already holds what it names on somebody (1.740), nor what ends with it:
@@ -19908,6 +19939,7 @@ function applyActionConditions(
       ? rulesetSheetValue(ctx.definition, actor, rulesetAppliedValueRef(applies.value))
       : undefined;
     const had = new Set(rulesetAllEntries(target));
+    const appliedFrom = ctx.events.length;
     applyConditionId(ctx, target, applies.condition, applies, {
       ...(value !== undefined ? { value } : {}),
       // A spell's, the level it was cast at (1.299): what magical darkness puts its light out by.
@@ -19935,7 +19967,7 @@ function applyActionConditions(
     });
     // Spared once what it put on ends (1.674): a dragon's Frightful Presence.
     if (action.sparedAfter?.whenEnds) {
-      const on = entryPutOn(target, applies.condition, actor.id, had);
+      const on = entryPutOn(ctx, target, applies.condition, actor.id, had, appliedFrom);
       if (on) on.auraSafeOnEnd = rulesetSparedKey(actor, action);
     }
   }
@@ -20562,12 +20594,13 @@ function aurasAtTurn(ctx: RulesetCombatContext, actor: RulesetCombatant): void {
     const applies = worse ? save.failedBy!.applies : save.applies;
     for (const applied of parentsFirst(ctx, appliesOn(ctx, applies as RulesetCombatApplies[], thrown))) {
       const had = new Set(rulesetAllEntries(actor));
+      const appliedFrom = ctx.events.length;
       applyConditionId(ctx, actor, applied.condition, applied, {
         sourceId: holder.id,
         difficulty,
       });
       // Once it ends, however it ends, that aura stays off them (1.269): a sea hag's.
-      const on = entryPutOn(actor, applied.condition, holder.id, had);
+      const on = entryPutOn(ctx, actor, applied.condition, holder.id, had, appliedFrom);
       if (save.immuneWhenEnds && on) on.auraSafeOnEnd = key;
     }
   }

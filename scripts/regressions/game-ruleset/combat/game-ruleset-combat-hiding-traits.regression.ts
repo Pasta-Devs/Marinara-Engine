@@ -104,9 +104,9 @@ type Who = {
   conditions?: string[];
 };
 // A wall down x = 8 from y = 1 to y = 10, unless the board is open.
-const fight = (who: Array<Who & { block?: RulesetStatBlock }>, open = false): RulesetEncounterState => {
+const fight = (who: Array<Who & { block?: RulesetStatBlock }>, open = false, rules = definition): RulesetEncounterState => {
   const state = createRulesetEncounter({
-    definition,
+    definition: rules,
     seed: 1,
     roller: () => 10,
     combatants: who.map((one) =>
@@ -245,6 +245,42 @@ const walk = (state: RulesetEncounterState, id: string, to: { x: number; y: numb
     { id: "guard", side: "enemy", at: { x: 12, y: 5 }, block: block() },
   ]);
   assert.equal(hide(plain, "thief", dice(15, 4)).check.mode, undefined, "only with the trait");
+}
+
+// ── Supreme Sneak where walking is bought with actions: what was walked, not what is left to walk ──
+{
+  const costly = parsed(fiveE((doc) => void (doc.combat.economy.movementCosts = { budget: "action" })));
+  const scene = () => {
+    const state = fight(
+      [
+        { id: "thief", side: "party", at: { x: 6, y: 1 }, held: [sneak] },
+        { id: "guard", side: "enemy", at: { x: 12, y: 5 }, block: block() },
+      ],
+      false,
+      costly,
+    );
+    who(state, "thief").budgets.action = 3;
+    return state;
+  };
+  const choose = (state: RulesetEncounterState, choice: RulesetCombatChoice, roll = dice()) => {
+    state.turn = state.order.indexOf(choice.actorId);
+    const step = applyRulesetCombatChoice(costly, state, choice, roll);
+    assert.equal(refused(step), undefined, JSON.stringify(step.events));
+    return step;
+  };
+  const modeOf = (state: RulesetEncounterState) => {
+    const step = choose(state, { actorId: "thief", optionId: "standard:hide", targetIds: [] }, dice(15, 4));
+    const event = step.events.find((one) => one.type === "standard" && one.action === "hide");
+    assert.ok(event?.type === "standard" && event.check, JSON.stringify(step.events));
+    return event.check!.mode;
+  };
+  const walked = (to: { x: number; y: number }) =>
+    choose(scene(), { actorId: "thief", optionId: RULESET_MOVE_OPTION, targetIds: [], to }).state;
+  assert.equal(who(scene(), "thief").movementLeft ?? 0, 0, "a turn starts with no walking bought");
+  assert.equal(modeOf(scene()), "advantage", "unmoved");
+  assert.equal(modeOf(walked({ x: 6, y: 4 })), "advantage", "3 of 6 cells");
+  assert.equal(modeOf(walked({ x: 6, y: 5 })), undefined, "4 of 6 cells");
+  assert.equal(modeOf(walked({ x: 6, y: 10 })), undefined, "9 cells, two allowances bought");
 }
 
 // ── Blindsense: nobody within 10 feet hides from it ──
