@@ -2781,6 +2781,9 @@ const combatDiceSchema = z
  *  what a sheet already has. A column id starts with a letter, so this can never be one. */
 export const RULESET_CATALOG_ROW_KEY = "_catalog";
 
+/** The most stacked copies (1.870) one entry's grants give, counting the copies those copies give. */
+export const RULESET_BUILDER_STACKED_COPIES_MAX = 64;
+
 /** The reserved key a row carries when it stands for another entry than the one that put it there
  *  (1.493), `<catalogId>/<entryId>`: a feature's row for the spell it grants, which a fight reads
  *  its price and mechanics from, while `_catalog` still says which entry the row belongs to. */
@@ -25594,6 +25597,26 @@ function builderChoicesIssues(
           })
         : [],
     );
+  // One entry's grants give a stacked entry once: two declarations of it would write two copies and ask
+  // its choices once.
+  for (const [entry, [catalogIndex, index]] of placeOf) {
+    const stackedIds = new Set<string>();
+    (entry.grants?.entries?.add ?? []).forEach((given, addIndex) => {
+      if (!given.stacks || !given.applyGrants) return;
+      for (const id of given.ids) {
+        const ref = `${given.catalog}/${id}`;
+        if (stackedIds.has(ref))
+          add(
+            ["catalogs", catalogIndex, "entries", index, "grants", "entries", "add", addIndex, "ids"],
+            `"${ref}" is given twice by stacked grants of one entry`,
+          );
+        stackedIds.add(ref);
+      }
+    });
+  }
+  // The stacked copies each entry gives in all, through the copies it gives: a chain that fans out is
+  // bounded, since the builder applies every copy whenever the sheet changes.
+  const copiesGiven = new Map<RulesetCatalogEntry, number>();
   // Walked with a stack of its own, so a long chain never runs out of call stack.
   for (const start of placeOf.keys()) {
     if (walked.has(start)) continue;
@@ -25604,6 +25627,18 @@ function builderChoicesIssues(
       const edge = top.edges[top.at++];
       if (!edge) {
         walked.set(top.entry, "done");
+        const copies = Math.min(
+          RULESET_BUILDER_STACKED_COPIES_MAX + 1,
+          top.edges.reduce((sum, { next }) => sum + 1 + (copiesGiven.get(next) ?? 0), 0),
+        );
+        copiesGiven.set(top.entry, copies);
+        if (copies > RULESET_BUILDER_STACKED_COPIES_MAX) {
+          const [catalogIndex, index] = placeOf.get(top.entry) ?? [-1, -1];
+          add(
+            ["catalogs", catalogIndex, "entries", index, "grants", "entries", "add"],
+            `Stacked grants give more than ${RULESET_BUILDER_STACKED_COPIES_MAX} copies through this entry`,
+          );
+        }
         path.pop();
         continue;
       }
@@ -25848,8 +25883,10 @@ function builderChoicesIssues(
         }
       });
     // A grant raises what an earlier skill or save choice holds (1.870), so it must name one. With a
-    // catalog file not read in this pass, the choice may be in it: the check waits for the pass that
-    // reads every file.
+    // catalog file not read in this pass, or a lender not yet borrowed from, the choice may be in it: the
+    // check waits for the pass that reads every file. Its step is the ruleset's own, so it must come
+    // first either way.
+    const earlierStep = new Set(steps.slice(0, index + 1).map((each) => each.id));
     if (step.kind === "catalog")
       for (const entry of new Set([
         ...(catalogById.get(step.catalog)?.entries ?? []),
@@ -25857,7 +25894,12 @@ function builderChoicesIssues(
       ]))
         entry.grants?.trained?.fromChoices?.forEach((ref, refIndex) => {
           const kind = seen.get(ref);
-          if (kind === "skills" || kind === "saves" || (kind === undefined && (unreadFiles || lentChoice(ref)))) return;
+          const ofEarlierStep = earlierStep.has(ref.slice(0, ref.indexOf("/")));
+          if (
+            ofEarlierStep &&
+            (kind === "skills" || kind === "saves" || (kind === undefined && (unreadFiles || lentChoice(ref))))
+          )
+            return;
           const catalogIndex = definition.catalogs?.findIndex((each) => each.entries?.includes(entry)) ?? -1;
           const entryIndex = definition.catalogs?.[catalogIndex]?.entries?.indexOf(entry) ?? -1;
           add(
@@ -26435,6 +26477,14 @@ function lighterIssues(
         '"lighter" marks an attack that takes the lighter steps, so write them in combat.attackRoll.multipleAttack.lighter.steps',
       );
   });
+}
+
+/** The builder's choice and grant-chain checks (1.870) on a ruleset whose catalogs are all here, as a
+ *  store reads them once every file is in: a name deferred while a file was unread is checked now. */
+export function rulesetBuilderChoicesIssues(definition: RulesetDefinition): RulesetCatalogEntryIssue[] {
+  const issues: RulesetCatalogEntryIssue[] = [];
+  builderChoicesIssues(definition, (path, message) => issues.push({ path, message }));
+  return issues;
 }
 
 export function rulesetCatalogEntryIssues(

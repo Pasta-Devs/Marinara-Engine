@@ -7857,7 +7857,8 @@ function carriesContestDc862(document: unknown): boolean {
 
 /** Builder grant chains (1.870): an `entries.add` or `entries.choose` grant whose entries' own grants apply
  *  (`applyGrants`), an `entries.add` grant that `stacks`, or a training grant that raises earlier choices
- *  (`trained.fromChoices`). */
+ *  (`trained.fromChoices`). A `$comment` is dropped before the ruleset is read, so what one holds is never a
+ *  key. */
 function carriesGrantChains870(value: unknown, depth = 0): boolean {
   if (!value || depth > 40) return false;
   if (Array.isArray(value)) return value.some((one) => carriesGrantChains870(one, depth + 1));
@@ -7871,7 +7872,8 @@ function carriesGrantChains870(value: unknown, depth = 0): boolean {
       Array.isArray(list) && list.some((one) => keys.some((key) => plainRecord(one)?.[key] !== undefined));
     if (given(entries?.add, ["applyGrants", "stacks"]) || given(entries?.choose, ["applyGrants"])) return true;
   }
-  return featureValues(record).some((one) => carriesGrantChains870(one, depth + 1));
+  const { $comment: _comment, ...read } = record;
+  return featureValues(read).some((one) => carriesGrantChains870(one, depth + 1));
 }
 
 /** A bestiary creature's wild-encounter keys (1.863): `habitats` or `wild` on a catalog entry's `creature`. A

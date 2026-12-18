@@ -134,6 +134,8 @@ export interface RulesetBuilderState {
   made?: "builder";
 }
 
+/** The most catalog rows a builder state records as its own: one ref per copy it wrote. */
+const RULESET_BUILDER_APPLIED_ROWS_MAX = 1000;
 const idList = z.array(z.string().max(80)).max(120);
 const purchaseSchema = z.object({
   from: z.number().finite().min(-100000).max(100000),
@@ -236,7 +238,7 @@ const stateShape = {
       skills: z.record(z.string(), z.string().max(40)).prefault({}),
       saves: z.record(z.string(), z.string().max(40)).prefault({}),
       fields: z.record(z.string(), z.union([z.number().finite(), z.string().max(4000), z.boolean()])).prefault({}),
-      rows: z.array(z.string().max(200)).max(1000).default([]),
+      rows: z.array(z.string().max(200)).max(RULESET_BUILDER_APPLIED_ROWS_MAX).default([]),
       typedFields: z.array(z.string().max(200)).max(500).optional().catch(undefined),
       marks: z.array(z.string().max(300)).max(1000).optional().catch(undefined),
       trainingBefore: z
@@ -934,17 +936,19 @@ export interface RulesetBuilderGrant {
   entry: RulesetCatalogEntry;
   /** The entry's own catalog: the step's, for a pick. */
   catalog: string;
-  /** What its choices are kept under, in place of an entry id: the entry's id, and for a copy a grant
-   *  `stacks`, the key of the grant that gave it before it. */
+  /** What its choices are kept under, in place of an entry id: a pick's id; for a given entry
+   *  `<catalog>:<id>`, and for a copy a grant `stacks`, the key of the grant that gave it before that. */
   key: string;
   /** Given by another entry's grant rather than picked: that grant writes its rows. */
   given?: true;
+  /** The keys of the entry choices it was chosen through, first to last. */
+  via?: string[];
 }
 
-/** The most rounds a chain of entries whose grants apply is followed for. Every chain a valid ruleset
- *  holds ends on its own, since an entry applies once unless a grant `stacks` it and a stacked grant may
- *  never give back the entry that gives it; this only bounds a ruleset read without its checks. */
-const RULESET_BUILDER_GRANT_ROUNDS = 64;
+/** The most entries grants give whose own grants apply. A valid ruleset holds fewer: an entry applies
+ *  once unless a grant `stacks` it, and its checks bound the stacked copies an entry gives; this only
+ *  bounds a ruleset read without its checks. */
+const RULESET_BUILDER_GIVEN_MAX = 4096;
 
 /** Whether any entry gives entries whose own grants apply (1.870), per set of catalogs. */
 const chainsGrants = new WeakMap<RulesetCatalogEntriesById, boolean>();
@@ -999,9 +1003,11 @@ function builderGranting(
   );
   if (!catalogsChainGrants(catalogs)) return picked;
   // Each round reads the choices the grants found so far offer, so a chain is followed one link a round
-  // until nothing new turns up.
+  // until nothing new turns up. No chain is longer than the catalogs hold entries, since a stacked grant
+  // may never give back the entry that gives it.
   let granting = picked;
-  for (let round = 0; round < RULESET_BUILDER_GRANT_ROUNDS; round++) {
+  const rounds = Object.values(catalogs).reduce((sum, entries) => sum + entries.length, 2);
+  for (let round = 0; round < rounds; round++) {
     const next = [...picked, ...givenEntries(definition, state, catalogs, build, granting, seen)];
     const same =
       next.length === granting.length &&
@@ -1009,7 +1015,8 @@ function builderGranting(
         (each, index) =>
           each.step === granting[index]!.step &&
           each.key === granting[index]!.key &&
-          each.catalog === granting[index]!.catalog,
+          each.catalog === granting[index]!.catalog &&
+          (each.via ?? []).join("\n") === (granting[index]!.via ?? []).join("\n"),
       );
     granting = next;
     if (same) break;
@@ -1030,18 +1037,27 @@ function givenEntries(
   const taken = new Set(picked);
   const copies = new Set<string>();
   const out: RulesetBuilderGrant[] = [];
-  const give = (giver: RulesetBuilderGrant, catalog: string, entry: RulesetCatalogEntry, stacks: boolean) => {
+  const give = (
+    giver: RulesetBuilderGrant,
+    catalog: string,
+    entry: RulesetCatalogEntry,
+    stacks: boolean,
+    via = giver.via,
+  ) => {
+    if (out.length >= RULESET_BUILDER_GIVEN_MAX) return;
+    // Its catalog goes in the key, so two entries of one id in two catalogs keep their own choices.
+    const own = `${catalog}:${entry.id}`;
     if (stacks) {
-      const key = `${giver.key}>${entry.id}`;
-      if (copies.has(`${giver.step.id}/${catalog}/${key}`)) return;
-      copies.add(`${giver.step.id}/${catalog}/${key}`);
-      out.push({ step: giver.step, entry, catalog, key, given: true });
+      const key = `${giver.key}>${own}`;
+      if (copies.has(`${giver.step.id}/${key}`)) return;
+      copies.add(`${giver.step.id}/${key}`);
+      out.push({ step: giver.step, entry, catalog, key, given: true, ...(via ? { via } : {}) });
       return;
     }
     const ref = catalogRowRef(catalog, entry.id);
     if (taken.has(ref)) return;
     taken.add(ref);
-    out.push({ step: giver.step, entry, catalog, key: entry.id, given: true });
+    out.push({ step: giver.step, entry, catalog, key: own, given: true, ...(via ? { via } : {}) });
   };
   for (const giver of granting)
     for (const given of giver.entry.grants?.entries?.add ?? []) {
@@ -1055,7 +1071,7 @@ function givenEntries(
     if (!slot.appliesGrants) continue;
     for (const id of slot.chosen) {
       const entry = (catalogs[slot.catalog] ?? []).find((each) => each.id === id);
-      if (entry) give(giver, slot.catalog, entry, false);
+      if (entry) give(giver, slot.catalog, entry, false, [...(giver.via ?? []), slot.key]);
     }
   }
   return out;
@@ -1326,6 +1342,15 @@ export function rulesetBuilderTrainedSlots(
         outright[what].set(id, Math.max(tier, outright[what].get(id) ?? -1));
     }
   }
+  // What a grant raises an earlier choice's skills to (1.870), by the choice it raises: a choice never
+  // qualifies through its own raise.
+  const raises = { skills: new Map<string, Map<string, number>>(), saves: new Map<string, Map<string, number>>() };
+  const trainedTo = (what: "skills" | "saves", id: string, except?: string) =>
+    Math.max(
+      outright[what].get(id) ?? -1,
+      ...[...(raises[what].get(id) ?? [])].flatMap(([ref, tier]) => (ref === except ? [] : [tier])),
+    );
+  const slotByRef = new Map<string, RulesetBuilderTrainedSlot>();
   // Explicit duplicate replacement keeps the original answer and opens a separate choice (1.151).
   const replacing = new Set<string>();
   const earlier = new Map<string, string[]>();
@@ -1351,7 +1376,7 @@ export function rulesetBuilderTrainedSlots(
     const from = known[choice.what].filter(
       (id) =>
         (!choice.from || choice.from.includes(id)) &&
-        (choice.onDuplicate === "replace" || (outright[choice.what].get(id) ?? -1) < rank(tier)),
+        (choice.onDuplicate === "replace" || trainedTo(choice.what, id) < rank(tier)),
     );
     if (choice.onDuplicate === "replace") replacing.add(key);
     const common = chosenSlot(definition, choice, state.trainedChoices?.[key] ?? [], from, earlier, build);
@@ -1388,6 +1413,7 @@ export function rulesetBuilderTrainedSlots(
     };
     slots.push(result);
     if (choice.id) {
+      slotByRef.set(`${step.id}/${choice.id}`, result);
       earlier.set(`${step.id}/${choice.id}`, result.chosen);
       earlierWhat.set(`${step.id}/${choice.id}`, choice.what);
     }
@@ -1430,13 +1456,32 @@ export function rulesetBuilderTrainedSlots(
         for (const id of entry.grants?.trained?.[what] ?? []) have[what].add(id);
       if (!hostStep || rulesetBuilderStepVisible(definition, hostStep, build))
         (entry.grants?.trained?.choose ?? []).forEach((choice, index) => slot(step, entry, key, choice, index));
-      // What an earlier choice holds, raised (1.870), counts from here on as trained outright.
+      // What an earlier choice holds, raised (1.870), counts from here on as trained outright, once it
+      // holds it: a `held` choice only what is trained to its floor without the raise.
       for (const ref of entry.grants?.trained?.fromChoices ?? []) {
         const what = earlierWhat.get(ref);
         if (!what) continue;
         const tier = rank(grantTier(definition, entry.grants, what));
-        for (const id of earlier.get(ref) ?? []) {
-          outright[what].set(id, Math.max(tier, outright[what].get(id) ?? -1));
+        const source = slotByRef.get(ref);
+        const qualifies = (id: string) => {
+          if (source?.held === undefined) return true;
+          const floor = rank(source.held);
+          return (
+            trainedTo(what, id, ref) >= floor ||
+            slots.some(
+              (other) =>
+                other !== source &&
+                other.what === what &&
+                rank(other.tier) >= floor &&
+                rank(other.tier) < rank(source.tier) &&
+                other.chosen.includes(id),
+            )
+          );
+        };
+        for (const id of (earlier.get(ref) ?? []).filter(qualifies)) {
+          const byRef = raises[what].get(id) ?? new Map<string, number>();
+          byRef.set(ref, Math.max(tier, byRef.get(ref) ?? -1));
+          raises[what].set(id, byRef);
           have[what].add(id);
         }
       }
@@ -1469,7 +1514,7 @@ export function rulesetBuilderTrainedSlots(
           )
           .flatMap((other) => other.chosen),
       );
-      from = from.filter((id) => (outright[each.what].get(id) ?? -1) >= floor || below.has(id));
+      from = from.filter((id) => trainedTo(each.what, id, each.ref) >= floor || below.has(id));
     }
     return { ...each, from, chosen: each.chosen.filter((id) => from.includes(id)) };
   });
@@ -1505,12 +1550,16 @@ function entrySlotsOf(
 ): { slot: RulesetBuilderEntrySlot; giver: RulesetBuilderGrant }[] {
   const steps = definition.sheet.builder?.steps ?? [];
   const granting = grantsInOrder(granted, catalogs);
-  // What the picks give outright (1.788) is held already, so no choice offers it again.
-  const given = new Set<string>(
-    granting.flatMap(({ entry }) =>
-      (entry.grants?.entries?.add ?? []).flatMap((add) => add.ids.map((id) => `${add.catalog}/${id}`)),
-    ),
-  );
+  // What the picks give outright (1.788) is held already, so no choice offers it again; but not what an
+  // entry chosen through that very choice gives (1.870), or choosing it would take it back.
+  const givenBy = new Map<string, (string[] | undefined)[]>();
+  for (const { entry, via } of granting)
+    for (const add of entry.grants?.entries?.add ?? [])
+      for (const id of add.ids) {
+        const ref = `${add.catalog}/${id}`;
+        givenBy.set(ref, [...(givenBy.get(ref) ?? []), via]);
+      }
+  const givenElsewhere = (ref: string, key: string) => (givenBy.get(ref) ?? []).some((via) => !via?.includes(key));
   const taken = new Set<string>();
   const earlier = new Map<string, string[]>();
   const slots = granting.flatMap((giver) => {
@@ -1541,7 +1590,7 @@ function entrySlotsOf(
               option.variantOf === undefined &&
               Object.entries(choice.filters ?? {}).every(([filterId, value]) => filterHas(option, filterId, value)) &&
               (!choice.ids || choice.ids.includes(option.id)) &&
-              !given.has(`${choice.catalog}/${option.id}`) &&
+              !givenElsewhere(`${choice.catalog}/${option.id}`, key) &&
               (!option.offeredWhen || !build || resolveRulesetValueRef(definition, build, option.offeredWhen) > 0),
           )
           .map((option) => option.id);
@@ -1731,8 +1780,8 @@ function desired(
   catalogs: RulesetCatalogEntriesById,
   /** The sheet as it stands, which a step's `upTo` reads; no limit without it. */
   build?: RulesetSheetBuild,
-): RulesetBuilderApplied & { capped: CappedIncrease[] } {
-  const out: RulesetBuilderApplied & { capped: CappedIncrease[] } = {
+): RulesetBuilderApplied & { capped: CappedIncrease[]; raised: Set<string> } {
+  const out: RulesetBuilderApplied & { capped: CappedIncrease[]; raised: Set<string> } = {
     increases: {},
     scores: {},
     skills: {},
@@ -1740,6 +1789,7 @@ function desired(
     fields: {},
     rows: [],
     capped: [],
+    raised: new Set(),
   };
   const abilities = new Set(definition.sheet.abilities.map((ability) => ability.id));
   const known = {
@@ -1806,7 +1856,10 @@ function desired(
       const held = holds.get(ref);
       if (!held) continue;
       const tier = grantTier(definition, entry.grants, held.what);
-      for (const id of held.ids) train(held.what, id, tier);
+      for (const id of held.ids) {
+        train(held.what, id, tier);
+        if (out[held.what][id] === tier) out.raised.add(`${held.what}/${id}`);
+      }
     }
   for (const slot of rulesetBuilderEntrySlots(definition, state, catalogs, build)) {
     for (const id of slot.chosen) {
@@ -2313,7 +2366,7 @@ function applyRulesetBuilderLegacy(
     fields: {},
     rows: [],
   };
-  const { capped, ...want } = desired(definition, state, catalogs, readingBuild);
+  const { capped, raised, ...want } = desired(definition, state, catalogs, readingBuild);
   /** The increase capped choices add to a score that stands at `from` before them, each stopping at
    *  its own cap and never taking away (1.96). */
   const cappedOn = (id: string, from: number) => {
@@ -2416,6 +2469,7 @@ function applyRulesetBuilderLegacy(
   // Training: a tier the builder gave is set when its answer changes, and taken back only while the
   // sheet still shows it; a tier the player set by hand is theirs.
   const untrained = definition.resolution.proficiencyTiers[0]!.id;
+  const tierRank = (tier: string) => definition.resolution.proficiencyTiers.findIndex((each) => each.id === tier);
   const retrained = new Set(
     state.trainingBase
       ? rulesetBuilderTrainedSlots(definition, state, catalogs, readingBuild)
@@ -2445,8 +2499,10 @@ function applyRulesetBuilderLegacy(
       const retrain =
         previous[what][id] === undefined &&
         current !== tier &&
-        current === state.trainingBase?.[what][id] &&
-        retrained.has(`${what}/${id}`);
+        ((current === state.trainingBase?.[what][id] && retrained.has(`${what}/${id}`)) ||
+          // A raise of what a choice holds (1.870) lifts a lower rank the player set, and gives it back
+          // when it goes; a higher one stays theirs.
+          (raised.has(`${what}/${id}`) && current !== undefined && tierRank(current) < tierRank(tier)));
       if (
         current === undefined ||
         current === untrained ||
@@ -2493,9 +2549,9 @@ function applyRulesetBuilderLegacy(
     }
   }
 
-  // Rows: an entry's rows go when it is unpicked and come when it is picked, once for each copy the
-  // builder wants (a grant that `stacks` wants one more, 1.870). A row the player had already added from
-  // the catalog is theirs: it stands for one copy, and taking the builder's copies back leaves it.
+  // Rows: an entry's rows go when it is unpicked and come when it is picked, never twice. A row the
+  // player had already added from the catalog is theirs. An entry a grant `stacks` (1.870) comes once
+  // for each copy the builder wants, below.
   let lists: RulesetSheetBuild["lists"] = { ...build.lists };
   const tally = (refs: readonly string[]) => {
     const counts = new Map<string, number>();
@@ -2541,14 +2597,14 @@ function applyRulesetBuilderLegacy(
       perList.set(list, (perList.get(list) ?? 0) + 1);
     return perList;
   };
-  // The copies of an entry on the sheet: the most any list holds.
+  // The copies of an entry on the sheet: the most any list holds, a copy missing some rows counted.
   const copiesOf = (ref: string) => {
     const perList = rowsPerList(ref);
     return Math.max(
       0,
       ...Object.entries(lists).map(([listId, rows]) =>
         Array.isArray(rows)
-          ? Math.floor(rows.filter((row) => row?.[RULESET_CATALOG_ROW_KEY] === ref).length / (perList.get(listId) ?? 1))
+          ? Math.ceil(rows.filter((row) => row?.[RULESET_CATALOG_ROW_KEY] === ref).length / (perList.get(listId) ?? 1))
           : 0,
       ),
     );
@@ -2574,10 +2630,11 @@ function applyRulesetBuilderLegacy(
       );
     });
   };
-  // `count` copies of an entry go, whole: a copy is the nth row of the entry in each list it writes to.
-  // Copies nobody has edited go first, since the builder's own cannot be told from the player's
-  // otherwise, then the latest.
-  const dropCopies = (ref: string, count: number) => {
+  // `count` of the builder's copies of an entry go, whole: a copy is the nth row of the entry in each list
+  // it writes to. While none of the copies is the player's, the latest go. Otherwise the builder's cannot
+  // be told from the player's, so only copies nobody has edited go, the latest first, and an edited one
+  // stays on the sheet as the player's.
+  const dropCopies = (ref: string, count: number, players: number) => {
     const perList = rowsPerList(ref);
     const at = new Map<string, number[]>();
     for (const [listId, rows] of Object.entries(lists))
@@ -2600,7 +2657,7 @@ function applyRulesetBuilderLegacy(
         untouched(ref, listId, (lists[listId] as Record<string, unknown>[])[index]!),
       );
     const all = Array.from({ length: copies }, (_, copy) => copy).reverse();
-    const order = [...all.filter(clean), ...all.filter((copy) => !clean(copy))];
+    const order = players > 0 ? all.filter(clean) : all;
     const dropped = new Set(
       order.slice(0, count).flatMap((copy) => copyRows(copy).map(({ listId, index }) => `${listId}:${index}`)),
     );
@@ -2611,35 +2668,90 @@ function applyRulesetBuilderLegacy(
       ]),
     );
   };
-  // What each entry's copies come to: the player's own (those past the builder's) stand for as many as
-  // they are, and the builder keeps or writes the rest. A copy the player took off the sheet stays off.
+  const writeCopy = (ref: string, entry: RulesetCatalogEntry, whole: boolean) => {
+    const catalogId = ref.slice(0, ref.indexOf("/"));
+    const written = rowsFromCatalogEntry(catalogId, entry);
+    const fits = ({ list }: { list: string }) => {
+      const spec = definition.sheet.lists.find((each) => each.id === list);
+      const rows = Array.isArray(lists[list]) ? lists[list]! : [];
+      return !!spec && rows.length + written.filter((each) => each.list === list).length <= spec.maxItems;
+    };
+    // A copy a grant stacks goes on whole or waits, so a copy is always all of its rows.
+    if (whole && !written.every(fits)) return false;
+    let wrote = false;
+    for (const { list, row } of written) {
+      const spec = definition.sheet.lists.find((each) => each.id === list);
+      const rows = Array.isArray(lists[list]) ? lists[list]! : [];
+      // A full list takes no more; the pick still counts for everything else it grants, and its rows
+      // are tried again on the next change.
+      if (!spec || rows.length >= spec.maxItems) continue;
+      lists = { ...lists, [list]: [...rows, { ...row, ...stampsByRef.get(ref) }] };
+      wrote = true;
+    }
+    return wrote;
+  };
+  const has = (ref: string) =>
+    Object.values(lists).some(
+      (rows) => Array.isArray(rows) && rows.some((row) => row?.[RULESET_CATALOG_ROW_KEY] === ref),
+    );
+  const refs = [...new Set([...owned.keys(), ...wantedRows.keys()])];
+  // An entry no grant of the ruleset stacks has one copy at most: its rows are the builder's or the
+  // player's, whole.
+  const stackable = new Set(
+    Object.entries(catalogs).flatMap(([, entries]) =>
+      entries.flatMap((entry) =>
+        (entry.grants?.entries?.add ?? []).flatMap((given) =>
+          given.stacks ? given.ids.map((id) => catalogRowRef(given.catalog, id)) : [],
+        ),
+      ),
+    ),
+  );
+  const single = (ref: string) => !stackable.has(ref);
+  const gone = new Set(refs.filter((ref) => single(ref) && owned.has(ref) && !wantedRows.has(ref)));
+  if (gone.size > 0) {
+    lists = Object.fromEntries(
+      Object.entries(lists).map(([listId, rows]) => [
+        listId,
+        Array.isArray(rows) ? rows.filter((row) => !gone.has(String(row?.[RULESET_CATALOG_ROW_KEY] ?? ""))) : rows,
+      ]),
+    );
+  }
+  // More: the player's own copies (those past the builder's) stand for as many as they are, and the
+  // builder keeps or writes the rest. A copy the player took off the sheet stays off.
   const target = new Map<string, number>();
-  for (const ref of new Set([...owned.keys(), ...wantedRows.keys()])) {
+  for (const ref of refs) {
+    if (single(ref)) continue;
     const had = owned.get(ref) ?? 0;
     const players = Math.max(0, copiesOf(ref) - had);
     const builders = Math.max(0, (wantedRows.get(ref) ?? 0) - players);
     target.set(ref, builders);
-    if (had > builders) dropCopies(ref, had - builders);
+    if (had > builders) dropCopies(ref, had - builders, players);
   }
-  for (const [ref, builders] of target) {
-    const kept = Math.min(builders, owned.get(ref) ?? 0);
-    for (let copy = 0; copy < kept; copy++) next.rows.push(ref);
-    let missing = builders - kept;
+  // What the builder owns is kept within what its state holds (RULESET_BUILDER_APPLIED_ROWS_MAX).
+  const own = (ref: string) => {
+    if (next.rows.length >= RULESET_BUILDER_APPLIED_ROWS_MAX) return false;
+    next.rows.push(ref);
+    return true;
+  };
+  for (const ref of refs) {
     const entry = entriesByRef.get(ref);
-    if (!entry) continue;
-    const catalogId = ref.slice(0, ref.indexOf("/"));
-    while (missing-- > 0) {
-      let wrote = false;
-      for (const { list, row } of rowsFromCatalogEntry(catalogId, entry)) {
-        const spec = definition.sheet.lists.find((each) => each.id === list);
-        const rows = Array.isArray(lists[list]) ? lists[list]! : [];
-        // A full list takes no more; the pick still counts for everything else it grants, and its rows
-        // are tried again on the next change.
-        if (!spec || rows.length >= spec.maxItems) continue;
-        lists = { ...lists, [list]: [...rows, { ...row, ...stampsByRef.get(ref) }] };
-        wrote = true;
+    if (single(ref)) {
+      if (!wantedRows.has(ref)) continue;
+      if (owned.has(ref)) {
+        own(ref);
+        continue;
       }
-      if (wrote) next.rows.push(ref);
+      if (has(ref) || !entry || next.rows.length >= RULESET_BUILDER_APPLIED_ROWS_MAX) continue;
+      if (writeCopy(ref, entry, false)) own(ref);
+      continue;
+    }
+    const builders = target.get(ref) ?? 0;
+    const kept = Math.min(builders, owned.get(ref) ?? 0);
+    for (let copy = 0; copy < kept; copy++) own(ref);
+    if (!entry) continue;
+    for (let missing = builders - kept; missing > 0; missing--) {
+      if (next.rows.length >= RULESET_BUILDER_APPLIED_ROWS_MAX || !writeCopy(ref, entry, true)) break;
+      own(ref);
     }
   }
 

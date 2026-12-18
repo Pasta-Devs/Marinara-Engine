@@ -944,7 +944,7 @@ const widened = chainBuild(
   {
     picks: { thesis: ["experimental"] },
     entryChoices: { "thesis/experimental/spellshape": ["widen-spell"] },
-    trainedChoices: { "thesis/widen-spell/widen_skill": ["arcana"] },
+    trainedChoices: { "thesis/talents:widen-spell/widen_skill": ["arcana"] },
   },
   1,
   thesis,
@@ -954,7 +954,7 @@ assert.equal(widened.build.skills.arcana, "proficient", "a chosen entry's own ch
 assert.deepEqual(features(widened), ["widen-spell"]);
 assert.ok(
   rulesetBuilderTrainedSlots(chainDef, widened.state, chainCatalogs, widened.build).some(
-    (slot) => slot.key === "thesis/widen-spell/widen_skill" && slot.entry?.id === "widen-spell",
+    (slot) => slot.key === "thesis/talents:widen-spell/widen_skill" && slot.entry?.id === "widen-spell",
   ),
 );
 const plain = chainBuild({
@@ -995,8 +995,8 @@ refuse(unfiltered, /may only read values changed by earlier steps/);
 const nephilim = chainBuild({
   picks: { background: ["emissary"], lineage: ["angelkin"] },
   entryChoices: {
-    "background/emissary>multilingual/tongues": ["elven"],
-    "lineage/angelkin>multilingual/tongues": ["draconic"],
+    "background/emissary>talents:multilingual/tongues": ["elven"],
+    "lineage/angelkin>talents:multilingual/tongues": ["draconic"],
   },
 });
 assert.deepEqual(features(nephilim), ["multilingual", "multilingual"], "each source writes its own copy");
@@ -1019,7 +1019,7 @@ const once = applyRulesetBuilder(
   defaultRulesetSheetBuild(unstackedDef),
   {
     picks: { background: ["emissary"], lineage: ["angelkin"] },
-    entryChoices: { "background/multilingual/tongues": ["elven"] },
+    entryChoices: { "background/talents:multilingual/tongues": ["elven"] },
   },
   catalogsOf(unstackedDef),
 );
@@ -1061,20 +1061,54 @@ assert.deepEqual(
   ["mine"],
   "the untouched builder row goes, the edited one stays",
 );
-// An entry writing two rows to one list takes both back when unpicked.
+// An entry writing two rows to one list, which a grant somewhere stacks, takes both back when unpicked.
+const twinEntry = {
+  id: "twin",
+  label: "twin",
+  filters: { type: "general", level: 1 },
+  rows: [
+    { list: "features", values: { name: "twin-a" } },
+    { list: "features", values: { name: "twin-b" } },
+  ],
+};
 const twinDoc = chainDoc();
 twinDoc.catalogs
   .find((one: { id: string }) => one.id === "talents")
-  .entries.push({
-    id: "twin",
-    label: "twin",
-    filters: { type: "general", level: 1 },
-    rows: [
-      { list: "features", values: { name: "twin-a" } },
-      { list: "features", values: { name: "twin-b" } },
-    ],
+  .entries.push(twinEntry, {
+    id: "twin-giver",
+    label: "twin giver",
+    filters: { type: "other" },
+    grants: { entries: { add: [{ catalog: "talents", ids: ["twin"], stacks: true }] } },
   });
 const twinDef = parse(twinDoc);
+// No grant stacks it: a pick whose rows the player already has in part writes none, and unpicking it
+// leaves the player's.
+const plainTwinDoc = chainDoc();
+plainTwinDoc.catalogs.find((one: { id: string }) => one.id === "talents").entries.push(twinEntry);
+const plainTwinDef = parse(plainTwinDoc);
+const partial = {
+  ...defaultRulesetSheetBuild(plainTwinDef),
+  lists: { features: [{ name: "twin-a", [RULESET_CATALOG_ROW_KEY]: "talents/twin" }] },
+};
+const pickedOverPartial = applyRulesetBuilder(
+  plainTwinDef,
+  partial,
+  { picks: { general: ["twin"] } },
+  catalogsOf(plainTwinDef),
+);
+assert.deepEqual(features(pickedOverPartial), ["twin-a"], "the player's row stands for the pick");
+assert.deepEqual(
+  features(
+    applyRulesetBuilder(
+      plainTwinDef,
+      pickedOverPartial.build,
+      { ...pickedOverPartial.state, picks: {} },
+      catalogsOf(plainTwinDef),
+    ),
+  ),
+  ["twin-a"],
+  "and unpicking leaves it",
+);
 const twin = applyRulesetBuilder(
   twinDef,
   defaultRulesetSheetBuild(twinDef),
@@ -1160,6 +1194,179 @@ badRef.catalogs.find((one: { id: string }) => one.id === "advancement").entries[
 ];
 refuse(badRef, /No earlier skill or save choice "heritage\/nothing"/);
 
+// A name into a later step is refused even while a catalog file is unread, since the steps are all here.
+const laterRef = chainDoc();
+laterRef.catalogs.push({ id: "spare", label: "Spare", asset: "catalogs/spare.json", feeds: ["features"] });
+laterRef.catalogs
+  .find((one: { id: string }) => one.id === "origins2")
+  .entries.find((one: { id: string }) => one.id === "skilled").grants.trained.fromChoices = ["skills/increase"];
+refuse(laterRef, /No earlier skill or save choice "skills\/increase"/);
+// One entry stacking the same entry twice is refused: it would write two copies and ask their choices once.
+const twiceStacked = chainDoc();
+twiceStacked.catalogs
+  .find((one: { id: string }) => one.id === "origins2")
+  .entries[0].grants.entries.add.push({ catalog: "talents", ids: ["multilingual"], applyGrants: true, stacks: true });
+refuse(twiceStacked, /given twice by stacked grants of one entry/);
+// So is an entry whose stacked grants fan out past the bound.
+const fanned = chainDoc();
+const fanTalents = fanned.catalogs.find((one: { id: string }) => one.id === "talents").entries;
+const spokes = Array.from({ length: 65 }, (_, index) => `spoke-${index}`);
+fanTalents.push(...spokes.map((id) => row(id, { type: "other" })), {
+  ...row("hub", { type: "other" }),
+  grants: {
+    entries: {
+      add: [0, 20, 40, 60].map((from) => ({
+        catalog: "talents",
+        ids: spokes.slice(from, from + 20),
+        applyGrants: true,
+        stacks: true,
+      })),
+    },
+  },
+});
+refuse(fanned, /more than 64 copies/);
+
+// An entry chosen through a choice that gives itself again stays chosen, and its grants apply.
+const selfGiving = chainDoc();
+const reachSpell = selfGiving.catalogs
+  .find((one: { id: string }) => one.id === "talents")
+  .entries.find((one: { id: string }) => one.id === "reach-spell");
+reachSpell.grants = { ...reachSpell.grants, entries: { add: [{ catalog: "talents", ids: ["reach-spell"] }] } };
+const selfGivingDef = parse(selfGiving);
+const selfGiven = applyRulesetBuilder(
+  selfGivingDef,
+  defaultRulesetSheetBuild(selfGivingDef),
+  { picks: { thesis: ["experimental"] }, entryChoices: { "thesis/experimental/spellshape": ["reach-spell"] } },
+  catalogsOf(selfGivingDef),
+);
+assert.equal(selfGiven.build.fields.feat_reach, 1, "its own grants apply");
+assert.deepEqual(features(selfGiven), ["reach-spell"]);
+assert.deepEqual(
+  rulesetBuilderEntrySlots(selfGivingDef, selfGiven.state, catalogsOf(selfGivingDef), selfGiven.build).find(
+    (slot) => slot.key === "thesis/experimental/spellshape",
+  )?.chosen,
+  ["reach-spell"],
+  "the choice keeps the entry it gives",
+);
+
+// A chain longer than any fixed number of rounds still reaches its last link.
+const longChain = chainDoc();
+const links = Array.from({ length: 70 }, (_, index) => `link-${index}`);
+longChain.catalogs.push({
+  id: "links",
+  label: "Links",
+  feeds: ["spells"],
+  filters: [{ id: "first", label: "First", type: "text" }],
+  entries: links.map((id, index) => ({
+    id,
+    label: id,
+    ...(index === 0 ? { filters: { first: "yes" } } : {}),
+    rows: [{ list: "spells", values: { name: id } }],
+    grants:
+      index === links.length - 1
+        ? { sets: { feat_reach: 1 } }
+        : { entries: { add: [{ catalog: "links", ids: [links[index + 1]], applyGrants: true }] } },
+  })),
+});
+longChain.sheet.builder.steps.splice(1, 0, {
+  id: "chain",
+  label: "Chain",
+  kind: "catalog",
+  catalog: "links",
+  min: 0,
+  filters: { first: "yes" },
+});
+const longChainDef = parse(longChain);
+const chainEnd = applyRulesetBuilder(
+  longChainDef,
+  defaultRulesetSheetBuild(longChainDef),
+  { picks: { chain: ["link-0"] } },
+  catalogsOf(longChainDef),
+);
+assert.equal(chainEnd.build.fields.feat_reach, 1, "the 70th link's grants apply");
+assert.equal((chainEnd.build.lists.spells ?? []).length, 70);
+
+// A copy a grant stacks goes on whole: while one list it writes to is full, none of it is written.
+const wholeDoc = chainDoc();
+const wholeTalentsCatalog = wholeDoc.catalogs.find((one: { id: string }) => one.id === "talents");
+wholeTalentsCatalog.feeds.push("counters");
+const wholeTalents = wholeTalentsCatalog.entries;
+const multilingualEntry = wholeTalents.find((one: { id: string }) => one.id === "multilingual");
+multilingualEntry.rows.push({ list: "counters", values: { name: "multilingual-use" } });
+const wholeDef = parse(wholeDoc);
+const fullCounters = {
+  ...defaultRulesetSheetBuild(wholeDef),
+  lists: { counters: Array.from({ length: 11 }, (_, index) => ({ name: `own-${index}` })) },
+};
+const waiting = applyRulesetBuilder(
+  wholeDef,
+  fullCounters,
+  { made: "builder", picks: { background: ["emissary"], lineage: ["angelkin"] } },
+  catalogsOf(wholeDef),
+);
+assert.deepEqual(features(waiting), ["multilingual"], "the copy that does not fit waits");
+assert.equal((waiting.build.lists.counters ?? []).length, 12);
+const freed = applyRulesetBuilder(
+  wholeDef,
+  { ...waiting.build, lists: { ...waiting.build.lists, counters: (waiting.build.lists.counters ?? []).slice(1) } },
+  waiting.state,
+  catalogsOf(wholeDef),
+);
+assert.deepEqual(features(freed), ["multilingual", "multilingual"], "and is written once there is room");
+assert.equal(
+  (freed.build.lists.counters ?? []).filter((one) => (one as { name: string }).name === "multilingual-use").length,
+  2,
+);
+
+// A `held` choice a grant raises holds only what is trained to its floor without that raise.
+const heldRaise = chainDoc();
+heldRaise.sheet.builder.steps.find((step: { id: string }) => step.id === "skills").choose[0].held = "proficient";
+heldRaise.catalogs.find((one: { id: string }) => one.id === "advancement").entries[0].grants.trained.fromChoices = [
+  "skills/increase",
+];
+const heldRaiseDef = parse(heldRaise);
+const raiseAt = (trainedChoices: Record<string, string[]>) =>
+  applyRulesetBuilder(
+    heldRaiseDef,
+    {
+      ...defaultRulesetSheetBuild(heldRaiseDef),
+      fields: { ...defaultRulesetSheetBuild(heldRaiseDef).fields, level: 5 },
+    },
+    { picks: { heritage: ["skilled"] }, trainedChoices },
+    catalogsOf(heldRaiseDef),
+  ).build.skills.insight;
+assert.equal(raiseAt({ "heritage/skilled/heritage_skill": ["insight"], "skills//increase": ["insight"] }), "expertise");
+assert.equal(
+  raiseAt({ "skills//increase": ["insight"] }),
+  undefined,
+  "without the training it builds on, the raise cannot qualify the choice",
+);
+
+// A raise lifts a lower rank the player set by hand, and gives it back when it goes.
+const byHand = {
+  ...defaultRulesetSheetBuild(chainDef),
+  skills: { insight: "proficient" },
+  fields: { ...defaultRulesetSheetBuild(chainDef).fields, level: 5 },
+};
+const lifted = applyRulesetBuilder(
+  chainDef,
+  byHand,
+  {
+    made: "builder",
+    picks: { heritage: ["skilled"] },
+    trainedChoices: { "heritage/skilled/heritage_skill": ["insight"] },
+  },
+  chainCatalogs,
+);
+assert.equal(lifted.build.skills.insight, "expertise");
+const lowered = applyRulesetBuilder(
+  chainDef,
+  { ...lifted.build, fields: { ...lifted.build.fields, level: 1 } },
+  lifted.state,
+  chainCatalogs,
+);
+assert.equal(lowered.build.skills.insight, "proficient", "the player's own rank comes back");
+
 const manifest = (minor: number) => ({
   schemaVersion: 2,
   capabilityApi: { major: 1, minor },
@@ -1188,5 +1395,8 @@ assert.equal(issue(150, base()), null, "older rulesets remain compatible");
 assert.match(issue(104, ownHeldDoc) ?? "", /1\.105/);
 assert.match(issue(869, chainDoc()) ?? "", /1\.870/);
 assert.equal(issue(870, chainDoc()), null);
+const commented = base();
+commented.$comment = { grants: { trained: { fromChoices: ["heritage/heritage_skill"] } } };
+assert.equal(issue(869, commented), null, "what a $comment holds needs no 1.870");
 assert.equal(issue(105, ownHeldDoc), null);
 console.log("game-ruleset-builder-choices: passed");
