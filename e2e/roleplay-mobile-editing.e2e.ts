@@ -225,7 +225,8 @@ test("the end of a long Roleplay message and its Save button stay reachable abov
 /** Stand in for keyboard UI around a focused field, then check the page left it alone. */
 async function expectKeyboardUiLeavesFieldAlone(page: Page, cdp: CDPSession, field: Locator) {
   await expect(field).toBeFocused();
-  // Android shrinks the page for its keyboard; let the app settle before watching.
+  // Android shrinks the page for its keyboard; let the app settle before watching. AppShell samples the viewport
+  // again up to 320 ms after focus, so the wait is fixed.
   await page.setViewportSize({ width: 390, height: 500 });
   await page.waitForTimeout(400);
   const before = await field.evaluate((element: HTMLTextAreaElement) => {
@@ -257,6 +258,7 @@ async function expectKeyboardUiLeavesFieldAlone(page: Page, cdp: CDPSession, fie
     window.dispatchEvent(new FocusEvent("blur"));
   });
   await page.setViewportSize({ width: 390, height: 470 });
+  // The keyboard stays open for a fixed time.
   await page.waitForTimeout(400);
   await page.setViewportSize({ width: 390, height: 500 });
   await page.evaluate(() => {
@@ -266,6 +268,7 @@ async function expectKeyboardUiLeavesFieldAlone(page: Page, cdp: CDPSession, fie
     element.dispatchEvent(new FocusEvent("focus"));
     element.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
   });
+  // A fixed wait: the field must stay put in this time.
   await page.waitForTimeout(400);
   expect(await state()).toEqual({ sameField: true, caret: [3, 3], moves: 0 });
   await expect(field).toHaveValue(before);
@@ -274,6 +277,7 @@ async function expectKeyboardUiLeavesFieldAlone(page: Page, cdp: CDPSession, fie
   await cdp.send("Input.imeSetComposition", { text: "に", selectionStart: 1, selectionEnd: 1 });
   await cdp.send("Input.imeSetComposition", { text: "にほん", selectionStart: 3, selectionEnd: 3 });
   await cdp.send("Input.insertText", { text: "日本" });
+  // A fixed wait: the field must stay put in this time.
   await page.waitForTimeout(400);
   expect(await state()).toEqual({ sameField: true, caret: [5, 5], moves: 0 });
   await expect(field).toHaveValue(`${before.slice(0, 3)}日本${before.slice(3)}`);

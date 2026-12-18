@@ -282,21 +282,25 @@ test("a fringe spills a ground look past its cells onto the ground beside it", a
       await openGame(page, chatId);
       const overworld = page.getByRole("region", { name: "Overworld", exact: true });
       await expect(overworld).toHaveAttribute("data-tiles", "image", { timeout: 40_000 });
-      await page.waitForTimeout(500);
-      return overworld
-        .locator("canvas")
-        .first()
-        .evaluate((canvas: HTMLCanvasElement, [r, g, b]) => {
-          const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
-          let grass = 0;
-          let all = 0;
-          for (let at = 0; at < data.length; at += 4 * 5) {
-            all++;
-            if (Math.abs(data[at]! - r!) < 6 && Math.abs(data[at + 1]! - g!) < 6 && Math.abs(data[at + 2]! - b!) < 6)
-              grass++;
-          }
-          return grass / all;
-        }, GRASS);
+      const read = () =>
+        overworld
+          .locator("canvas")
+          .first()
+          .evaluate((canvas: HTMLCanvasElement, [r, g, b]) => {
+            const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+            let grass = 0;
+            let all = 0;
+            for (let at = 0; at < data.length; at += 4 * 5) {
+              all++;
+              if (Math.abs(data[at]! - r!) < 6 && Math.abs(data[at + 1]! - g!) < 6 && Math.abs(data[at + 2]! - b!) < 6)
+                grass++;
+            }
+            return grass / all;
+          }, GRASS);
+      // The overworld is drawn in one go once its tiles are in: read until it is.
+      let share = 0;
+      await expect.poll(async () => (share = await read())).toBeGreaterThan(0);
+      return share;
     };
     const without = await grassShare(packOf("e2e-no-fringe", false));
     const withFringe = await grassShare(packOf("e2e-fringe", true));
@@ -356,27 +360,31 @@ test("a seasonal tile is drawn in its season, the plain one otherwise", async ({
       await openGame(page, chatId);
       const overworld = page.getByRole("region", { name: "Overworld", exact: true });
       await expect(overworld).toHaveAttribute("data-tiles", "image", { timeout: 40_000 });
-      await page.waitForTimeout(500);
-      return overworld
-        .locator("canvas")
-        .first()
-        .evaluate(
-          (canvas: HTMLCanvasElement, wanted) => {
-            const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
-            const found = wanted.map(() => 0);
-            for (let at = 0; at < data.length; at += 4 * 5)
-              wanted.forEach(([r, g, b], index) => {
-                if (
-                  Math.abs(data[at]! - r!) < 6 &&
-                  Math.abs(data[at + 1]! - g!) < 6 &&
-                  Math.abs(data[at + 2]! - b!) < 6
-                )
-                  found[index]!++;
-              });
-            return found;
-          },
-          [SUMMER, WINTER],
-        );
+      const read = () =>
+        overworld
+          .locator("canvas")
+          .first()
+          .evaluate(
+            (canvas: HTMLCanvasElement, wanted) => {
+              const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+              const found = wanted.map(() => 0);
+              for (let at = 0; at < data.length; at += 4 * 5)
+                wanted.forEach(([r, g, b], index) => {
+                  if (
+                    Math.abs(data[at]! - r!) < 6 &&
+                    Math.abs(data[at + 1]! - g!) < 6 &&
+                    Math.abs(data[at + 2]! - b!) < 6
+                  )
+                    found[index]!++;
+                });
+              return found;
+            },
+            [SUMMER, WINTER],
+          );
+      // The overworld is drawn in one go once its tiles are in: read until it is.
+      let found: number[] = [];
+      await expect.poll(async () => (found = await read()).reduce((sum, count) => sum + count)).toBeGreaterThan(0);
+      return found;
     };
     const [summerGrass, summerSnow] = await colours(1);
     expect(summerGrass).toBeGreaterThan(0);

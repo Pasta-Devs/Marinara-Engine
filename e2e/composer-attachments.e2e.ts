@@ -2,33 +2,12 @@
 // pick, remove, refuse unsupported files, paste, send with an attachment through a fake provider, and /as posting
 // the attached picture as the character.
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { crc32, deflateSync } from "node:zlib";
-import { seedUIState } from "./ui-state-fixture.js";
+import { openChat } from "./chat-fixture.js";
+import { settled } from "./settle.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const MODES = ["roleplay", "conversation"] as const;
-
-async function openChat(page: Page, chatId: string) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    rightPanelOpen: false,
-    sidebarOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-  });
-  await page.addInitScript(
-    ({ id, appVersion }) => {
-      localStorage.setItem("marinara-active-chat-id", id);
-      localStorage.setItem("marinara:whats-new:seen-version", appVersion);
-    },
-    { id: chatId, appVersion: version },
-  );
-  await page.goto("/");
-  // The first load on a cold dev server compiles the app, which can outlast the default 10 s.
-  await expect(page.locator("textarea[data-chat-composer]")).toBeVisible({ timeout: 30_000 });
-}
 
 /** The composer's chip for a file name (the chip row above the input, not the saved message's file chip). */
 function chipFor(page: Page, name: string): Locator {
@@ -158,6 +137,7 @@ for (const mode of MODES) {
         buffer: Buffer.from("MZ"),
       });
       await expect(page.getByText("tool.exe")).toHaveCount(0);
+      // A fixed wait: a refused file must not turn up as a chip in this time.
       await page.waitForTimeout(300);
       await expect(chipFor(page, "tool.exe")).toHaveCount(0);
 
@@ -315,7 +295,7 @@ for (const mode of MODES) {
         ),
       ).toBe(false);
 
-      await page.waitForTimeout(600);
+      await settled(page.locator("[data-message-id]").last());
       const path = info.outputPath(`as-pictures-${mode}.png`);
       await page.screenshot({ path, animations: "disabled" });
       await info.attach(`${mode} /as pictures`, { path, contentType: "image/png" });

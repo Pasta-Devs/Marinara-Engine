@@ -1,8 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp, APP_VERSION } from "./ui-state-fixture.js";
 
-const appVersion = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 type RuntimeReport = {
   build: string;
   page: string;
@@ -12,37 +10,23 @@ type RuntimeReport = {
 };
 
 async function prepareClient(page: Page, chatId?: string) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(
-    page,
-    {
-      hasCompletedOnboarding: true,
-      rightPanelOpen: !chatId,
-      rightPanel: "settings",
-      settingsTab: "advanced",
-      sidebarOpen: false,
-      messagesPerPage: 20,
-      chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    },
-    "if-missing",
-  );
-  await page.addInitScript(
-    ({ version, id }) => {
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-      if (id) localStorage.setItem("marinara-active-chat-id", id);
-      let copied = "";
-      Object.defineProperty(navigator, "clipboard", {
-        configurable: true,
-        value: {
-          writeText: async (value: string) => {
-            copied = value;
-          },
-          readText: async () => copied,
+  await prepareApp(page, {
+    chatId,
+    ui: { rightPanelOpen: !chatId, rightPanel: "settings", settingsTab: "advanced", messagesPerPage: 20 },
+    mode: "if-missing",
+  });
+  await page.addInitScript(() => {
+    let copied = "";
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (value: string) => {
+          copied = value;
         },
-      });
-    },
-    { version: appVersion, id: chatId },
-  );
+        readText: async () => copied,
+      },
+    });
+  });
 }
 
 async function copyReport(page: Page) {
@@ -62,7 +46,7 @@ test("support diagnostics persists private-safe client errors and marks the exis
   await prepareClient(page);
   await page.goto("/");
   const before = await copyReport(page);
-  expect(before.runtime.build).toContain(appVersion);
+  expect(before.runtime.build).toContain(APP_VERSION);
   const sourcePage = before.runtime.page;
   await page.evaluate(() => {
     const error = new TypeError("PRIVATE_CHAT_TEXT: Minified React error #185");

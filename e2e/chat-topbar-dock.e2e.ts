@@ -1,13 +1,8 @@
 // #10505: on phones, Appearance can dock Chat Settings and World State in the top bar instead of floating
 // them over the chat. Desktop keeps the floating buttons whatever the settings say.
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
 import { chatSettingsWindow } from "./chat-settings-tools.js";
-
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
 
 async function createRoleplayChat(request: APIRequestContext) {
   const response = await request.post("/api/chats", {
@@ -21,24 +16,15 @@ async function createRoleplayChat(request: APIRequestContext) {
 }
 
 async function openChat(page: Page, chatId: string, docked: boolean) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    chatSettingsMoveTipDismissed: true,
-    trackerPanelEnabled: false,
-    chatSettingsInTopBar: docked,
-    worldStateInTopBar: docked,
-  });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-      localStorage.setItem("marinara-active-chat-id", chatId);
+  await prepareApp(page, {
+    chatId,
+    ui: {
+      chatSettingsMoveTipDismissed: true,
+      trackerPanelEnabled: false,
+      chatSettingsInTopBar: docked,
+      worldStateInTopBar: docked,
     },
-    { chatId, version: APP_VERSION },
-  );
+  });
   await page.goto("/");
   await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible();
 }

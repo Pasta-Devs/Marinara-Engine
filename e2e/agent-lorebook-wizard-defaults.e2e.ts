@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
+import { createChat as createApiChat } from "./chat-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 
@@ -21,11 +22,9 @@ for (const mode of ["conversation", "roleplay"] as const) {
       return book.id as string;
     };
     const createChat = async (name: string) => {
-      const response = await request.post("/api/chats", { data: { name, mode, characterIds: [] } });
-      expect(response.ok()).toBeTruthy();
-      const chat = await response.json();
+      const chat = await createApiChat(request, { name, mode });
       ids.push(chat.id);
-      return chat.id as string;
+      return chat.id;
     };
     const metadata = async (id: string) => (await (await request.get(`/api/chats/${id}`)).json()).metadata;
     const saveMetadata = async (id: string, data: Record<string, unknown>) => {

@@ -7,6 +7,7 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
+import { createChat as createApiChat } from "./chat-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const EDGE = 16;
@@ -19,13 +20,8 @@ test.beforeEach(async ({ page }, testInfo) => {
   await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: null } }));
 });
 
-async function createChat(request: APIRequestContext) {
-  const response = await request.post("/api/chats", {
-    data: { name: "Modeless dialog sidebar inset", mode: "conversation", characterIds: [] },
-  });
-  expect(response.ok()).toBeTruthy();
-  return (await response.json()) as { id: string };
-}
+const createChat = (request: APIRequestContext) =>
+  createApiChat(request, { name: "Modeless dialog sidebar inset", mode: "conversation" });
 
 /** Opens the chat, then its profile builder in a pinned Chat Settings window, with Chats closed. */
 async function openProfileBuilder(page: Page, chatId: string, sidebarSide: "left" | "right" = "right") {

@@ -3,10 +3,10 @@
 // it is a bottom sheet with a grab handle and thumb-sized rows. Rows that need details open a form (a dialog, a sheet
 // on a phone) that runs the line it shows. More is a submenu that pins rows to the top level or keeps them under it.
 import { expect, test, type Page } from "@playwright/test";
-import { mkdirSync, readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { mkdirSync } from "node:fs";
+import { openChat as openSeededChat } from "./chat-fixture.js";
+import { settled } from "./settle.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const MODES = ["roleplay", "conversation"] as const;
 const SHOTS = "test-results/composer-menu";
 
@@ -49,25 +49,8 @@ async function openChat(
   theme: "dark" | "light" = "dark",
   { illustrator = true }: { illustrator?: boolean } = {},
 ) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
   if (illustrator) await mockInstalledIllustrator(page);
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    rightPanelOpen: false,
-    sidebarOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    theme,
-  });
-  await page.addInitScript(
-    ({ id, appVersion }) => {
-      localStorage.setItem("marinara-active-chat-id", id);
-      localStorage.setItem("marinara:whats-new:seen-version", appVersion);
-    },
-    { id: chatId, appVersion: version },
-  );
-  await page.goto("/");
-  // The first load on a cold dev server compiles the app, which can outlast the default 10 s.
-  await expect(page.locator("textarea[data-chat-composer]")).toBeVisible({ timeout: 30_000 });
+  await openSeededChat(page, chatId, { theme });
 }
 
 const plusButton = (page: Page) => page.getByRole("button", { name: "Attach and more", exact: true });
@@ -232,7 +215,7 @@ for (const mode of MODES) {
         );
       }
       // Picture for the PR (test-results is gitignored).
-      await page.waitForTimeout(350);
+      await settled(menu(page));
       mkdirSync(SHOTS, { recursive: true });
       await page.screenshot({ path: `${SHOTS}/${mode}-more-${testInfo.project.name}.png` });
 
@@ -345,9 +328,11 @@ for (const mode of MODES) {
       await expect(page.getByText("1d6", { exact: true }).first()).toBeVisible();
       await expect(composer(page)).toHaveValue("call mom");
       // A computer hands focus back to the message box; a phone keeps its keyboard shut.
-      await page.waitForTimeout(150);
-      if (testInfo.project.name.startsWith("mobile")) await expect(composer(page)).not.toBeFocused();
-      else await expect(composer(page)).toBeFocused();
+      if (testInfo.project.name.startsWith("mobile")) {
+        // A fixed wait: focus must not come back in this time.
+        await page.waitForTimeout(150);
+        await expect(composer(page)).not.toBeFocused();
+      } else await expect(composer(page)).toBeFocused();
     });
 
     test("Messages opens its three forms, which say what is missing and run the line they show", async ({
@@ -362,7 +347,7 @@ for (const mode of MODES) {
       for (const name of ["Hide messages", "Unhide messages", "Go to message"])
         await expect(row(page, name)).toBeVisible();
       // Picture for the PR (test-results is gitignored).
-      await page.waitForTimeout(350);
+      await settled(menu(page));
       mkdirSync(SHOTS, { recursive: true });
       await page.screenshot({ path: `${SHOTS}/${mode}-messages-${testInfo.project.name}.png` });
 
@@ -427,7 +412,7 @@ for (const mode of MODES) {
           await expect(row(page, name)).toBeVisible();
         }
         // Picture for the PR (test-results is gitignored).
-        await page.waitForTimeout(350);
+        await settled(menu(page));
         mkdirSync(SHOTS, { recursive: true });
         await page.screenshot({ path: `${SHOTS}/${mode}-impersonate-${testInfo.project.name}.png` });
 
@@ -530,7 +515,7 @@ for (const mode of MODES) {
         await expect(formLine(page, "HTML panel")).toContainText("/html A top-down tabletop map");
         await expect(html.getByText(/without scripts/u)).toBeVisible();
         // Picture for the PR (test-results is gitignored).
-        await page.waitForTimeout(350);
+        await settled(html);
         mkdirSync(SHOTS, { recursive: true });
         await page.screenshot({ path: `${SHOTS}/${mode}-html-map-${testInfo.project.name}.png` });
       });
@@ -662,7 +647,7 @@ for (const mode of MODES) {
             .evaluate((el) => getComputedStyle(el).fontSize);
           expect(Number.parseFloat(fontSize)).toBeGreaterThanOrEqual(16);
         }
-        await page.waitForTimeout(350);
+        await settled(dialog);
         mkdirSync(SHOTS, { recursive: true });
         await page.screenshot({ path: `${SHOTS}/${mode}-form-${testInfo.project.name}-${theme}.png` });
         if (mode === "roleplay") {
@@ -677,7 +662,7 @@ for (const mode of MODES) {
           await expect(illustrate.getByText("Start at or before the last message.")).toBeVisible();
           await illustrate.getByLabel("Last message").fill("9");
           await expect(formLine(page, "Illustrate")).toHaveText("/illustrate range=4-9");
-          await page.waitForTimeout(350);
+          await settled(illustrate);
           await page.screenshot({ path: `${SHOTS}/${mode}-illustrate-${testInfo.project.name}-${theme}.png` });
         }
       });
@@ -716,7 +701,7 @@ for (const mode of MODES) {
           await list.evaluate((el) => (el.scrollTop = 0));
         }
         // Let the sheet's slide-in settle before the picture.
-        await page.waitForTimeout(350);
+        await settled(menu(page));
         mkdirSync(SHOTS, { recursive: true });
         await page.screenshot({ path: `${SHOTS}/${mode}-${testInfo.project.name}-${theme}.png` });
       });
@@ -744,7 +729,7 @@ for (const mode of MODES) {
       await expect(menu(page)).toBeVisible();
       const panel = menu(page).locator("xpath=ancestor::div[contains(@class, 'mari-chat-input-popup')][1]");
       expect(await panel.evaluate(surface)).toEqual(expected);
-      await page.waitForTimeout(350);
+      await settled(menu(page));
       mkdirSync(SHOTS, { recursive: true });
       await page.screenshot({ path: `${SHOTS}/${mode}-${testInfo.project.name}-over-slash-list.png` });
     });

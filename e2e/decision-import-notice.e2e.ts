@@ -1,13 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
 import { openLibraryImport } from "./library-toolbar.js";
 import { chooseFiles } from "./file-chooser.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
-
 async function prepare(page: Page, selected: string | null | undefined) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
   await page.route("**/api/decision/options", (route) =>
     selected === undefined
       ? route.fulfill({ status: 503, json: { error: "Fixture options unavailable" } })
@@ -16,8 +12,7 @@ async function prepare(page: Page, selected: string | null | undefined) {
   await page.route("**/api/agents/import-policy", (route) => route.fulfill({ json: { enabled: true } }));
   await page.route("**/api/agents", (route) => route.fulfill({ json: [] }));
   await page.route("**/api/capability-packages/agents", (route) => route.fulfill({ json: [] }));
-  await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false, theme: "dark" });
-  await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+  await prepareApp(page, { ui: { theme: "dark" } });
 }
 
 for (const selected of [null, "fixture-decision", undefined]) {

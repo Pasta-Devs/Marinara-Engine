@@ -77,7 +77,7 @@ async function classicFight(request: APIRequestContext, kitId?: string): Promise
   return chatId;
 }
 
-/** Defends once, and returns the sound files the screen asked for. */
+/** Defends once, and returns the sound files the screen asks for, which fill in as it asks. */
 async function defendSounds(page: Page, chatId: string): Promise<string[]> {
   const sounds: string[] = [];
   page.on("request", (request) => {
@@ -87,8 +87,6 @@ async function defendSounds(page: Page, chatId: string): Promise<string[]> {
   await page.getByRole("button", { name: "Defend", exact: true }).first().click({ timeout: 40_000 });
   // The interface's own sound is shared, so it plays in every game: the screen did ask for sounds.
   await expect.poll(() => sounds.some((url) => url.includes("menu-confirm")), { timeout: 15_000 }).toBe(true);
-  // The defend sound is asked for in the same moment; a beat more covers a slow request.
-  await page.waitForTimeout(1_000);
   return sounds;
 }
 
@@ -96,7 +94,8 @@ test("a game without a setting kit still defends to the bundled chainmail sound"
   test.setTimeout(120_000);
   const chatId = await classicFight(request);
   try {
-    expect((await defendSounds(page, chatId)).some((url) => url.includes("chainmail"))).toBe(true);
+    const sounds = await defendSounds(page, chatId);
+    await expect.poll(() => sounds.some((url) => url.includes("chainmail"))).toBe(true);
   } finally {
     await request.delete(`/api/chats/${chatId}`);
   }
@@ -106,7 +105,10 @@ test("a cyberpunk fight makes none of the bundled fantasy sounds", async ({ page
   test.setTimeout(120_000);
   const chatId = await classicFight(request, "cyberpunk");
   try {
-    expect((await defendSounds(page, chatId)).some((url) => url.includes("chainmail"))).toBe(false);
+    const sounds = await defendSounds(page, chatId);
+    // The defend sound is asked for in the same moment as the interface's; a fixed wait covers a slow request.
+    await page.waitForTimeout(1_000);
+    expect(sounds.some((url) => url.includes("chainmail"))).toBe(false);
   } finally {
     await request.delete(`/api/chats/${chatId}`);
   }

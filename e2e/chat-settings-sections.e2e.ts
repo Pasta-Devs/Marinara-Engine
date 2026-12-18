@@ -8,6 +8,7 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { chatSettingsWindow, drawerToggle, openChatSettings } from "./chat-settings-tools.js";
+import { createChat as createApiChat, activeGame } from "./chat-fixture.js";
 
 type ChatMode = "conversation" | "roleplay" | "game";
 
@@ -100,31 +101,15 @@ async function createCharacter(request: APIRequestContext, name: string) {
 }
 
 async function createChat(request: APIRequestContext, mode: ChatMode, characterIds: string[], promptPresetId?: string) {
-  const response = await request.post("/api/chats", {
-    data: { name: `${mode} Chat Settings sections`, mode, characterIds, ...(promptPresetId ? { promptPresetId } : {}) },
+  const chat = await createApiChat(request, {
+    name: `${mode} Chat Settings sections`,
+    mode,
+    characterIds,
+    ...(promptPresetId ? { promptPresetId } : {}),
+    metadata:
+      mode === "game" ? activeGame("chat-settings-sections-game") : mode === "roleplay" ? { enableAgents: true } : {},
+    messages: mode === "game" ? [{ role: "assistant", content: "The sections test game begins." }] : [],
   });
-  expect(response.ok()).toBeTruthy();
-  const chat = (await response.json()) as { id: string };
-  const metadata =
-    mode === "game"
-      ? {
-          gameId: "chat-settings-sections-game",
-          gameSessionStatus: "active",
-          gameSessionNumber: 1,
-          gameIntroPresented: true,
-        }
-      : mode === "roleplay"
-        ? { enableAgents: true }
-        : null;
-  if (metadata) {
-    expect((await request.patch(`/api/chats/${chat.id}/metadata`, { data: metadata })).ok()).toBeTruthy();
-  }
-  if (mode === "game") {
-    const message = await request.post(`/api/chats/${chat.id}/messages`, {
-      data: { role: "assistant", content: "The sections test game begins." },
-    });
-    expect(message.ok()).toBeTruthy();
-  }
   return { id: chat.id, mode };
 }
 
