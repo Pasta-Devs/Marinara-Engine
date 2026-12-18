@@ -351,6 +351,7 @@ export * from "./features/rulesets/package-file.js";
 export * from "./features/rulesets/invented-items.js";
 export * from "./features/rulesets/item-use.js";
 export * from "./features/rulesets/loot.js";
+export * from "./features/rulesets/gathering.js";
 export * from "./features/rulesets/market.js";
 export * from "./features/rulesets/fake-spotting.js";
 export * from "./features/rulesets/starting-gear.js";
