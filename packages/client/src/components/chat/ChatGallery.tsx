@@ -184,7 +184,6 @@ export function ChatGallery({
   const assetSearchActive = assetSearch.trim().length > 0;
   const debouncedAssetSearch = useDebouncedValue(assetSearch.trim(), 300);
   const assetSearchQuery = useChatAssetSearch(chatId, assetSearchActive ? debouncedAssetSearch : "");
-  const assetsLoading = !assetSearchQuery.data && !assetSearchQuery.isError;
   const deleteImage = allImages?.find((image) => image.id === confirmDeleteId);
   const deleteStack = stacks.find((stack) => stack.versions.some((image) => image.id === confirmDeleteId));
   const filteredAssets = useMemo(
@@ -209,6 +208,11 @@ export function ChatGallery({
     [chatId, filteredAssets, selectingImages],
   );
   const assetResultCount = selectingImages ? (firstAssetPage?.chatImageIds.length ?? 0) : (firstAssetPage?.total ?? 0);
+  // The last results stay up while the typed search loads, unless they were empty: then it shows as loading, not as
+  // "No matching images" for a search that has not run yet.
+  const assetSearchSettled = debouncedAssetSearch === assetSearch.trim() && !assetSearchQuery.isPlaceholderData;
+  const assetsLoading =
+    !assetSearchQuery.isError && (!assetSearchQuery.data || (!assetSearchSettled && assetResultCount === 0));
 
   const leaveImageSelection = useCallback(() => {
     setSelectingImages(false);
