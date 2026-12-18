@@ -2496,13 +2496,31 @@ function applyRulesetBuilderLegacy(
         if (before !== undefined) remember(before);
         continue;
       }
+      // The builder lowering its own rank never goes below a rank the player had set: that rank is
+      // theirs again, as when a raise goes and the choice it raised still trains lower.
+      const ours = previous[what][id];
+      if (
+        ours !== undefined &&
+        current === ours &&
+        before !== undefined &&
+        tierRank(ours) > tierRank(tier) &&
+        tierRank(before) > tierRank(tier)
+      ) {
+        out[id] = before;
+        continue;
+      }
+      // A raise of what a choice holds (1.870) lifts a lower rank the player set, whoever trained it
+      // before, and gives it back when it goes; a higher one stays theirs.
+      const lifted =
+        raised.has(`${what}/${id}`) &&
+        current !== undefined &&
+        current !== untrained &&
+        current !== ours &&
+        tierRank(current) < tierRank(tier);
       const retrain =
-        previous[what][id] === undefined &&
         current !== tier &&
-        ((current === state.trainingBase?.[what][id] && retrained.has(`${what}/${id}`)) ||
-          // A raise of what a choice holds (1.870) lifts a lower rank the player set, and gives it back
-          // when it goes; a higher one stays theirs.
-          (raised.has(`${what}/${id}`) && current !== undefined && tierRank(current) < tierRank(tier)));
+        ((ours === undefined && current === state.trainingBase?.[what][id] && retrained.has(`${what}/${id}`)) ||
+          lifted);
       if (
         current === undefined ||
         current === untrained ||
@@ -2668,7 +2686,9 @@ function applyRulesetBuilderLegacy(
       ]),
     );
   };
-  const writeCopy = (ref: string, entry: RulesetCatalogEntry, whole: boolean) => {
+  // An entry's rows go on whole or wait: while one list they go to is full, none is written, and they are
+  // tried again on the next change.
+  const writeCopy = (ref: string, entry: RulesetCatalogEntry) => {
     const catalogId = ref.slice(0, ref.indexOf("/"));
     const written = rowsFromCatalogEntry(catalogId, entry);
     const fits = ({ list }: { list: string }) => {
@@ -2676,19 +2696,13 @@ function applyRulesetBuilderLegacy(
       const rows = Array.isArray(lists[list]) ? lists[list]! : [];
       return !!spec && rows.length + written.filter((each) => each.list === list).length <= spec.maxItems;
     };
-    // A copy a grant stacks goes on whole or waits, so a copy is always all of its rows.
-    if (whole && !written.every(fits)) return false;
-    let wrote = false;
-    for (const { list, row } of written) {
-      const spec = definition.sheet.lists.find((each) => each.id === list);
-      const rows = Array.isArray(lists[list]) ? lists[list]! : [];
-      // A full list takes no more; the pick still counts for everything else it grants, and its rows
-      // are tried again on the next change.
-      if (!spec || rows.length >= spec.maxItems) continue;
-      lists = { ...lists, [list]: [...rows, { ...row, ...stampsByRef.get(ref) }] };
-      wrote = true;
-    }
-    return wrote;
+    if (!written.length || !written.every(fits)) return false;
+    for (const { list, row } of written)
+      lists = {
+        ...lists,
+        [list]: [...(Array.isArray(lists[list]) ? lists[list]! : []), { ...row, ...stampsByRef.get(ref) }],
+      };
+    return true;
   };
   const has = (ref: string) =>
     Object.values(lists).some(
@@ -2742,7 +2756,7 @@ function applyRulesetBuilderLegacy(
         continue;
       }
       if (has(ref) || !entry || next.rows.length >= RULESET_BUILDER_APPLIED_ROWS_MAX) continue;
-      if (writeCopy(ref, entry, false)) own(ref);
+      if (writeCopy(ref, entry)) own(ref);
       continue;
     }
     const builders = target.get(ref) ?? 0;
@@ -2750,7 +2764,7 @@ function applyRulesetBuilderLegacy(
     for (let copy = 0; copy < kept; copy++) own(ref);
     if (!entry) continue;
     for (let missing = builders - kept; missing > 0; missing--) {
-      if (next.rows.length >= RULESET_BUILDER_APPLIED_ROWS_MAX || !writeCopy(ref, entry, true)) break;
+      if (next.rows.length >= RULESET_BUILDER_APPLIED_ROWS_MAX || !writeCopy(ref, entry)) break;
       own(ref);
     }
   }

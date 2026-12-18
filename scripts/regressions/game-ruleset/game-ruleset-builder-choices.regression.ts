@@ -1367,6 +1367,63 @@ const lowered = applyRulesetBuilder(
 );
 assert.equal(lowered.build.skills.insight, "proficient", "the player's own rank comes back");
 
+// A rank the player typed over the builder's is lifted by a raise, and theirs again once the raise goes.
+const halfSkill = chainDoc();
+halfSkill.catalogs
+  .find((one: { id: string }) => one.id === "origins2")
+  .entries.find((one: { id: string }) => one.id === "skilled").grants.trained.choose[0].tier = "half";
+const halfSkillDef = parse(halfSkill);
+const halfAt = (level: number, prior?: Built) =>
+  applyRulesetBuilder(
+    halfSkillDef,
+    {
+      ...(prior?.build ?? defaultRulesetSheetBuild(halfSkillDef)),
+      fields: { ...(prior?.build ?? defaultRulesetSheetBuild(halfSkillDef)).fields, level },
+    },
+    {
+      ...prior?.state,
+      picks: { heritage: ["skilled"] },
+      trainedChoices: { "heritage/skilled/heritage_skill": ["insight"] },
+    },
+    catalogsOf(halfSkillDef),
+  );
+const halfFirst = halfAt(1);
+assert.equal(halfFirst.build.skills.insight, "half");
+const typedOver = { ...halfFirst, build: { ...halfFirst.build, skills: { insight: "proficient" } } };
+const raisedOver = halfAt(5, typedOver);
+assert.equal(raisedOver.build.skills.insight, "expertise", "the raise lifts the typed rank");
+assert.equal(halfAt(1, raisedOver).build.skills.insight, "proficient", "the typed rank comes back, not the choice's");
+
+// An ordinary pick's rows go on whole: while one list is full, none is written, and they come with room.
+const fleetDoc = chainDoc();
+const fleetTalents = fleetDoc.catalogs.find((one: { id: string }) => one.id === "talents");
+fleetTalents.feeds.push("counters");
+fleetTalents.entries
+  .find((one: { id: string }) => one.id === "fleet")
+  .rows.push({ list: "counters", values: { name: "fleet-use" } });
+const fleetDef = parse(fleetDoc);
+const fleetWaits = applyRulesetBuilder(
+  fleetDef,
+  {
+    ...defaultRulesetSheetBuild(fleetDef),
+    lists: { counters: Array.from({ length: 12 }, (_, index) => ({ name: `own-${index}` })) },
+  },
+  { made: "builder", picks: { general: ["fleet"] } },
+  catalogsOf(fleetDef),
+);
+assert.deepEqual(features(fleetWaits), [], "none of its rows while one list is full");
+const fleetFits = applyRulesetBuilder(
+  fleetDef,
+  { ...fleetWaits.build, lists: { ...fleetWaits.build.lists, counters: [] } },
+  fleetWaits.state,
+  catalogsOf(fleetDef),
+);
+assert.deepEqual(features(fleetFits), ["fleet"]);
+assert.deepEqual(
+  (fleetFits.build.lists.counters ?? []).map((one) => (one as { name: string }).name),
+  ["fleet-use"],
+);
+
 const manifest = (minor: number) => ({
   schemaVersion: 2,
   capabilityApi: { major: 1, minor },

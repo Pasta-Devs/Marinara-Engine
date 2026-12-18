@@ -79,10 +79,10 @@ function requireOneCatalogSource(node) {
   }
 }
 
-// An entry writes rows onto a sheet, is a creature or is an item: exactly one of the three, or none
-// when it only grants (a class whose features come from another catalog). A creature says what it does
-// in its own actions and an item in its item block, so neither carries `mechanics`. Refinements again,
-// so the editor is told here. The node is found by its shape: `rows` beside `creature` and `item`.
+// An entry writes rows onto a sheet, is a creature or is an item: exactly one of the three. A
+// creature says what it does in its own actions and an item in its item block, so neither carries
+// `mechanics`. Refinements again, so the editor is told here. The node is found by its shape: `rows`
+// beside `creature` and `item`.
 function requireOneEntryContent(node) {
   if (Array.isArray(node)) return node.forEach(requireOneEntryContent);
   if (!node || typeof node !== "object") return;
@@ -92,10 +92,6 @@ function requireOneEntryContent(node) {
       { required: ["rows"] },
       { required: ["creature"], not: { required: ["mechanics"] } },
       { required: ["item"], not: { required: ["mechanics"] } },
-      {
-        required: ["grants"],
-        not: { anyOf: [{ required: ["rows"] }, { required: ["creature"] }, { required: ["item"] }] },
-      },
     ];
   }
 }
