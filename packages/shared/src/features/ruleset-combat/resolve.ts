@@ -17769,10 +17769,10 @@ function resolveActionBody(
   return result;
 }
 
-/** A blow of one part of an action held for its target's answer, marked with the part's place so the
- *  action picks up at that part. */
-function heldPart(hold: RulesetHitHold | null, part: number): RulesetHitHold | null {
-  return hold ? { ...hold, part } : null;
+/** A blow of the row a use rolled or counted to, held for its target's answer, marked with the row's place
+ *  so the use picks up at that row. Its own `part`, if any, is kept for whatever the row is made of. */
+function heldRow(hold: RulesetHitHold | null, row: number): RulesetHitHold | null {
+  return hold ? { ...hold, row } : null;
 }
 
 /** What a charge lets follow at the one it struck (1.546), once the blow is done: a lion's bite at a
@@ -17873,15 +17873,16 @@ function resolveActionBodyIn(
   // with an area, or on its user. A row that does nothing a fight can use is only told.
   // Or by how many times it has been used (1.687): an androsphinx's Roar, louder each time. Its uses
   // are spent as it is made, so the count already holds this one.
-  // A part's blow held for its target's answer (`part` set, its place in the list) picks up there.
-  if ((action.rollsAmong || action.byUse) && (!held || held.part !== undefined)) {
+  // A part's blow held for its target's answer (`row` set, its place in the list) picks up there.
+  if ((action.rollsAmong || action.byUse) && (!held || held.row !== undefined)) {
     let part: RulesetCombatAction | undefined;
-    let picked = held?.part;
+    let picked = held?.row;
     if (held) {
       const id = action.byUse ? action.byUse[picked!] : action.rollsAmong![picked!]?.id;
       part = actor.actions.find((one) => one.id === id);
       if (!part) return null;
-      return heldPart(resolveAction(ctx, actor, part, targets, payWith, held), picked!);
+      const { row: _row, ...inPart } = held;
+      return heldRow(resolveAction(ctx, actor, part, targets, payWith, inPart), picked!);
     }
     if (action.byUse) {
       const used = action.uses ? action.uses.count - rulesetActionUses(actor, action, ctx.state) : 1;
@@ -17918,7 +17919,7 @@ function resolveActionBodyIn(
       } else if (rulesetIsAttack(part)) countAttack(ctx, actor, part);
     }
     try {
-      return heldPart(resolveAction(ctx, actor, part, caught, payWith), picked!);
+      return heldRow(resolveAction(ctx, actor, part, caught, payWith), picked!);
     } finally {
       delete ctx.pendingPlace;
       if (aimed) ctx.aimedAt = aimed;

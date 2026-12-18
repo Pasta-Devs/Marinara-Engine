@@ -3153,6 +3153,8 @@ export interface RulesetSymbolSpendChoice {
 export interface RulesetHeldAttack {
   /** Its place among the parts of the action it belongs to, when that action is made of others. */
   part?: number;
+  /** The row a use rolled or counted its way to (1.559, 1.687), when one of those rows was held. */
+  row?: number;
   targetId: string;
   /** The targets still to come after this one, of the same action or part, in order. */
   rest: string[];

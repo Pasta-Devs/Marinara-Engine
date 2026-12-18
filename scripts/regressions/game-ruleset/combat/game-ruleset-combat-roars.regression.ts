@@ -214,6 +214,10 @@ const roar = (state: RulesetEncounterState) => {
     { id: "slams", name: "Slams", budget: "action", uses: { per: "day", count: 3 }, byUse: ["slam", "slam_2"] },
     { id: "slam", name: "Slam", budget: "action", toHit: 10, damage: { dice: "1d6", type: "bludgeoning" } },
     { id: "slam_2", name: "Second Slam", budget: "action", toHit: 10, damage: { dice: "2d6", type: "bludgeoning" } },
+    // The same uses as the second step of a sequence, after a swipe that always misses: the step's place in
+    // the sequence (1) is not the row it came to (0).
+    { id: "swipe", name: "Swipe", budget: "action", toHit: -50, damage: { dice: "1d4", type: "slashing" } },
+    { id: "flurry", name: "Flurry", budget: "action", sequence: [{ action: "swipe" }, { action: "slams" }] },
   ];
   const slamDefinition = parsed(withSphinx(slams));
   const slamCreature = slamDefinition.catalogs!.find((one) => one.id === "creatures")!.entries![0]!.creature!;
@@ -241,27 +245,29 @@ const roar = (state: RulesetEncounterState) => {
   });
   state.order = ["sphinx", "hero"];
   state.turn = 0;
-  const held = applyRulesetCombatChoice(
-    slamDefinition,
-    state,
-    { actorId: "sphinx", optionId: "slams", targetIds: ["hero"] },
-    () => 10,
-  );
-  assert.deepEqual(of(held.events, "refused"), [], JSON.stringify(held.events));
-  assert.equal(held.state.window?.trigger.kind, "hit", JSON.stringify(held.events));
-  const through = applyRulesetCombatChoice(
-    slamDefinition,
-    held.state,
-    { actorId: "hero", optionId: RULESET_PASS_OPTION, targetIds: [], window: held.state.window!.id },
-    () => 10,
-  );
-  assert.deepEqual(of(through.events, "refused"), [], JSON.stringify(through.events));
-  assert.equal(of(through.events, "attack").length, 0, "the held roll is not made again");
-  assert.deepEqual(
-    of(through.events, "damage").map((one) => [one.targetId, one.label]),
-    [["hero", "Slam"]],
-    JSON.stringify(through.events),
-  );
+  for (const optionId of ["slams", "flurry"]) {
+    const held = applyRulesetCombatChoice(
+      slamDefinition,
+      structuredClone(state),
+      { actorId: "sphinx", optionId, targetIds: optionId === "flurry" ? ["hero", "hero"] : ["hero"] },
+      () => 10,
+    );
+    assert.deepEqual(of(held.events, "refused"), [], JSON.stringify(held.events));
+    assert.equal(held.state.window?.trigger.kind, "hit", JSON.stringify(held.events));
+    const through = applyRulesetCombatChoice(
+      slamDefinition,
+      held.state,
+      { actorId: "hero", optionId: RULESET_PASS_OPTION, targetIds: [], window: held.state.window!.id },
+      () => 10,
+    );
+    assert.deepEqual(of(through.events, "refused"), [], JSON.stringify(through.events));
+    assert.equal(of(through.events, "attack").length, 0, "the held roll is not made again");
+    assert.deepEqual(
+      of(through.events, "damage").map((one) => [one.targetId, one.label]),
+      [["hero", "Slam"]],
+      `${optionId}: ${JSON.stringify(through.events)}`,
+    );
+  }
 }
 
 // ── Refusals ──
