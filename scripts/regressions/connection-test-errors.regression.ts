@@ -2,7 +2,6 @@
 // must surface its own code (the client words it, naming the flag), not a bare "network"; and a
 // speech row's Test must send the row's key the same way the voice path does.
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,6 +9,7 @@ import Fastify from "../../packages/server/node_modules/fastify/fastify.js";
 import { connectionsRoutes } from "../../packages/server/src/routes/connections.routes.js";
 import { connectionAccountsRoutes } from "../../packages/server/src/routes/connection-accounts.routes.js";
 import { createConnectionsStorage } from "../../packages/server/src/services/storage/connections.storage.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const previousDirectory = process.env.FILE_STORAGE_DIR;
 const directory = mkdtempSync(join(tmpdir(), "marinara-test-errors-"));
@@ -18,7 +18,7 @@ delete process.env.PROVIDER_LOCAL_URLS_ENABLED;
 delete process.env.TTS_LOCAL_URLS_ENABLED;
 
 const authorizations: Array<string | undefined> = [];
-const provider = createServer((request, response) => {
+const provider = await startFakeProvider((request, response) => {
   authorizations.push(request.headers.authorization);
   response.writeHead(200, { "content-type": "application/json" });
   response.end(JSON.stringify({ data: [] }));
@@ -31,10 +31,7 @@ const app = Fastify();
 app.decorate("db", db);
 await app.register(connectionsRoutes, { prefix: "/api/connections" });
 await app.register(connectionAccountsRoutes, { prefix: "/api/connection-accounts" });
-await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-const address = provider.address();
-assert.ok(address && typeof address !== "string");
-const baseUrl = `http://127.0.0.1:${address.port}/v1`;
+const baseUrl = `${provider.origin}/v1`;
 
 try {
   // Guard refuses a private (non-loopback) host: the decision Test reports why.
@@ -87,7 +84,7 @@ try {
   assert.deepEqual(authorizations, ["Bearer account-key"]);
 } finally {
   await app.close();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  await provider.close();
   if (previousDirectory === undefined) delete process.env.FILE_STORAGE_DIR;
   else process.env.FILE_STORAGE_DIR = previousDirectory;
   rmSync(directory, { recursive: true, force: true });

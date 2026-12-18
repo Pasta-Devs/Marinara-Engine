@@ -21,10 +21,6 @@
  *     aimed at a square catching whoever the menu says it catches there.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   parseRulesetDefinition,
   rulesetSheetBuildSchema,
@@ -33,12 +29,12 @@ import {
   type RulesetDefinition,
   type RulesetSheetBuild,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-room-fight-players-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const sandbox = makeTempStore("room-fight-players");
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
@@ -64,9 +60,8 @@ const {
     state.rulesetFight.encounter.combatants.find((one: { id: string }) => one.id === id),
 }));
 
-const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 const RULESET_ID = "local/5e-room";
-const document = JSON.parse(read("../../../docs/development/ruleset-5e-2014.example.json")) as Record<string, any>;
+const document = JSON.parse(fiveEText) as Record<string, any>;
 document.id = "5e-room";
 const parsed = parseRulesetDefinition(JSON.parse(JSON.stringify(document)));
 assert.ok(parsed.ok, `the fixture ruleset must import: ${parsed.ok ? "" : parsed.issues.join("; ")}`);
@@ -737,6 +732,5 @@ try {
   console.log("game-ruleset-room-fight-players: ok");
 } finally {
   await app.close();
-  await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
+  await sandbox.remove();
 }

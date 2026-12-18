@@ -1,27 +1,19 @@
 /** Full GM rules reference (Capability API 1.145): validation, caching, context fit and install gate. */
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import {
   capabilityPackageManifestSchema,
   parseRulesetDefinition,
   rulesetEffectiveDefinitionSchema,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue, parsed } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-mkdirSync(new URL("../../../.tmp/", import.meta.url), { recursive: true });
-const dataDir = mkdtempSync(new URL("../../../.tmp/gm-reference-", import.meta.url));
-const previous = { DATA_DIR: process.env.DATA_DIR, FILE_STORAGE_DIR: process.env.FILE_STORAGE_DIR };
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("gm-reference");
 
 const document = () =>
   JSON.parse(readFileSync(new URL("../../../docs/examples/rulesets/ember-roads.json", import.meta.url), "utf8"));
-const parsed = (doc: unknown): RulesetDefinition => {
-  const result = parseRulesetDefinition(doc);
-  assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-  return result.definition;
-};
 
 try {
   const { buildGmSystemPrompt, buildGmFormatReminder } =
@@ -30,8 +22,6 @@ try {
     await import("../../../packages/server/src/services/generation/game-gm-prompt-runtime.js");
   const { fitMessagesToContext, estimateMessagesTokens } =
     await import("../../../packages/server/src/services/llm/base-provider.js");
-  const { getCapabilityPackageInstallIssue } =
-    await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
   const doc = document();
   doc.gmReference = "Journey rules: supplies shelter exposure. ".repeat(400).slice(0, 16000);
@@ -173,9 +163,5 @@ try {
   );
   console.log("game-ruleset-gm-reference regression passed");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
-  for (const key of ["DATA_DIR", "FILE_STORAGE_DIR"] as const) {
-    if (previous[key] === undefined) delete process.env[key];
-    else process.env[key] = previous[key];
-  }
+  await store.remove();
 }

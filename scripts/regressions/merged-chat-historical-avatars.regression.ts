@@ -11,10 +11,8 @@
  * their leaving takes the chat down to one member.
  */
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   membersWithoutExpressions,
@@ -22,16 +20,16 @@ import {
   splitReplyLastParts,
 } from "../../packages/client/src/components/chat/merged-avatar-roster.ts";
 import { normalizeSpriteDisplayModes } from "../../packages/client/src/components/chat/sprite-display-modes.ts";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const dir = mkdtempSync(join(tmpdir(), "marinara-merged-avatars-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("merged-avatars");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
@@ -44,8 +42,7 @@ const { listCharacterSprites } = await import("../../packages/server/src/service
 const { buildAvailableSpriteCharacter } =
   await import("../../packages/server/src/routes/generate/expression-agent-utils.js");
 
-const provider = createServer(async (request, response) => {
-  for await (const _chunk of request);
+const provider = await startFakeProvider((_request, response) => {
   const chunk = { choices: [{ index: 0, delta: { content: "The scene goes on." }, finish_reason: null }] };
   const stop = { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] };
   response.writeHead(200, { "content-type": "text/event-stream" });
@@ -58,13 +55,10 @@ app.decorate("db", db);
 app.decorate("activeGenerations", new Map());
 await app.register(generateRoutes, { prefix: "/api/generate" });
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Merged avatar fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: "fixture",
     maxContext: 32768,
@@ -526,8 +520,6 @@ try {
   console.log("Merged Roleplay replies keep the avatar roster they were generated with.");
 } finally {
   await app.close();
-  provider.closeAllConnections();
-  await new Promise<void>((done) => provider.close(() => done()));
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await provider.close();
+  await store.remove();
 }

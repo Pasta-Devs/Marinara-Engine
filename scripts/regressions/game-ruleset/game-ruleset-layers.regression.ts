@@ -17,8 +17,7 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -37,7 +36,8 @@ import {
   type GameSetupConfig,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
-import { fiveEText } from "../fixtures/ruleset-harness.js";
+import { fiveEText, getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 /** The example less the sheet keys 1.37 added (a track always shown, a summary list's columns),
@@ -494,11 +494,7 @@ const on = (...ids: string[]) => Object.fromEntries(ids.map((id) => [rulesetLaye
 
 // ── The server: resolution, the route, the prompt and the install gate ──
 // regression-batch: alone. Server modules read DATA_DIR as they load; a shared process loaded them for another file.
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-layers-"));
-const previousDataDir = process.env.DATA_DIR;
-const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-layers");
 
 const installed = [
   { id: "ruleset-ember-roads", text: emberText },
@@ -522,7 +518,7 @@ const installed = [
     permissions: [],
     restartRequired: false,
   };
-  const packageDir = join(dataDir, "capability-packages", "versions", manifest.id, manifest.version);
+  const packageDir = join(store.dir, "capability-packages", "versions", manifest.id, manifest.version);
   mkdirSync(packageDir, { recursive: true });
   writeFileSync(join(packageDir, "ruleset.json"), bytes);
   return {
@@ -536,16 +532,14 @@ const installed = [
   };
 });
 writeFileSync(
-  join(dataDir, "capability-packages", "installed.json"),
+  join(store.dir, "capability-packages", "installed.json"),
   JSON.stringify({ schemaVersion: 1, packages: installed }),
 );
 
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { loadRulesetRegistry, resolveGameRuleset } =
   await import("../../../packages/server/src/services/game/ruleset-registry.service.js");
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 const { buildGmFormatReminder, buildSetupPrompt } =
   await import("../../../packages/server/src/services/game/gm-prompts.js");
 const { gameRoutes } = await import("../../../packages/server/src/routes/game.routes.js");
@@ -766,12 +760,7 @@ try {
   }
 } finally {
   await app.close();
-  await closeDB();
-  rmSync(dataDir, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.DATA_DIR;
-  else process.env.DATA_DIR = previousDataDir;
-  if (previousFileStorageDir === undefined) delete process.env.FILE_STORAGE_DIR;
-  else process.env.FILE_STORAGE_DIR = previousFileStorageDir;
+  await store.remove();
 }
 
 console.info("game ruleset layers regressions passed.");

@@ -1,7 +1,6 @@
 /** Strict starting gear (Capability API 1.109): the sheet limits legal-only choices, never free edit. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build as bundle } from "esbuild";
@@ -15,14 +14,12 @@ import {
   rulesetItemBook,
   type RulesetBuilderStep,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
 import { readPublishedRulesetSchema } from "../fixtures/ruleset-schema.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-strict-starting-gear-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("strict-starting-gear");
 const root = fileURLToPath(new URL("../../../", import.meta.url));
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
   const doc = JSON.parse(readFileSync(join(root, "docs/examples/rulesets/ember-roads.json"), "utf8"));
@@ -197,7 +194,7 @@ try {
       },
     ],
   });
-  const uiPath = join(dataDir, "gear-ui.mjs");
+  const uiPath = join(store.dir, "gear-ui.mjs");
   writeFileSync(uiPath, built.outputFiles[0]!.text);
   const ui = await import(pathToFileURL(uiPath).href);
   const nodes = (node: any): any[] =>
@@ -332,5 +329,5 @@ try {
 } finally {
   delete (globalThis as any).__gearHooks;
   delete (globalThis as any).__gearContext;
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

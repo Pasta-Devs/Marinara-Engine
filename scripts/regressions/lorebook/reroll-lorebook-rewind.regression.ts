@@ -1,22 +1,18 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
 // A reroll scans lorebooks from the timing before the reply it replaces, so every swipe of a reply sees the lore the
 // first one saw (#10188). The timing in place follows the swipe on screen through swipe switches, deletes and the
 // trash, a stopped reroll changes nothing, and a reply saved before replies kept a record keeps the old behaviour.
-const dir = mkdtempSync(join(tmpdir(), "marinara-reroll-rewind-"));
-process.env.DATA_DIR = dir;
-process.env.FILE_STORAGE_DIR = join(dir, "storage");
+const store = makeTempStore("reroll-rewind");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
-const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage, withChatSwipeSelectionQueue } =
   await import("../../../packages/server/src/services/storage/chats.storage.js");
@@ -34,8 +30,7 @@ let failNext = false;
 let content = "The dragon circles.";
 // Set to hold the next reply until `release` resolves; `heard` resolves once the request arrives.
 let pause: { heard: () => void; release: Promise<void> } | null = null;
-const provider = createServer(async (request, response) => {
-  for await (const _chunk of request) void _chunk;
+const provider = await startFakeProvider(async (_request, response) => {
   if (pause) {
     const { heard, release } = pause;
     pause = null;
@@ -61,13 +56,10 @@ const app = Fastify();
 app.decorate("db", db);
 await app.register(generateRoutes, { prefix: "/api/generate" });
 try {
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Local reroll rewind fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: "fixture",
     maxContext: 32768,
@@ -346,10 +338,8 @@ try {
   assert.deepEqual(nullChange, { overrides: { e: [{ enabled: true }, { enabled: true, ephemeral: null }] } });
   assert.deepEqual(undoLorebookTimingChanges(nulled, [nullChange]), unset, "Undo brings the missing count back");
 } finally {
-  provider.closeAllConnections();
-  await new Promise<void>((done) => provider.close(() => done()));
+  await provider.close();
   await app.close();
-  await closeDB();
-  rmSync(dir, { recursive: true, force: true });
+  await store.remove();
 }
 console.log("Rerolls scan lorebooks from the timing before their reply, and the timing follows the swipe shown.");

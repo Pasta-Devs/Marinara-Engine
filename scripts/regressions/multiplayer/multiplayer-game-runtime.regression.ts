@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { cpSync } from "node:fs";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import type { GenerationRunner } from "../../../packages/server/src/routes/generate.routes.js";
@@ -53,10 +53,7 @@ await app.register(gameRoutes, {
 const prompts: string[] = [];
 let blockSetup: Promise<void> | undefined;
 let setupEntered: (() => void) | undefined;
-const provider = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  const text = Buffer.concat(chunks).toString();
+const provider = await startFakeProvider(async (_req, res, text) => {
   const input = JSON.parse(text);
   prompts.push(text);
   const setup = !input.stream;
@@ -99,13 +96,10 @@ const provider = createServer(async (req, res) => {
 try {
   await app.ready();
   assert.ok(runner && runtime);
-  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
-  const address = provider.address();
-  assert.ok(address && typeof address === "object");
   const connection = await createConnectionsStorage(db).create({
     name: "Room Game fixture",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: "fixture",
     maxContext: 16384,
@@ -1177,8 +1171,7 @@ try {
   assert.equal((await chats.listMessages(stopped.id)).length, 0, "Stop during setup cannot issue the intro");
   assert.equal(JSON.parse((await chats.getById(stopped.id))!.metadata).gameSessionStatus, "setup");
 } finally {
-  provider.closeAllConnections();
-  await new Promise<void>((done) => provider.close(() => done()));
+  await provider.close();
   await app.close();
   await sandbox.remove();
 }

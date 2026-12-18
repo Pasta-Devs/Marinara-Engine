@@ -2,21 +2,17 @@
 // reserve a media permit while generateImage waits for its shared GPU turn: with one permit and text holding the GPU,
 // an unrelated backend still renders, and a cancelled selfie leaves no permit, turn or waiter behind.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
 
-const fixtureDir = mkdtempSync(join(tmpdir(), "marinara-shared-gpu-queued-selfie-"));
-process.env.DATA_DIR = fixtureDir;
-process.env.FILE_STORAGE_DIR = join(fixtureDir, "storage");
+const store = makeTempStore("shared-gpu-queued-selfie");
 process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.IMAGE_LOCAL_URLS_ENABLED = "true";
 process.env.LOG_LEVEL = "silent";
 process.env.MARINARA_MEDIA_GENERATION_CONCURRENCY = "1";
 
-const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
+const { getDB } = await import("../../packages/server/src/db/connection.js");
 const { handleConversationSelfieCommand } =
   await import("../../packages/server/src/services/generation/conversation-selfie-command-runtime.js");
 const { generateImage } = await import("../../packages/server/src/services/image/image-generation.js");
@@ -34,8 +30,7 @@ const physicalCalls = { gpu: 0, other: 0 };
 // One fake per role: the GPU host draws the selfie, "other" is an unlisted image backend, and the text model that
 // writes the selfie prompt sits on its own host so the stalled text turn doesn't hold it up.
 const startServer = async (name: keyof typeof physicalCalls | "text") => {
-  const server = createServer(async (request, response) => {
-    for await (const chunk of request) void chunk;
+  const server = await startFakeProvider((request, response) => {
     response.setHeader("content-type", "application/json");
     if (request.url?.endsWith("/images/generations")) {
       if (name !== "text") physicalCalls[name] += 1;
@@ -49,10 +44,7 @@ const startServer = async (name: keyof typeof physicalCalls | "text") => {
       }),
     );
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const address = server.address();
-  assert.ok(address && typeof address === "object");
-  return { server, base: `http://127.0.0.1:${address.port}/v1` };
+  return { server, base: `${server.origin}/v1` };
 };
 const tick = async () => {
   for (let i = 0; i < 10; i += 1) await new Promise((resolve) => setTimeout(resolve, 5));
@@ -156,10 +148,6 @@ try {
   console.log("shared-gpu-queued-selfie regression passed");
 } finally {
   clearTimeout(keepAlive);
-  for (const { server } of [gpu, other, textModel]) {
-    server.closeAllConnections();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
-  }
-  await closeDB();
-  rmSync(fixtureDir, { recursive: true, force: true });
+  for (const { server } of [gpu, other, textModel]) await server.close();
+  await store.remove();
 }
