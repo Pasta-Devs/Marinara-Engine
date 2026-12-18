@@ -5,6 +5,7 @@ import {
   isDebugAgentsEnabled,
   readPositiveIntervalEnv,
 } from "../../config/runtime-config.js";
+import { pixelRouterClip } from "../generation/pixelrouter.js";
 import { saveGameSceneVideo } from "../../platform/game-scene-video-files.js";
 import { newId } from "../../utils/id-generator.js";
 import { trimmedStringOrNull as readString } from "../../utils/large-json.js";
@@ -113,6 +114,8 @@ export async function generateVideo(
     });
   } catch (error) {
     const fallback = request.fallback;
+    // A timeout after submission must not silently buy a second render.
+    if (resolveVideoService(source, serviceHint) === "pixelrouter") throw error;
     if (error instanceof ToAPIsSubmittedTaskError) throw error;
     if (!fallback || request.signal?.aborted) throw error;
     logger.warn(
@@ -159,6 +162,11 @@ async function generatePrimaryVideo(
   request: VideoGenerationRequest,
 ): Promise<VideoGenerationResult> {
   const resolvedService = resolveVideoService(source, serviceHint);
+  if (resolvedService === "pixelrouter") {
+    return withVideoGenerationDeadline(request.signal, VIDEO_GEN_TIMEOUT, (signal) =>
+      pixelRouterClip(apiKey, { ...request, signal }),
+    );
+  }
   if (resolvedService === "gemini_omni") {
     return await withVideoGenerationDeadline(request.signal, VIDEO_GEN_TIMEOUT, (signal) =>
       generateGeminiOmniVideo(baseUrl, apiKey, { ...request, signal }),
@@ -258,6 +266,7 @@ export async function saveVideoToDisk(chatId: string, base64: string): Promise<s
 
 export function normalizeVideoService(value: string): string {
   const normalized = value.trim().toLowerCase();
+  if (normalized === "pixelrouter") return normalized;
   if (
     !normalized ||
     normalized === "google_ai_studio" ||

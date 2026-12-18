@@ -84,6 +84,7 @@ import {
 } from "./comfyui-reference-placeholders.js";
 import { buildVeniceApiUrl, buildVeniceImageRequest, parseVeniceImageResponse } from "./venice-image.js";
 import { buildZaiImageRequest, buildZaiImageUrl, parseZaiImageUrl } from "./zai-image.js";
+import { pixelRouterStill } from "../generation/pixelrouter.js";
 import { buildFalImageUrl } from "./fal-image.js";
 import {
   SPICYAPI_MAX_INLINE_IMAGE_BYTES,
@@ -182,6 +183,7 @@ const REFERENCE_PICTURE_SUPPORT: Readonly<Record<string, boolean | ((target: Ref
   venice: false,
   zai: false,
   fal: false,
+  pixelrouter: false,
   // The model's input schema decides, and it is read only when the picture is asked for, so
   // generateSpicyApi refuses an edit itself when the model has no picture input.
   spicyapi: true,
@@ -491,6 +493,8 @@ async function generateImageResult(
             return generateVenice(normalizedBaseUrl, apiKey, scopedRequest);
           case "zai":
             return generateZai(normalizedBaseUrl, apiKey, scopedRequest);
+          case "pixelrouter":
+            return pixelRouterStill(apiKey, scopedRequest);
           case "fal":
             return generateFal(normalizedBaseUrl, apiKey, scopedRequest);
           case "spicyapi":
@@ -587,6 +591,7 @@ async function generateImageResult(
     const fallback = request.fallback;
     // Reading or saving a successful response must not submit another paid generation.
     if (
+      resolvedSource === "pixelrouter" ||
       streamedResponseAccepted ||
       error instanceof ToAPIsSubmittedTaskError ||
       error instanceof NovelAiEditInputError

@@ -1121,6 +1121,13 @@ export interface VideoGenSource {
 
 export const VIDEO_GENERATION_SOURCES: VideoGenSource[] = [
   {
+    id: "pixelrouter",
+    name: "Pixel Router",
+    description: "Text-to-video generation. Use auto or a provider/model ID. Live jobs require a server spending cap.",
+    defaultBaseUrl: "https://pixelrouter.ai/v1",
+    requiresApiKey: true,
+  },
+  {
     id: "google_ai_studio",
     name: "Google AI Studio",
     description: "Gemini Omni and Veo video models via the Gemini API.",
@@ -1193,6 +1200,13 @@ export const IMAGE_SOURCE_VENDOR: Record<string, string> = {
 };
 
 export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
+  {
+    id: "pixelrouter",
+    name: "Pixel Router",
+    description: "Text-to-image generation. Use auto or a provider/model ID. Live jobs require a server spending cap.",
+    defaultBaseUrl: "https://pixelrouter.ai/v1",
+    requiresApiKey: true,
+  },
   {
     id: "openai",
     name: "OpenAI (DALL-E)",
@@ -1518,6 +1532,7 @@ export function inferVideoSource(model: string, baseUrl: string): string {
   } catch {
     // Keep inference best-effort for incomplete custom URLs while they are edited.
   }
+  if (m === "pixelrouter" || hostname === "pixelrouter.ai") return "pixelrouter";
   if (m === "swarmui" || u.includes(":7801") || u.includes("swarmui")) return "swarmui";
   if (m === "comfyui" || u.includes(":8188") || u.includes("comfyui")) return "comfyui";
   if (m === "atlas" || isProviderHost(hostname, "atlascloud.ai")) return "atlas";
@@ -1550,6 +1565,7 @@ export function inferImageSource(model: string, baseUrl: string): string {
   } catch {
     // Keep inference best-effort for incomplete custom URLs while they are edited.
   }
+  if (m === "pixelrouter" || hostname === "pixelrouter.ai") return "pixelrouter";
   if (
     m === "openai" ||
     m === "codex_chatgpt" ||
@@ -1608,6 +1624,7 @@ export function inferImageSource(model: string, baseUrl: string): string {
 }
 
 const EXPLICIT_IMAGE_SOURCES = new Set([
+  "pixelrouter",
   "openai",
   "codex_chatgpt",
   "arli",
