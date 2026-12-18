@@ -12,7 +12,7 @@ const DRAWS = /^(?:ring|outline|border|shadow|bg|underline|stroke)(?:-|$)/u;
 const WRAPPER_DRAWS = /^(?:ring|outline|border|shadow|bg)(?:-|$)/u;
 // Utilities that change a ring or outline without drawing one, or remove what would show.
 const DRAWS_NOTHING =
-  /^(?:ring-(?:0|inset|offset-\S+)|outline-(?:none|0|hidden|offset-\S+)|border-(?:0|none|transparent)|shadow-(?:none|transparent)|bg-(?:none|transparent)|stroke-(?:0|none|transparent)|underline-offset-\S+)$/u;
+  /^(?:ring-(?:0|inset|offset-\S+)|outline-(?:none|0|hidden|offset-\S+)|border(?:-[xytrblse])?-(?:0|none|transparent)|shadow-(?:none|transparent)|bg-(?:none|transparent)|stroke-(?:0|none|transparent)|underline-offset-\S+)$/u;
 
 /** A class's variants and utility, split on the colons outside brackets: `md:focus-visible:ring-2` → md, focus-visible, ring-2. */
 function splitVariants(name) {

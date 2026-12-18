@@ -47,7 +47,11 @@ const cases = [
       assert.equal(problems(`<input className="outline-none peer-focus:border-[var(--ring)]" />;`), 1);
       assert.equal(problems(`<input className="outline-none focus-visible:ring-inset" />;`), 1);
       assert.equal(problems(`<input className="outline-none focus:shadow-none focus:ring-offset-2" />;`), 1);
-      assert.equal(problems(`<input className="outline-none focus:bg-transparent focus:border-0" />;`), 1);
+      assert.equal(
+        problems(`<input className="outline-none focus:bg-transparent focus:border-0 focus:border-b-0" />;`),
+        1,
+      );
+      assert.equal(problems(`<input className="outline-none focus:border-b-2" />;`), 0);
       assert.equal(
         problems(`<input className="outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/40" />;`),
         0,
