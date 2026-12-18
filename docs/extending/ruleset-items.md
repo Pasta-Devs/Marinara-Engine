@@ -528,7 +528,7 @@ Some games keep the party counting rations, torches and fodder. Capability API 1
     "items": ["kit/trail-ration", "kit/waterskin"],
     "use": "day",
     "harsh": { "habitats": ["desert"] },
-    "out": { "effects": ["no-recovery"], "condition": "exhausted", "after": 2 }
+    "out": { "effects": ["no-recovery"], "puts": "exhausted", "after": 2 }
   },
   { "id": "tent", "items": ["kit/tent"], "use": "rest", "per": "party", "kept": true, "out": { "effects": ["half-rest"] } },
   { "id": "light", "items": ["kit/torch"], "use": "dark", "per": "party", "every": 1, "out": { "effects": ["short-sight", "more-ambush"] } },
@@ -550,7 +550,7 @@ Some games keep the party counting rations, torches and fodder. Capability API 1
 - `count` is how many go each time, 1 by default.
 - `harsh` makes it go faster on some lands: `times` as many (2 by default) on its `habitats`, the world map's land names. Food and water in a desert, for instance.
 - `kept: true` is for a supply that is held, never used up, such as a tent: a `rest` out needs `count` of it, and a rest without them plays `out`.
-- `out` is what running short does: `effects` from a fixed menu the Engine knows how to play (`no-recovery`: rests out restore nothing; `half-rest`: they restore half; `short-sight`: the party sees less far around it; `more-ambush`: ambushes come more often; `no-travel`: the vehicle cannot be used), and optionally one of your sheet's live `condition`s, which goes on once `after` more uses (0 by default) have gone short. Having the supply again takes the effects off; the condition stays until something clears it, a rest for instance.
+- `out` is what running short does: `effects` from a fixed menu the Engine knows how to play (`no-recovery`: rests out restore nothing; `half-rest`: they restore half; `short-sight`: the party sees less far around it; `more-ambush`: ambushes come more often; `no-travel`: the vehicle cannot be used), and optionally one of your sheet's live conditions it `puts` on once `after` more uses (0 by default) have gone short. Having the supply again takes the effects off; the condition stays until something clears it, a rest for instance.
 
 Your recipes can make supplies: a camp recipe that cooks rations from what the party gathered, a workshop one that makes torches. The Engine refuses a supply item your catalogs do not have, a condition your sheet does not declare, a vehicle's supply without `vehicles` or used other than by `distance`, `vehicles` on any other supply, `kept` on a supply that is not a rest's, an `out` that does nothing, and two supplies with one id. A package that ships `supplies` declares Capability API 1.873.
 

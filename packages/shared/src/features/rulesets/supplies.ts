@@ -39,14 +39,16 @@ export function rulesetSupplyNeed(
 ): number {
   if (at.units <= 0) return 0;
   const heads = supply.per === "member" ? Math.max(0, at.members) : supply.per === "vehicle" ? (at.vehicles ?? 1) : 1;
-  const uses = supply.kept ? 1 : Math.ceil(at.units / (supply.every ?? 1));
+  // `every` spreads only the dark's hours and a vehicle's cells; a day or a rest is one use each.
+  const every = supply.use === "dark" || supply.use === "distance" ? (supply.every ?? 1) : 1;
+  const uses = supply.kept ? 1 : Math.ceil(at.units / every);
   const harsh = supply.harsh && at.habitat && supply.harsh.habitats.includes(at.habitat) ? supply.harsh.times : 1;
   return uses * heads * supply.count * harsh;
 }
 
-/** How many of a supply the party holds: any of its items, one each. */
+/** How many of a supply the party holds: any of its items, one each (an item listed twice counts once). */
 export function rulesetSupplyHeld(supply: RulesetSupply, held: (item: string) => number): number {
-  return supply.items.reduce((sum, item) => sum + Math.max(0, held(item)), 0);
+  return [...new Set(supply.items)].reduce((sum, item) => sum + Math.max(0, held(item)), 0);
 }
 
 /** What going short of a supply does after `short` uses without it (counting this one): its effects at once,
@@ -56,6 +58,6 @@ export function rulesetSupplyShort(
   short: number,
 ): { effects: RulesetSupplyOut[]; condition?: string } {
   if (short <= 0) return { effects: [] };
-  const condition = supply.out.condition !== undefined && short > supply.out.after ? supply.out.condition : undefined;
+  const condition = supply.out.puts !== undefined && short > supply.out.after ? supply.out.puts : undefined;
   return condition ? { effects: [...supply.out.effects], condition } : { effects: [...supply.out.effects] };
 }

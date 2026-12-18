@@ -11356,13 +11356,13 @@ const supplySchema = z
       .optional(),
     /** For `per: "vehicle"`: the travel means it feeds, by a word its name holds. */
     vehicles: z.array(supplyVehicleWord).min(1).max(8).optional(),
-    /** What running out does: effects from the fixed menu, and a condition of the ruleset's that goes
+    /** What running out does: effects from the fixed menu, and a condition of the ruleset's it `puts`
      *  on once `after` more uses have gone short (0: at once). Having the supply again takes the
      *  effects off; the condition stays until a rest clears it. */
     out: z
       .object({
         effects: z.array(z.enum(RULESET_SUPPLY_OUTS)).max(RULESET_SUPPLY_OUTS.length).default([]),
-        condition: sheetId.optional(),
+        puts: sheetId.optional(),
         after: z.number().int().min(0).max(30).default(0),
       })
       .strict(),
@@ -19648,8 +19648,8 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
           issue(path, `No item "${entryId}" in catalog "${catalogId}"`);
         }
       });
-      if (supply.out.condition !== undefined && !supplyConditions.has(supply.out.condition)) {
-        issue(at("supplies", supplyIndex, "out", "condition"), `Unknown condition "${supply.out.condition}"`);
+      if (supply.out.puts !== undefined && !supplyConditions.has(supply.out.puts)) {
+        issue(at("supplies", supplyIndex, "out", "puts"), `Unknown condition "${supply.out.puts}"`);
       }
       if ((supply.per === "vehicle") !== (supply.vehicles !== undefined)) {
         issue(at("supplies", supplyIndex, "vehicles"), 'Only a supply "per": "vehicle" names vehicles, and it must');
@@ -19660,7 +19660,7 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
       if (supply.kept && supply.use !== "rest") {
         issue(at("supplies", supplyIndex, "kept"), 'Only a supply used at a "rest" is kept rather than used up');
       }
-      if (supply.out.effects.length === 0 && supply.out.condition === undefined) {
+      if (supply.out.effects.length === 0 && supply.out.puts === undefined) {
         issue(at("supplies", supplyIndex, "out"), "Running out must do something: an effect or a condition");
       }
     });

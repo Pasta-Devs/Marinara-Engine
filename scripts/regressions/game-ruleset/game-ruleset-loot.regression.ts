@@ -783,7 +783,7 @@ try {
           items: ["kit/warming-tonic", "kit/litany-page"],
           use: "day",
           harsh: { habitats: ["desert"] },
-          out: { effects: ["no-recovery"], condition: "rattled", after: 2 },
+          out: { effects: ["no-recovery"], puts: "rattled", after: 2 },
         },
         {
           id: "tent",
@@ -829,6 +829,12 @@ try {
     assert.equal(rulesetSupplyNeed(oil, { units: 5, members: 4 }), 2, "every 4 hours of dark, rounded up");
     assert.equal(rulesetSupplyNeed(fodder, { units: 25, members: 4, vehicles: 2 }), 6, "per 10 cells, each vehicle");
     assert.equal(rulesetSupplyNeed(rations, { units: 0, members: 3 }), 0);
+    assert.equal(rulesetSupplyNeed({ ...rations, every: 2 }, { units: 2, members: 3 }), 6, "every is no day's");
+    assert.equal(
+      rulesetSupplyHeld({ ...rations, items: ["kit/litany-page", "kit/litany-page"] }, () => 2),
+      2,
+      "listed twice, held once",
+    );
     assert.equal(rulesetSupplyFeeds(fodder, "Hired wagon"), true);
     assert.equal(rulesetSupplyFeeds(fodder, "Horseshoe charm"), false, "whole words only");
     assert.equal(
@@ -850,7 +856,7 @@ try {
     refused(
       (doc) => {
         supplied(doc);
-        doc.items.supplies[0].out.condition = "starving";
+        doc.items.supplies[0].out.puts = "starving";
       },
       /Unknown condition "starving"/,
       "an unknown condition",
