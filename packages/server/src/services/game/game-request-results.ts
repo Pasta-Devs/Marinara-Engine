@@ -57,11 +57,12 @@ export function isJsonRepairRouteResult(value: unknown): value is JsonRepairRout
 }
 
 /** A refusal a long Game route answers with its own status and body (#10939), such as the world wizard's `issues`
- *  list: plain JSON, or the event stream's error event. */
+ *  list: plain JSON, or the event stream's error event. `headers` go on a plain JSON answer, such as a Retry-After. */
 export class GameRouteRefusal {
   constructor(
     readonly status: number,
     readonly body: Record<string, unknown>,
+    readonly headers?: Record<string, string>,
   ) {}
 }
 
