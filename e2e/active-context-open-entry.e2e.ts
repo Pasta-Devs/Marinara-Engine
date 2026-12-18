@@ -1,10 +1,37 @@
 // #11134: Open on an Active Context row lands on that entry, and an editor that is already open moves to the next one.
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { openChatSettingsTool } from "./chat-settings-tools.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+
+async function addEntries(request: APIRequestContext, bookId: string, prefix: string) {
+  // Enough entries that a late one sits below the fold unless the editor scrolls to it.
+  const entries: Array<{ id: string; name: string }> = [];
+  for (let index = 1; index <= 30; index++) {
+    const name = `${prefix} ${String(index).padStart(2, "0")}`;
+    entries.push(
+      await (
+        await request.post(`/api/lorebooks/${bookId}/entries`, {
+          data: { name, content: "Short.", constant: true, order: index },
+        })
+      ).json(),
+    );
+  }
+  return entries;
+}
+
+/** Asks the open editor for an entry the way every opener does. */
+async function requestEntry(page: Page, bookId: string, entryId: string) {
+  await page.evaluate(
+    async (args) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openLorebookDetail(args.bookId, { initialTab: "entries", entryId: args.entryId });
+    },
+    { bookId, entryId },
+  );
+}
 
 async function expectEntryOpen(page: Page, entryId: string) {
   const row = page.locator(`[data-lorebook-entry-row-id="${entryId}"]`);
@@ -15,18 +42,9 @@ async function expectEntryOpen(page: Page, entryId: string) {
 for (const mode of ["roleplay", "conversation"] as const) {
   test(`${mode} Active Context opens the lorebook at the entry`, async ({ page, request }, testInfo) => {
     const book = await (await request.post("/api/lorebooks", { data: { name: "Open entry lore" } })).json();
-    // Enough constant entries that the target sits below the fold unless the editor scrolls to it.
-    const entries: Array<{ id: string; name: string }> = [];
-    for (let index = 1; index <= 30; index++) {
-      const name = `Fact ${String(index).padStart(2, "0")}`;
-      entries.push(
-        await (
-          await request.post(`/api/lorebooks/${book.id}/entries`, {
-            data: { name, content: "Short.", constant: true, order: index },
-          })
-        ).json(),
-      );
-    }
+    const other = await (await request.post("/api/lorebooks", { data: { name: "Other lore" } })).json();
+    const entries = await addEntries(request, book.id, "Fact");
+    const otherEntries = await addEntries(request, other.id, "Rumor");
     const target = entries[27]!;
     const next = entries[2]!;
     const chat = await (
@@ -60,19 +78,24 @@ for (const mode of ["roleplay", "conversation"] as const) {
       await expectEntryOpen(page, target.id);
       await page.screenshot({ path: testInfo.outputPath(`active-context-open-entry-${mode}.png`) });
 
-      // The editor stays mounted, so a second request (from any opener) has to move it.
-      await page.evaluate(
-        async (args) => {
-          const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-          useUIStore.getState().openLorebookDetail(args.bookId, { initialTab: "entries", entryId: args.entryId });
-        },
-        { bookId: book.id, entryId: next.id },
-      );
+      // The editor stays mounted, so a later request (from any opener) has to move it: in this lorebook,
+      await requestEntry(page, book.id, next.id);
       await expectEntryOpen(page, next.id);
+      // the same entry again after it was collapsed,
+      await page
+        .locator(`[data-lorebook-entry-row-id="${next.id}"]`)
+        .getByRole("button", { name: "Collapse entry", exact: true })
+        .click();
+      await requestEntry(page, book.id, next.id);
+      await expectEntryOpen(page, next.id);
+      // and an entry in another lorebook.
+      await requestEntry(page, other.id, otherEntries[26]!.id);
+      await expectEntryOpen(page, otherEntries[26]!.id);
     } finally {
       await page.close();
       await request.delete(`/api/chats/${chat.id}?force=true`).catch(() => undefined);
       await request.delete(`/api/lorebooks/${book.id}`).catch(() => undefined);
+      await request.delete(`/api/lorebooks/${other.id}`).catch(() => undefined);
     }
   });
 }
