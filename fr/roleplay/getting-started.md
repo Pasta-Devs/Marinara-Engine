@@ -165,11 +165,11 @@ Les agents peuvent aussi lire les murmures :
 
 ### Notes dans un groupe Merged
 
-Avec la génération **Merged (Narrator)**, une seule réponse fait parler tous les personnages, donc le narrateur garde toutes les notes et tous les rappels :
+Avec la génération **Merged (Narrator)** (fusionné, avec narrateur), une seule réponse fait parler tous les personnages, donc le narrateur garde toutes les notes et tous les rappels :
 
 - Une note qui ne nomme aucun personnage est celle du narrateur lui-même, pour les fils de l'histoire qu'il veut garder en tête. Si tu as choisi un **Narrator character**, c'est la note de ce personnage.
 - Le narrateur peut aussi garder une note pour un seul personnage, par exemple ses secrets ou ses plans. Le modèle la voit marquée comme connue de ce seul personnage.
-- Repasse le groupe en génération **Individual** et chaque note reste chez son propriétaire. Un personnage ne reçoit de nouveau que ses propres notes, et le personnage narrateur les lit toujours toutes.
+- Passe le groupe en génération **Individual** et chaque note reste chez son propriétaire. Un personnage ne reçoit de nouveau que ses propres notes, et le personnage narrateur les lit toujours toutes.
 
 <a id="your-private-notes"></a>
 
