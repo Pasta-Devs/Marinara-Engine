@@ -22,7 +22,7 @@ import {
   validateSunoMusicCallback,
   type GenerativeAudioProviderConfig,
 } from "./generative-audio-providers.js";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
+import { writeFileAtomic } from "../../platform/atomic-write.js";
 
 export type GeneratedAudioContext =
   { axis: "area" | "tier"; key: string; lengthMs?: number } | { scope: string; key: string; lengthMs?: number };

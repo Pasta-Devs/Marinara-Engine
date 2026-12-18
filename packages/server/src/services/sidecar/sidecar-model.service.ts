@@ -62,7 +62,7 @@ import {
   type HuggingFaceTreeEntry,
 } from "./sidecar-model-catalog.js";
 import { logger } from "../../lib/logger.js";
-import { writeFileAtomicSync } from "../../utils/atomic-write.js";
+import { writeFileAtomicSync } from "../../platform/atomic-write.js";
 
 // The models folder's paths moved to platform/local-models/sidecar-model-folder.ts; importers keep this path.
 export { CONFIG_PATH, CUSTOM_MODELS_DIR, LEGACY_RUNTIME_STAMP_PATH, MODELS_DIR };

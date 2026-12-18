@@ -54,7 +54,7 @@ assert.equal(parseJsonOrNull(undefined), undefined);
 
 // Atomic writes replace the file whole and leave no temp file behind, also when the rename fails.
 const { renameWithRetry, renameWithRetrySync, writeFileAtomic, writeFileAtomicSync } =
-  await import("../../../packages/server/src/utils/atomic-write.js");
+  await import("../../../packages/server/src/platform/atomic-write.js");
 const scratch = await mkdtemp(join(tmpdir(), "marinara-atomic-write-"));
 try {
   const target = join(scratch, "data.json");

@@ -7,7 +7,7 @@ import { createPromptsStorage } from "../storage/prompts.storage.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import { createThemesStorage } from "../storage/themes.storage.js";
 import { canReparentFolder, normalizeNameAliases } from "@marinara-engine/shared";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
+import { writeFileAtomic } from "../../platform/atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
 import { normalizeTimestampOverrides } from "../import/import-timestamps.js";

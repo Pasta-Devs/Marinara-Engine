@@ -19,7 +19,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { DecisionModelArtifact, SidecarDecisionModelInfo, SidecarDownloadProgress } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
-import { writeFileAtomicSync } from "../../utils/atomic-write.js";
+import { writeFileAtomicSync } from "../atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { dataPath } from "../data-layout.js";
 import { assertInsideDir } from "../../utils/security.js";

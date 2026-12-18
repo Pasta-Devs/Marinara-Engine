@@ -10,7 +10,7 @@ import { freemem, totalmem } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import type { LocalModelMemoryReading } from "@marinara-engine/shared";
-import { writeFileAtomicSync } from "../../utils/atomic-write.js";
+import { writeFileAtomicSync } from "../atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { dataPath } from "../data-layout.js";
 import type { LocalModelPlacement } from "../../services/sidecar/local-model-manager.js";

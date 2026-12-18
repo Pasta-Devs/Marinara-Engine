@@ -31,7 +31,7 @@ import {
   PACKAGE_ARCHIVE_BUDGET,
   validatePackageArchiveEntries,
 } from "../capability-packages/package-manager.service.js";
-import { writeFileAtomic } from "../../utils/atomic-write.js";
+import { writeFileAtomic } from "../../platform/atomic-write.js";
 import {
   buildRepositoryAgentInput,
   changedFields,

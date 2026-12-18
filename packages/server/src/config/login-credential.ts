@@ -14,7 +14,7 @@ import { logger } from "../lib/logger.js";
 import { fileInfoSync, makeFolderSync, readTextFileSync, removeFileSync } from "../platform/files.js";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { getAdminSecret, getBasicAuthConfig } from "./runtime-config.js";
-import { writeFileAtomicSync } from "../utils/atomic-write.js";
+import { writeFileAtomicSync } from "../platform/atomic-write.js";
 
 export type StoredLogin = { user: string; salt: string; hash: string; N: number; r: number; p: number };
 export type LoginConfig = { source: "env"; user: string; pass: string } | ({ source: "app" } & StoredLogin);

@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { isApiRequest } from "../utils/api-request.js";
+import { isE2ERateLimitDisabledSetting } from "../config/env-values.js";
 
 export type MarinaraRouteRateLimit = {
   readonly max: number;
@@ -514,7 +515,7 @@ let lastSweepAt = 0;
  * every bucket counting down to a reset hours away, locking all clients out for that long.
  */
 const monotonicNow = () => performance.now();
-const isE2ERateLimitDisabled = process.env.MARINARA_E2E_DISABLE_RATE_LIMIT === "true";
+const isE2ERateLimitDisabled = isE2ERateLimitDisabledSetting();
 
 function selectRule(request: FastifyRequest): RateLimitRule {
   // Match rules against the route the router dispatched to, not the raw target:

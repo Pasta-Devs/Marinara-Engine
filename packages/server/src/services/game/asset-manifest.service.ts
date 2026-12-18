@@ -12,7 +12,7 @@ import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
 import { realPathSync } from "../../platform/files.js";
 import { openMediaStore } from "../../platform/media-store.js";
-import { writeFileAtomicSync } from "../../utils/atomic-write.js";
+import { writeFileAtomicSync } from "../../platform/atomic-write.js";
 
 export const GAME_ASSETS_DIR = dataPath(DATA_DIR, "gameAssets");
 const USER_BACKGROUNDS_DIR = dataPath(DATA_DIR, "backgrounds");

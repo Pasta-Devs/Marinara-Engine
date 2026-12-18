@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SidecarDownloadProgress, SidecarRuntimeInfo } from "@marinara-engine/shared";
 import { extractArchive } from "../archive.js";
-import { writeFileAtomicSync } from "../../utils/atomic-write.js";
+import { writeFileAtomicSync } from "../atomic-write.js";
 import { getDataDir } from "../../utils/data-dir.js";
 import { dataPath } from "../data-layout.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";

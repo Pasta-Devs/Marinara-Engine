@@ -21,7 +21,7 @@ import {
 import { mkdir, open, readdir, realpath, stat, unlink, type FileHandle } from "node:fs/promises";
 import { basename, dirname, join, sep } from "node:path";
 import { realPathInAppFolder } from "../utils/app-folder.js";
-import { renameWithRetrySync, writeFileAtomic, writeFileAtomicSync } from "../utils/atomic-write.js";
+import { renameWithRetrySync, writeFileAtomic, writeFileAtomicSync } from "./atomic-write.js";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { resolveInside } from "../utils/security.js";
 import { dataPath, type DataFolder } from "./data-layout.js";
