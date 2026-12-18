@@ -1,33 +1,23 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
 
 // #7688: an image pinned from the gallery keeps the place and size it was given across a reload,
 // and a locked pin cannot be moved or resized until it is unlocked.
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const requireServer = createRequire(new URL("../packages/server/package.json", import.meta.url));
 const sharp = requireServer("sharp");
 const PINS_KEY = "marinara-pinned-gallery-images";
 
 async function openChat(page: Page, chatId: string, pin: Record<string, unknown>) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    rightPanelOpen: false,
-    sidebarOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-  });
+  await prepareApp(page, { chatId });
   await page.addInitScript(
-    ({ id, appVersion, key, pinned }) => {
-      localStorage.setItem("marinara-active-chat-id", id);
-      localStorage.setItem("marinara:whats-new:seen-version", appVersion);
+    ({ key, pinned }) => {
       // Pinned once, like the gallery's Pin button; a reload must keep whatever the page saved since.
       if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify([pinned]));
     },
-    { id: chatId, appVersion: version, key: PINS_KEY, pinned: pin },
+    { key: PINS_KEY, pinned: pin },
   );
   await page.goto("/");
 }

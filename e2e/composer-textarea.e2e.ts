@@ -2,32 +2,11 @@
 // GameInput): up to 200px on a computer (120px in Game), up to half the height visible above the keyboard on a phone,
 // then it scrolls inside.
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { openChat as openSeededChat } from "./chat-fixture.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const MODES = ["roleplay", "conversation", "game"] as const;
 
-async function openChat(page: Page, chatId: string) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    rightPanelOpen: false,
-    sidebarOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    gameInstantTextReveal: true,
-  });
-  await page.addInitScript(
-    ({ id, appVersion }) => {
-      localStorage.setItem("marinara-active-chat-id", id);
-      localStorage.setItem("marinara:whats-new:seen-version", appVersion);
-    },
-    { id: chatId, appVersion: version },
-  );
-  await page.goto("/");
-  // The first load on a cold dev server compiles the app, which can outlast the default 10 s.
-  await expect(page.locator("textarea[data-chat-composer]")).toBeVisible({ timeout: 30_000 });
-}
+const openChat = (page: Page, chatId: string) => openSeededChat(page, chatId, { gameInstantTextReveal: true });
 
 /** The box's cap: the desktop height, or on a phone half the height visible above the keyboard. */
 function messageBoxCap(page: Page, desktopCap: number) {

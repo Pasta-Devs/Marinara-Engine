@@ -1,31 +1,9 @@
 // The `/` command popover in both composers (roleplay ChatInput, Conversation ConversationInput):
 // it floats over the chat instead of pushing it up, blurs what is behind it, and picks with the keyboard.
-import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { expect, test } from "@playwright/test";
+import { openChat } from "./chat-fixture.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const MODES = ["roleplay", "conversation"] as const;
-
-async function openChat(page: Page, chatId: string) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    rightPanelOpen: false,
-    sidebarOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-  });
-  await page.addInitScript(
-    ({ id, appVersion }) => {
-      localStorage.setItem("marinara-active-chat-id", id);
-      localStorage.setItem("marinara:whats-new:seen-version", appVersion);
-    },
-    { id: chatId, appVersion: version },
-  );
-  await page.goto("/");
-  // The first load on a cold dev server compiles the app, which can outlast the default 10 s.
-  await expect(page.locator("textarea[data-chat-composer]")).toBeVisible({ timeout: 30_000 });
-}
 
 for (const mode of MODES) {
   test.describe(`${mode} slash popover`, () => {

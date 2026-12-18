@@ -3,12 +3,7 @@
 // both tracker styles: the Tracker Panel and the Tracker window. With the default switches none of them show,
 // even when the chat holds their values.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
-
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
+import { ONE_THEME, prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
 
 const ALL_FIELDS_ON = {
   personaFieldsOn: ["status", "stats", "pools", "outfit", "customFields"],
@@ -68,24 +63,8 @@ async function serveFieldSettings(page: Page, settings: Record<string, unknown> 
   });
 }
 
-async function prepare(page: Page, chatId: string, ui: Record<string, unknown>) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    chatSettingsMoveTipDismissed: true,
-    ...ui,
-  });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-      localStorage.setItem("marinara-active-chat-id", chatId);
-    },
-    { chatId, version: APP_VERSION },
-  );
-}
+const prepare = (page: Page, chatId: string, ui: UIStateSeed) =>
+  prepareApp(page, { chatId, ui: { chatSettingsMoveTipDismissed: true, ...ui } });
 
 async function openTrackerPanel(page: Page, isMobile: boolean) {
   await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible({ timeout: 30_000 });

@@ -1,20 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
+import { syncUISettingsWithServer, prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
 
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
-
-async function prepare(page: Page, state: Parameters<typeof seedUIState>[1] = {}) {
+async function prepare(page: Page, ui: UIStateSeed = {}) {
   // Clear the synced preferences an earlier spec saved on this server, so this browser's seed is what syncs.
   expect((await page.request.put("/api/app-settings/ui", { data: { value: "" } })).ok()).toBeTruthy();
-  await seedUIState(
-    page,
-    { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false, ...state },
-    "if-missing",
-  );
-  await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), APP_VERSION);
+  await prepareApp(page, { ui, mode: "if-missing" });
 }
 
 function seasonalRecords(page: Page) {

@@ -34,6 +34,7 @@ import {
 import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
 import { DEFAULT_MESSAGE_ACTION_PINS } from "../packages/client/src/lib/message-action-pins.js";
 import { chooseFiles } from "./file-chooser.js";
+import { createChat as createApiChat } from "./chat-fixture.js";
 
 const TRANSPARENT_GIF_BASE64 = "R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
 const TRANSPARENT_PNG_BASE64 =
@@ -1618,11 +1619,7 @@ test("settings profiles enforce chat modes and preserve branch identity", async 
     }
 
     const createChat = async (mode: "conversation" | "roleplay") => {
-      const response = await request.post("/api/chats", {
-        data: { name: `${mode} profile boundary ${suffix}`, mode, characterIds: [] },
-      });
-      expect(response.ok(), await response.text()).toBeTruthy();
-      const chat = (await response.json()) as { id: string };
+      const chat = await createApiChat(request, { name: `${mode} profile boundary ${suffix}`, mode });
       createdIds.chats.push(chat.id);
       return chat;
     };
@@ -8353,15 +8350,11 @@ test("new Roleplay chats seed character Tracker custom-field defaults without re
 
   try {
     const createChat = async () => {
-      const response = await request.post("/api/chats", {
-        data: {
-          name: `Tracker Defaults ${suffix}`,
-          mode: "roleplay",
-          characterIds: [character.id, statsOnlyCharacter.id],
-        },
+      const chat = await createApiChat(request, {
+        name: `Tracker Defaults ${suffix}`,
+        mode: "roleplay",
+        characterIds: [character.id, statsOnlyCharacter.id],
       });
-      expect(response.ok()).toBeTruthy();
-      const chat = (await response.json()) as { id: string };
       chatIds.push(chat.id);
       return chat.id;
     };

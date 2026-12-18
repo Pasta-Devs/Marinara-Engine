@@ -3,10 +3,9 @@
 // it is a bottom sheet with a grab handle and thumb-sized rows. Rows that need details open a form (a dialog, a sheet
 // on a phone) that runs the line it shows. More is a submenu that pins rows to the top level or keeps them under it.
 import { expect, test, type Page } from "@playwright/test";
-import { mkdirSync, readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { mkdirSync } from "node:fs";
+import { openChat as openSeededChat } from "./chat-fixture.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const MODES = ["roleplay", "conversation"] as const;
 const SHOTS = "test-results/composer-menu";
 
@@ -49,25 +48,8 @@ async function openChat(
   theme: "dark" | "light" = "dark",
   { illustrator = true }: { illustrator?: boolean } = {},
 ) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
   if (illustrator) await mockInstalledIllustrator(page);
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    rightPanelOpen: false,
-    sidebarOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    theme,
-  });
-  await page.addInitScript(
-    ({ id, appVersion }) => {
-      localStorage.setItem("marinara-active-chat-id", id);
-      localStorage.setItem("marinara:whats-new:seen-version", appVersion);
-    },
-    { id: chatId, appVersion: version },
-  );
-  await page.goto("/");
-  // The first load on a cold dev server compiles the app, which can outlast the default 10 s.
-  await expect(page.locator("textarea[data-chat-composer]")).toBeVisible({ timeout: 30_000 });
+  await openSeededChat(page, chatId, { theme });
 }
 
 const plusButton = (page: Page) => page.getByRole("button", { name: "Attach and more", exact: true });

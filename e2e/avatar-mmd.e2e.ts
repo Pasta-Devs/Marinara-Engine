@@ -1,12 +1,11 @@
 // Actual API import/storage plus the shipped renderer: synthetic geometry and pictures, no model/provider calls.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import type { AvatarConfig, AvatarOwnerRef } from "@marinara-engine/shared";
 import { mmdPmx, mmdVmd } from "../scripts/regressions/fixtures/avatar-mmd-fixtures.js";
 import { paintPng, solid, zipFiles } from "../scripts/regressions/fixtures/avatar-2d-fixtures.js";
 import { chooseCharacter } from "./character-picker.js";
 import { serveWithServerCsp } from "./server-csp-fixture.js";
-import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { chooseOption } from "./select-field.js";
 import { chooseFiles } from "./file-chooser.js";
@@ -15,7 +14,6 @@ import { chooseFiles } from "./file-chooser.js";
 test.use({ serviceWorkers: "block" });
 
 const MODULE = process.env.MMD_RENDERER_URL ?? "/src/features/avatars/renderers/mmd/mmd-renderer.ts";
-const APP_VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 interface Probe {
   renderer: {
     update(frame: unknown, dtMs: number): void;
@@ -43,21 +41,11 @@ declare global {
   }
 }
 async function prepare(page: Page, { blank = false, setup = false } = {}) {
-  await isolateSyncedUISettings(page);
-  await seedUIState(
-    page,
-    {
-      hasCompletedOnboarding: true,
-      sidebarOpen: false,
-      rightPanelOpen: false,
-      chibiProfessorMariEnabled: false,
-      theme: "light",
-      ...(setup ? { agentDetailId: "3d-avatars" } : {}),
-    },
-    "if-missing",
-  );
-  await page.addInitScript((version) => {
-    localStorage.setItem("marinara:whats-new:seen-version", version);
+  await prepareApp(page, {
+    ui: { theme: "light", ...(setup ? { agentDetailId: "3d-avatars" } : {}) },
+    mode: "if-missing",
+  });
+  await page.addInitScript(() => {
     window.__mmdCsp = [];
     const raf = { pending: new Set<number>(), executed: 0 };
     window.__mmdRaf = raf;
@@ -79,7 +67,7 @@ async function prepare(page: Page, { blank = false, setup = false } = {}) {
     document.addEventListener("securitypolicyviolation", (event) =>
       window.__mmdCsp!.push(`${event.violatedDirective} ${event.blockedURI}`),
     );
-  }, APP_VERSION);
+  });
   await serveWithServerCsp(page, blank ? "<!doctype html><html><body></body></html>" : undefined);
 }
 async function bundle(motion = true) {

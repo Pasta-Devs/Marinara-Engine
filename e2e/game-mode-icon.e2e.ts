@@ -1,7 +1,7 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { openEditorSection } from "./editor-sections.js";
-import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture";
+import { isolateSyncedUISettings, prepareApp } from "./ui-state-fixture.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import { chooseFiles } from "./file-chooser.js";
 
@@ -9,14 +9,6 @@ import { chooseFiles } from "./file-chooser.js";
 // shows. The avatar by default, a gallery picture, or the initials.
 const pixel = readFileSync(new URL("../packages/client/public/icon-512.png", import.meta.url));
 const avatar = `data:image/png;base64,${pixel.toString("base64")}`;
-
-async function prepareFreshClient(page: Page) {
-  const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
-  await page.addInitScript((appVersion) => {
-    localStorage.setItem("marinara:whats-new:seen-version", appVersion);
-  }, version);
-  await seedUIState(page, { hasCompletedOnboarding: true, rightPanelOpen: false, sidebarOpen: false });
-}
 
 function decoded(value: unknown): Record<string, unknown> {
   return (typeof value === "string" ? JSON.parse(value) : value) as Record<string, unknown>;
@@ -36,7 +28,7 @@ test("A character picks its Game Mode Icon: initials, then an uploaded picture",
     expect(
       (await request.post(`/api/characters/${character.id}/avatar`, { data: { avatar, filename: "a.png" } })).ok(),
     ).toBeTruthy();
-    await prepareFreshClient(page);
+    await prepareApp(page);
     await page.goto("/");
     await expect(page.getByRole("main", { name: "Main content" })).toBeVisible();
     await page.evaluate(async (id) => {
@@ -92,7 +84,7 @@ test("A persona keeps its Game Mode Icon in its stats", async ({ page, request }
   expect(created.ok()).toBeTruthy();
   const persona = (await created.json()) as { id: string };
   try {
-    await prepareFreshClient(page);
+    await prepareApp(page);
     await page.goto("/");
     await expect(page.getByRole("main", { name: "Main content" })).toBeVisible();
     await page.evaluate(async (id) => {

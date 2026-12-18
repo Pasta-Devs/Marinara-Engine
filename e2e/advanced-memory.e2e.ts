@@ -9,7 +9,6 @@ import {
 } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { openEditorSection } from "./editor-sections.js";
-import { readFileSync } from "node:fs";
 import { createServer, type ServerResponse } from "node:http";
 import type { AdvancedMemoryStatus, Message } from "@marinara-engine/shared";
 import {
@@ -18,10 +17,9 @@ import {
   createChatSummaryEntry,
 } from "@marinara-engine/shared";
 import { chooseOption } from "./select-field.js";
-import { seedUIState } from "./ui-state-fixture.js";
 import { closeChatSettings, drawerToggle, openChatSettings, openChatSettingsTool } from "./chat-settings-tools.js";
+import { openChat as openSeededChat } from "./chat-fixture.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 test.use({ actionTimeout: 10_000 });
 
 async function captureThemes(page: Page, info: TestInfo, name: string, target?: Locator) {
@@ -91,25 +89,11 @@ async function createFixture(request: APIRequestContext) {
 }
 
 async function openChat(page: Page, chatId: string, openSettings = true) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
+  await openSeededChat(page, chatId, {
     appAccentPulseMode: false,
     reduceAmbientEffects: false,
     chatSettingsExpandedSections: { "roleplay-memory-recall": false },
   });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara-active-chat-id", chatId);
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-    },
-    { chatId, version },
-  );
-  await page.goto("/");
-  await expect(page.locator("textarea[data-chat-composer]")).toBeVisible();
   if (openSettings) await openChatSettings(page);
 }
 

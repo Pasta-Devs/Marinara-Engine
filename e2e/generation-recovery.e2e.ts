@@ -3,15 +3,12 @@ import { readFileSync } from "node:fs";
 import { createServer, type ServerResponse } from "node:http";
 import { seedUIState } from "./ui-state-fixture.js";
 import { closeChatSettings, openChatSettingsTool } from "./chat-settings-tools.js";
+import { createChat as createApiChat } from "./chat-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 async function createChat(request: APIRequestContext, name: string) {
-  const created = await request.post("/api/chats", {
-    data: { name, mode: "roleplay", characterIds: [], connectionId: "synthetic-recovery-connection" },
-  });
-  expect(created.ok()).toBeTruthy();
-  const chat = (await created.json()) as { id: string };
+  const chat = await createApiChat(request, { name, mode: "roleplay", connectionId: "synthetic-recovery-connection" });
   const saved = await request.post(`/api/chats/${chat.id}/messages`, {
     data: { role: "assistant", content: `Saved narration for ${name}.` },
   });

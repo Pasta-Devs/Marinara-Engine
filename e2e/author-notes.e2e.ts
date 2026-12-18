@@ -1,9 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
 import { openChatSettingsTool } from "./chat-settings-tools.js";
-
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 function deferred() {
   let resolve!: () => void;
@@ -52,20 +49,7 @@ async function readNotes(request: APIRequestContext, id: string) {
 }
 
 async function prepare(page: Page, chatId: string) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-  });
-  await page.addInitScript(
-    ({ id, version }) => {
-      if (!localStorage.getItem("marinara-active-chat-id")) localStorage.setItem("marinara-active-chat-id", id);
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-    },
-    { id: chatId, version },
-  );
+  await prepareApp(page, { chatId });
   await page.goto("/");
 }
 

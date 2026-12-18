@@ -2,38 +2,20 @@
 // outline is a layer drawn over the panel; drawn on the scrolling panel itself, it scrolled with the list and left a
 // rounded line across the rows (the message More menu on a phone).
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { openChat as openSeededChat } from "./chat-fixture.js";
 
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
 const MESSAGE = "The lantern lights a quiet path.";
 /** A loud outline, so a stray line shows in the pixels. */
 const OUTLINE = "#ff00ff";
 
 async function openChat(page: Page, chatId: string) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
+  // Short enough that both menus scroll.
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 520 });
+  await openSeededChat(page, chatId, {
     showRoleplayThinkingInMessages: false,
     theme: "dark",
     chatWidgetApplyColors: true,
   });
-  await page.addInitScript(
-    ({ id, version }) => {
-      localStorage.setItem("marinara-active-chat-id", id);
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-    },
-    { id: chatId, version: APP_VERSION },
-  );
-  // Short enough that both menus scroll.
-  await page.setViewportSize({ width: page.viewportSize()!.width, height: 520 });
-  await page.goto("/");
-  await expect(page.locator("textarea[data-chat-composer]")).toBeVisible({ timeout: 30_000 });
   await page.evaluate(async (outline) => {
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
     const ui = useUIStore.getState();

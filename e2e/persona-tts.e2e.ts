@@ -1,10 +1,9 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
 import { openJobSettings, ttsConfigCard } from "./connections-panel.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 const silentAudio = Buffer.from(
   readFileSync(new URL("../packages/client/src/lib/silent-audio.ts", import.meta.url), "utf8").match(
     /data:audio\/wav;base64,([^"\s]+)/u,
@@ -24,26 +23,16 @@ async function create(request: APIRequestContext, path: string, data: unknown) {
   return (await response.json()) as { id: string };
 }
 
-async function preparePage(page: Page, chatId?: string) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    roleplayDisplayStyle: "classic",
-    trackerPanelEnabled: false,
-    appAccentPulseMode: false,
-    enableStreaming: false,
-  });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-      if (chatId) localStorage.setItem("marinara-active-chat-id", chatId);
+const preparePage = (page: Page, chatId?: string) =>
+  prepareApp(page, {
+    chatId,
+    ui: {
+      roleplayDisplayStyle: "classic",
+      trackerPanelEnabled: false,
+      appAccentPulseMode: false,
+      enableStreaming: false,
     },
-    { chatId, version },
-  );
-}
+  });
 
 test("personas share the existing voice selector and assignment shape @desktop-only", async ({
   page,

@@ -1,6 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type APIRequestContext } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
+import { createChat as createApiChat } from "./chat-fixture.js";
 
 // Queued variable edits must target the last successfully saved name, including
 // when a preceding rename fails. Hold real requests to exercise that ordering.
@@ -67,11 +68,7 @@ async function holdFirstMetadataPatch(
   return { release: () => release(), started: () => started };
 }
 
-const createChat = async (request: import("@playwright/test").APIRequestContext, name: string) => {
-  const created = await request.post("/api/chats", { data: { name, mode: "roleplay", characterIds: [] } });
-  expect(created.ok()).toBeTruthy();
-  return (await created.json()) as { id: string };
-};
+const createChat = (request: APIRequestContext, name: string) => createApiChat(request, { name, mode: "roleplay" });
 
 const storedVariables = async (request: import("@playwright/test").APIRequestContext, chatId: string) =>
   record((await (await request.get(`/api/chats/${chatId}`)).json()).metadata).macroVariables ?? {};

@@ -1,8 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { isolateSyncedUISettings, prepareApp } from "./ui-state-fixture.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const REMOTE = "https://remote-image.invalid";
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
@@ -160,24 +158,7 @@ test("A loaded message image stays loaded across reloads and devices", async ({ 
       }
       await route.fulfill({ json: { value: serverSettings } });
     });
-    await seedUIState(
-      target,
-      {
-        hasCompletedOnboarding: true,
-        sidebarOpen: false,
-        rightPanelOpen: false,
-        chatHelpSeenModes: ["conversation", "roleplay", "game"],
-        trackerPanelEnabled: false,
-      },
-      "if-missing",
-    );
-    await target.addInitScript(
-      ({ id, version }) => {
-        localStorage.setItem("marinara-active-chat-id", id);
-        localStorage.setItem("marinara:whats-new:seen-version", version);
-      },
-      { id: chat.id, version },
-    );
+    await prepareApp(target, { chatId: chat.id, ui: { trackerPanelEnabled: false }, mode: "if-missing" });
     await target.goto("/", { waitUntil: "domcontentloaded" });
     await expect(target.getByText("Styled card")).toBeVisible({ timeout: 30_000 });
   };

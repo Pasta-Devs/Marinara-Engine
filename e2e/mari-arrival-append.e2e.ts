@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createServer, type Server } from "node:http";
 import { readFileSync } from "node:fs";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
-import { ONE_THEME, isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, isolateSyncedUISettings, seedUIState, prepareApp } from "./ui-state-fixture.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -39,13 +39,7 @@ async function startFixtureProvider(reply: string): Promise<{ server: Server; ba
 
 async function prepareClient(page: Page, width: number) {
   await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
-  await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), APP_VERSION);
-  await isolateSyncedUISettings(page);
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    rightPanelOpen: false,
-    sidebarOpen: false,
-  });
+  await prepareApp(page);
 }
 
 async function openChatThenAskMari(page: Page, chatId: string) {
