@@ -9,6 +9,7 @@ import { pipeline } from "node:stream/promises";
 import { finishCrc32, updateCrc32State } from "../utils/crc32.js";
 import { resolveInside } from "../utils/security.js";
 import { validateImageAssetFile, validateVideoAssetFile } from "../utils/media-file-security.js";
+import { prepareImportedAdoptions } from "./package-file-store.js";
 import {
   ProfileImportAssetValidationError,
   profileImportAssetCheck,
@@ -208,6 +209,7 @@ export async function stageProfileImportAssets(
 }
 
 export async function promoteStagedProfileAssets(stage: StagedProfileImportAssets): Promise<void> {
+  await prepareImportedAdoptions(dirname(stage.rootDir), stage.assets);
   for (const asset of stage.assets) {
     await mkdir(dirname(asset.outputPath), { recursive: true });
     asset.hadExistingOutput = existsSync(asset.outputPath);

@@ -326,16 +326,6 @@ try {
     legacy: false,
   });
   await fs.mkdir(join(root, "capability-packages"), { recursive: true });
-  await fs.writeFile(
-    join(root, "capability-packages", "installed.json"),
-    JSON.stringify({
-      schemaVersion: 1,
-      packages: [
-        packageRecord("long-term-memory", ["long-term-memory"]),
-        packageRecord("conversation-calls", ["conversation-call-character-videos"]),
-      ],
-    }),
-  );
   const { openPackageFileStore } = await import("../../../packages/server/src/platform/package-file-store.js");
   const { registerCapabilityService } =
     await import("../../../packages/server/src/services/capability-packages/capability-service-registry.service.js");
@@ -359,17 +349,102 @@ try {
       },
     });
   const mp4 = (tag: string) => Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom"), Buffer.from(tag)]);
+  // #11061: the exporting install already copied its vault. This one still runs the older package.
+  const registry = join(root, "capability-packages", "installed.json");
+  await fs.writeFile(registry, JSON.stringify({ schemaVersion: 1, packages: [packageRecord("long-term-memory", [])] }));
   await fs.mkdir(join(root, "long-term-memory", "vault"), { recursive: true });
   await fs.writeFile(oldVault("a.json"), "before the update");
-  assert.equal(
-    (await openPackageFileStore(root, "long-term-memory").adoptLegacyFolder("long-term-memory", "long-term-memory"))
-      .status,
-    "copied",
+  await fs.writeFile(oldVault("shared.json"), "older version");
+  const recordPath = "package-data/long-term-memory/.marinara/legacy-folders.json";
+  const record = JSON.stringify({
+    "long-term-memory": { state: "done", into: "long-term-memory", files: 1, bytes: 10, at: new Date().toISOString() },
+  });
+  const callsRecordPath = "package-data/conversation-calls/.marinara/legacy-folders.json";
+  const interruptedCalls = JSON.stringify({
+    "conversation-call-character-videos": { state: "copying", into: "character-videos" },
+  });
+  await fs.mkdir(join(root, "package-data", "conversation-calls", ".marinara"), { recursive: true });
+  await fs.writeFile(join(root, callsRecordPath), interruptedCalls);
+  const fromNewerPackage = profileWith({
+    [recordPath]: record,
+    "package-data/long-term-memory/long-term-memory/vault/shared.json": "from the profile",
+    "long-term-memory/vault/deleted.json": "left behind on the exporting install",
+    "long-term-memory/vault/edited.json": "obsolete",
+    [callsRecordPath]: interruptedCalls,
+    "package-data/conversation-calls/character-videos/keep.json": "keep",
+  });
+  // An interrupted local copy owns a partial file. Importing over it could lose the restored files on retry,
+  // even when "Keep my current versions" omits the copy record from the import.
+  await fs.mkdir(clip(), { recursive: true });
+  await fs.writeFile(clip("partial.json"), "partial");
+  for (const keepExisting of [true, false]) {
+    const blocked = await importProfile(fromNewerPackage, keepExisting);
+    assert.equal(blocked.statusCode, 400, blocked.body);
+    assert.match(blocked.body, /conversation-calls/);
+    assert.equal(await readOrNull(clip("keep.json")), null);
+    assert.equal(await readOrNull(clip("partial.json")), "partial");
+    assert.equal(await readOrNull(join(root, callsRecordPath)), interruptedCalls);
+  }
+  await fs.rm(join(root, "package-data", "conversation-calls"), { recursive: true });
+  const restored = await importProfile(fromNewerPackage);
+  assert.equal(restored.statusCode, 200, restored.body);
+  // A second export while migration is pending can include current local files in the old folder.
+  const another = await importProfile(
+    profileWith({
+      [recordPath]: await fs.readFile(join(root, recordPath), "utf8"),
+      "long-term-memory/vault/a.json": "before the update",
+      "long-term-memory/vault/deleted.json": "left behind on the exporting install",
+    }),
   );
+  assert.equal(another.statusCode, 200, another.body);
+  assert.equal(await readOrNull(vault("a.json")), null, "only the package may initiate the local copy");
+  await fs.writeFile(oldVault("later.json"), "created after import");
+  await fs.writeFile(oldVault("edited.json"), "edited after import");
+  await fs.writeFile(
+    registry,
+    JSON.stringify({
+      schemaVersion: 1,
+      packages: [
+        packageRecord("long-term-memory", ["long-term-memory"]),
+        packageRecord("conversation-calls", ["conversation-call-character-videos"]),
+      ],
+    }),
+  );
+  const memoryStore = openPackageFileStore(root, "long-term-memory");
+  const adoptVault = () => memoryStore.adoptLegacyFolder("long-term-memory", "long-term-memory");
+  const originalUtimes = fs.utimes;
+  Object.assign(fs, {
+    utimes: async () => {
+      assert.equal(await readOrNull(vault("a.json")), null, "an unfinished copy must not be visible on restart");
+      throw new Error("failed to set copy time");
+    },
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(adoptVault, /failed to set copy time/u);
+  } finally {
+    Object.assign(fs, { utimes: originalUtimes });
+    syncBuiltinESMExports();
+  }
+  assert.equal(await readOrNull(vault("shared.json")), "from the profile", "rollback keeps the restored files");
+  assert.equal(await readOrNull(vault("a.json")), null);
+  assert.equal(await readOrNull(vault("later.json")), null);
+  assert.equal((await adoptVault()).files, 3, "a retry copies the local files");
+  assert.equal(await readOrNull(vault("edited.json")), "edited after import");
+  assert.equal(await readOrNull(vault("a.json")), "before the update", "the local memory survives the package update");
+  assert.equal(await readOrNull(vault("later.json")), "created after import");
+  assert.equal(await readOrNull(vault("shared.json")), "from the profile", "a migrated file wins a name clash");
+  assert.equal(await readOrNull(vault("deleted.json")), null, "the exporter's abandoned copy stays deleted");
+  assert.equal(await readOrNull(oldVault("shared.json")), "older version", "the local old folder stays intact");
+  await fs.writeFile(oldVault("once.json"), "old files after the copy");
+  assert.equal((await importProfile(fromNewerPackage)).statusCode, 200);
+  assert.equal((await adoptVault()).status, "already-done", "a second import preserves this install's own completion");
+  assert.equal(await readOrNull(vault("once.json")), null);
   await openPackageFileStore(root, "conversation-calls").adoptLegacyFolder(
     "conversation-call-character-videos",
     "character-videos",
   );
+  assert.equal(await readOrNull(clip("keep.json")), "keep", "an imported in-progress record cannot clear files here");
   let vaultLocks = 0;
   const releaseVault = registerCapabilityService("long-term-memory:runtime", {
     withVaultMutation: async <T>(run: () => Promise<T>) => {
