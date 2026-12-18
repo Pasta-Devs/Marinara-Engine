@@ -207,13 +207,19 @@ export async function linkedChatForDmPrompt(
   characters: { getByIds(ids: string[]): Promise<Array<{ id: string; data?: unknown }>> },
   roleplayChatId: string,
 ): Promise<{ name: string; characterNames: string[] } | null> {
-  const linked = await linkedConversationOf(chats as ChatsStore, roleplayChatId);
-  if (!linked) return null;
-  const rows = await characters.getByIds(parseChatCharacterIdsForDm(linked.characterIds));
-  return {
-    name: typeof linked.name === "string" && linked.name.trim() ? linked.name.trim() : "Conversation",
-    characterNames: rows.map(readCharacterNameFromRow).filter((name) => name.trim().length > 0),
-  };
+  // Only a hint for the prompt: a failed read leaves it out rather than failing the reply or the preview.
+  try {
+    const linked = await linkedConversationOf(chats as ChatsStore, roleplayChatId);
+    if (!linked) return null;
+    const rows = await characters.getByIds(parseChatCharacterIdsForDm(linked.characterIds));
+    return {
+      name: typeof linked.name === "string" && linked.name.trim() ? linked.name.trim() : "Conversation",
+      characterNames: rows.map(readCharacterNameFromRow).filter((name) => name.trim().length > 0),
+    };
+  } catch (error) {
+    logger.warn(error, "[commands] Could not read the linked chat for the dm command of %s", roleplayChatId);
+    return null;
+  }
 }
 
 /** The 1:1 "DM with <name>" chat this Roleplay already opened with the character, or a new one. */
@@ -675,11 +681,16 @@ export async function syncPersonaDmReplyCard(
 
 type ReplyAudience = { characterId: string | null; characterName: string; participantIds?: string[] };
 
-/** A reply that answers a /dm text: an assistant row with words in it, not one holding only commands or nothing. */
+/**
+ * A reply that answers a /dm text: an assistant row with words in it, not one holding only commands or nothing. A text
+ * the narrator sent into the thread (it carries `roleplayDmOrigin`) is no answer: it has its own card in the Roleplay.
+ */
 function isPersonaDmAnswerRow(row: { role?: unknown; content?: unknown; extra?: unknown }): boolean {
+  const extra = parseExtra(row.extra);
   return (
     row.role === "assistant" &&
-    parseExtra(row.extra).commandOnly !== true &&
+    extra.commandOnly !== true &&
+    !extra.roleplayDmOrigin &&
     !!stripConversationPromptTimestamps(String(row.content ?? "")).trim()
   );
 }

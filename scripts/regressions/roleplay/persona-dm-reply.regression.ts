@@ -213,6 +213,18 @@ assert.equal(
 );
 assert.equal(answersPersonaDmText({ role: "assistant", content: "  " }, "text"), false);
 assert.equal(answersPersonaDmText({ role: "assistant", content: "x", extra: { commandOnly: true } }, "text"), false);
+// A text the narrator sent into the private thread while the player's text waits is no answer to it.
+assert.equal(
+  answersPersonaDmText(
+    {
+      role: "assistant",
+      content: "Look up.",
+      extra: { roleplayDmOrigin: { sourceChatId: "rp", sourceMessageId: "r" } },
+    },
+    "text",
+  ),
+  false,
+);
 // Two cards for one text (two syncs racing): the next sync keeps the first and removes the other.
 messages.rp!.push({ ...card, id: "dup-card", extra: { ...card.extra } });
 assert.deepEqual(await sync("reply"), { roleplayChatId: "rp" });
