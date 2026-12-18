@@ -572,7 +572,7 @@ export async function activate({ api }) {
 | `bodyLimit` | Наибольший размер тела запроса в байтах. Если не указан, действует ограничение самого Engine. |
 | `handler(request, { params })` | Получает `Request` и параметры пути и возвращает `Response` или promise `Response`. `signal` запроса прерывается, если клиент уходит до отправки ответа. |
 
-Тело запроса должно быть таким, какое Engine принимает на собственных маршрутах: JSON (передается дальше как текст JSON, поэтому работают `request.json()` и `request.text()`), обычный текст или данные формы multipart (`request.formData()`), которые поступают потоком и подчиняются ограничению размера тела. На другие типы содержимого Engine отвечает `415` до запуска обработчика. Ответ JSON сжимается так же, как собственные ответы Engine. Любое другое тело передается потоком, поэтому большой файл можно отправить из `ReadableStream`. Обработчик, который выбрасывает ошибку, получает ответ об ошибке от Engine.
+Тело запроса должно быть таким, какое Engine принимает на собственных маршрутах: JSON (передается дальше как текст JSON, поэтому работают `request.json()` и `request.text()`), обычный текст или данные формы multipart (`request.formData()`), которые поступают потоком и подчиняются ограничению размера тела. До 1.868 на другие типы содержимого Engine отвечает `415` до запуска обработчика (см. [Capability API 1.868](#capability-api-1868-fastify-routes-on-web-routes)). Ответ JSON сжимается так же, как собственные ответы Engine. Любое другое тело передается потоком, поэтому большой файл можно отправить из `ReadableStream`. Обработчик, который выбрасывает ошибку, получает ответ об ошибке от Engine.
 
 <a id="capability-api-1867-engine-pictures-and-private-files"></a>
 
@@ -631,6 +631,51 @@ Engine хранит эти изображения, пока пакет их не
 #### Приватные файлы
 
 `api.files.write(path, data, { private: true })` и `api.files.append(path, data, { private: true })` оставляют файл, который может читать и записывать только учетная запись, под которой работает Marinara (режим `0600`), – для резервных копий и контрольных точек. `append` делает приватным и уже существующий файл. В Windows, где таких режимов нет, файл получает те же права доступа, что и остальная папка данных.
+
+<a id="capability-api-1868-fastify-routes-on-web-routes"></a>
+
+### Capability API 1.868: маршруты Fastify как веб-маршруты
+
+Маршруты, добавленные старым способом через `registerPrivilegedRoutes`, читают тело и query, которые разобрал Fastify, возвращают объекты, которые Fastify отправляет как JSON, и могут добавлять парсер типа содержимого для тела вроде резервной копии `.zip`. С версии 1.868 `api.registerRoutes` тоже умеет всё это, а таблица после списка показывает, что заменяет остальную часть маршрута Fastify:
+
+- Второй аргумент обработчика содержит также `query` и `body`. `query` – это строка запроса, где для имени, указанного больше одного раза, хранится массив, как в `request.query` у Fastify. `body` – это разобранное тело JSON или текст тела `text/plain`, как в `request.body` у Fastify, и `undefined` для любого другого тела. `Request` по-прежнему несет тело.
+- Обработчик может вернуть любое значение вместо `Response`. Engine отправляет его как JSON со статусом 200, а `undefined` – как пустой ответ 200. Чтобы задать другой статус или заголовки, верните `Response`.
+- Тело типа, для которого у Engine нет парсера, например `application/zip` или `application/octet-stream`, доходит до обработчика непрочитанным, а не получает ответ `415`. Прочитайте его через `request.arrayBuffer()` или читайте потоком из `request.body`. На него действует `bodyLimit` маршрута: чтение сверх него завершается ошибкой `413`, которую Engine отправляет, если обработчик ее не перехватывает. Маршруты, добавленные старым способом, по-прежнему отвечают на такое тело `415`.
+
+Пакет не может определить это по наличию нового члена. Engine до версии 1.868 не передает `query` и `body`, завершает ошибкой обработчик, который возвращает что-то кроме `Response`, и отклоняет другие типы тела, поэтому пакет, который на это полагается, объявляет 1.868 или проверяет `api.runtime.capabilityApi`.
+
+| Маршрут Fastify | Маршрут для `api.registerRoutes` |
+| --- | --- |
+| `request.body`, `request.query`, `request.params` | `body`, `query` и `params` во втором аргументе |
+| `request.headers["x-name"]` | `request.headers.get("x-name")` |
+| Вернуть объект | Вернуть его так же |
+| `reply.code(404).send(body)` | `return Response.json(body, { status: 404 })` |
+| `reply.header(name, value)` | `headers` объекта `Response`, который возвращает обработчик |
+| `{ bodyLimit }` в параметрах маршрута | `bodyLimit` у маршрута |
+| `addContentTypeParser` для тела маршрута | Ничего: прочитайте тело из `Request` |
+
+```js
+await api.registerRoutes(
+  [
+    {
+      method: "POST",
+      path: "/battle",
+      handler: (_request, { body, query }) => startBattle(body.runId, query.timeZone),
+    },
+    {
+      method: "POST",
+      path: "/restore",
+      bodyLimit: 512 * 1024 * 1024,
+      handler: async (request) => {
+        const archive = new Uint8Array(await request.arrayBuffer());
+        if (archive.length === 0) return Response.json({ error: "Upload a backup archive." }, { status: 400 });
+        return Response.json(await startRestore(archive), { status: 202 });
+      },
+    },
+  ],
+  { prefix: "/api/my-package" },
+);
+```
 
 <a id="compatibility-migration"></a>
 

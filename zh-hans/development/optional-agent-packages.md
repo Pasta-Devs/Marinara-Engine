@@ -532,7 +532,7 @@ export async function activate({ api }) {
 | `bodyLimit` | 请求体的最大字节数。省略时使用 Engine 自身的限制。 |
 | `handler(request, { params })` | 接收一个 `Request` 和路径参数，返回 `Response` 或其 Promise。客户端在响应发送前离开时，请求的 `signal` 会中止。 |
 
-请求体必须是 Engine 在自身路由上接受的类型：JSON（以 JSON 文本传递，所以 `request.json()` 和 `request.text()` 可用）、纯文本或 multipart 表单数据（`request.formData()`），表单数据以流的方式传入，并受请求体大小限制。其他内容类型会在处理函数运行前收到 Engine 的 `415` 响应。JSON 响应会像 Engine 自己的响应一样被压缩。其他任何响应体都以流的方式发送，所以大文件可以从 `ReadableStream` 发送。抛出错误的处理函数会收到 Engine 的错误响应。
+请求体必须是 Engine 在自身路由上接受的类型：JSON（以 JSON 文本传递，所以 `request.json()` 和 `request.text()` 可用）、纯文本或 multipart 表单数据（`request.formData()`），表单数据以流的方式传入，并受请求体大小限制。在 1.868 之前，其他内容类型会在处理函数运行前收到 Engine 的 `415` 响应（见 [Capability API 1.868](#capability-api-1868-fastify-routes-on-web-routes)）。JSON 响应会像 Engine 自己的响应一样被压缩。其他任何响应体都以流的方式发送，所以大文件可以从 `ReadableStream` 发送。抛出错误的处理函数会收到 Engine 的错误响应。
 
 <a id="capability-api-1867-engine-pictures-and-private-files"></a>
 
@@ -591,6 +591,51 @@ Engine 会一直保留这些图片，直到包把它们删除。`api.media.remov
 #### 私有文件
 
 `api.files.write(path, data, { private: true })` 和 `api.files.append(path, data, { private: true })` 会留下只有运行 Marinara 的账户才能读写的文件（模式 `0600`），用于备份和检查点。`append` 也会把已存在的文件改为私有。Windows 没有这类模式，在那里文件获得与数据文件夹其他部分相同的访问权限。
+
+<a id="capability-api-1868-fastify-routes-on-web-routes"></a>
+
+### Capability API 1.868：把 Fastify 路由改为 Web 路由
+
+用旧方式 `registerPrivilegedRoutes` 添加的路由会读取 Fastify 解析好的请求体和查询参数，返回由 Fastify 以 JSON 发送的对象，还可能为备份 `.zip` 这类请求体添加内容类型解析器。从 1.868 起，`api.registerRoutes` 也能做到这些，列表后的表格列出了 Fastify 路由其余部分的替代写法：
+
+- 处理函数的第二个参数还包含 `query` 和 `body`。`query` 是查询字符串，出现多次的名称对应一个由各个值组成的数组，与 Fastify 的 `request.query` 相同。`body` 是解析后的 JSON 请求体或 `text/plain` 请求体的文本，与 Fastify 的 `request.body` 相同；其他请求体则为 `undefined`。`Request` 仍然带着请求体。
+- 处理函数可以返回任意值，而不必返回 `Response`。Engine 会把它以状态 200 的 JSON 发送，`undefined` 则发送为空的 200 响应。需要其他状态或响应头时，返回一个 `Response`。
+- Engine 没有解析器的类型的请求体（例如 `application/zip` 或 `application/octet-stream`）会未经读取地到达处理函数，而不是收到 `415` 响应。用 `request.arrayBuffer()` 读取，或从 `request.body` 以流的方式读取。它受路由的 `bodyLimit` 限制：读取超过上限会以 `413` 错误失败，如果处理函数让这个错误抛出，Engine 会发送对应的响应。用旧方式添加的路由对这类请求体仍然返回 `415` 响应。
+
+这无法通过检查某个新成员是否存在来判断。1.868 之前的 Engine 不会传入 `query` 和 `body`，会让返回 `Response` 以外内容的处理函数失败，并拒绝其他类型的请求体，所以依赖这些功能的包应声明 1.868，或检查 `api.runtime.capabilityApi`。
+
+| Fastify 路由 | `api.registerRoutes` 的路由 |
+| --- | --- |
+| `request.body`、`request.query`、`request.params` | 第二个参数中的 `body`、`query` 和 `params` |
+| `request.headers["x-name"]` | `request.headers.get("x-name")` |
+| 返回一个对象 | 照样返回 |
+| `reply.code(404).send(body)` | `return Response.json(body, { status: 404 })` |
+| `reply.header(name, value)` | 处理函数返回的 `Response` 的 `headers` |
+| 路由选项中的 `{ bodyLimit }` | 路由上的 `bodyLimit` |
+| 为路由请求体调用 `addContentTypeParser` | 不需要：从 `Request` 读取请求体 |
+
+```js
+await api.registerRoutes(
+  [
+    {
+      method: "POST",
+      path: "/battle",
+      handler: (_request, { body, query }) => startBattle(body.runId, query.timeZone),
+    },
+    {
+      method: "POST",
+      path: "/restore",
+      bodyLimit: 512 * 1024 * 1024,
+      handler: async (request) => {
+        const archive = new Uint8Array(await request.arrayBuffer());
+        if (archive.length === 0) return Response.json({ error: "Upload a backup archive." }, { status: 400 });
+        return Response.json(await startRestore(archive), { status: 202 });
+      },
+    },
+  ],
+  { prefix: "/api/my-package" },
+);
+```
 
 <a id="compatibility-migration"></a>
 

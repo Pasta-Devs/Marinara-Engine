@@ -564,7 +564,7 @@ export async function activate({ api }) {
 | `bodyLimit` | बाइट में सबसे बड़ी रिक्वेस्ट बॉडी। न दिया हो तो Engine की अपनी सीमा। |
 | `handler(request, { params })` | एक `Request` और पाथ के पैरामीटर पाता है, और `Response` या उसका promise लौटाता है। जवाब भेजे जाने से पहले क्लाइंट चला जाए, तो रिक्वेस्ट का `signal` abort हो जाता है। |
 
-रिक्वेस्ट बॉडी वही हो सकती है जो Engine अपने रूट पर लेता है: JSON (JSON टेक्स्ट के रूप में आगे भेजा जाता है, इसलिए `request.json()` और `request.text()` काम करते हैं), सादा टेक्स्ट, या multipart फ़ॉर्म डेटा (`request.formData()`), जो स्ट्रीम होकर आता है और बॉडी की सीमा में रहता है। दूसरे कंटेंट टाइप को हैंडलर चलने से पहले Engine का `415` जवाब मिलता है। JSON जवाब Engine के अपने जवाबों की तरह कंप्रेस होता है। कोई भी दूसरी बॉडी स्ट्रीम होती है, इसलिए बड़ी फ़ाइल `ReadableStream` से भेजी जा सकती है। एरर फेंकने वाले हैंडलर को Engine का एरर जवाब मिलता है।
+रिक्वेस्ट बॉडी वही हो सकती है जो Engine अपने रूट पर लेता है: JSON (JSON टेक्स्ट के रूप में आगे भेजा जाता है, इसलिए `request.json()` और `request.text()` काम करते हैं), सादा टेक्स्ट, या multipart फ़ॉर्म डेटा (`request.formData()`), जो स्ट्रीम होकर आता है और बॉडी की सीमा में रहता है। 1.868 से पहले, दूसरे कंटेंट टाइप को हैंडलर चलने से पहले Engine का `415` जवाब मिलता है ([Capability API 1.868](#capability-api-1868-fastify-routes-on-web-routes) देखें)। JSON जवाब Engine के अपने जवाबों की तरह कंप्रेस होता है। कोई भी दूसरी बॉडी स्ट्रीम होती है, इसलिए बड़ी फ़ाइल `ReadableStream` से भेजी जा सकती है। एरर फेंकने वाले हैंडलर को Engine का एरर जवाब मिलता है।
 
 <a id="capability-api-1867-engine-pictures-and-private-files"></a>
 
@@ -623,6 +623,51 @@ Engine इन इमेज को तब तक रखता है जब त�
 #### निजी फ़ाइलें
 
 `api.files.write(path, data, { private: true })` और `api.files.append(path, data, { private: true })` ऐसी फ़ाइल छोड़ते हैं जिसे सिर्फ़ वह अकाउंट पढ़ और लिख सकता है जिस पर Marinara चल रहा है (मोड `0600`)। यह बैकअप और चेकपॉइंट के लिए है। `append` पहले से मौजूद फ़ाइल को भी निजी बना देता है। Windows में ऐसे मोड नहीं होते, इसलिए वहाँ फ़ाइल को वही एक्सेस मिलता है जो डेटा फ़ोल्डर के बाकी हिस्से को मिलता है।
+
+<a id="capability-api-1868-fastify-routes-on-web-routes"></a>
+
+### Capability API 1.868: Fastify रूट को वेब रूट पर लाना
+
+पुराने तरीके, यानी `registerPrivilegedRoutes`, से जोड़े गए रूट Fastify की पार्स की हुई बॉडी और क्वेरी पढ़ते हैं, ऐसे ऑब्जेक्ट लौटाते हैं जिन्हें Fastify JSON के रूप में भेजता है, और बैकअप `.zip` जैसी बॉडी के लिए अपना कंटेंट टाइप पार्सर भी जोड़ सकते हैं। 1.868 से `api.registerRoutes` भी यह सब करता है, और सूची के बाद वाली टेबल बताती है कि Fastify रूट के बाकी हिस्से की जगह क्या लेता है:
+
+- हैंडलर के दूसरे आर्ग्युमेंट में अब `query` और `body` भी होते हैं। `query` क्वेरी स्ट्रिंग है, जिसमें एक से ज़्यादा बार दिए गए नाम के लिए ऐरे होता है, जैसा Fastify के `request.query` में था। `body` पार्स की हुई JSON बॉडी या `text/plain` बॉडी का टेक्स्ट है, जैसा Fastify के `request.body` में था, और किसी भी दूसरी बॉडी के लिए `undefined` है। `Request` में बॉडी अब भी रहती है।
+- हैंडलर `Response` की जगह कोई भी वैल्यू लौटा सकता है। Engine उसे स्टेटस 200 के साथ JSON के रूप में भेजता है, और `undefined` को खाली 200 जवाब के रूप में। कोई दूसरा स्टेटस या हेडर चाहिए तो `Response` लौटाएँ।
+- ऐसे टाइप की बॉडी, जिसके लिए Engine के पास पार्सर नहीं है, जैसे `application/zip` या `application/octet-stream`, `415` जवाब पाने की जगह बिना पढ़े हैंडलर तक पहुँचती है। उसे `request.arrayBuffer()` से पढ़ें, या `request.body` से स्ट्रीम करें। उस पर रूट की `bodyLimit` लागू होती है: उससे आगे पढ़ने पर `413` एरर आता है, और हैंडलर उसे आगे फेंकने दे तो Engine वही जवाब भेजता है। पुराने तरीके से जोड़े गए रूट ऐसी बॉडी के लिए अब भी `415` जवाब देते हैं।
+
+पैकेज किसी नए सदस्य की मौजूदगी जाँचकर इसका पता नहीं लगा सकता। 1.868 से पहले का Engine न `query` देता है, न `body`, `Response` के अलावा कुछ और लौटाने वाले हैंडलर को फ़ेल कर देता है, और दूसरे बॉडी टाइप ठुकरा देता है, इसलिए जो पैकेज इन पर निर्भर है वह 1.868 घोषित करता है या `api.runtime.capabilityApi` जाँचता है।
+
+| Fastify रूट | `api.registerRoutes` के लिए रूट |
+| --- | --- |
+| `request.body`, `request.query`, `request.params` | दूसरे आर्ग्युमेंट में `body`, `query` और `params` |
+| `request.headers["x-name"]` | `request.headers.get("x-name")` |
+| ऑब्जेक्ट लौटाना | उसे वैसे ही लौटाना |
+| `reply.code(404).send(body)` | `return Response.json(body, { status: 404 })` |
+| `reply.header(name, value)` | हैंडलर जो `Response` लौटाता है, उसके `headers` |
+| रूट के विकल्पों में `{ bodyLimit }` | रूट पर `bodyLimit` |
+| रूट की बॉडी के लिए `addContentTypeParser` | कुछ नहीं: बॉडी `Request` से पढ़ें |
+
+```js
+await api.registerRoutes(
+  [
+    {
+      method: "POST",
+      path: "/battle",
+      handler: (_request, { body, query }) => startBattle(body.runId, query.timeZone),
+    },
+    {
+      method: "POST",
+      path: "/restore",
+      bodyLimit: 512 * 1024 * 1024,
+      handler: async (request) => {
+        const archive = new Uint8Array(await request.arrayBuffer());
+        if (archive.length === 0) return Response.json({ error: "Upload a backup archive." }, { status: 400 });
+        return Response.json(await startRestore(archive), { status: 202 });
+      },
+    },
+  ],
+  { prefix: "/api/my-package" },
+);
+```
 
 <a id="compatibility-migration"></a>
 
