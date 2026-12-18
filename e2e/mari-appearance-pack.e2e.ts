@@ -353,6 +353,32 @@ test("a pick at 4 AM goes straight to After-Party and a failed save survives rel
     .toBeNull();
 });
 
+test("a reconnect during a holiday save retries the failed write and leaves the successful one alone", async ({
+  page,
+}) => {
+  await page.clock.install({ time: HALLOWEEN_NOON });
+  const saves: string[] = [];
+  await page.route("**/api/app-settings/mari-season-halloween", async (route) => {
+    const request = route.request();
+    if (request.method() !== "PUT") return route.fulfill({ json: { value: null } });
+    saves.push(JSON.parse(request.postDataJSON().value).packId);
+    if (saves.length <= 2) await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    if (saves.length === 1) return route.fulfill({ status: 503, json: { error: "Offline" } });
+    return route.fulfill({ json: request.postDataJSON() });
+  });
+  const portrait = await openSeasonalHome(page, { seasonalGreetingYears: { halloween: 2026 } });
+  await expect(portrait("raccoon")).toHaveCount(1);
+  await page.evaluate(async () => {
+    const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+    useUIStore.getState().setMariAppearancePack("safari");
+  });
+  await expect.poll(() => saves.length).toBeGreaterThanOrEqual(2);
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("marinara:pending-mari-season-halloween")))
+    .toBeNull();
+  expect(saves).toEqual(["safari", "safari"]);
+});
+
 test("a stalled holiday save cannot block the next manual pick", async ({ page }) => {
   await page.clock.install({ time: HALLOWEEN_NOON });
   const saves: string[] = [];

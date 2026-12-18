@@ -284,8 +284,15 @@ function useMariSeasonSync() {
 
     const retryPending = () => {
       for (const { id } of SEASONAL_THEMES) {
-        const pending = pendingSeasonEdit(id);
-        if (pending && !seasonWrites.has(id)) saveSeasonChoice(id, pending);
+        const retryIfUnsaved = () => {
+          if (seasonWrites.has(id)) return;
+          const pending = pendingSeasonEdit(id);
+          if (pending) saveSeasonChoice(id, pending);
+        };
+        // A reconnect can precede the failed request's timeout. Recheck after it settles without replaying a success.
+        const inFlight = seasonWrites.get(id);
+        if (inFlight) void inFlight.then(retryIfUnsaved);
+        else retryIfUnsaved();
       }
     };
     if (event) {
