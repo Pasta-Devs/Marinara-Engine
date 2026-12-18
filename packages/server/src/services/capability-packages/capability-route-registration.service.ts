@@ -38,7 +38,10 @@ const INTERNAL_ROUTE_HEADER = "x-marinara-internal-route";
 const webRouteHandlers = new WeakSet<RouteHandlerMethod>();
 /** Requests whose body acceptAnyBodyOnWebRoutes let through, unread, for a web route. */
 const anyBodyRequests = new WeakSet<FastifyRequest>();
-/** The handlers of GET web routes marked `media`, which take the access the Engine's own media file routes take. */
+/**
+ * The handlers of live GET web routes marked `media`, which take the access the Engine's own media file routes take.
+ * A registration's cleanup takes its handlers out, even when the route keeps one of them.
+ */
 const mediaRouteHandlers = new WeakSet<RouteHandlerMethod>();
 /** Requests that skipped the package gate because their route was a media route when they arrived. */
 const mediaRequests = new WeakSet<FastifyRequest>();
@@ -203,6 +206,9 @@ export async function registerCapabilityPrivilegedRoutes(
       };
       slots.set(definition.key, slot);
       ownedSlots.push(slot);
+      // Fastify keeps a route's first options, so a route a Fastify plugin made keeps that plugin's hooks and never skips
+      // the gate as a media route, until the Engine restarts. A web route's first options hold only its bodyLimit.
+      const madeByWebRoute = webRouteHandlers.has(definition.handler);
       // Installing a package needs admin rights, so its routes are trusted code:
       // a browser signed in with the login may use them without the admin secret.
       const passesGate = (request: FastifyRequest, reply: FastifyReply) =>
@@ -215,7 +221,7 @@ export async function registerCapabilityPrivilegedRoutes(
         if (carriesInternalRouteToken(request, slot.internalRouteState)) return;
         // Capability API 1.869: <video>, <audio> and <img> send neither the admin secret nor the CSRF header, so a
         // media file route gets only the checks every request passes in app.ts, as /api/avatars/file does.
-        if (mediaRouteHandlers.has(slot.handler)) {
+        if (madeByWebRoute && mediaRouteHandlers.has(slot.handler)) {
           mediaRequests.add(request);
           return;
         }
@@ -421,7 +427,11 @@ export async function registerCapabilityWebRoutes(
       );
     }
   }
-  return registerCapabilityPrivilegedRoutes(
+  const mediaHandlers: RouteHandlerMethod[] = [];
+  const endMedia = () => {
+    for (const handler of mediaHandlers) mediaRouteHandlers.delete(handler);
+  };
+  const cleanup = await registerCapabilityPrivilegedRoutes(
     app,
     installed,
     async (collector) => {
@@ -457,12 +467,22 @@ export async function registerCapabilityWebRoutes(
           return reply.send(new Uint8Array(await response.arrayBuffer()));
         };
         webRouteHandlers.add(handler);
-        if (route.media === true) mediaRouteHandlers.add(handler);
+        if (route.media === true) {
+          mediaRouteHandlers.add(handler);
+          mediaHandlers.push(handler);
+        }
         register(route.path, route.bodyLimit === undefined ? {} : { bodyLimit: route.bodyLimit }, handler);
       }
     },
     options,
-  );
+  ).catch((error: unknown) => {
+    endMedia();
+    throw error;
+  });
+  return () => {
+    endMedia();
+    cleanup();
+  };
 }
 
 export async function runCapabilityInternalRoute(

@@ -1063,6 +1063,7 @@ await api.registerRoutes(
 
 - Only a route that sends a file for a page to load should use it. The route must not change anything, because any page the device opens can load it.
 - `media: true` on a route of any other method makes `registerRoutes` throw.
+- A path the package served with `registerPrivilegedRoutes` earlier in the same Engine run keeps the admin check until the Engine restarts, because Fastify keeps that route's hooks.
 - It is a soft seam. An Engine before 1.869 ignores `media` and keeps the admin check, so the file loads only where the package's other routes work.
 
 ## Compatibility migration
