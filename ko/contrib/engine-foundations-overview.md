@@ -121,7 +121,7 @@ node scripts/run-regressions.mjs --filter logging-
 
 **기존 동작.** 생성 메시지는 활성 항목 전체를 `extra.lorebookScan`에 저장하며 메시지 행과 각 스와이프에 반복합니다. Active Context가 정확한 생성 내용을 보여주지만 큰 로어북의 긴 채팅에서는 테이블이 매우 커집니다.
 
-**추가 사항.** 켜면 Active Context와 에이전트 재시도가 읽는 최신 어시스턴트/내레이터 메시지는 행과 모든 스와이프에 전체 텍스트를 유지합니다. 이전 스와이프도 원래 내용을 보여줍니다. 사용자 사칭 턴의 스캔은 압축하며 그 자리를 차지하지 않습니다. 이전 메시지는 ID, 이름, 키, 점수만 남깁니다. 생성 저장 경로에서 압축하지 않고, 백그라운드에서 이전 메시지를 메시지 큐 하나씩 처리합니다. 오류는 `logRateLimited`으로 기록하고 다음 저장 때 재시도합니다. 새 메시지를 지우면 Active Context(`lorebooks.routes.ts`)와 재시도(`retry-agents-route.ts`의 `storedContentForTextlessScanEntries`)는 항목의 현재 저장 텍스트로 대체합니다. `scripts/compact-lorebook-scans.mjs`는 이전 채팅에도 적용합니다. 기본 모의 실행, 서버가 쓰기 임대를 가지면 거부, `--apply` 전에 두 테이블 백업입니다.
+**추가 사항.** 켜면 Active Context와 에이전트 재시도가 읽는 최신 어시스턴트/내레이터 메시지는 행과 모든 스와이프에 전체 텍스트를 유지합니다. 이전 스와이프도 원래 내용을 보여줍니다. 사용자 사칭 턴의 스캔은 압축하며 그 자리를 차지하지 않습니다. 이전 메시지는 ID, 이름, 키, 점수만 남깁니다. 생성 저장 경로에서 압축하지 않고, 백그라운드에서 이전 메시지를 메시지 큐 하나씩 처리합니다. 오류는 `logRateLimited`으로 기록하고 다음 저장 때 재시도합니다. 새 메시지를 지우면 Active Context(`lorebook-chat-scan.ts`)와 재시도(`retry-agents-route.ts`의 `storedContentForTextlessScanEntries`)는 항목의 현재 저장 텍스트로 대체합니다. `scripts/compact-lorebook-scans.mjs`는 이전 채팅에도 적용합니다. 기본 모의 실행, 서버가 쓰기 임대를 가지면 거부, `--apply` 전에 두 테이블 백업입니다.
 
 **유지되는 점.** 끄면 새 쓰기 없이 기존 구조입니다. 스캔 형식과 Active Context/재시도 응답은 유지하며 텍스트가 없을 때만 대체합니다. 기본 동작의 작은 수정 2개도 텍스트 없는 옛 스캔만 해당합니다. Active Context는 빈 문자열 대신 저장 텍스트를 보여주고 재시도는 항목을 빼지 않고 포함합니다.
 
