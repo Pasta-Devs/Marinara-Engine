@@ -15,7 +15,6 @@
 //   5. Garbage on both attempts → 422 truncated:false with the raw text so the
 //      package can degrade to its own defaults.
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import { characterDataSchema } from "../../packages/shared/src/schemas/character.schema.js";
 import Fastify from "../../packages/server/node_modules/fastify/fastify.js";
 import { errorHandler } from "../../packages/server/src/middleware/error-handler.js";
@@ -23,6 +22,7 @@ import { rateLimitHook } from "../../packages/server/src/middleware/rate-limit.j
 import { gameRoutes } from "../../packages/server/src/routes/game.routes.js";
 import { createChatsStorage } from "../../packages/server/src/services/storage/chats.storage.js";
 import { createConnectionsStorage } from "../../packages/server/src/services/storage/connections.storage.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const db = await getDB();
@@ -47,10 +47,8 @@ let upstreamBodies: Array<Record<string, unknown>> = [];
 
 const VALID_BRIEF = JSON.stringify({ version: 1, theme: "sci-fi-colony", settlementName: "Meridian Base" });
 
-const mockProvider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<string, unknown>;
+const mockProvider = await startFakeProvider(async (_request, response, raw) => {
+  const body = JSON.parse(raw) as Record<string, unknown>;
   upstreamBodies.push(body);
   const attempt = upstreamBodies.length;
   const respond = (content: string, finishReason = "stop") => {
@@ -90,10 +88,7 @@ const mockProvider = createServer(async (request, response) => {
   }
   return respond("no json here, ever");
 });
-await new Promise<void>((resolve) => mockProvider.listen(0, "127.0.0.1", resolve));
-const mockAddress = mockProvider.address();
-assert.ok(mockAddress && typeof mockAddress === "object");
-const mockBaseUrl = `http://127.0.0.1:${mockAddress.port}/v1`;
+const mockBaseUrl = `${mockProvider.origin}/v1`;
 
 const app = Fastify();
 app.decorate("db", db);
@@ -506,12 +501,7 @@ if (previousMainFallbackId) {
   await runCleanup(() => connections.update(previousMainFallbackId, { fallbackForMain: true }));
 }
 await runCleanup(() => app.close());
-await runCleanup(
-  () =>
-    new Promise<void>((resolve, reject) => {
-      mockProvider.close((error) => (error ? reject(error) : resolve()));
-    }),
-);
+await runCleanup(() => mockProvider.close());
 await runCleanup(closeDB);
 
 if (scenarioFailed) {

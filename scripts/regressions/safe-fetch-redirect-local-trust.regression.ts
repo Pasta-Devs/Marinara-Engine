@@ -1,28 +1,19 @@
 import assert from "node:assert/strict";
 import dnsModule, { promises as dns } from "node:dns";
-import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
 import { llmFetch } from "../../packages/server/src/services/llm/base-provider.js";
 import { safeFetch, type OutboundUrlPolicy } from "../../packages/server/src/utils/security.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 // Loopback, mDNS and local-network trust belong to the server the caller chose. A remote server must not
 // pass that trust on by redirecting, while redirects between local servers and between remote ones still work.
 
 const loopbackHits: string[] = [];
-async function listen(handler: Parameters<typeof createServer>[1]): Promise<{ server: Server; origin: string }> {
-  const server = createServer(handler);
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => resolve());
-  });
-  return { server, origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}` };
-}
-const internal = await listen((request, response) => {
+const internal = await startFakeProvider((request, response) => {
   loopbackHits.push(request.url ?? "");
   response.end("internal");
 });
 const internalPort = new URL(internal.origin).port;
-const hop = await listen((_request, response) => {
+const hop = await startFakeProvider((_request, response) => {
   response.writeHead(307, { location: `${internal.origin}/ok` }).end();
 });
 
@@ -325,7 +316,7 @@ try {
   globalThis.fetch = originalFetch;
   (dns as { lookup: unknown }).lookup = originalLookup;
   (dnsModule as { lookup: unknown }).lookup = originalCallbackLookup;
-  await Promise.all([internal, hop].map(({ server }) => new Promise((resolve) => server.close(resolve))));
+  await Promise.all([internal, hop].map((server) => server.close()));
 }
 
 console.log("safeFetch redirect local-trust regression passed");

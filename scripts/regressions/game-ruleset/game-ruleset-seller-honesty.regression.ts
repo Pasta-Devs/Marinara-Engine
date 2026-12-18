@@ -12,9 +12,7 @@
  *     true worth); a dishonest buyer takes it as it seems.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -38,13 +36,11 @@ import {
   type RulesetCatalogEntry,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-seller-honesty-"));
-process.env.DATA_DIR = dataDir;
-process.env.MARINARA_DATA_DIR = dataDir;
+const store = makeTempStore("seller-honesty");
 
-const { getCapabilityPackageInstallIssue } =
-  await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 const { buildGmFormatReminder } = await import("../../../packages/server/src/services/game/gm-prompts.js");
 const { gameInventoryItemUser } = await import("../../../packages/server/src/services/game/game-item-use.service.js");
 
@@ -723,5 +719,5 @@ try {
     "Seller honesty: schema and gate, honest and dishonest stock, fakes that hold, and every way one is found out.",
   );
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

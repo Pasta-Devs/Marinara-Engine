@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
 import {
   OpenAIProvider,
   openAIPromptCacheKeyAccepted,
 } from "../../packages/server/src/services/llm/providers/openai.provider.js";
 import { openCodeSessionHook } from "../../packages/server/src/utils/opencode-session.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 // Only OpenAI's own endpoints take the key: a compatible endpoint may refuse a field it does not know.
 assert.equal(openAIPromptCacheKeyAccepted("openai", "https://api.openai.com/v1"), true);
@@ -19,19 +18,14 @@ assert.equal(openAIPromptCacheKeyAccepted("openrouter", "https://openrouter.ai/a
 // enough.
 const bodies: Array<Record<string, unknown>> = [];
 const sessionHeaders: Array<string | undefined> = [];
-const server = createServer((req, res) => {
-  let raw = "";
-  req.on("data", (chunk) => (raw += chunk));
-  req.on("end", () => {
-    bodies.push(JSON.parse(raw || "{}"));
-    const header = req.headers["session-id"];
-    sessionHeaders.push(Array.isArray(header) ? header.join(",") : header);
-    res.writeHead(400, { "content-type": "application/json" });
-    res.end(JSON.stringify({ error: { message: "fixture" } }));
-  });
+const server = await startFakeProvider((req, res, raw) => {
+  bodies.push(JSON.parse(raw || "{}"));
+  const header = req.headers["session-id"];
+  sessionHeaders.push(Array.isArray(header) ? header.join(",") : header);
+  res.writeHead(400, { "content-type": "application/json" });
+  res.end(JSON.stringify({ error: { message: "fixture" } }));
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+const base = server.origin;
 
 /** Runs `fn` inside a request for `chatId`, as the server's hook does. */
 function inChat<T>(chatId: string | undefined, fn: () => Promise<T>): Promise<T> {
@@ -99,7 +93,7 @@ try {
   assert.equal(early.instructions, "Stable rules");
   assert.ok(!JSON.stringify(early.input).includes("Stable rules"));
 } finally {
-  server.close();
+  await server.close();
 }
 
 console.log(

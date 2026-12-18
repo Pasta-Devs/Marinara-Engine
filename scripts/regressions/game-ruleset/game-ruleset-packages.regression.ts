@@ -27,9 +27,7 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
 
 import {
   applyExperienceRulesetOverlay,
@@ -45,10 +43,9 @@ import {
   supportedCapabilityApi,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
+import { makeTempStore } from "../fixtures/temp-store.js";
 
-const dataDir = mkdtempSync(join(tmpdir(), "marinara-ruleset-packages-"));
-process.env.DATA_DIR = dataDir;
-process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
+const store = makeTempStore("ruleset-packages");
 process.env.LOG_LEVEL = "silent";
 
 // ── A ruleset package: the ember-roads example, its first catalog in its own file ──
@@ -914,5 +911,5 @@ try {
   }
   console.log("Ruleset package files: read whole or refused, kept as data with their catalog files, never run.");
 } finally {
-  rmSync(dataDir, { recursive: true, force: true });
+  await store.remove();
 }

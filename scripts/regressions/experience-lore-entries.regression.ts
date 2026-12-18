@@ -2,7 +2,6 @@
 // budgets must not discard selected entries; scope/disabled gates still apply.
 // Oversized initial and repair prompts fail explicitly before their provider call.
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
 import Fastify from "../../packages/server/node_modules/fastify/fastify.js";
 import { LIMITS } from "../../packages/shared/src/constants/defaults.js";
 import { createLorebookEntrySchema } from "../../packages/shared/src/schemas/lorebook.schema.js";
@@ -17,6 +16,7 @@ import {
 import { createChatsStorage } from "../../packages/server/src/services/storage/chats.storage.js";
 import { createConnectionsStorage } from "../../packages/server/src/services/storage/connections.storage.js";
 import { createLorebooksStorage } from "../../packages/server/src/services/storage/lorebooks.storage.js";
+import { startFakeProvider } from "./fixtures/fake-provider.js";
 
 // ── Part 1: the gate mechanics, as pure functions ────────────────────────────
 // These need no server. A seeded random that always fails the roll is what makes
@@ -159,17 +159,12 @@ const VALID_BRIEF = JSON.stringify({ version: 1, settlementName: "Meridian Base"
 let upstreamBodies: Array<Record<string, unknown>> = [];
 let providerContent = VALID_BRIEF;
 
-const mockProvider = createServer(async (request, response) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-  upstreamBodies.push(JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<string, unknown>);
+const mockProvider = await startFakeProvider((_request, response, raw) => {
+  upstreamBodies.push(JSON.parse(raw) as Record<string, unknown>);
   response.writeHead(200, { "content-type": "application/json" });
   response.end(JSON.stringify({ choices: [{ message: { content: providerContent }, finish_reason: "stop" }] }));
 });
-await new Promise<void>((resolve) => mockProvider.listen(0, "127.0.0.1", resolve));
-const mockAddress = mockProvider.address();
-assert.ok(mockAddress && typeof mockAddress === "object");
-const mockBaseUrl = `http://127.0.0.1:${mockAddress.port}/v1`;
+const mockBaseUrl = `${mockProvider.origin}/v1`;
 
 const app = Fastify();
 app.decorate("db", db);
@@ -992,12 +987,7 @@ if (previousMainFallbackId) {
   await runCleanup(() => connections.update(previousMainFallbackId, { fallbackForMain: true }));
 }
 await runCleanup(() => app.close());
-await runCleanup(
-  () =>
-    new Promise<void>((resolve, reject) => {
-      mockProvider.close((error) => (error ? reject(error) : resolve()));
-    }),
-);
+await runCleanup(() => mockProvider.close());
 await runCleanup(closeDB);
 
 if (scenarioFailed) {

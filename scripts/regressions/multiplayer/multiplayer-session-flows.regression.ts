@@ -3,7 +3,6 @@ import { execFileSync } from "node:child_process";
 import { promises as dns } from "node:dns";
 import { mock } from "node:test";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
 import { createServer as createTcpServer } from "node:net";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -13,6 +12,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import type { MultiplayerAction, MultiplayerStoredRoom } from "@marinara-engine/shared";
 import type { GenerationRunner } from "../../../packages/server/src/routes/generate.routes.js";
 import type { RoomGameRuntime } from "../../../packages/server/src/services/multiplayer/game-runtime.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 const directory = mkdtempSync(join(tmpdir(), "marinara-multiplayer-flows-"));
 Object.assign(process.env, {
@@ -95,11 +95,8 @@ const hostApiKey = "fixture-host-private-api-key";
 const guestApiKey = "fixture-guest-private-api-key";
 const providerAuthorizations: string[] = [];
 let nextProviderReply: (() => Promise<string>) | undefined;
-const provider = createServer(async (request, response) => {
+const provider = await startFakeProvider(async (request, response, raw) => {
   providerAuthorizations.push(request.headers.authorization ?? "");
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const raw = Buffer.concat(chunks).toString();
   const input = JSON.parse(raw);
   prompts.push(raw);
   const content =
@@ -148,9 +145,6 @@ const action = (sequence: number, fields: Record<string, unknown>) =>
 try {
   await app.ready();
   assert.ok(runner && gameRuntime, "the real route registrations expose both trusted execution paths");
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-  const providerAddress = provider.address();
-  assert.ok(providerAddress && typeof providerAddress !== "string");
   execFileSync(
     "openssl",
     [
@@ -187,7 +181,7 @@ try {
   const connection = await createConnectionsStorage(hostDb).create({
     name: "Full shared session",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${providerAddress.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: hostApiKey,
     maxContext: 16384,
@@ -196,7 +190,7 @@ try {
   await createConnectionsStorage(guestDb).create({
     name: "Guest private connection",
     provider: "custom",
-    baseUrl: `http://127.0.0.1:${providerAddress.port}/v1`,
+    baseUrl: `${provider.origin}/v1`,
     model: "fixture",
     apiKey: guestApiKey,
     maxContext: 16384,
@@ -834,8 +828,7 @@ try {
   );
 } finally {
   for (const service of services) await service.close();
-  provider.closeAllConnections();
-  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  await provider.close();
   await app.close();
   await guestDb._fileStore.close();
   await closeDB();
