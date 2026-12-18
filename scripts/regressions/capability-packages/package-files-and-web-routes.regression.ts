@@ -839,6 +839,63 @@ try {
       },
     },
     {
+      name: "a body only a web route takes never reaches a Fastify route that replaced it during the request",
+      async run() {
+        const app = Fastify();
+        try {
+          acceptAnyBodyOnWebRoutes(app);
+          const pkg = installed("swap-pack");
+          const prefix = { prefix: "/api/swap-pack" };
+          let parsed!: () => void;
+          let release!: () => void;
+          const reached = new Promise<void>((resolve) => (parsed = resolve));
+          const gate = new Promise<void>((resolve) => (release = resolve));
+          // The first registration's preHandler stays on the Fastify route and holds the request after parsing.
+          const stopOlder = await registerCapabilityPrivilegedRoutes(
+            app,
+            pkg,
+            async (routes) => {
+              const preHandler = async () => {
+                parsed();
+                await gate;
+              };
+              routes.post("/restore", { preHandler }, async () => ({ older: true }));
+            },
+            prefix,
+          );
+          await stopOlder();
+          const stopWeb = await registerCapabilityWebRoutes(
+            app,
+            pkg,
+            [{ method: "POST", path: "/restore", handler: () => ({ web: true }) }],
+            prefix,
+          );
+          await app.ready();
+          const pending = app.inject({
+            method: "POST",
+            url: "/api/swap-pack/restore",
+            headers: { "x-admin-secret": "package-web-route-secret", "content-type": "application/zip" },
+            payload: Buffer.from([80, 75, 3, 4]),
+          });
+          await reached;
+          await stopWeb();
+          await registerCapabilityPrivilegedRoutes(
+            app,
+            pkg,
+            async (routes) => {
+              routes.post("/restore", async (request) => ({ reachedFastify: typeof request.body }));
+            },
+            prefix,
+          );
+          release();
+          const answer = await pending;
+          assert.equal(answer.statusCode, 415, answer.body);
+        } finally {
+          await app.close();
+        }
+      },
+    },
+    {
       name: "a package that kept its activation context cannot turn its routes back on after it stopped",
       async run() {
         const id = "stopped-routes";

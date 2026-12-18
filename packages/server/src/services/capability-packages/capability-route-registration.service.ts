@@ -34,6 +34,12 @@ type ContentTypeParser = Parameters<FastifyInstance["addContentTypeParser"]>;
 const slotsByApp = new WeakMap<FastifyInstance, Map<string, RouteSlot>>();
 const internalRoutesByApp = new WeakMap<FastifyInstance, Map<string, InternalRouteState>>();
 const INTERNAL_ROUTE_HEADER = "x-marinara-internal-route";
+/** The route handlers registerCapabilityWebRoutes made, which take a body of any type. */
+const webRouteHandlers = new WeakSet<RouteHandlerMethod>();
+/** Requests whose body acceptAnyBodyOnWebRoutes let through, unread, for a web route. */
+const anyBodyRequests = new WeakSet<FastifyRequest>();
+// Fastify's hasContentTypeParser("*") never finds the catch-all, so the apps that have it are kept here.
+const appsTakingAnyBody = new WeakSet<FastifyInstance>();
 
 function routeKey(method: RouteMethod, path: string) {
   return `${method} ${path}`;
@@ -211,7 +217,11 @@ export async function registerCapabilityPrivilegedRoutes(
         method: definition.method,
         url: definition.path,
         onRequest,
-        handler: (request, reply) => slot.handler.call(app, request, reply),
+        handler: (request, reply) => {
+          // A Fastify route that replaced the web route after the body was let through never gets that body.
+          if (anyBodyRequests.has(request) && !webRouteHandlers.has(slot.handler)) throw unsupportedMediaType();
+          return slot.handler.call(app, request, reply);
+        },
       } as RouteOptions);
     }
   } catch (error) {
@@ -276,10 +286,13 @@ function requestTooLarge() {
   });
 }
 
-/** The route handlers registerCapabilityWebRoutes made, which take a body of any type. */
-const webRouteHandlers = new WeakSet<RouteHandlerMethod>();
-// Fastify's hasContentTypeParser("*") never finds the catch-all, so the apps that have it are kept here.
-const appsTakingAnyBody = new WeakSet<FastifyInstance>();
+/** Fastify's answer for a body no parser takes. */
+function unsupportedMediaType() {
+  return Object.assign(new Error("Unsupported Media Type"), {
+    statusCode: 415,
+    code: "FST_ERR_CTP_INVALID_MEDIA_TYPE",
+  });
+}
 
 /**
  * Capability API 1.868: a body of a type the Engine has no parser for, such as Slurp's application/zip backups, reaches a
@@ -293,11 +306,9 @@ export function acceptAnyBodyOnWebRoutes(app: FastifyInstance) {
     // A request no route matches goes on to its 404 answer, as Fastify sends it when no parser fits.
     if (request.is404) return done(null, undefined);
     const slot = activeSlotFor(request);
-    if (slot && webRouteHandlers.has(slot.handler)) return done(null, payload);
-    done(
-      Object.assign(new Error("Unsupported Media Type"), { statusCode: 415, code: "FST_ERR_CTP_INVALID_MEDIA_TYPE" }),
-      undefined,
-    );
+    if (!slot || !webRouteHandlers.has(slot.handler)) return done(unsupportedMediaType(), undefined);
+    anyBodyRequests.add(request);
+    done(null, payload);
   });
   appsTakingAnyBody.add(app);
 }
