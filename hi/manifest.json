@@ -1,6 +1,6 @@
 {
   "language": "hi",
-  "sourceCommit": "47d9c91c43ab1a94226deef9f6e72ee6d325e2d8",
+  "sourceCommit": "4845804a9b343ebea64663f901a3d15f2fd489fe",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -169,8 +169,8 @@
     },
     {
       "path": "chats/connected-chats.md",
-      "sha256": "240376d6d0953868f92e8333d686460fd97cca7f0cc27e2c93569e31fb5177ed",
-      "bytes": 27951
+      "sha256": "47c463f46958bbb370715f285e19d105527734c914ecfaaf7d41e27a8122a265",
+      "bytes": 28166
     },
     {
       "path": "chats/export-import.md",
@@ -559,8 +559,8 @@
     },
     {
       "path": "home/professor-mari.md",
-      "sha256": "4f96ec105e6244e2f9f7df57046758b87ccd35745231a65faa5d09c0b13a3a66",
-      "bytes": 68711
+      "sha256": "c74d35c4f67fdc6032f81d6f6c3129f1d9ab16b5165f7452b70a8130d22cd21d",
+      "bytes": 69994
     },
     {
       "path": "home/tutorial.md",
@@ -734,8 +734,8 @@
     },
     {
       "path": "roleplay/getting-started.md",
-      "sha256": "06823b0f278707a7491341c627d9068c732706dc1138543a4785f19ebbcd78c2",
-      "bytes": 44714
+      "sha256": "08ff2eb87abf1f18ce26a8ccfba6b8c931bf2a3cff3d6699ae80b18c2e960f52",
+      "bytes": 46331
     },
     {
       "path": "roleplay/hud-and-trackers.md",
