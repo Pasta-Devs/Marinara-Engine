@@ -7896,7 +7896,7 @@
   "settings.controls.diceRollsAsText.label": "डाइस रोल टेक्स्ट में दिखाएँ",
   "settings.controls.disableInlineNameGradients.help": "चालू होने पर, टेक्स्ट के अंदर नाम रंगने के लिए ग्रेडिएंट वाले नाम-रंगों की जगह ग्रेडिएंट ऐरे का सबसे चमकीला ठोस रंग इस्तेमाल होता है। इससे गद्य टेक्स्ट में रंगीन नाम पढ़ना आसान होता है। टेक्स्ट में नाम रंगना हर चैट के लिए चैट सेटिंग्स → कैरेक्टर में चालू किया जाता है।",
   "settings.controls.disableInlineNameGradients.label": "टेक्स्ट के अंदर नामों के लिए ठोस रंग ज़रूरी करें",
-  "settings.controls.disableSeasonalThemes.help": "सजावट और Mari का अपने आप बदलना बंद करने पर भी त्योहार वाली Mari तय समय पर उपलब्ध होंगी।",
+  "settings.controls.disableSeasonalThemes.help": "सजावट और Mari का अपने आप बदलना बंद करने पर भी त्योहार वाली Mari तय समय से हमेशा के लिए उपलब्ध रहेंगी।",
   "settings.controls.disableSeasonalThemes.label": "मौसमी ME थीम बंद करें",
   "settings.controls.doubleClickEdit.help": "चालू होने पर, Roleplay संदेश को एडिट करने के लिए उस पर डबल-क्लिक या डबल-टैप करें। गलती से एडिट होने से बचने के लिए इसे बंद करें; एडिट बटन और कीबोर्ड शॉर्टकट फिर भी काम करते हैं।",
   "settings.controls.doubleClickEdit.label": "डबल-क्लिक से संदेश एडिट हों",
