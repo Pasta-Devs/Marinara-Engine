@@ -59,7 +59,7 @@ As seções que você vê dependem do modo do chat. A seção **Impersonate** é
 - **Connected Chats** (chats conectados): liga um chat a outro. Veja [Chats conectados](connected-chats.md).
 - **Lorebooks**: anexa informações do mundo. Veja [Visão geral dos lorebooks](../lorebooks/overview.md).
 - **Chat Summary** (resumo do chat): revisa e cria resumos. Veja [Memory Recall e resumos do chat](../agents/memory.md#chat-summary-roleplay). (Onde os resumos se aplicam.)
-- **Active Context** (contexto ativo): mostra os lorebooks e o contexto ativos neste chat. Veja [Orçamento de tokens e recursão](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context).
+- **Active Context** (contexto ativo): mostra os lorebooks, as entradas do Chat Summary e o restante do contexto ativos neste chat. Veja [Orçamento de tokens e recursão](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context) e [Ver quais resumos uma resposta usou](../agents/memory.md#see-which-summaries-a-reply-used).
 - **Agents** (agentes): ativa os ajudantes. Veja [Agentes: ajudantes de IA para os seus chats](../agents/agents-overview.md).
 - **Agent activity** (atividade dos agentes): mostra o que os agentes fizeram. Execute os trackers de novo, repita ou pare agentes e limpe os trackers. Veja [Agent activity](../roleplay/getting-started.md#agent-activity). (Roleplay, com agentes ou Advanced Memory ativados.)
 - **Author's Notes** (notas do autor): uma nota que o modelo lê a cada turno. Veja [Author's Notes](../roleplay/getting-started.md#authors-notes). (Roleplay.)
