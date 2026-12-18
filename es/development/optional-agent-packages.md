@@ -536,11 +536,15 @@ Un método lanza un error con una ruta absoluta, con una parte vacía, `.` o `..
 
 La llamada devuelve `{ status, files, bytes, skipped }`:
 
-- `copied`: copió cada archivo normal, conservó la fecha de cada archivo y comparó el tamaño y el SHA-256 de cada copia con el original. Los enlaces y otras entradas nunca se siguen ni se copian; sus rutas están en `skipped`.
-- `nothing-to-copy`: la carpeta no existe.
-- `already-done`: una llamada anterior copió la carpeta o no encontró nada que copiar. El Engine registra el resultado dentro de la carpeta del paquete, así que la copia se hace una sola vez y una copia de seguridad conserva el registro.
+- `copied` significa que el Engine terminó la copia. Conservó la fecha de cada archivo copiado y comparó su tamaño y su hash SHA-256 con los del original. `files` y `bytes` solo cuentan los archivos y los bytes que se copiaron.
+- `nothing-to-copy` significa que la carpeta antigua no existe.
+- `already-done` significa que una llamada anterior terminó. El Engine guarda el resultado en la carpeta del paquete.
 
-La carpeta antigua se queda donde está. Eliminarla es decisión del paquete, cuando confíe en la copia. `into` tiene que estar vacía, salvo por los registros del Engine: la copia nunca se mezcla con archivos que el paquete ya tiene. Cuando una copia no pasa la comprobación o no se puede leer un archivo, la llamada quita lo que copió y su registro, deja la carpeta antigua como estaba y lanza un error. También lanza un error, antes de copiar nada, cuando un archivo acabaría en una ruta que `api.files` rechaza: un nombre con `\` o `:`, o una carpeta `.marinara` en el nivel superior de la carpeta del paquete. Adoptar con `into` evita este último caso. Una llamada posterior empieza de nuevo. Si el Engine se detiene durante una copia, la siguiente llamada primero quita la copia a medias.
+Revisa `skipped` antes de eliminar archivos de la carpeta antigua. La lista muestra las rutas que el Engine omitió, incluidos los enlaces. El Engine deja intacta la carpeta antigua.
+
+Por lo general, `into` debe estar vacía, salvo por los registros del Engine. Si importaste un perfil de una instalación en la que el paquete ya había copiado su carpeta, la siguiente llamada agrega los archivos locales que faltan. Omite los archivos que ya existen en el destino y las copias que dejó la otra instalación y que siguen sin cambios. Ambos aparecen en `skipped`, aunque la llamada no haya copiado ningún archivo. Una llamada posterior devuelve la misma lista.
+
+Si falla una lectura o una comprobación, la llamada lanza un error. Corrige el problema y vuelve a intentarlo. El Engine conserva los archivos restaurados e intenta copiar de nuevo los que faltan. Rechaza las rutas que `api.files` no puede usar, como un nombre con `\` o `:` o una carpeta `.marinara` en la raíz de la carpeta del paquete. Para evitar este último conflicto, indica una subcarpeta en `into`.
 
 Un paquete puede adoptar una carpeta solo cuando se cumple todo esto:
 
