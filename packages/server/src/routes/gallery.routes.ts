@@ -514,7 +514,6 @@ export async function galleryRoutes(app: FastifyInstance) {
     },
   );
 
-  // List all images for a chat
   app.get<{ Params: { chatId: string } }>("/:chatId", async (req) => {
     const { chatId } = req.params;
     return chatAssets.listChatGalleryImages(chatId);

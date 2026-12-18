@@ -1313,7 +1313,6 @@ export async function peekChatPrompt(
               if (personaFields.scenario && !alreadyInPrompt(personaFields.scenario))
                 fieldParts.push(wrapContent(resolvePromptMacros(personaFields.scenario), "scenario", wrapFormat, 2));
             }
-            // Include enabled RPG attributes
             if (personaStats?.rpgStats?.enabled) {
               fieldParts.push(
                 wrapContent(

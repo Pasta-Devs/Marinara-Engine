@@ -1409,7 +1409,7 @@ function appDataCreateApply(source: Row): boolean {
 /**
  * Runs a call as a dry run and also reports whether it would have saved with "apply" left out:
  * creates do, edits and deletes preview. The skill gate uses it to name a missing "apply" in the
- * same refusal (round 2: a 12b learned of it only after fixing the gate).
+ * same refusal (a 12b learned of it only after fixing the gate).
  */
 export async function probeAppDataCall<T>(run: () => Promise<T>): Promise<{ result: T; savesWithoutApply: boolean }> {
   const store = { savesWithoutApply: false };
@@ -9189,7 +9189,7 @@ export class MariDbService {
 
   /**
    * Repair an assistant/narrator reply without destroying the original. Reuses chat
-   * storage's addSwipe (messages.ts / message_swipes.ts stay untouched as rows; addSwipe only
+   * storage's addSwipe (the messages and message_swipes rows stay untouched; addSwipe only
    * inserts a new swipe row and, when not silent, flips the message's activeSwipeIndex to it —
    * see chats.storage.ts `addSwipe`), so the old reply is always still there as another swipe.
    * Always produces a change card with Undo (every mode keeps a restore copy).
@@ -9322,7 +9322,7 @@ export class MariDbService {
   }
 
   /**
-   * Professor Mari's read on the reply checkup (R2's `diagnoseReply`). Returns findings,
+   * Professor Mari's read on the reply checkup (`diagnoseReply`). Returns findings,
    * the generation's raw numbers, attached lorebook budgets and the active preset's name and
    * sampler keys — never the message's own text. `messageId` omitted means the chat's
    * newest assistant/narrator reply (same lookup `ChatArea.tsx` uses for the quiet checkup line).

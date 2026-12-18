@@ -98,12 +98,10 @@ function fieldValue(fields: unknown, name: string): string | undefined {
  * @param app - Fastify instance
  */
 export async function gameAssetsRoutes(app: FastifyInstance) {
-  // GET /game-assets/manifest
   app.get("/manifest", async () => {
     return getAssetManifest();
   });
 
-  // POST /game-assets/rescan
   app.post("/rescan", async () => {
     const manifest = buildAssetManifest();
     warmAssetMeaningVectorsLater(app.db);
@@ -257,7 +255,6 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     return reply.header("Content-Type", mime).header("Cache-Control", "private, max-age=60").send(stream);
   });
 
-  // POST /game-assets/upload
   app.post("/upload", async (req, reply) => {
     const contentType = req.headers["content-type"] ?? "";
     if (contentType.includes("multipart/form-data")) {
@@ -379,7 +376,6 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     return finishAssetUpload(category, subcategory, target.safeName);
   });
 
-  // DELETE /game-assets/file/*
   app.delete("/file/*", async (req, reply) => {
     const wildcard = (req.params as Record<string, string>)["*"];
     if (!wildcard || !isSafePath(wildcard)) {
@@ -404,13 +400,11 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
 
     assets.removeSync(entry);
 
-    // Rebuild manifest after deletion
     buildAssetManifest();
 
     return { deleted: wildcard };
   });
 
-  // POST /game-assets/open-folder
   app.post("/open-folder", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { loopbackOnly: true, feature: "Game assets folder opening" })) return;
     const { subfolder } = (req.body as { subfolder?: string }) ?? {};
@@ -434,7 +428,6 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     return reply.send({ ok: true, path: target });
   });
 
-  // POST /game-assets/pick-local-music-folder
   app.post("/pick-local-music-folder", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Custom music folder picker" })) return;
     const selected = await pickMusicFolder();
@@ -442,14 +435,12 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     return { success: true, path: selected };
   });
 
-  // GET /game-assets/tree
   app.get("/tree", async () => {
     const meta = readGameAssetMeta();
     const children = buildTree(GAME_ASSETS_DIR, "", meta);
     return { name: "game-assets", path: "", type: "folder" as const, children, description: meta[""]?.description };
   });
 
-  // PATCH /game-assets/folders/description
   app.patch("/folders/description", async (req, reply) => {
     const schema = z.object({
       path: z.string().min(1).max(300),
@@ -487,7 +478,6 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     return { path: folderPath, description: description.trim() || null };
   });
 
-  // POST /game-assets/folders
   app.post("/folders", async (req, reply) => {
     const schema = z.object({
       path: z.string().min(1).max(300),
@@ -516,7 +506,6 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     return { created: folderPath };
   });
 
-  // DELETE /game-assets/folders/*
   app.delete("/folders/*", async (req, reply) => {
     const wildcard = (req.params as Record<string, string>)["*"];
     if (!wildcard || !isSafePath(wildcard)) {
@@ -573,7 +562,6 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     return { deleted: wildcard, recursive };
   });
 
-  // POST /game-assets/rename
   app.post("/rename", async (req, reply) => {
     const schema = z.object({
       path: z.string().min(1).max(500),
@@ -612,7 +600,6 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     return { oldPath: filePath, newPath: newRel };
   });
 
-  // POST /game-assets/move
   app.post("/move", async (req, reply) => {
     const schema = z.object({
       path: z.string().min(1).max(500),
@@ -662,7 +649,6 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     return { oldPath: filePath, newPath: newRel };
   });
 
-  // POST /game-assets/copy
   app.post("/copy", async (req, reply) => {
     const schema = z.object({
       path: z.string().min(1).max(500),
@@ -705,7 +691,6 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     return { sourcePath: filePath, newPath: newRel };
   });
 
-  // POST /game-assets/move-bulk
   app.post("/move-bulk", async (req, reply) => {
     const schema = z.object({
       paths: z.array(z.string().min(1).max(500)).min(1).max(100),
@@ -730,7 +715,6 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     return { succeeded, failed, targetFolder };
   });
 
-  // POST /game-assets/copy-bulk
   app.post("/copy-bulk", async (req, reply) => {
     const schema = z.object({
       paths: z.array(z.string().min(1).max(500)).min(1).max(100),
@@ -755,7 +739,6 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     return { succeeded, failed, targetFolder };
   });
 
-  // POST /game-assets/delete-bulk
   app.post("/delete-bulk", async (req) => {
     const schema = z.object({
       paths: z.array(z.string().min(1).max(500)).min(1).max(100),
@@ -765,7 +748,6 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     return deleteGameAssetFiles(paths);
   });
 
-  // GET /game-assets/file-content/*
   app.get("/file-content/*", async (req, reply) => {
     const wildcard = (req.params as Record<string, string>)["*"];
     if (!wildcard || !isSafePath(wildcard)) {
@@ -799,7 +781,6 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     return { content };
   });
 
-  // PUT /game-assets/file-content/*
   app.put("/file-content/*", async (req, reply) => {
     const wildcard = (req.params as Record<string, string>)["*"];
     if (!wildcard || !isSafePath(wildcard)) {
@@ -836,7 +817,6 @@ export async function gameAssetsRoutes(app: FastifyInstance) {
     return { saved: wildcard };
   });
 
-  // GET /game-assets/file-info/*
   app.get("/file-info/*", async (req, reply) => {
     const wildcard = (req.params as Record<string, string>)["*"];
     if (!wildcard || !isSafePath(wildcard)) {

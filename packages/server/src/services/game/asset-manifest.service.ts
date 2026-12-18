@@ -84,7 +84,6 @@ const EXTENSIONS: Record<string, Set<string>> = {
   backgrounds: new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif"]),
 };
 
-/** A single entry in the asset manifest. */
 export interface AssetEntry {
   /** Tag for referencing in prompts, e.g. "music:combat:fantasy:intense:epic-battle" */
   tag: string;
@@ -105,7 +104,6 @@ export interface AssetEntry {
 export interface AssetManifest {
   /** ISO timestamp of last scan */
   scannedAt: string;
-  /** Total asset count */
   count: number;
   /** All assets indexed by tag */
   assets: Record<string, AssetEntry>;
@@ -249,7 +247,6 @@ function pathToTag(rel: string): string {
   return withoutExt.replace(/\//g, ":");
 }
 
-/** Extract category and subcategory from relative path. */
 function parsePathParts(rel: string): { category: string; subcategory: string } {
   const parts = rel.split("/");
   return {

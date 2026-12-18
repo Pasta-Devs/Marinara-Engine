@@ -29,7 +29,6 @@ export const apiConnections = fileTable("api_connections", {
     ],
   }).notNull(),
   baseUrl: text("base_url").notNull().default(""),
-  /** Encrypted API key */
   apiKeyEncrypted: text("api_key_encrypted").notNull().default(""),
   /**
    * NanoGPT: encrypted management token (usage:read scope) used only for the

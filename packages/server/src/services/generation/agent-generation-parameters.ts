@@ -352,7 +352,7 @@ export function resolveCapabilityChatOptions(
   // than what the package asked for, capped as any call is at the model's output limit. A story package's chapters,
   // arcs and summaries hit their own smaller limit while the connection allowed 65536. It only raises a limit the
   // package named: a new connection saves 4096 with the switch on, which would cut a package's longer request short,
-  // and a call that names none keeps the provider's own (Dottore, #9328).
+  // and a call that names none keeps the provider's own (#9328).
   const connectionMax = savedConnectionMaxTokens(source, resolved);
   if (connectionMax !== undefined && typeof merged.maxTokens === "number" && connectionMax > merged.maxTokens) {
     merged.maxTokens = connectionMax;

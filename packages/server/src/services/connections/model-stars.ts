@@ -1,4 +1,3 @@
-// Model stars (concept decision 30)
 // The star is the only state a saved model has. A starred model is in "Your models"; removing the star removes the
 // saved Model too, unless something keeps it: a role, settings of its own, a feature or agent that uses it, or it is
 // the last chat Model that carries the Connection's catalog and favorites.
@@ -99,7 +98,7 @@ export async function modelUsage(db: DB, row: ConnectionRow): Promise<ModelUsage
 const STARS_MIGRATION_MARKER_KEY = "connectionModelStarsMigrated";
 
 /**
- * Upgrade step for decision 30: every Model saved before the star became its only state gets a star, so nothing
+ * Upgrade step: every Model saved before the star became its only state gets a star, so nothing
  * leaves "Your models" on its own. Runs once (marker in its own app-settings key); a later unstar stays unstarred.
  */
 export async function starSavedModels(db: DB): Promise<number> {

@@ -972,7 +972,7 @@ async function importLorebookPayload(data: unknown, db: DB) {
           name: String(e.name ?? ""),
           content: String(e.content ?? ""),
           images: savedImages.get(e) ?? [],
-          // CodeRabbit-flagged: description, ephemeral, locked, and recursion flags
+          // Description, ephemeral, locked, and recursion flags
           // were absent from the previous map, so an exported lorebook would lose
           // these fields on re-import. Knowledge-router matching uses description,
           // ephemeral controls auto-disable countdown, locked protects entries

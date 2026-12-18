@@ -161,7 +161,6 @@ export async function buildPersonaContext(
   return { personaName: persona.name, personaCtx: ctx };
 }
 
-/** Get recent messages from a chat for context. */
 export async function getRecentMessages(
   chats: ReturnType<typeof createChatsStorage>,
   chatId: string,
@@ -190,7 +189,6 @@ export async function getCharacterName(
   return data.name ?? fallback;
 }
 
-/** List available background filenames. */
 export function listAvailableBackgrounds(): string[] {
   if (!pathExists(BG_DIR)) return [];
   return listFolderSync(BG_DIR).filter((f) => ALLOWED_BG_EXTS.has(extname(f).toLowerCase()));

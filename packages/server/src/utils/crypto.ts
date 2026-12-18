@@ -94,7 +94,6 @@ export function encryptApiKey(plaintext: string): string {
   return `${iv.toString("hex")}:${encrypted}:${authTag}`;
 }
 
-/** Decrypt an encrypted API key string. */
 export function decryptApiKey(encrypted: string): string {
   if (!encrypted) return "";
   const key = getEncryptionKey();

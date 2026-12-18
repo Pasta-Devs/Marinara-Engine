@@ -36,9 +36,7 @@ export interface Journal {
   quests: QuestEntry[];
   /** Locations discovered */
   locations: string[];
-  /** NPC interaction log */
   npcLog: Array<{ npcName: string; interactions: string[] }>;
-  /** Inventory changes log */
   inventoryLog: Array<{
     item: string;
     action: "acquired" | "used" | "lost" | "removed" | "sold";
@@ -64,7 +62,6 @@ function normalizeReadableType(title: string, readableType?: "note" | "book"): "
 
 // Builder Functions
 
-/** Create an empty journal. */
 export function createJournal(): Journal {
   return {
     entries: [],
@@ -75,7 +72,6 @@ export function createJournal(): Journal {
   };
 }
 
-/** Add a location discovery to the journal. */
 export function addLocationEntry(journal: Journal, location: string, description: string = ""): Journal {
   if (journal.locations.includes(location)) return journal;
 
@@ -94,7 +90,6 @@ export function addLocationEntry(journal: Journal, location: string, description
   };
 }
 
-/** Add an NPC interaction to the journal. */
 export function addNpcEntry(journal: Journal, npc: GameNpc, interaction: string): Journal {
   const normalizedInteraction = interaction.trim();
   if (!normalizedInteraction) return journal;
@@ -130,7 +125,6 @@ export function addNpcEntry(journal: Journal, npc: GameNpc, interaction: string)
   };
 }
 
-/** Add a combat event to the journal. */
 export function addCombatEntry(journal: Journal, description: string, outcome: "victory" | "defeat" | "fled"): Journal {
   return {
     ...journal,
@@ -189,7 +183,6 @@ export function upsertQuest(
   };
 }
 
-/** Add an inventory change. */
 export function addInventoryEntry(
   journal: Journal,
   item: string,
@@ -238,7 +231,6 @@ export function addInventoryEntry(
   };
 }
 
-/** Add a general event entry. */
 export function addEventEntry(journal: Journal, title: string, content: string): Journal {
   return {
     ...journal,
