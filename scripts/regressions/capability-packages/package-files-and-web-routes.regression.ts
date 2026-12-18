@@ -977,9 +977,8 @@ try {
           const media = await get("/clip");
           assert.equal(media.statusCode, 200, media.body);
           assert.equal(media.body, "clip");
-          // HEAD shares the GET route's gate. Fastify's HEAD route cannot send a Response yet (an older, separate
-          // problem), so this checks that the request reaches the handler.
-          await app.inject({ method: "HEAD", url: "/api/media-pack/clip" });
+          // HEAD shares the GET route's gate.
+          assert.equal((await app.inject({ method: "HEAD", url: "/api/media-pack/clip" })).statusCode, 200);
           assert.deepEqual(served, ["GET", "HEAD"]);
           assert.equal((await app.inject({ method: "HEAD", url: "/api/media-pack/list" })).statusCode, 403);
           assert.equal((await get("/list")).statusCode, 403);
@@ -1021,6 +1020,80 @@ try {
           );
           assert.equal(takenOver.body.includes("clip"), false);
           await stopGated();
+        } finally {
+          await app.close();
+        }
+      },
+    },
+    {
+      // #11068: Fastify's HEAD route measured a returned Response before unwrapping it and answered 500.
+      name: "HEAD answers a web route with the status and headers GET gets, and reads no body",
+      async run() {
+        const app = Fastify();
+        try {
+          const pkg = installed("head-pack");
+          const files = filesFor(newDataDir(), pkg);
+          await files.write("clips/loop.mp4", "0123456789");
+          let cancelled = 0;
+          await registerCapabilityWebRoutes(
+            app,
+            pkg,
+            [
+              {
+                method: "GET",
+                path: "/stream",
+                handler: () =>
+                  new Response(
+                    new ReadableStream({
+                      start(controller) {
+                        controller.enqueue(new TextEncoder().encode("streamed"));
+                        controller.close();
+                      },
+                      cancel() {
+                        cancelled += 1;
+                      },
+                    }),
+                    { status: 203, headers: { "content-type": "text/plain", "content-length": "8", "x-pack": "head" } },
+                  ),
+              },
+              {
+                method: "GET",
+                path: "/clip",
+                handler: (request) => files.serve("clips/loop.mp4", request, { contentType: "video/mp4" }),
+              },
+              { method: "GET", path: "/json", handler: () => ({ ok: true }) },
+            ],
+            { prefix: "/api/head-pack" },
+          );
+          await app.ready();
+          const ask = (method: "GET" | "HEAD", path: string, headers: Record<string, string> = {}) =>
+            app.inject({
+              method,
+              url: `/api/head-pack${path}`,
+              headers: { "x-admin-secret": "package-web-route-secret", ...headers },
+            });
+          // Only the framing headers depend on whether a body follows.
+          const comparable = (headers: Record<string, unknown>) => {
+            const { date: _date, connection: _connection, "transfer-encoding": _framing, ...rest } = headers;
+            return rest;
+          };
+          const etag = String((await ask("GET", "/clip")).headers.etag);
+          const requests: [string, Record<string, string>?][] = [
+            ["/stream"],
+            ["/clip"],
+            ["/clip", { range: "bytes=2-4" }],
+            ["/clip", { "if-none-match": etag }],
+            ["/json"],
+          ];
+          for (const [path, headers] of requests) {
+            const get = await ask("GET", path, headers);
+            const head = await ask("HEAD", path, headers);
+            const label = `${path} ${JSON.stringify(headers ?? {})}`;
+            assert.equal(head.statusCode, get.statusCode, `${label}: ${head.body}`);
+            assert.deepEqual(comparable(head.headers), comparable(get.headers), label);
+            assert.equal(head.body, "", label);
+          }
+          assert.equal(cancelled, 1, "HEAD cancels the stream instead of reading it");
         } finally {
           await app.close();
         }
