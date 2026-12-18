@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from "node:net";
 import { readFileSync } from "node:fs";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
+import { pressGlobalSearchShortcut } from "./topbar-navigation.js";
 import { seedUIState } from "./ui-state-fixture.js";
 import { settled } from "./settle.js";
 
@@ -86,6 +87,11 @@ async function openMariWithProvider(
   });
   expect(connection.ok(), await connection.text()).toBeTruthy();
   const connectionId = ((await connection.json()) as { id: string }).id;
+  await page.route("**/api/app-settings/feature-model-connections", (route) =>
+    route.fulfill({
+      json: { mariConnectionId: connectionId, omnibarAsideConnectionId: null, impersonateConnectionId: null },
+    }),
+  );
   await page.setViewportSize({ width, height });
   await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), APP_VERSION);
   await seedUIState(page, { hasCompletedOnboarding: true, rightPanelOpen: false, sidebarOpen: false });
@@ -127,7 +133,7 @@ test("shows the saved reply when the live stream ends without its text", async (
       });
     });
 
-    await page.keyboard.press("Control+j");
+    await pressGlobalSearchShortcut(page, "mari");
     const mariPane = page.locator('[data-component="GlobalOmnibar.Mari"]');
     const composer = mariPane.locator("textarea:visible");
     await composer.fill("Check the record");
@@ -163,18 +169,17 @@ for (const [label, width, height] of [
       provider.state.reply = reply;
       const connectionId = await openMariWithProvider(page, request, provider.baseUrl, width, height);
       try {
-        await page.keyboard.press("Control+j");
+        await pressGlobalSearchShortcut(page, "mari");
         const mariPane = page.locator('[data-component="GlobalOmnibar.Mari"]');
         const composer = mariPane.locator("textarea:visible");
         await expect(composer).toBeVisible();
         await composer.fill("Plan three characters");
         await composer.press("Enter");
         const answer = mariPane.locator(".mari-answer").last();
-        await expect(answer.locator(".mari-message-content"))
-          .toContainText("Here is the plan", {
-            timeout: 30_000,
-          })
-          .catch(() => undefined);
+        await expect(answer.locator(".mari-message-content")).toContainText(
+          paragraphFirst ? "Here is the plan" : "Save the first card.",
+          { timeout: 30_000 },
+        );
         await expect(answer.locator(".mari-message-content ol, .mari-message-content p").first()).toBeVisible({
           timeout: 30_000,
         });

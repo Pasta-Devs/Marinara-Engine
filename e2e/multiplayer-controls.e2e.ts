@@ -1703,6 +1703,21 @@ for (const timing of ["during", "after"])
       await portrait.first().click();
       const pool = page.getByLabel("Resolve for Rin", { exact: true });
       await expect(pool).toHaveValue("2");
+      if (timing === "after") {
+        // A window layout save cancels the chat detail read. The next host poll has the same revision.
+        await page.route(
+          `**/api/chats/${chat.id}`,
+          async (route) => {
+            await page.evaluate(async (id) => {
+              const { queryClient } = await import("/src/lib/query-client.ts" as string);
+              const { chatKeys } = await import("/src/lib/chat-keys.ts" as string);
+              await queryClient.cancelQueries({ queryKey: chatKeys.detail(id) });
+            }, chat.id);
+            await route.abort();
+          },
+          { times: 1 },
+        );
+      }
       hold = true;
       snapshot.revision++;
       await expect.poll(() => !!finishRead).toBe(true);
