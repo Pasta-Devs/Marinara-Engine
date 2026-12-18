@@ -12,6 +12,7 @@ import {
   compileChatSummaryEntries,
   SPATIAL_CONTEXT_LIMITS,
   type ChatMode,
+  type ChatSummaryEntry,
   type GroupChatMode,
   type GroupResponseOrder,
   readWorldSnapshot,
@@ -822,15 +823,18 @@ async function importSTChatInto(
   }
   const restoredMemoryChunks = await restoreMemoryChunks(db, chat.id, marinaraMetadata.memoryRecallChunks);
   let indexImportedMemory = false;
-  if (importedMode === "roleplay" && marinaraMetadata.advancedMemory) {
+  const readImportedMetadata = async (): Promise<Record<string, unknown>> => {
     const existing = await storage.getById(chat.id);
     // The summary entries written above live in their own table (#10629), not in the row.
-    const metadata: Record<string, unknown> = existing?.metadata
+    return existing?.metadata
       ? {
           ...(JSON.parse(existing.metadata) as Record<string, unknown>),
           summaryEntries: await storage.getSummaryEntries(chat.id, existing.metadata),
         }
       : {};
+  };
+  if (importedMode === "roleplay" && marinaraMetadata.advancedMemory) {
+    const metadata = await readImportedMetadata();
     const remappedMetadata = remapAdvancedMemoryMetadata(
       metadata,
       sourceToImportedMessageId,
@@ -838,41 +842,10 @@ async function importSTChatInto(
       true,
       characterLinks,
     );
-    const messageIndexes = new Map(importedMessageIds.map((id, index) => [id, index + 1]));
-    const entries = normalizeChatSummaryEntries(metadata.summaryEntries, {
-      legacySummary: typeof metadata.summary === "string" ? metadata.summary : null,
-    }).flatMap((entry) => {
-      if (!entry.messageIds?.length) return [entry];
-      if (!entry.messageIds.every((id) => sourceToImportedMessageId.has(id))) {
-        return entry.origin === "automated"
-          ? []
-          : [
-              {
-                ...entry,
-                enabled: false,
-                messageIds: undefined,
-                hiddenMessageIds: undefined,
-                rangeStartIndex: undefined,
-                rangeEndIndex: undefined,
-              },
-            ];
-      }
-      const ids = entry.messageIds.map((id) => sourceToImportedMessageId.get(id)!);
-      return [
-        {
-          ...entry,
-          messageIds: ids,
-          hiddenMessageIds: entry.hiddenMessageIds?.flatMap((id) => sourceToImportedMessageId.get(id) ?? []),
-          rangeStartIndex: Math.min(...ids.map((id) => messageIndexes.get(id)!)),
-          rangeEndIndex: Math.max(...ids.map((id) => messageIndexes.get(id)!)),
-        },
-      ];
-    });
-    remappedMetadata.summaryEntries = entries;
-    remappedMetadata.summary = compileChatSummaryEntries(entries);
-    const previousSummaryAnchor = metadata.lastAutomaticSummaryMessageId;
-    remappedMetadata.lastAutomaticSummaryMessageId =
-      typeof previousSummaryAnchor === "string" ? (sourceToImportedMessageId.get(previousSummaryAnchor) ?? null) : null;
+    Object.assign(
+      remappedMetadata,
+      remapImportedChatSummary(metadata, sourceToImportedMessageId, importedMessageIds, { advancedMemory: true }),
+    );
     await storage.patchMetadata(chat.id, remappedMetadata, { touchUpdatedAt: false });
     const sourceMessages = parsedMsgInputs.flatMap((message) =>
       message.sourceMessageId ? [{ ...message, id: message.sourceMessageId }] : [],
@@ -904,6 +877,15 @@ async function importSTChatInto(
       characterLinks,
     );
     indexImportedMemory = ready && recordIds.size > 0;
+  } else if (importedMode === "roleplay" && namesSummaryMessages(marinaraMetadata)) {
+    // Without Advanced Memory the Chat Summary still follows its messages to their new ids (#11135).
+    await storage.patchMetadata(
+      chat.id,
+      remapImportedChatSummary(await readImportedMetadata(), sourceToImportedMessageId, importedMessageIds, {
+        advancedMemory: false,
+      }),
+      { touchUpdatedAt: false },
+    );
   }
   const spatialStorage = createSpatialContextStorage();
   for (const candidate of importedSpatialHistory) {
@@ -972,6 +954,66 @@ async function importSTChatInto(
     userName,
     messagesImported: msgInputs.length,
     importNotes,
+  };
+}
+
+/** Whether an export's metadata names messages for its Chat Summary: an entry's, or the automatic summary's last one. */
+function namesSummaryMessages(metadata: Record<string, unknown>): boolean {
+  return (
+    typeof metadata.lastAutomaticSummaryMessageId === "string" ||
+    (Array.isArray(metadata.summaryEntries) &&
+      metadata.summaryEntries.some(
+        (entry) => isRecord(entry) && Array.isArray(entry.messageIds) && entry.messageIds.length > 0,
+      ))
+  );
+}
+
+/**
+ * A Marinara export's Chat Summary, moved onto the imported messages: each entry's messages, the ones it hid and its
+ * range, and the automatic summary's last message. Only the ids change, so an entry's `sourceFingerprint`, a hash of
+ * its messages' text, still matches. When an entry's messages didn't all come along, Advanced Memory, which writes its
+ * own summaries again, drops an automatic entry and turns a manual one off. Without it the entry keeps its text and
+ * on/off state and covers the messages that came along, or none when none did: exports from before September 2026
+ * name no message ids (#11135).
+ */
+function remapImportedChatSummary(
+  metadata: Record<string, unknown>,
+  sourceToImportedMessageId: ReadonlyMap<string, string>,
+  importedMessageIds: readonly string[],
+  options: { advancedMemory: boolean },
+) {
+  const messageIndexes = new Map(importedMessageIds.map((id, index) => [id, index + 1]));
+  const withoutCoverage = (entry: ChatSummaryEntry) => ({
+    ...entry,
+    messageIds: undefined,
+    hiddenMessageIds: undefined,
+    rangeStartIndex: undefined,
+    rangeEndIndex: undefined,
+  });
+  const entries = normalizeChatSummaryEntries(metadata.summaryEntries, {
+    legacySummary: typeof metadata.summary === "string" ? metadata.summary : null,
+  }).flatMap((entry) => {
+    if (!entry.messageIds?.length) return [entry];
+    const ids = entry.messageIds.flatMap((id) => sourceToImportedMessageId.get(id) ?? []);
+    if (options.advancedMemory && ids.length < entry.messageIds.length) {
+      return entry.origin === "automated" ? [] : [{ ...withoutCoverage(entry), enabled: false }];
+    }
+    if (ids.length === 0) return [withoutCoverage(entry)];
+    return [
+      {
+        ...entry,
+        messageIds: ids,
+        hiddenMessageIds: entry.hiddenMessageIds?.flatMap((id) => sourceToImportedMessageId.get(id) ?? []),
+        rangeStartIndex: Math.min(...ids.map((id) => messageIndexes.get(id)!)),
+        rangeEndIndex: Math.max(...ids.map((id) => messageIndexes.get(id)!)),
+      },
+    ];
+  });
+  const anchor = metadata.lastAutomaticSummaryMessageId;
+  return {
+    summaryEntries: entries,
+    summary: compileChatSummaryEntries(entries),
+    lastAutomaticSummaryMessageId: typeof anchor === "string" ? (sourceToImportedMessageId.get(anchor) ?? null) : null,
   };
 }
 
