@@ -196,7 +196,15 @@ let lastWolf: string[] = [];
           side: "party",
           build: rulesetSheetBuildSchema.parse({
             abilities: { str: 12, dex: 16, con: 14, int: 10, wis: 14, cha: 8 },
-            fields: { level: 9, ac: 15, speed: 30, hp_max: 70, spellcasting_ability: "wis", slots_max_1: 4, slots_max_3: 2 },
+            fields: {
+              level: 9,
+              ac: 15,
+              speed: 30,
+              hp_max: 70,
+              spellcasting_ability: "wis",
+              slots_max_1: 4,
+              slots_max_3: 2,
+            },
             lists: { spells: entries.flatMap((entry) => rowsFromCatalogEntry("ranger", entry).map((one) => one.row)) },
           }),
           live: {},

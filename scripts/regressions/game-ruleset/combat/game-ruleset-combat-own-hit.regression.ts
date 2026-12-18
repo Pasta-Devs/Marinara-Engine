@@ -302,9 +302,7 @@ const pass = (state: RulesetEncounterState) => choose(state, RULESET_PASS_OPTION
     JSON.stringify(sturdy.events),
   );
   assert.equal(80 - hp(sturdy.state), 7 + 9, "1d8 + 4, then 3d8, and none of the 2d8");
-  const frail = pass(
-    answer(strike(fight({ type: "construct" } as never)).state, "Divine Smite", "slots_2").state,
-  );
+  const frail = pass(answer(strike(fight({ type: "construct" } as never)).state, "Divine Smite", "slots_2").state);
   assert.deepEqual(
     of(frail.events, "save").map((one) => [one.actorId, one.success]),
     [["foe", false]],

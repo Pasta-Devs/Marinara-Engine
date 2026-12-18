@@ -6450,10 +6450,13 @@ function detonate(ctx: RulesetCombatContext, caster: RulesetCombatant, zone: Rul
     .map((id) => rulesetCombatant(ctx.state, id))
     .filter((target): target is RulesetCombatant => !!target && rulesetCombatStanding(target));
   // Putting on only what the steps it was paid with put on as it was cast (1.517).
-  const { concentration: _held, zone: _zone, summons: _summons, gives: _gives, ...again } = paidStepsOnly(
-    action,
-    stepsPaid(ctx, caster, action, zone.payWith),
-  );
+  const {
+    concentration: _held,
+    zone: _zone,
+    summons: _summons,
+    gives: _gives,
+    ...again
+  } = paidStepsOnly(action, stepsPaid(ctx, caster, action, zone.payWith));
   const times = zone.grown ?? 0;
   if (rule.grows && times > 0 && again.damage) {
     again.damage = {
@@ -7331,10 +7334,13 @@ function zoneStrike(
     return;
   }
   // Putting on only what the steps it was paid with put on as it was cast (1.517).
-  const { concentration: _held, zone: _zone, summons: _summons, gives: _gives, ...again } = paidStepsOnly(
-    action,
-    stepsPaid(ctx, caster, action, zone.payWith),
-  );
+  const {
+    concentration: _held,
+    zone: _zone,
+    summons: _summons,
+    gives: _gives,
+    ...again
+  } = paidStepsOnly(action, stepsPaid(ctx, caster, action, zone.payWith));
   // What it deals at its triggers may be another type than as it appeared (1.198), or the one
   // named as it was cast (1.753).
   const struckType = zone.damageType ?? action.zone?.damageType;
@@ -15436,10 +15442,7 @@ function resolveStandard(
           ? Math.max(0, (actor.trail?.length ?? 1) - 1)
           : actor.movement - (actor.movementLeft ?? 0);
     const slow =
-      traits.slow &&
-      actor.movement !== undefined &&
-      walked !== undefined &&
-      walked <= Math.floor(actor.movement / 2);
+      traits.slow && actor.movement !== undefined && walked !== undefined && walked <= Math.floor(actor.movement / 2);
     const check = hidingCheck(
       ctx,
       actor,
@@ -17996,7 +17999,13 @@ function resolveActionBodyIn(
       if (!resuming) {
         if (target.side === actor.side && action.targets.side !== "any") continue;
         if (!rulesetShotsAvailable(actor, weapon)) break;
-        ctx.events.push({ type: "added", actorId: actor.id, targetId: target.id, label: action.label, to: weapon.label });
+        ctx.events.push({
+          type: "added",
+          actorId: actor.id,
+          targetId: target.id,
+          label: action.label,
+          to: weapon.label,
+        });
         spendAvailability(ctx, actor, weapon);
         if (placed) ctx.pendingPlace = { ...placed };
       }

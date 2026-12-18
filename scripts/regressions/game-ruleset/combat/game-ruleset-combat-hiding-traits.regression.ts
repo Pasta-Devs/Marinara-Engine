@@ -104,7 +104,11 @@ type Who = {
   conditions?: string[];
 };
 // A wall down x = 8 from y = 1 to y = 10, unless the board is open.
-const fight = (who: Array<Who & { block?: RulesetStatBlock }>, open = false, rules = definition): RulesetEncounterState => {
+const fight = (
+  who: Array<Who & { block?: RulesetStatBlock }>,
+  open = false,
+  rules = definition,
+): RulesetEncounterState => {
   const state = createRulesetEncounter({
     definition: rules,
     seed: 1,
