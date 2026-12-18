@@ -758,11 +758,42 @@ const mergedReminder = buildRoleplayCommandsReminder({
   availableAgentIds: new Set(),
   format: "none",
   characterNames: ["Alice", "Bob"],
+  noteCharacters: [
+    { id: "alice", name: "Alice" },
+    { id: "bob", name: "Bob" },
+  ],
 });
 assert.match(mergedReminder, /\[notes: content=[^\n]*Add character="Alice \| Bob"/u);
 assert.match(mergedReminder, /\[memory: id=[^\n]*add character="Alice \| Bob"/u);
 assert.doesNotMatch(mergedReminder, /\[whisper:/u, "whispers still need Individual generation");
 assert.doesNotMatch(mergedReminder, /available to you and the narrator alone/u);
+// Inactive members are never offered: the narrator reads only the active cast's notes back.
+const inactiveReminder = buildRoleplayCommandsReminder({
+  metadata: { ...metadata, inactiveCharacterIds: ["bob"], roleplayCommandToggles: { notes: true, memory: true } },
+  privateAvailable: false,
+  mergedNarrator: true,
+  availableAgentIds: new Set(),
+  format: "none",
+  characterNames: ["Alice", "Bob"],
+  noteCharacters: [
+    { id: "alice", name: "Alice" },
+    { id: "bob", name: "Bob" },
+  ],
+});
+assert.match(inactiveReminder, /\[notes: content=[^\n]*Add character="Alice" \(one exact name\)/u);
+assert.doesNotMatch(inactiveReminder, /character="[^"]*Bob/u);
+assert.doesNotMatch(
+  buildRoleplayCommandsReminder({
+    metadata,
+    privateAvailable: false,
+    mergedNarrator: true,
+    availableAgentIds: new Set(),
+    format: "none",
+    characterNames: [],
+  }),
+  /character=""/u,
+  "an empty cast falls back to a placeholder",
+);
 const publicMessage = { id: "public", role: "assistant", extra: { thinking: "Public reasoning" } };
 const privateMessage = {
   id: "private",

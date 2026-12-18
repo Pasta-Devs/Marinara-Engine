@@ -1699,6 +1699,7 @@ export async function prepareDryRun(
         availableAgentIds,
         format: wrapFormat,
         characterNames: personalCharacters.map((character) => character.name),
+        noteCharacters: personalCharacters,
         // As in generation: the characters the reply speaks as offer their Gallery pictures.
         gallery: isRoleplayCommandAllowed(chatMeta, "gallery", null)
           ? await loadGalleryPictureOffers(

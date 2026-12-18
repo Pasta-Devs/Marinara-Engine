@@ -417,6 +417,7 @@ import {
   latestRoleplayUserInput,
   resolveRoleplayWhisperRecipient,
   resolveRoleplayNoteOwner,
+  activeRoleplayNoteCharacters,
   RoleplayCommandStreamFilter,
   type RoleplayCommand,
 } from "./roleplay-commands.js";
@@ -10084,6 +10085,7 @@ export function createGenerationRunner(
                   availableAgentIds: new Set(resolvedAgents.map((agent) => agent.type)),
                   format: wrapFormat,
                   characterNames: charInfo.map((character) => character.name),
+                  noteCharacters: charInfo,
                   characterId: roleplayCallerId,
                   interruptAvailable: Boolean(roleplayInterruptionTarget),
                   video: roleplayVideoOffer,
@@ -10764,7 +10766,7 @@ export function createGenerationRunner(
                 command.type === "dismiss_memory"
               ) {
                 if (roleplayMergedNarrator) {
-                  const owner = resolveRoleplayNoteOwner(command, charInfo);
+                  const owner = resolveRoleplayNoteOwner(command, activeRoleplayNoteCharacters(charInfo, chatMeta));
                   if (!owner) {
                     sendSseEvent(reply, { type: "roleplay_command_error", data: { invalid: true } });
                     continue;

@@ -451,6 +451,15 @@ export function resolveRoleplayNoteOwner(
   return matches.length === 1 ? matches[0]!.id : null;
 }
 
+/** The characters a Merged narrator's notes can belong to: the active cast, whose notes the narrator reads back. */
+export function activeRoleplayNoteCharacters<T extends { id: string }>(
+  characters: readonly T[],
+  metadata: Record<string, unknown>,
+): T[] {
+  const inactive = new Set(Array.isArray(metadata.inactiveCharacterIds) ? metadata.inactiveCharacterIds : []);
+  return characters.filter((character) => !inactive.has(character.id));
+}
+
 export function resolveRoleplayWhisperRecipient(
   name: string,
   characters: readonly { id: string; name: string }[],
@@ -879,8 +888,7 @@ export function buildRoleplayPersonalContext(args: {
 }): string {
   const merged = args.merged && !args.individual;
   if (!merged && !args.characterId) return "";
-  const inactive = new Set(Array.isArray(args.metadata.inactiveCharacterIds) ? args.metadata.inactiveCharacterIds : []);
-  const activeCharacters = args.characters.filter((character) => !inactive.has(character.id));
+  const activeCharacters = activeRoleplayNoteCharacters(args.characters, args.metadata);
   const narratorId = args.metadata.roleplayCommandNarratorId;
   const narrator =
     (merged || args.individual) &&
@@ -954,6 +962,8 @@ export function buildRoleplayCommandsReminder(args: {
   availableAgentIds: ReadonlySet<string>;
   format: WrapFormat;
   characterNames: string[];
+  /** The cast a Merged narrator may keep notes for; inactive members are left out, as the notes reader skips them. */
+  noteCharacters?: readonly { id: string; name: string }[];
   characterId?: string | null;
   interruptAvailable?: boolean;
   /** Set when a clip may be made now: a video connection exists and the Video Run Interval has passed. */
@@ -998,7 +1008,10 @@ export function buildRoleplayCommandsReminder(args: {
       '- [music: mood="scene mood and musical direction"] asks Music DJ to change the soundtrack when the scene calls for it.',
     );
   // The exact names, as [dm] lists them: a title ("Captain Mara") names no one, and the note is dropped.
-  const noteNames = args.characterNames.map((name) => name.replace(/"/g, "'")).join(" | ");
+  const noteNames =
+    activeRoleplayNoteCharacters(args.noteCharacters ?? [], args.metadata)
+      .map((character) => character.name.replace(/"/g, "'"))
+      .join(" | ") || "name";
   if (args.mergedNarrator && !args.privateAvailable && enabled("notes"))
     lines.push(
       `- [notes: content="brief private state and plans"] keeps your own narrator notes that guide future turns: open threads, planned twists, pacing, things to bring back later. Add character="${noteNames}" (one exact name) to keep one character's private state instead: their unspoken thoughts, changed attitudes, secrets, and pending plans, known only to that character. Do not recap scenes or repeat chat history. Each owner has one set of notes; to edit them, send their full updated contents (with the same character, if any) to replace the previous ones. Keep only still-relevant details in 1–3 short bullets, under 80 words per set. [dismiss_notes] clears your own notes, [dismiss_notes: character="name"] a character's, when no longer needed.`,
