@@ -5,6 +5,7 @@ import { parseAgentSettingsRecord, readImageAppearanceOverride, readImageNegativ
 import { logger } from "../lib/logger.js";
 import { makeFolderSync, pathExists } from "../platform/files.js";
 import { openMediaStore } from "../platform/media-store.js";
+import { realPathInAppFolder } from "../utils/app-folder.js";
 import { parseJsonRecord } from "../utils/large-json.js";
 import { isAllowedImageBuffer } from "../utils/security.js";
 import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
@@ -171,7 +172,15 @@ export async function avatarsRoutes(app: FastifyInstance) {
     const filename = isScenePortrait
       ? `scene-${safeName}-${crypto.randomUUID().slice(0, 8)}.${image.ext}`
       : `${safeName}.${image.ext}`;
-    npcAvatars.writeSync(`${chatId}/${filename}`, imageBuffer);
+    const path = `${chatId}/${filename}`;
+    // The chat's folder, and a link at the name, must really be inside the avatar folder, as api.media's
+    // saveChatAvatar checks: a chat folder that links elsewhere would take the picture out of the data folder.
+    try {
+      realPathInAppFolder(npcAvatars.root, npcAvatars.pathOf(path));
+    } catch {
+      return reply.status(400).send({ error: "This chat's avatar folder leads out of the data folder" });
+    }
+    npcAvatars.writeSync(path, imageBuffer);
 
     return reply.send({
       avatarPath: isScenePortrait

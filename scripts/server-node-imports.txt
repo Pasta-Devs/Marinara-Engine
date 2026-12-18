@@ -55,7 +55,6 @@ packages/server/src/platform/ffmpeg-gif.ts
 packages/server/src/platform/file-table-disk.ts
 packages/server/src/platform/files.ts
 packages/server/src/platform/folder-file-store.ts
-packages/server/src/platform/game-scene-video-files.ts
 packages/server/src/platform/generated-image-staging.ts
 packages/server/src/platform/grok-cli.ts
 packages/server/src/platform/gzip-text-file.ts

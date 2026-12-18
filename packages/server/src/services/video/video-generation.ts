@@ -5,7 +5,7 @@ import {
   isDebugAgentsEnabled,
   readPositiveIntervalEnv,
 } from "../../config/runtime-config.js";
-import { gameSceneVideoSavePath } from "../../platform/game-scene-video-files.js";
+import { saveGameSceneVideo } from "../../platform/game-scene-video-files.js";
 import { newId } from "../../utils/id-generator.js";
 import { trimmedStringOrNull as readString } from "../../utils/large-json.js";
 import { GenerationTimeoutError } from "../../lib/app-error.js";
@@ -41,7 +41,6 @@ import type {
   VideoGenerationRequest,
   VideoGenerationResult,
 } from "@marinara-engine/shared";
-import { writeFileAtomic } from "../../platform/atomic-write.js";
 export type {
   VideoReferenceImage,
   VideoReferencePublicUploadOptions,
@@ -252,12 +251,9 @@ export function resolveVideoRequestDuration(
 }
 
 export async function saveVideoToDisk(chatId: string, base64: string): Promise<string> {
-  const filename = `${newId()}.mp4`;
-  const filePath = await gameSceneVideoSavePath(chatId, filename);
   const buffer = Buffer.from(base64, "base64");
   if (!isMp4Buffer(buffer)) throw new Error("Provider returned data that is not a valid MP4 file");
-  await writeFileAtomic(filePath, buffer);
-  return `${chatId}/${filename}`;
+  return saveGameSceneVideo(chatId, `${newId()}.mp4`, buffer);
 }
 
 export function normalizeVideoService(value: string): string {

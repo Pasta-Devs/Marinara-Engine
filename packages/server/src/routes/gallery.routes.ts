@@ -168,11 +168,8 @@ import { DATA_DIR } from "../utils/data-dir.js";
 import { dataPath } from "../platform/data-layout.js";
 import { openMediaStore } from "../platform/media-store.js";
 import { isAllowedImageBuffer, resolveInside } from "../utils/security.js";
-import {
-  sendValidatedMediaFile,
-  validateImageAssetFile,
-  validateVideoAssetFile,
-} from "../utils/media-file-security.js";
+import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
+import { openGameSceneVideoFile } from "../platform/game-scene-video-files.js";
 import { debugJson, logger, logDebugOverride } from "../lib/logger.js";
 import { tryParseJsonRecord } from "../lib/json-repair.js";
 import { notFound } from "../utils/not-found.js";
@@ -186,7 +183,6 @@ const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(
 
 const GALLERY_DIR = dataPath(DATA_DIR, "gallery");
 const SPRITES_DIR = dataPath(DATA_DIR, "sprites");
-const GAME_SCENE_VIDEOS_ROOT = dataPath(DATA_DIR, "gameSceneVideos");
 const gallery = openMediaStore("gallery", GALLERY_DIR);
 const sprites = openMediaStore("sprites", SPRITES_DIR);
 const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
@@ -1842,8 +1838,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       if (!matchingRow) return notFound(reply, "Scene video not found");
 
       // A missing file fails validation with the same 404.
-      const filePath = resolveInside(GAME_SCENE_VIDEOS_ROOT, chatId, filename);
-      const video = await validateVideoAssetFile(filePath, filename);
+      const video = await openGameSceneVideoFile(chatId, filename);
       if (!video) return notFound(reply, "Scene video file not found");
 
       return sendValidatedMediaFile(reply, video, {

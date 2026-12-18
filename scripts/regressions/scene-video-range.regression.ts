@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { open } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import Fastify from "../../packages/server/node_modules/fastify/fastify.js";
-import { sendValidatedMediaFile } from "../../packages/server/src/utils/media-file-security.js";
+import { makeTempStore } from "./fixtures/temp-store.js";
+
+const dataStore = makeTempStore("scene-video-range");
+const { sendValidatedMediaFile } = await import("../../packages/server/src/utils/media-file-security.js");
+const { openGameSceneVideoFile } = await import("../../packages/server/src/platform/game-scene-video-files.js");
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const temporaryDirectory = mkdtempSync(join(tmpdir(), "marinara-scene-video-range-"));
@@ -80,6 +84,22 @@ try {
   assert.equal(head.headers["accept-ranges"], "bytes");
   assert.equal(head.headers["content-length"], String(contents.length));
 
+  // Both scene-video routes open the file through openGameSceneVideoFile: only a real MP4 is served.
+  const chatVideos = join(dataStore.dir, "game-scene-videos", "chat-1");
+  mkdirSync(chatVideos, { recursive: true });
+  writeFileSync(
+    join(chatVideos, "real.mp4"),
+    Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom"), contents]),
+  );
+  writeFileSync(join(chatVideos, "fake.mp4"), Buffer.from("<html>not a video</html>"));
+  const video = await openGameSceneVideoFile("chat-1", "real.mp4");
+  assert.ok(video, "a saved MP4 opens");
+  assert.equal(video.mimeType, "video/mp4");
+  assert.equal(video.size, contents.length + 12);
+  await video.handle.close();
+  assert.equal(await openGameSceneVideoFile("chat-1", "fake.mp4"), null, "a file that is not an MP4 is refused");
+  assert.equal(await openGameSceneVideoFile("chat-1", "missing.mp4"), null, "a missing file is refused");
+
   for (const routePath of [
     "packages/server/src/routes/gallery.routes.ts",
     "packages/server/src/routes/game.routes.ts",
@@ -89,7 +109,7 @@ try {
     const routeEnd = routeSource.indexOf("app.post", routeStart);
     const fileHandlerSource = routeSource.slice(routeStart, routeEnd);
     assert.ok(routeStart >= 0 && routeEnd > routeStart, `${routePath} scene-video file route must be present`);
-    assert.match(fileHandlerSource, /validateVideoAssetFile\(filePath, filename\)/u);
+    assert.match(fileHandlerSource, /openGameSceneVideoFile\(chatId, filename\)/u);
     assert.match(fileHandlerSource, /sendValidatedMediaFile\(reply, video,/u);
     assert.doesNotMatch(fileHandlerSource, /\.sendFile\(/u);
     assert.doesNotMatch(fileHandlerSource, /\.send\(readFileSync\(filePath\)\)/u);
@@ -97,6 +117,7 @@ try {
 } finally {
   await app.close();
   rmSync(temporaryDirectory, { recursive: true, force: true });
+  await dataStore.remove();
 }
 
 console.log("Scene-video range regressions passed.");

@@ -51,9 +51,8 @@ import {
 import { newId, now } from "../../utils/id-generator.js";
 import { parseSourceMessageRefs } from "./lorebook-provenance.js";
 import { removeSwipeKeyedRows } from "./swipe-state.js";
-import { pathExists, removeFolderSync } from "../../platform/files.js";
-import { DATA_DIR } from "../../utils/data-dir.js";
-import { dataPath } from "../../platform/data-layout.js";
+import { openMediaStore } from "../../platform/media-store.js";
+import { removeChatGameSceneVideos } from "../../platform/game-scene-video-files.js";
 import {
   getRoleplayCommandActivity,
   reanchorRoleplayCommandActivity,
@@ -102,6 +101,13 @@ import {
 import { galleryFileHasReferences, unlinkGalleryFileIfUnreferenced } from "../image/gallery-file-lifecycle.js";
 
 import { createAppSettingsStorage } from "./app-settings.storage.js";
+
+const gallery = openMediaStore("gallery");
+
+/** Deletes the chat's gallery folder. One that cannot be seen is skipped, as the existence check before it did. */
+async function removeChatGalleryFolder(chatId: string): Promise<void> {
+  if (gallery.existsSync(chatId)) await gallery.remove(chatId);
+}
 
 /** Total character budget for durable conversation notes per roleplay chat. Oldest pruned on insert. */
 export const CONVERSATION_NOTES_BUDGET_CHARS = 4000;
@@ -1797,8 +1803,7 @@ export function createChatsStorage(db: DB) {
           .map((image) => galleryFileHasReferences(db, image.filePath)),
       )
     ).some(Boolean);
-    const galleryDir = dataPath(DATA_DIR, "gallery", chatId);
-    if (!hasSharedLocalFile && pathExists(galleryDir)) removeFolderSync(galleryDir);
+    if (!hasSharedLocalFile) await removeChatGalleryFolder(chatId);
   }
 
   async function removeChatDatabaseRecords(database: DB, chatId: string): Promise<string[]> {
@@ -1856,14 +1861,13 @@ export function createChatsStorage(db: DB) {
           }),
       )
     ).some(Boolean);
-    const directories = [
-      ...(hasSharedLocalFile ? [] : [dataPath(DATA_DIR, "gallery", chatId)]),
-      dataPath(DATA_DIR, "gameSceneVideos", chatId),
+    const removals = [
+      ...(hasSharedLocalFile ? [] : [() => removeChatGalleryFolder(chatId)]),
+      () => removeChatGameSceneVideos(chatId),
     ];
-    for (const directory of directories) {
-      if (!pathExists(directory)) continue;
+    for (const remove of removals) {
       try {
-        removeFolderSync(directory);
+        await remove();
       } catch (error) {
         logger.warn(error, "Failed to remove files after deleting chat %s", chatId);
       }
@@ -2702,8 +2706,7 @@ export function createChatsStorage(db: DB) {
         await db.delete(gameDicePools).where(eq(gameDicePools.chatId, chat.id));
         await db.delete(gameWorldSnapshots).where(eq(gameWorldSnapshots.chatId, chat.id));
         await cleanupChatGallery(chat.id);
-        const videoDir = dataPath(DATA_DIR, "gameSceneVideos", chat.id);
-        if (pathExists(videoDir)) removeFolderSync(videoDir);
+        await removeChatGameSceneVideos(chat.id);
       }
 
       await db.delete(chats).where(eq(chats.groupId, groupId));
