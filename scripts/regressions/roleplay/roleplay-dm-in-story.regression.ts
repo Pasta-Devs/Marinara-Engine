@@ -38,7 +38,10 @@ const { getRoleplayDirectMessages } = await import("../../../packages/shared/src
 
 // --- Delivery: written onto the record at the saved place, and only while it is still this DM.
 type Swipe = { index: number; extra: Record<string, unknown> };
-function store(activity: RoleplayCommandActivity[], options: { failPost?: boolean; linkedCast?: string[] } = {}) {
+function store(
+  activity: RoleplayCommandActivity[],
+  options: { failPost?: boolean; linkedCast?: string[]; storyCast?: string[] } = {},
+) {
   const swipes = new Map<string, Swipe[]>([["reply", [{ index: 0, extra: { roleplayCommandActivity: activity } }]]]);
   const rows: Array<Record<string, unknown>> = [];
   let nextId = 0;
@@ -48,7 +51,13 @@ function store(activity: RoleplayCommandActivity[], options: { failPost?: boolea
     chats: {
       getById: async (id: string) =>
         (id === "rp"
-          ? { id: "rp", name: "Train RP", mode: "roleplay", connectedChatId: "convo" }
+          ? {
+              id: "rp",
+              name: "Train RP",
+              mode: "roleplay",
+              connectedChatId: "convo",
+              characterIds: options.storyCast ?? ["raven"],
+            }
           : id === "convo"
             ? {
                 id: "convo",
@@ -144,16 +153,22 @@ const send = (chats: ReturnType<typeof store>["chats"], rawText = raw, storyCast
 // --- Only the linked chat's own characters text there. Raven is in the story but not the group chat: her text opens a
 // private chat, instead of showing up in the group under another member's name. A stranger to both is refused.
 {
-  const outsider = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"] });
+  const outsider = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"], storyCast: ["raven", "jubilee"] });
   await send(outsider.chats, raw, ["raven", "jubilee"]);
   const dmRow = outsider.rows.find((row) => row.role === "assistant")!;
   assert.equal(dmRow.chatId, "private");
   assert.equal(outsider.activity()[1]!.dm?.chatId, "private");
 
-  const stranger = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"] });
+  const stranger = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"], storyCast: ["jubilee"] });
   await send(stranger.chats, raw, ["jubilee"]);
   assert.equal(stranger.rows.length, 0);
   assert.equal(stranger.activity()[1]!.error, "roleplay.commands.errors.dmFailed");
+
+  // Removed from the story during the turn: the Roleplay read when it began still lists Raven, the one now does not.
+  const removed = store([whisperRecord, dmRecord()], { linkedCast: ["jubilee"], storyCast: ["jubilee"] });
+  await send(removed.chats, raw, ["raven", "jubilee"]);
+  assert.equal(removed.rows.length, 0);
+  assert.equal(removed.activity()[1]!.error, "roleplay.commands.errors.dmFailed");
 }
 
 // --- The dm command tells the narrator who is in the linked chat, and where everyone else's text goes.
