@@ -389,6 +389,7 @@ import type {
   RulesetCombatRays,
   RulesetCombatHealAdd,
   RulesetAttackedRecord,
+  RulesetMissedPart,
   RulesetCombatCharge,
   RulesetCombatClauseSave,
   RulesetCombatMove,
@@ -12223,7 +12224,9 @@ function takeReaction(
   if (action.redirects && trigger.kind === "attacked") {
     const attacker = rulesetCombatant(ctx.state, trigger.sourceId);
     // Only the part of it that missed its holder, where it was made of parts.
-    const missedWith = trigger.missedWith?.[taking.id] ?? trigger.optionId;
+    const part = trigger.missedWith?.[taking.id];
+    const missedWith = part?.optionId ?? trigger.optionId;
+    const place = part ? part.place : trigger.place;
     const attack = attacker?.actions.find((one) => one.id === missedWith);
     stirs(ctx, taking, "acted");
     holderActed(ctx, taking, action, undefined, { targets: workingTargets, from: ctx.events.length });
@@ -12231,7 +12234,7 @@ function takeReaction(
     if (attacker && attack && at) {
       ctx.events.push({ type: "added", actorId: taking.id, targetId: at.id, label: action.label, to: attack.label });
       // Its own attack landing elsewhere: at the place the first one took, and not counted again (1.856).
-      if (trigger.place !== undefined) ctx.pendingPlace = { actorId: attacker.id, place: trigger.place };
+      if (place !== undefined) ctx.pendingPlace = { actorId: attacker.id, place };
       resolveAction(ctx, attacker, attack, [at]);
     }
     answered();
@@ -15106,8 +15109,11 @@ function endActionConditions(ctx: RulesetCombatContext): void {
 }
 
 /** The part of an attack made of parts that missed each target, where that is not the attack itself. */
-function partsMissed(attacked: RulesetAttackedRecord, optionId: string): { missedWith?: Record<string, string> } {
-  const parts = Object.entries(attacked.missedWith ?? {}).filter(([, id]) => id !== optionId);
+function partsMissed(
+  attacked: RulesetAttackedRecord,
+  optionId: string,
+): { missedWith?: Record<string, RulesetMissedPart> } {
+  const parts = Object.entries(attacked.missedWith ?? {}).filter(([, part]) => part.optionId !== optionId);
   return parts.length > 0 ? { missedWith: Object.fromEntries(parts) } : {};
 }
 
@@ -17970,7 +17976,9 @@ function resolveActionBodyIn(
   // A blow of it held for its target's answer (`part` set) picks up at that target, and the creatures
   // still to come after it are the ones it caught then.
   if (action.strikesWith && !action.reaction && (!held || held.part !== undefined)) {
-    const weapon = rulesetBestWeapon(actor, action.strikesWith);
+    const weapon =
+      (held?.weapon !== undefined ? actor.actions.find((one) => one.id === held.weapon) : undefined) ??
+      rulesetBestWeapon(actor, action.strikesWith);
     // One use at every creature its area catches is one attack, in one place in the turn (1.856): the place
     // already taken, for a table's row rolled by a use that is an attack itself.
     let placed = held
@@ -18011,7 +18019,7 @@ function resolveActionBodyIn(
         if (placed) ctx.pendingPlace = { ...placed };
       }
       const hold = resolveAction(ctx, actor, weapon, [target], undefined, resuming);
-      if (hold) return { ...hold, part: 0, rest: struck.slice(index + 1).map((one) => one.id) };
+      if (hold) return { ...hold, part: 0, weapon: weapon.id, rest: struck.slice(index + 1).map((one) => one.id) };
     }
     return null;
   }
@@ -18847,7 +18855,12 @@ function resolveActionBodyIn(
       });
       if (!record.targetIds.includes(target.id)) record.targetIds.push(target.id);
       if (!landed && !record.missedIds.includes(target.id)) record.missedIds.push(target.id);
-      if (!landed) (record.missedWith ??= {})[target.id] = action.id;
+      if (!landed) {
+        (record.missedWith ??= {})[target.id] = {
+          optionId: action.id,
+          ...(ctx.attackPlace === undefined ? {} : { place: ctx.attackPlace }),
+        };
+      }
       record.blows[target.id] = rulesetBlowKind(ctx.state, actor, target, action);
     }
     if (!landed) {

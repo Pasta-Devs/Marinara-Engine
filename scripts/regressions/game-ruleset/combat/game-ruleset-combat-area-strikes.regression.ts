@@ -195,6 +195,27 @@ const strikesOf = (step: ReturnType<typeof act>) => of(step.events, "attack").ma
   );
 }
 
+// ── A held blow lands with the weapon it was swung with, its last use spent on the way ──
+{
+  const state = fight(11, "b");
+  const ranger = who(state, "ranger");
+  const axe = ranger.actions.find((one) => one.label === "Greataxe")!;
+  axe.uses = { per: "encounter", count: 1 };
+  ranger.uses[axe.id] = 1;
+  const held = act(state, "Whirlwind Attack", {});
+  const window = held.state.window;
+  assert.equal(window?.trigger.kind, "hit", JSON.stringify(held.events));
+  const through = applyRulesetCombatChoice(
+    definition,
+    held.state,
+    { actorId: "b", optionId: RULESET_PASS_OPTION, targetIds: [], window: window!.id },
+    roll,
+  );
+  const onB = of(through.events, "damage").filter((one) => one.targetId === "b");
+  assert.ok(onB.length > 0, `the held blow lands: ${JSON.stringify(through.events)}`);
+  assert.deepEqual(new Set(onB.map((one) => one.label)), new Set(["Greataxe"]), JSON.stringify(onB));
+}
+
 // ── Volley ──
 {
   const state = fight();
