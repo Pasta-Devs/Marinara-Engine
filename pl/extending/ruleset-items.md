@@ -494,6 +494,8 @@ Wymienia je `lootTables` w bloku `items` (Capability API 1.63), tak jak dary gro
 - Łupy trafiają do wspólnego widoku tak jak dodanie przedmiotu, najpierw do torby gracza, a to, czego nikt nie uniesie, zostaje na miejscu. Podsumowanie otrzymywane przez Mistrza Gry podaje, co wypadło i że jest już w torbach; dziennik przygody to odnotowuje, a powiadomienie to pokazuje.
 - Mistrz Gry losuje z tabeli w opowieści przez `[loot: table="grave_goods" who="Ada"]` (`who=` dla torby jednej postaci), mierzone od początku tury jak jego znaczniki ekwipunku, więc ponownie wygenerowana odpowiedź daje łupy raz. Każdy wypadający przedmiot otrzymuje odpowiedź jak przy dodaniu, a instrukcje tej komendy wymieniają twoje tabele.
 
+<a id="gathering-and-recipes"></a>
+
 ## Zbieranie surowców i receptury
 
 Mapa świata w trybie Game Mode ma otrzymać miejsca zbierania surowców (ziół, rudy, drewna, materiałów z odzysku i łowienia ryb) oraz możliwość wytwarzania rzeczy przez drużynę w obozie w terenie lub w miejskim warsztacie, bez pytania modelu o każdą czynność. To osobne, planowane prace: Capability API 1.870 dodaje deklaracje, które mapa będzie odczytywać, czyli `gathering` i `recipes` w bloku `items`, aby gry z twoim zestawem zasad mogły używać tam twoich własnych przedmiotów. Dopóki mapa świata nie zacznie ich odczytywać, są sprawdzane przy imporcie i nic innego z nich nie korzysta:

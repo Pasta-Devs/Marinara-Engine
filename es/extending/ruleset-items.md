@@ -494,6 +494,8 @@ Un combate ganado suelta botín en toda partida de Game Mode, una vez, en las bo
 - Lo que se suelta va a la vista compartida igual que una adición, preguntando primero a la bolsa del jugador, y lo que nadie puede llevar se queda atrás. El resumen que recibe el Game Master indica lo que se soltó y que ya está en las bolsas, el diario lo indica y una notificación lo muestra.
 - El Game Master tira una tabla en la historia con `[loot: table="grave_goods" who="Ada"]` (`who=` para la bolsa de un personaje), medido desde donde empezó el turno, igual que sus etiquetas de inventario, así que una respuesta regenerada suelta una sola vez. Cada objeto que se suelta se responde como una adición, y sus instrucciones enumeran tus tablas.
 
+<a id="gathering-and-recipes"></a>
+
 ## Recolección y recetas
 
 Está previsto añadir al mapa del mundo de Game Mode puntos de recolección (hierbas, mineral, madera, materiales recuperables y puntos de pesca) y una forma de que el grupo haga cosas en un campamento en el campo o en el taller de una población, sin preguntar al modelo por cada acción. Ese es un trabajo aparte, previsto para más adelante: Capability API 1.870 añade las declaraciones que leerá, `gathering` y `recipes` en el bloque `items`, para que las partidas de tu conjunto de reglas puedan usar allí tus propios objetos. Hasta que el mapa del mundo las lea, se comprueban al importar y nada más las usa:

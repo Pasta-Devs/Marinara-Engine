@@ -494,6 +494,8 @@ Un combat gagné lâche du butin dans chaque partie Game Mode, une seule fois, d
 - Ce qui tombe va dans la vue partagée comme un ajout, le sac du joueur étant sollicité en premier, et ce que personne ne peut porter est laissé sur place. Le récapitulatif que reçoit le Game Master indique ce qui est tombé et que c'est déjà dans les sacs, le journal de la partie le note, et une notification l'affiche.
 - Le Game Master lance une table dans l'histoire avec `[loot: table="grave_goods" who="Ada"]` (`who=` pour le sac d'un seul personnage), mesuré depuis le début du tour comme ses balises d'inventaire ; une réponse régénérée ne lâche donc le butin qu'une fois. Chaque objet tombé reçoit la même réponse qu'un ajout, et ses instructions listent tes tables.
 
+<a id="gathering-and-recipes"></a>
+
 ## Récolte et recettes
 
 Il est prévu d'ajouter à la carte du monde de Game Mode des points de récolte (herbes, minerai, bois, matériaux de récupération et lieux de pêche) et un moyen pour l'équipe de fabriquer des objets dans un camp en pleine nature ou dans l'atelier d'une ville, sans solliciter le modèle à chaque action. Il s'agit d'un travail distinct, encore prévu : Capability API 1.870 ajoute les déclarations que la carte lira, `gathering` et `recipes` dans le bloc `items`, pour que les parties de ton ensemble de règles puissent y utiliser tes propres objets. Tant que la carte du monde ne les lit pas, elles sont seulement vérifiées à l'importation et rien d'autre ne les utilise :

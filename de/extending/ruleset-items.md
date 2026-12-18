@@ -495,6 +495,8 @@ Ein gewonnener Kampf lässt in jedem Game-Mode-Spiel einmal Beute fallen, direkt
 - Was fällt, kommt wie ein Hinzufügen in die gemeinsame Ansicht, wobei zuerst die Tasche des Spielers gefragt wird, und was niemand tragen kann, bleibt zurück. Die Zusammenfassung für den Game Master nennt, was gefallen ist und dass es schon in den Taschen liegt, das Journal sagt das, und eine Benachrichtigung zeigt es an.
 - Der Game Master würfelt eine Tabelle in der Geschichte mit `[loot: table="grave_goods" who="Ada"]` (`who=` für die Tasche eines einzelnen Charakters), gemessen ab dem Beginn des Zuges wie seine Inventar-Tags, sodass eine neu generierte Antwort nur einmal Beute fallen lässt. Jeder fallende Gegenstand wird wie ein Hinzufügen beantwortet, und seine Anweisungen listen deine Tabellen auf.
 
+<a id="gathering-and-recipes"></a>
+
 ## Sammeln und Rezepte
 
 Die Weltkarte von Game Mode soll Sammelstellen (Kräuter, Erz, Holz, verwertbare Reste und Angelstellen) und eine Möglichkeit erhalten, mit der die Gruppe in einem Lager draußen im Gelände oder in der Werkstatt einer Stadt Dinge herstellen kann, ohne für jede Aktion das Modell zu fragen. Das ist als separate Arbeit geplant: Capability API 1.870 ergänzt die Deklarationen, die die Weltkarte dafür lesen wird, `gathering` und `recipes` im `items`-Block, damit die Spiele deines Regelsatzes dort deine eigenen Gegenstände nutzen können. Bis die Weltkarte sie liest, werden sie nur beim Import geprüft und von nichts anderem genutzt:

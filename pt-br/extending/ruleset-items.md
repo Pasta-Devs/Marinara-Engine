@@ -492,6 +492,8 @@ Uma luta vencida deixa loot em toda partida do Game Mode, uma vez, nas bolsas do
 - O que cai vai para a visão compartilhada como uma adição, começando pela bolsa do jogador, e o que ninguém consegue carregar fica para trás. O resumo que o Game Master recebe diz o que caiu e que isso já está nas bolsas, o diário registra, e uma notificação mostra.
 - O Game Master rola uma tabela na história com `[loot: table="grave_goods" who="Ada"]` (`who=` para a bolsa de um personagem), medida a partir de onde o turno começou, como suas tags de inventário, então uma resposta regenerada deixa cair só uma vez. Cada item que cai é respondido como uma adição, e as instruções dele listam suas tabelas.
 
+<a id="gathering-and-recipes"></a>
+
 ## Coleta e receitas
 
 O mapa do mundo do Game Mode vai receber pontos de coleta (ervas, minério, madeira, materiais reaproveitáveis e pontos de pesca) e uma forma de o grupo fazer coisas num acampamento em campo ou na oficina de uma cidade, sem consultar o modelo a cada ação. Isso é um trabalho separado, planejado: a Capability API 1.870 adiciona as declarações que ele lerá, `gathering` e `recipes` no bloco `items`, para que as partidas do seu conjunto de regras possam usar seus próprios itens ali. Até que o mapa do mundo as leia, elas são verificadas na importação e nada mais as usa:

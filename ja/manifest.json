@@ -454,8 +454,8 @@
     },
     {
       "path": "extending/ruleset-items.md",
-      "sha256": "e19cf1c032c0fc40ea6b9deb3b4f109c0dc58ecd8b3bb62842a59211db8d3ff1",
-      "bytes": 103277
+      "sha256": "cc5a819aec8b81beea775f27a1d6fdfdd67b80e0c2ea7ca50a118aa576ecdb61",
+      "bytes": 103313
     },
     {
       "path": "extending/ruleset-layers-and-translations.md",
