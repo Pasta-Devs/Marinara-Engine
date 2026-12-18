@@ -35,7 +35,7 @@ import type {
   SceneFullPlan,
   ScenePackageOrigin,
 } from "@marinara-engine/shared";
-import { resolveBaseUrl as resolveSceneConnectionBaseUrl } from "../../routes/generate/generate-route-utils.js";
+import { resolveBaseUrl as resolveSceneConnectionBaseUrl } from "../generation/connection-base-url.js";
 import { assemblePrompt } from "../prompt/assembler.js";
 import { parsePromptPresetChoices } from "../generation/conversation-context-utils.js";
 import { resolveCapabilityChatOptions } from "../generation/agent-generation-parameters.js";
