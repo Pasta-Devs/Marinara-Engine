@@ -560,7 +560,7 @@ Serwery pakietów działają jako zaufany kod, więc ta reguła wyłapuje pomył
 | `bodyLimit` | Największa treść żądania w bajtach. Bez tego pola obowiązuje limit Engine. |
 | `handler(request, { params })` | Dostaje `Request` i parametry ścieżki, a zwraca `Response` albo obietnicę `Response`. `signal` żądania przerywa się, gdy klient odejdzie przed wysłaniem odpowiedzi. |
 
-Treść żądania musi być taka, jaką Engine przyjmuje na własnych trasach: JSON (przekazywany dalej jako tekst JSON, więc działają `request.json()` i `request.text()`), zwykły tekst albo dane formularza multipart (`request.formData()`), które napływają strumieniem i podlegają limitowi treści. Inne typy treści dostają odpowiedź `415` od Engine, zanim handler się uruchomi. Odpowiedź JSON jest kompresowana tak jak własne odpowiedzi Engine. Każda inna treść jest strumieniowana, więc duży plik można wysłać z `ReadableStream`. Handler, który zgłosi błąd, dostaje odpowiedź o błędzie od Engine.
+Treść żądania musi być taka, jaką Engine przyjmuje na własnych trasach: JSON (przekazywany dalej jako tekst JSON, więc działają `request.json()` i `request.text()`), zwykły tekst albo dane formularza multipart (`request.formData()`), które napływają strumieniem i podlegają limitowi treści. Przed wersją 1.868 inne typy treści dostają odpowiedź `415` od Engine, zanim handler się uruchomi (zobacz [Capability API 1.868](#capability-api-1868-fastify-routes-on-web-routes)). Odpowiedź JSON jest kompresowana tak jak własne odpowiedzi Engine. Każda inna treść jest strumieniowana, więc duży plik można wysłać z `ReadableStream`. Handler, który zgłosi błąd, dostaje odpowiedź o błędzie od Engine.
 
 <a id="capability-api-1867-engine-pictures-and-private-files"></a>
 
@@ -619,6 +619,51 @@ Engine przechowuje te obrazy, dopóki pakiet ich nie usunie. `api.media.removeCh
 #### Pliki prywatne
 
 `api.files.write(path, data, { private: true })` i `api.files.append(path, data, { private: true })` zostawiają plik, który może odczytać i zapisać tylko konto, na którym działa Marinara (tryb `0600`). Służą do kopii zapasowych i punktów kontrolnych. `append` czyni prywatnym także plik, który już istniał. W systemie Windows, który nie ma takich trybów, plik dostaje te same prawa dostępu co reszta folderu danych.
+
+<a id="capability-api-1868-fastify-routes-on-web-routes"></a>
+
+### Capability API 1.868: trasy Fastify jako trasy webowe
+
+Trasy dodawane starszym sposobem, przez `registerPrivilegedRoutes`, czytają treść i query przetworzone przez Fastify, zwracają obiekty, które Fastify wysyła jako JSON, i mogą dodawać parser typu treści dla treści takiej jak kopia zapasowa `.zip`. Od wersji 1.868 `api.registerRoutes` też robi to wszystko, a tabela pod listą pokazuje, co zastępuje resztę trasy Fastify:
+
+- Drugi argument handlera zawiera też `query` i `body`. `query` to query string, z tablicą dla nazwy podanej więcej niż raz, tak jak w `request.query` w Fastify. `body` to przetworzona treść JSON albo tekst treści `text/plain`, tak jak w `request.body` w Fastify, oraz `undefined` dla każdej innej treści. `Request` nadal niesie treść.
+- Handler może zwrócić dowolną wartość zamiast `Response`. Engine wysyła ją jako JSON ze statusem 200, a `undefined` jako pustą odpowiedź 200. Aby ustawić inny status albo nagłówki, zwróć `Response`.
+- Treść typu, dla którego Engine nie ma parsera, na przykład `application/zip` albo `application/octet-stream`, trafia do handlera nieprzeczytana, zamiast dostać odpowiedź `415`. Przeczytaj ją przez `request.arrayBuffer()` albo czytaj strumieniowo z `request.body`. Obowiązuje ją `bodyLimit` trasy: czytanie ponad limit kończy się błędem `413`, który Engine wysyła, gdy handler go nie przechwyci. Trasy dodane starszym sposobem zachowują dla takiej treści odpowiedź `415`.
+
+Pakiet nie wykryje tego po obecności nowego elementu. Wersje Engine starsze niż 1.868 nie przekazują `query` ani `body`, kończą błędem handler, który zwraca coś innego niż `Response`, i odrzucają inne typy treści, więc pakiet, który na tym polega, deklaruje 1.868 albo sprawdza `api.runtime.capabilityApi`.
+
+| Trasa Fastify | Trasa dla `api.registerRoutes` |
+| --- | --- |
+| `request.body`, `request.query`, `request.params` | `body`, `query` i `params` w drugim argumencie |
+| `request.headers["x-name"]` | `request.headers.get("x-name")` |
+| Zwrócenie obiektu | Zwrócenie go tak samo |
+| `reply.code(404).send(body)` | `return Response.json(body, { status: 404 })` |
+| `reply.header(name, value)` | `headers` odpowiedzi `Response`, którą zwraca handler |
+| `{ bodyLimit }` w opcjach trasy | `bodyLimit` w trasie |
+| `addContentTypeParser` dla treści trasy | Nic: przeczytaj treść z `Request` |
+
+```js
+await api.registerRoutes(
+  [
+    {
+      method: "POST",
+      path: "/battle",
+      handler: (_request, { body, query }) => startBattle(body.runId, query.timeZone),
+    },
+    {
+      method: "POST",
+      path: "/restore",
+      bodyLimit: 512 * 1024 * 1024,
+      handler: async (request) => {
+        const archive = new Uint8Array(await request.arrayBuffer());
+        if (archive.length === 0) return Response.json({ error: "Upload a backup archive." }, { status: 400 });
+        return Response.json(await startRestore(archive), { status: 202 });
+      },
+    },
+  ],
+  { prefix: "/api/my-package" },
+);
+```
 
 <a id="compatibility-migration"></a>
 

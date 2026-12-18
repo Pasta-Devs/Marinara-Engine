@@ -566,7 +566,7 @@ Los servidores de los paquetes se ejecutan como código de confianza, así que e
 | `bodyLimit` | El cuerpo de solicitud más grande, en bytes. Si lo omites, el límite propio del Engine. |
 | `handler(request, { params })` | Recibe un `Request` y los parámetros de la ruta, y devuelve una `Response` o una promesa de una. El `signal` de la solicitud se cancela cuando el cliente se va antes de que se envíe la respuesta. |
 
-El cuerpo de la solicitud es uno que el Engine acepta en sus propias rutas: JSON (que se pasa como texto JSON, así que funcionan `request.json()` y `request.text()`), texto plano o datos de formulario multipart (`request.formData()`), que llegan en streaming y se limitan al límite de cuerpo. Otros tipos de contenido reciben la respuesta `415` del Engine antes de que se ejecute el handler. Una respuesta JSON se comprime como las respuestas propias del Engine. Cualquier otro cuerpo se envía en streaming, así que un archivo grande puede enviarse desde un `ReadableStream`. Un handler que lanza un error recibe la respuesta de error del Engine.
+El cuerpo de la solicitud es uno que el Engine acepta en sus propias rutas: JSON (que se pasa como texto JSON, así que funcionan `request.json()` y `request.text()`), texto plano o datos de formulario multipart (`request.formData()`), que llegan en streaming y se limitan al límite de cuerpo. Antes de 1.868, otros tipos de contenido reciben la respuesta `415` del Engine antes de que se ejecute el handler (consulta [Capability API 1.868](#capability-api-1868-fastify-routes-on-web-routes)). Una respuesta JSON se comprime como las respuestas propias del Engine. Cualquier otro cuerpo se envía en streaming, así que un archivo grande puede enviarse desde un `ReadableStream`. Un handler que lanza un error recibe la respuesta de error del Engine.
 
 <a id="capability-api-1867-engine-pictures-and-private-files"></a>
 
@@ -625,6 +625,51 @@ El Engine conserva estas imágenes hasta que el paquete las elimina. `api.media.
 #### Archivos privados
 
 `api.files.write(path, data, { private: true })` y `api.files.append(path, data, { private: true })` dejan un archivo que solo puede leer y escribir la cuenta que ejecuta Marinara (modo `0600`), para copias de seguridad y puntos de control. `append` también hace privado un archivo que ya existía. En Windows, que no tiene esos modos, el archivo recibe el mismo acceso que el resto de la carpeta de datos.
+
+<a id="capability-api-1868-fastify-routes-on-web-routes"></a>
+
+### Capability API 1.868: rutas de Fastify como rutas web
+
+Las rutas que se añaden con `registerPrivilegedRoutes`, la forma antigua, leen el cuerpo y la query que Fastify analizó, devuelven objetos para que Fastify los envíe como JSON y pueden añadir un parser de tipo de contenido para un cuerpo como un `.zip` de copia de seguridad. Desde 1.868, `api.registerRoutes` también hace todo esto, y la tabla que sigue a la lista muestra qué sustituye al resto de una ruta de Fastify:
+
+- El segundo argumento del handler contiene además `query` y `body`. `query` es la query string, con un array para un nombre que aparece más de una vez, tal como la tenía `request.query` de Fastify. `body` es un cuerpo JSON ya analizado o el texto de un cuerpo `text/plain`, tal como lo tenía `request.body` de Fastify, y `undefined` para cualquier otro cuerpo. El `Request` sigue llevando el cuerpo.
+- Un handler puede devolver cualquier valor en lugar de una `Response`. El Engine lo envía como JSON con el estado 200, y `undefined` como una respuesta 200 vacía. Para otro estado u otras cabeceras, devuelve una `Response`.
+- Un cuerpo de un tipo para el que el Engine no tiene parser, como `application/zip` o `application/octet-stream`, llega al handler sin leer en lugar de recibir una respuesta `415`. Léelo con `request.arrayBuffer()` o léelo en streaming desde `request.body`. Se limita al `bodyLimit` de la ruta: leer más allá falla con un error `413`, que el Engine envía cuando el handler deja que se lance. Las rutas añadidas de la forma antigua mantienen la respuesta `415` para un cuerpo así.
+
+No es una costura blanda. Un Engine anterior a 1.868 no pasa `query` ni `body`, hace fallar a un handler que devuelve algo distinto de una `Response` y rechaza otros tipos de cuerpo, así que un paquete que dependa de esto declara 1.868 o comprueba `api.runtime.capabilityApi`.
+
+| Ruta de Fastify | Ruta para `api.registerRoutes` |
+| --- | --- |
+| `request.body`, `request.query`, `request.params` | `body`, `query` y `params` en el segundo argumento |
+| `request.headers["x-name"]` | `request.headers.get("x-name")` |
+| Devolver un objeto | Devolverlo igual |
+| `reply.code(404).send(body)` | `return Response.json(body, { status: 404 })` |
+| `reply.header(name, value)` | Los `headers` de la `Response` que devuelve el handler |
+| `{ bodyLimit }` en las opciones de la ruta | `bodyLimit` en la ruta |
+| `addContentTypeParser` para el cuerpo de la ruta | Nada: lee el cuerpo del `Request` |
+
+```js
+await api.registerRoutes(
+  [
+    {
+      method: "POST",
+      path: "/battle",
+      handler: (_request, { body, query }) => startBattle(body.runId, query.timeZone),
+    },
+    {
+      method: "POST",
+      path: "/restore",
+      bodyLimit: 512 * 1024 * 1024,
+      handler: async (request) => {
+        const archive = new Uint8Array(await request.arrayBuffer());
+        if (archive.length === 0) return Response.json({ error: "Upload a backup archive." }, { status: 400 });
+        return Response.json(await startRestore(archive), { status: 202 });
+      },
+    },
+  ],
+  { prefix: "/api/my-package" },
+);
+```
 
 <a id="compatibility-migration"></a>
 

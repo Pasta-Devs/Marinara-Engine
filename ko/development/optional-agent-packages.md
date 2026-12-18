@@ -562,7 +562,7 @@ export async function activate({ api }) {
 | `bodyLimit` | 요청 본문의 최대 바이트 수입니다. 생략하면 Engine 자체 제한이 적용됩니다. |
 | `handler(request, { params })` | `Request`와 경로의 매개변수를 받아 `Response`나 그 Promise를 반환합니다. 응답을 보내기 전에 클라이언트가 떠나면 요청의 `signal`이 중단됩니다. |
 
-요청 본문은 Engine이 자체 라우트에서 받는 형식이어야 합니다. JSON(JSON 텍스트로 전달되므로 `request.json()`과 `request.text()`가 동작합니다), 일반 텍스트, multipart 폼 데이터(`request.formData()`)이며, 폼 데이터는 스트림으로 들어오고 본문 크기 제한을 받습니다. 그 밖의 콘텐츠 유형에는 핸들러가 실행되기 전에 Engine의 `415` 응답이 갑니다. JSON 응답은 Engine 자체 응답처럼 압축됩니다. 그 밖의 본문은 스트림으로 보내므로, 큰 파일도 `ReadableStream`에서 보낼 수 있습니다. 핸들러가 오류를 던지면 Engine의 오류 응답이 갑니다.
+요청 본문은 Engine이 자체 라우트에서 받는 형식이어야 합니다. JSON(JSON 텍스트로 전달되므로 `request.json()`과 `request.text()`가 동작합니다), 일반 텍스트, multipart 폼 데이터(`request.formData()`)이며, 폼 데이터는 스트림으로 들어오고 본문 크기 제한을 받습니다. 1.868 이전에는 그 밖의 콘텐츠 유형에 핸들러가 실행되기 전에 Engine의 `415` 응답이 갑니다([Capability API 1.868](#capability-api-1868-fastify-routes-on-web-routes) 참고). JSON 응답은 Engine 자체 응답처럼 압축됩니다. 그 밖의 본문은 스트림으로 보내므로, 큰 파일도 `ReadableStream`에서 보낼 수 있습니다. 핸들러가 오류를 던지면 Engine의 오류 응답이 갑니다.
 
 <a id="capability-api-1867-engine-pictures-and-private-files"></a>
 
@@ -621,6 +621,51 @@ Engine은 패키지가 삭제할 때까지 이 이미지를 보관합니다. `ap
 #### 비공개 파일
 
 `api.files.write(path, data, { private: true })`와 `api.files.append(path, data, { private: true })`는 Marinara를 실행하는 계정만 읽고 쓸 수 있는 파일(모드 `0600`)을 남기며, 백업과 체크포인트에 씁니다. `append`는 이미 있는 파일도 비공개로 만듭니다. 이런 모드가 없는 Windows에서는 파일이 데이터 폴더의 나머지 부분과 같은 접근 권한을 받습니다.
+
+<a id="capability-api-1868-fastify-routes-on-web-routes"></a>
+
+### Capability API 1.868: Fastify 라우트를 웹 라우트로
+
+이전 방식인 `registerPrivilegedRoutes`로 추가한 라우트는 Fastify가 파싱한 본문과 쿼리를 읽고, Fastify가 JSON으로 보낼 객체를 반환하며, 백업 `.zip` 같은 본문을 위해 콘텐츠 유형 파서를 추가하기도 합니다. 1.868부터는 `api.registerRoutes`도 이 모든 일을 하며, Fastify 라우트의 나머지를 무엇으로 바꾸는지는 목록 뒤의 표에 있습니다.
+
+- 핸들러의 두 번째 인수에는 `query`와 `body`도 들어 있습니다. `query`는 쿼리 문자열이며, Fastify의 `request.query`처럼 두 번 이상 나온 이름은 값의 배열이 됩니다. `body`는 파싱된 JSON 본문이나 `text/plain` 본문의 텍스트로, Fastify의 `request.body`와 같으며, 그 밖의 본문에서는 `undefined`입니다. 본문은 계속 `Request`에도 들어 있습니다.
+- 핸들러는 `Response` 대신 어떤 값이든 반환할 수 있습니다. Engine은 그 값을 상태 200의 JSON으로 보내고, `undefined`는 빈 200 응답으로 보냅니다. 다른 상태나 헤더가 필요하면 `Response`를 반환하세요.
+- Engine에 파서가 없는 유형의 본문(`application/zip`, `application/octet-stream` 등)은 `415` 응답을 받는 대신 읽히지 않은 채 핸들러에 도착합니다. `request.arrayBuffer()`로 읽거나 `request.body`에서 스트림으로 읽으세요. 이 본문에는 라우트의 `bodyLimit`이 적용됩니다. 한도를 넘어 읽으면 `413` 오류로 실패하며, 핸들러가 이 오류를 그대로 던지면 Engine이 그 응답을 보냅니다. 이전 방식으로 추가한 라우트는 이런 본문에 계속 `415` 응답을 보냅니다.
+
+새 멤버가 있는지로는 이를 알 수 없습니다. 1.868 이전의 Engine은 `query`와 `body`를 넘기지 않고, `Response` 이외의 값을 반환하는 핸들러를 실패시키며, 다른 유형의 본문을 거부합니다. 그래서 이 기능에 의존하는 패키지는 1.868을 선언하거나 `api.runtime.capabilityApi`를 확인합니다.
+
+| Fastify 라우트 | `api.registerRoutes`용 라우트 |
+| --- | --- |
+| `request.body`, `request.query`, `request.params` | 두 번째 인수의 `body`, `query`, `params` |
+| `request.headers["x-name"]` | `request.headers.get("x-name")` |
+| 객체 반환 | 똑같이 반환 |
+| `reply.code(404).send(body)` | `return Response.json(body, { status: 404 })` |
+| `reply.header(name, value)` | 핸들러가 반환하는 `Response`의 `headers` |
+| 라우트 옵션의 `{ bodyLimit }` | 라우트의 `bodyLimit` |
+| 라우트 본문용 `addContentTypeParser` | 필요 없음: `Request`에서 본문을 읽음 |
+
+```js
+await api.registerRoutes(
+  [
+    {
+      method: "POST",
+      path: "/battle",
+      handler: (_request, { body, query }) => startBattle(body.runId, query.timeZone),
+    },
+    {
+      method: "POST",
+      path: "/restore",
+      bodyLimit: 512 * 1024 * 1024,
+      handler: async (request) => {
+        const archive = new Uint8Array(await request.arrayBuffer());
+        if (archive.length === 0) return Response.json({ error: "Upload a backup archive." }, { status: 400 });
+        return Response.json(await startRestore(archive), { status: 202 });
+      },
+    },
+  ],
+  { prefix: "/api/my-package" },
+);
+```
 
 <a id="compatibility-migration"></a>
 

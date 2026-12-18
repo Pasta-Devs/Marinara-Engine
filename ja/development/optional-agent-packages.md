@@ -559,7 +559,7 @@ export async function activate({ api }) {
 | `bodyLimit` | リクエストボディの最大バイト数。省略時はEngine自身の上限です。 |
 | `handler(request, { params })` | `Request`とパスのパラメーターを受け取り、`Response`またはそのPromiseを返します。応答の送信前にクライアントが離れると、リクエストの`signal`が中断されます。 |
 
-リクエストボディは、Engineが自身のルートで受け付ける形式に限られます。JSON(JSONテキストとして渡されるので、`request.json()`と`request.text()`が使えます)、プレーンテキスト、マルチパートのフォームデータ(`request.formData()`)で、フォームデータはストリームで届き、ボディサイズの上限が適用されます。それ以外のContent-Typeには、ハンドラーが実行される前にEngineの`415`応答が返ります。JSONの応答はEngine自身の応答と同じように圧縮されます。それ以外のボディはストリームで送られるので、大きなファイルも`ReadableStream`から送信できます。ハンドラーがエラーを投げると、Engineのエラー応答が返ります。
+リクエストボディは、Engineが自身のルートで受け付ける形式に限られます。JSON(JSONテキストとして渡されるので、`request.json()`と`request.text()`が使えます)、プレーンテキスト、マルチパートのフォームデータ(`request.formData()`)で、フォームデータはストリームで届き、ボディサイズの上限が適用されます。1.868より前のEngineでは、それ以外のContent-Typeには、ハンドラーが実行される前にEngineの`415`応答が返ります([Capability API 1.868](#capability-api-1868-fastify-routes-on-web-routes)を参照)。JSONの応答はEngine自身の応答と同じように圧縮されます。それ以外のボディはストリームで送られるので、大きなファイルも`ReadableStream`から送信できます。ハンドラーがエラーを投げると、Engineのエラー応答が返ります。
 
 <a id="capability-api-1867-engine-pictures-and-private-files"></a>
 
@@ -618,6 +618,51 @@ Engineは、パッケージが削除するまでこれらの画像を保持し�
 #### 非公開ファイル
 
 `api.files.write(path, data, { private: true })`と`api.files.append(path, data, { private: true })`は、Marinaraを実行しているアカウントだけが読み書きできるファイル(モード`0600`)を残します。バックアップやチェックポイントに使います。`append`は、すでにあるファイルも非公開にします。このようなモードがないWindowsでは、ファイルにはデータフォルダーのほかの部分と同じアクセス権が付きます。
+
+<a id="capability-api-1868-fastify-routes-on-web-routes"></a>
+
+### Capability API 1.868: FastifyのルートからWebルートへ
+
+古い方法である`registerPrivilegedRoutes`で追加したルートは、Fastifyが解析したボディとクエリーを読み、FastifyがJSONとして送るオブジェクトを返し、バックアップの`.zip`のようなボディのためにContent-Typeのパーサーを追加することもあります。1.868からは`api.registerRoutes`もこれらをすべて行います。Fastifyのルートの残りの部分を何に置き換えるかは、リストの後の表にまとめています。
+
+- ハンドラーの2番目の引数には`query`と`body`も入ります。`query`はクエリー文字列で、Fastifyの`request.query`と同じく、複数回指定された名前は値の配列になります。`body`は解析済みのJSONボディ、または`text/plain`ボディのテキストで、Fastifyの`request.body`と同じです。それ以外のボディでは`undefined`です。ボディは引き続き`Request`にも入っています。
+- ハンドラーは`Response`の代わりに任意の値を返せます。EngineはそれをJSONとしてステータス200で送り、`undefined`は空の200応答として送ります。別のステータスやヘッダーを使うときは`Response`を返してください。
+- Engineにパーサーがない型のボディ(`application/zip`や`application/octet-stream`など)は、`415`応答にならず、読まれないままハンドラーに届きます。`request.arrayBuffer()`で読むか、`request.body`からストリームで読んでください。ボディにはルートの`bodyLimit`が適用されます。上限を超えて読むと`413`エラーで失敗し、ハンドラーがそのエラーを投げると、Engineがその応答を返します。古い方法で追加したルートは、このようなボディに引き続き`415`を返します。
+
+新しいメンバーの有無では判別できません。1.868より前のEngineは`query`も`body`も渡さず、`Response`以外を返すハンドラーを失敗させ、ほかの型のボディを拒否します。そのため、これらに頼るパッケージは1.868を宣言するか、`api.runtime.capabilityApi`を確認してください。
+
+| Fastifyのルート | `api.registerRoutes`用のルート |
+| --- | --- |
+| `request.body`、`request.query`、`request.params` | 2番目の引数の`body`、`query`、`params` |
+| `request.headers["x-name"]` | `request.headers.get("x-name")` |
+| オブジェクトを返す | 同じように返す |
+| `reply.code(404).send(body)` | `return Response.json(body, { status: 404 })` |
+| `reply.header(name, value)` | ハンドラーが返す`Response`の`headers` |
+| ルートのオプションの`{ bodyLimit }` | ルートの`bodyLimit` |
+| ルートのボディ用の`addContentTypeParser` | 不要(`Request`からボディを読む) |
+
+```js
+await api.registerRoutes(
+  [
+    {
+      method: "POST",
+      path: "/battle",
+      handler: (_request, { body, query }) => startBattle(body.runId, query.timeZone),
+    },
+    {
+      method: "POST",
+      path: "/restore",
+      bodyLimit: 512 * 1024 * 1024,
+      handler: async (request) => {
+        const archive = new Uint8Array(await request.arrayBuffer());
+        if (archive.length === 0) return Response.json({ error: "Upload a backup archive." }, { status: 400 });
+        return Response.json(await startRestore(archive), { status: 202 });
+      },
+    },
+  ],
+  { prefix: "/api/my-package" },
+);
+```
 
 <a id="compatibility-migration"></a>
 
