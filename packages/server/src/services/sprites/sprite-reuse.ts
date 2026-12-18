@@ -3,7 +3,7 @@
 // a saved sprite that already shows the requested expression or outfit, else draw a new one with saved
 // sprites as references, else draw one from nothing. Packages reach it through `api.runtime.sprites`
 // (capability API) and the client through GET /api/sprites/:ownerId/match, so no package keeps its own copy.
-import { extname } from "node:path";
+import { extname } from "../../utils/posix-path.js";
 import {
   findSpriteExpressionFacetMatches,
   isSpriteTalkOrBlinkFrame,

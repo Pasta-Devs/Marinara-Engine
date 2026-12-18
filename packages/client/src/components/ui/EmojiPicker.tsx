@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useCallback } from "react";
 import { cn } from "../../lib/utils";
 import { Popover } from "./Popover";
 import { rememberRecentMedia, useRecentMedia } from "../../hooks/use-recent-media";
@@ -743,17 +743,6 @@ export function EmojiPicker({
   const [activeCategory, setActiveCategory] = useState<number | "custom">(0);
   const searchRef = useRef<HTMLInputElement>(null);
   const recentEmojis = useRecentMedia("emoji");
-
-  // Embedded, Escape still closes the host: the conversation media panel shuts on it from this tab. The popup's
-  // Escape is the Popover's.
-  useEffect(() => {
-    if (!open || !embedded) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [open, embedded, onClose]);
 
   const handleSelect = useCallback(
     (emoji: string) => {

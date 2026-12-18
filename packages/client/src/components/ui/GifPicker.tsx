@@ -45,17 +45,6 @@ export function GifPicker({ open, onClose, onSelect, anchorRef, containerRef, em
   const requestRef = useRef<{ key: string } | null>(null);
   const recentGifs = useRecentMedia("gif");
 
-  // Embedded, Escape still closes the host: the conversation media panel shuts on it from this tab. The popup's
-  // Escape is the Popover's.
-  useEffect(() => {
-    if (!open || !embedded) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [open, embedded, onClose]);
-
   const fetchGifs = useCallback(async (q: string, pos?: string) => {
     const key = `${q.trim()}\n${pos ?? ""}`;
     if (requestRef.current && (pos || requestRef.current.key === key)) return;

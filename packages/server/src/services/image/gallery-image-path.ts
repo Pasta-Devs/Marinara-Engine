@@ -1,4 +1,4 @@
-import { basename } from "node:path";
+import { basename } from "../../utils/posix-path.js";
 import { openMediaStore } from "../../platform/media-store.js";
 
 const gallery = openMediaStore("gallery");

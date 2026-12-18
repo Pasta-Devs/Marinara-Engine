@@ -14,7 +14,6 @@
 // Never an LLM, never LLM-written tags, never a Decision model: those run after generation and cannot follow the
 // stream. Game mode uses the Game Master's per-line expressions and does not call this.
 // User text is logged at debug level only; debug mode and DEBUG_AGENTS show counts, tiers and timings.
-import { createHash } from "node:crypto";
 import {
   AVATAR_EMOTIONS,
   AVATAR_FEELING_EMOTIONS,
@@ -29,6 +28,7 @@ import {
   type AvatarFeeling,
 } from "@marinara-engine/shared";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
+import { sha256Base64Url } from "../../utils/sha256.js";
 import { getHostCapabilities } from "../../platform/host.js";
 import { logDebugOverride, logger } from "../../lib/logger.js";
 import {
@@ -271,7 +271,7 @@ export function blendAvatarEmotion(
 }
 
 function cacheKey(tier: AvatarClassifierTier, text: string): string {
-  return `${tier}:${createHash("sha1").update(text).digest("base64url")}`;
+  return `${tier}:${sha256Base64Url(text)}`;
 }
 
 function remember(key: string, result: AvatarClassification) {
