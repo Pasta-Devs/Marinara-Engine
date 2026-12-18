@@ -9,6 +9,7 @@ import {
   rulesetBuilderAbilitySlots,
   rulesetBuilderTrainedSlots,
   rulesetBuilderEntrySlots,
+  rulesetBuilderOptions,
   rulesetBuilderPicks,
   rulesetBuilderPickReason,
   rulesetBuilderRemaining,
@@ -742,6 +743,322 @@ const overlap = structuredClone(fate);
 overlap.sheet.builder.steps[0].quotas = Array(12).fill({ filter: "rating", value: 4, min: 1, max: 1 });
 parse(overlap); // One pick may satisfy several quotas, so their minima are not added together.
 
+// Capability API 1.870: entries a grant gives apply their own grants, a catalog step writes only what it can
+// offer, a given entry may count once per source, and a grant may raise what an earlier choice holds.
+const chainDoc = () => {
+  const doc = base();
+  doc.sheet.fields.push(
+    { id: "feat_ancestral_paragon", label: "Ancestral Paragon", type: "number", min: 0, max: 1, default: 0 },
+    { id: "feat_reach", label: "Reach Spell", type: "number", min: 0, max: 1, default: 0 },
+  );
+  doc.catalogs.push(
+    {
+      id: "talents",
+      label: "Talents",
+      feeds: ["features"],
+      filters: [
+        { id: "type", label: "Type", type: "text" },
+        { id: "level", label: "Level", type: "number" },
+      ],
+      entries: [
+        { ...row("reach-spell", { type: "spellshape" }), grants: { sets: { feat_reach: 1 } } },
+        {
+          ...row("widen-spell", { type: "spellshape" }),
+          grants: {
+            trained: { choose: [{ id: "widen_skill", what: "skills", count: 1, from: ["arcana", "history"] }] },
+          },
+        },
+        { ...row("fleet", { type: "general", level: 1 }) },
+        { ...row("ancestral-paragon", { type: "general", level: 1 }), grants: { sets: { feat_ancestral_paragon: 1 } } },
+        { ...row("dwarven-lore", { type: "ancestry", level: 1 }), grants: { trained: { skills: ["history"] } } },
+        { ...row("rock-runner", { type: "ancestry", level: 1 }) },
+        {
+          ...row("multilingual", { type: "general", level: 1 }),
+          grants: { entries: { choose: [{ id: "tongues", catalog: "tongues", count: 1 }] } },
+        },
+      ],
+    },
+    {
+      id: "tongues",
+      label: "Tongues",
+      feeds: ["proficiencies"],
+      entries: ["draconic", "elven", "orcish", "sylvan"].map((id) => ({
+        id,
+        label: id,
+        rows: [{ list: "proficiencies", values: { name: id } }],
+      })),
+    },
+    {
+      id: "theses",
+      label: "Theses",
+      entries: [
+        {
+          id: "experimental",
+          label: "Experimental Spellshaping",
+          grants: {
+            entries: {
+              choose: [
+                { id: "spellshape", catalog: "talents", count: 1, filters: { type: "spellshape" }, applyGrants: true },
+              ],
+            },
+          },
+        },
+        {
+          id: "plain",
+          label: "Plain Thesis",
+          grants: {
+            entries: { choose: [{ id: "plain_shape", catalog: "talents", count: 1, filters: { type: "spellshape" } }] },
+          },
+        },
+      ],
+    },
+    {
+      id: "origins2",
+      label: "Origins",
+      filters: [{ id: "kind", label: "Kind", type: "text" }],
+      entries: [
+        {
+          id: "emissary",
+          label: "Emissary",
+          filters: { kind: "background" },
+          grants: {
+            entries: { add: [{ catalog: "talents", ids: ["multilingual"], applyGrants: true, stacks: true }] },
+          },
+        },
+        {
+          id: "angelkin",
+          label: "Angelkin",
+          filters: { kind: "lineage" },
+          grants: {
+            entries: { add: [{ catalog: "talents", ids: ["multilingual"], applyGrants: true, stacks: true }] },
+          },
+        },
+        {
+          id: "skilled",
+          label: "Skilled Heritage",
+          filters: { kind: "heritage" },
+          grants: { trained: { choose: [{ id: "heritage_skill", what: "skills", count: 1 }] } },
+        },
+      ],
+    },
+    {
+      id: "advancement",
+      label: "Advancement",
+      filters: [{ id: "level", label: "Level", type: "number" }],
+      entries: [
+        {
+          id: "skilled-5",
+          label: "Skilled Heritage (5th)",
+          filters: { level: 5 },
+          grants: { trained: { tier: "expertise", fromChoices: ["heritage/heritage_skill"] } },
+        },
+      ],
+    },
+  );
+  doc.sheet.builder = {
+    tier: "proficient",
+    steps: [
+      { id: "level", label: "Level", kind: "fields", fields: ["level"] },
+      {
+        id: "background",
+        label: "Background",
+        kind: "catalog",
+        catalog: "origins2",
+        min: 0,
+        filters: { kind: "background" },
+      },
+      { id: "lineage", label: "Lineage", kind: "catalog", catalog: "origins2", min: 0, filters: { kind: "lineage" } },
+      {
+        id: "heritage",
+        label: "Heritage",
+        kind: "catalog",
+        catalog: "origins2",
+        min: 0,
+        filters: { kind: "heritage" },
+      },
+      { id: "thesis", label: "Thesis", kind: "catalog", catalog: "theses", min: 0 },
+      {
+        id: "general",
+        label: "General feat",
+        kind: "catalog",
+        catalog: "talents",
+        min: 0,
+        filters: { type: "general" },
+      },
+      {
+        id: "extra",
+        label: "Ancestral Paragon",
+        kind: "catalog",
+        catalog: "talents",
+        min: 0,
+        filters: { type: "ancestry", level: 1 },
+        when: { field: "feat_ancestral_paragon" },
+      },
+      {
+        id: "skills",
+        label: "Skills",
+        kind: "trained",
+        choose: [{ id: "increase", what: "skills", count: 1, tier: "expertise" }],
+      },
+      {
+        id: "advance",
+        label: "Advancement",
+        kind: "catalog",
+        catalog: "advancement",
+        min: 0,
+        max: 5,
+        takesAll: true,
+        upTo: { filter: "level", value: { field: "level" } },
+      },
+      { id: "feats", label: "Feats", kind: "choices", catalog: "talents" },
+      { id: "tongues", label: "Languages", kind: "choices", catalog: "tongues" },
+    ],
+  };
+  return doc;
+};
+const chainDef = parse(chainDoc());
+const chainCatalogs = catalogsOf(chainDef);
+type Built = ReturnType<typeof applyRulesetBuilder>;
+// A change made on an earlier result keeps what that result recorded as written.
+const chainBuild = (state: RulesetBuilderState, level = 1, prior?: Built) => {
+  const build = prior?.build ?? defaultRulesetSheetBuild(chainDef);
+  return applyRulesetBuilder(
+    chainDef,
+    { ...build, fields: { ...build.fields, level } },
+    { ...prior?.state, ...state },
+    chainCatalogs,
+  );
+};
+const features = (built: { build: { lists: Record<string, unknown> } }) =>
+  ((built.build.lists.features ?? []) as { name: string }[]).map((one) => one.name);
+
+// A spellshape feat chosen through the thesis applies its own grants, and choosing it again elsewhere is moot.
+const thesis = chainBuild({
+  picks: { thesis: ["experimental"] },
+  entryChoices: { "thesis/experimental/spellshape": ["reach-spell"] },
+});
+assert.equal(thesis.build.fields.feat_reach, 1, "a chosen entry's sets apply");
+assert.deepEqual(features(thesis), ["reach-spell"], "its rows are written once");
+const widened = chainBuild(
+  {
+    picks: { thesis: ["experimental"] },
+    entryChoices: { "thesis/experimental/spellshape": ["widen-spell"] },
+    trainedChoices: { "thesis/widen-spell/widen_skill": ["arcana"] },
+  },
+  1,
+  thesis,
+);
+assert.equal(widened.build.fields.feat_reach, undefined, "changing the choice takes the old entry's grant back");
+assert.equal(widened.build.skills.arcana, "proficient", "a chosen entry's own choice is offered and applied");
+assert.deepEqual(features(widened), ["widen-spell"]);
+assert.ok(
+  rulesetBuilderTrainedSlots(chainDef, widened.state, chainCatalogs, widened.build).some(
+    (slot) => slot.key === "thesis/widen-spell/widen_skill" && slot.entry?.id === "widen-spell",
+  ),
+);
+const plain = chainBuild({
+  picks: { thesis: ["plain"] },
+  entryChoices: { "thesis/plain/plain_shape": ["reach-spell"] },
+});
+assert.equal(plain.build.fields.feat_reach, 0, "without applyGrants a chosen entry still writes rows only");
+assert.deepEqual(features(plain), ["reach-spell"]);
+const dropped = chainBuild({ picks: {}, entryChoices: {} }, 1, thesis);
+assert.equal(dropped.build.fields.feat_reach, undefined);
+assert.deepEqual(features(dropped), []);
+
+// Ancestral Paragon: the extra step reads a field only a general feat sets, which its filters never offer.
+const fleet = chainBuild({ picks: { general: ["fleet"] } });
+assert.equal(rulesetBuilderStepVisible(chainDef, chainDef.sheet.builder!.steps[6]!, fleet.build), false);
+const paragon = chainBuild({ picks: { general: ["ancestral-paragon"], extra: ["dwarven-lore"] } });
+assert.equal(rulesetBuilderStepVisible(chainDef, chainDef.sheet.builder!.steps[6]!, paragon.build), true);
+assert.deepEqual(
+  rulesetBuilderOptions(
+    chainDef,
+    chainDef.sheet.builder!.steps[6] as never,
+    paragon.state,
+    chainCatalogs,
+    paragon.build,
+  ).map((entry) => entry.id),
+  ["dwarven-lore", "rock-runner"],
+);
+assert.deepEqual(features(paragon), ["ancestral-paragon", "dwarven-lore"]);
+assert.equal(paragon.build.skills.history, "proficient");
+const unparagon = chainBuild({ picks: { general: ["fleet"], extra: ["dwarven-lore"] } }, 1, paragon);
+assert.deepEqual(features(unparagon), ["fleet"], "a pick at the hidden step counts for nothing");
+assert.equal(unparagon.build.skills.history, undefined);
+const unfiltered = chainDoc();
+delete unfiltered.sheet.builder.steps[6].filters;
+refuse(unfiltered, /may only read values changed by earlier steps/);
+
+// Multilingual from a background and from a lineage: two copies, each with its own language.
+const nephilim = chainBuild({
+  picks: { background: ["emissary"], lineage: ["angelkin"] },
+  entryChoices: {
+    "background/emissary>multilingual/tongues": ["elven"],
+    "lineage/angelkin>multilingual/tongues": ["draconic"],
+  },
+});
+assert.deepEqual(features(nephilim), ["multilingual", "multilingual"], "each source writes its own copy");
+assert.deepEqual(((nephilim.build.lists.proficiencies ?? []) as { name: string }[]).map((one) => one.name).sort(), [
+  "draconic",
+  "elven",
+]);
+const oneSource = chainBuild({ picks: { background: ["emissary"] } }, 1, nephilim);
+assert.deepEqual(features(oneSource), ["multilingual"], "dropping one source takes back its copy only");
+assert.deepEqual(
+  ((oneSource.build.lists.proficiencies ?? []) as { name: string }[]).map((one) => one.name),
+  ["elven"],
+);
+const unstacked = chainDoc();
+for (const entry of unstacked.catalogs.find((one: { id: string }) => one.id === "origins2").entries.slice(0, 2))
+  delete entry.grants.entries.add[0].stacks;
+const unstackedDef = parse(unstacked);
+const once = applyRulesetBuilder(
+  unstackedDef,
+  defaultRulesetSheetBuild(unstackedDef),
+  {
+    picks: { background: ["emissary"], lineage: ["angelkin"] },
+    entryChoices: { "background/multilingual/tongues": ["elven"] },
+  },
+  catalogsOf(unstackedDef),
+);
+assert.deepEqual(features(once), ["multilingual"], "without stacks the entry counts once");
+
+// The skilled heritage: what its choice holds becomes expertise at 5th level, never lowered, nothing when empty.
+const skilled = (level: number, extra: RulesetBuilderState = {}) =>
+  chainBuild(
+    { picks: { heritage: ["skilled"] }, trainedChoices: { "heritage/skilled/heritage_skill": ["insight"] }, ...extra },
+    level,
+  );
+assert.equal(skilled(1).build.skills.insight, "proficient");
+assert.equal(skilled(5).build.skills.insight, "expertise");
+assert.equal(
+  skilled(5, { trainedChoices: { "heritage/skilled/heritage_skill": ["insight"], "skills//increase": ["insight"] } })
+    .build.skills.insight,
+  "expertise",
+  "raised twice stays at the higher tier",
+);
+const halfDoc = chainDoc();
+halfDoc.catalogs.find((one: { id: string }) => one.id === "advancement").entries[0].grants.trained.tier = "half";
+const halfDef = parse(halfDoc);
+assert.equal(
+  applyRulesetBuilder(
+    halfDef,
+    { ...defaultRulesetSheetBuild(halfDef), fields: { ...defaultRulesetSheetBuild(halfDef).fields, level: 5 } },
+    { picks: { heritage: ["skilled"] }, trainedChoices: { "heritage/skilled/heritage_skill": ["insight"] } },
+    catalogsOf(halfDef),
+  ).build.skills.insight,
+  "proficient",
+  "a lower tier never lowers what the choice trained",
+);
+const empty = chainBuild({ picks: { heritage: ["skilled"] } }, 5);
+assert.deepEqual(empty.build.skills, {}, "an empty choice raises nothing");
+const badRef = chainDoc();
+badRef.catalogs.find((one: { id: string }) => one.id === "advancement").entries[0].grants.trained.fromChoices = [
+  "heritage/nothing",
+];
+refuse(badRef, /No earlier skill or save choice "heritage\/nothing"/);
+
 const manifest = (minor: number) => ({
   schemaVersion: 2,
   capabilityApi: { major: 1, minor },
@@ -768,5 +1085,7 @@ assert.match(issue(150, filed, new Map([["catalogs/origins.json", { entries: fil
 assert.equal(issue(151, filed, new Map([["catalogs/origins.json", { entries: fileEntries }]])), null);
 assert.equal(issue(150, base()), null, "older rulesets remain compatible");
 assert.match(issue(104, ownHeldDoc) ?? "", /1\.105/);
+assert.match(issue(869, chainDoc()) ?? "", /1\.870/);
+assert.equal(issue(870, chainDoc()), null);
 assert.equal(issue(105, ownHeldDoc), null);
 console.log("game-ruleset-builder-choices: passed");

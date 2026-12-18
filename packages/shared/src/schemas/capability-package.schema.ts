@@ -1792,7 +1792,13 @@ const capabilityPackageManifestBaseSchema = z
 //        <audio> and <img> send neither the admin secret nor the CSRF header. Another method with it is refused, and a
 //        path first served through registerPrivilegedRoutes keeps the check until a restart. A soft seam: an older
 //        Engine ignores the field and keeps the admin check. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 869 } as const);
+// 1.870: builder grant chains (#11077). `applyGrants` on a grant's `entries.add` or `entries.choose` applies the
+//        given entries' own grants as a pick's; `stacks` on `entries.add` gives each entry once per source;
+//        `trained.fromChoices` trains what earlier skill or save choices hold to the grant's tier, never lower.
+//        A catalog step counts as writing only what its `filters` and `within` can offer, so a later step may
+//        read a field only another step's entries set. Not a soft seam: an older Engine refuses the keys, so
+//        a ruleset that uses them declares 1.870. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 870 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
