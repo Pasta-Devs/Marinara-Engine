@@ -1,10 +1,14 @@
 import {
   applyGameWidgetUpdate,
   applyTrackerFieldLocksToGameStatePatch,
+  gameRouteCreateGameSchema,
   gameRouteMarinaraJoinBodySchema,
+  gameRouteSetupConfigSchema,
+  gameRouteSetupSchema,
   normalizeCharacterLookupName,
   parseGmTags,
   readMarinaraCardClassic,
+  readWorldSnapshot,
   resolveMessageWeatherAction,
   type GameActiveState,
   type GameNpc,
@@ -12,8 +16,9 @@ import {
   type HudWidget,
   type MultiplayerStoredRoom,
 } from "@marinara-engine/shared";
+import { z } from "zod";
 import type { DB } from "../../db/connection.js";
-import type { CreateGameRequest, SetupGameRequest } from "../../routes/game.routes.js";
+import { isOverworldGamesEnabled } from "../../config/runtime-config.js";
 import type { GenerationRunner } from "../../routes/generate.routes.js";
 import { createGenerationEventSink, type GenerationOutput } from "../../routes/generate/sse.js";
 import { parseGameStateRow } from "../../routes/generate/generate-route-utils.js";
@@ -25,10 +30,13 @@ import { marinaraJoinPatch } from "../game/marinara-card-classic.service.js";
 import { processReputationActions } from "../game/reputation.service.js";
 import { generateWeather, inferBiome, shouldWeatherChange } from "../game/weather.service.js";
 import { validateTransition } from "../game/state-machine.service.js";
+import { gameStyleWorldIssue } from "../game/game-world.service.js";
+import { parseChatCharacterIds, parseMeta } from "../game/game-chat-records.js";
 import { flushRoomGameFinish, pendingGameReply, savedGameMessage } from "./pending-game-reply.js";
 import { record } from "./room-projection.js";
 import { ensureRoomHumanGameCards } from "./game-persona.js";
 import {
+  currentRoomGeneration,
   filterRoomGamePartyCharacterIds,
   resolveRoomGenerationPolicy,
   runWithRoomGeneration,
@@ -356,3 +364,42 @@ export async function applyRoomGameTurn(
   if (weatherWrite) await flushRoomGameFinish(tx, chatId);
   return { applied: true, messageId: message.id };
 }
+
+export function parseRoomGameConfig(value: unknown): GameSetupConfig {
+  // Overworld games locked (MARINARA_OVERWORLD_GAMES): a room game with a setting kit or a world is refused.
+  const asked =
+    value && typeof value === "object" ? (value as { worldKit?: unknown; world?: unknown; gameStyle?: unknown }) : {};
+  if (!isOverworldGamesEnabled() && (asked.worldKit || asked.world || asked.gameStyle === "overworld")) {
+    throw new Error("Overworld games are not available on this server yet.");
+  }
+  const { worldSnapshot, ...parsedConfig } = gameRouteSetupConfigSchema.parse(value);
+  // A room's new game plays MRPG too: never Legacy.
+  const config: typeof parsedConfig = { ...parsedConfig, marinaraClasses: true };
+  if (config.gameExperienceId) throw new Error("Package Game Experiences are unavailable in shared rooms.");
+  const styleIssue = gameStyleWorldIssue({ ...config, worldSnapshot });
+  if (styleIssue) throw new Error(styleIssue);
+  // A world another generator made comes with its snapshot, checked whole here as at creation.
+  if (worldSnapshot == null) return config;
+  const read = readWorldSnapshot(worldSnapshot);
+  if (!read.ok) throw new Error(`The world's snapshot does not read: ${read.issues[0]}`);
+  return { ...config, worldSnapshot: read.snapshot };
+}
+
+export function assertRoomGameOperation(chat: { id: string; metadata: unknown; characterIds: unknown }) {
+  try {
+    resolveRoomGenerationPolicy(
+      chat.id,
+      parseMeta(chat.metadata),
+      parseChatCharacterIds(chat.characterIds),
+      currentRoomGeneration(),
+    );
+  } catch (error) {
+    throw Object.assign(error instanceof Error ? error : new Error("The shared Game is not active."), {
+      statusCode: 409,
+    });
+  }
+}
+
+export type CreateGameRequest = z.input<typeof gameRouteCreateGameSchema>;
+
+export type SetupGameRequest = z.input<typeof gameRouteSetupSchema>;

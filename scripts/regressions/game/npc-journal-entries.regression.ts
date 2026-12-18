@@ -7,7 +7,7 @@ import type { GameNpc } from "../../../packages/shared/src/types/game.js";
 import {
   buildGeneratedNpcAvatarEntries,
   upsertGameNpcAvatarEntries,
-} from "../../../packages/server/src/routes/game.routes.js";
+} from "../../../packages/server/src/services/game/scene-asset-npcs.js";
 
 const known: GameNpc = {
   id: "brask-id",
@@ -151,8 +151,9 @@ assert.equal(reviewed.get("ash")?.gender, null, "a blank gender is missing");
 // drifted from picture to picture. The look the player writes in the Journal (`imageAppearance`) is now what their
 // portraits and the scene illustrations they are in draw, in place of the description, and nothing automatic
 // writes or drops it.
-const { collectIllustrationCharacterAssets, resolveNpcPortraitAppearance } =
-  await import("../../../packages/server/src/routes/game.routes.js");
+const { collectIllustrationCharacterAssets } =
+  await import("../../../packages/server/src/services/game/game-illustration-assets.js");
+const { resolveNpcPortraitAppearance } = await import("../../../packages/server/src/services/game/scene-asset-npcs.js");
 const { buildNpcPortraitProviderPrompt, buildSceneIllustrationProviderPrompt } =
   await import("../../../packages/server/src/services/game/game-asset-generation.js");
 const { addNameLookupEntry } = await import("../../../packages/server/src/services/game/npc-avatar-utils.js");

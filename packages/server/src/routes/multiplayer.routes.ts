@@ -21,7 +21,7 @@ import { MultiplayerService } from "../services/multiplayer/service.js";
 import { MultiplayerError } from "../services/multiplayer/room-store.js";
 import { multiplayerGuestDocument } from "../services/multiplayer/guest-document.js";
 import { readTextFile } from "../platform/files.js";
-import { parseRoomGameConfig } from "./game.routes.js";
+import { parseRoomGameConfig } from "../services/multiplayer/game-runtime.js";
 import { WORLD_SHARE_FILE_MAX_BYTES } from "@marinara-engine/shared";
 import { notFound } from "../utils/not-found.js";
 
