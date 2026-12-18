@@ -2559,16 +2559,20 @@ function applyRulesetBuilderLegacy(
       step.kind === "catalog" ? Object.keys(step.stamp ?? {}) : [],
     ),
   );
-  // Whether a row is still as the entry writes it: nobody has edited it since.
+  // Whether a row is still as the entry writes it: nobody has edited it since. Its stamp is compared too
+  // while a step still stamps it; once none does, any stamp column passes.
   const untouched = (ref: string, listId: string, row: Record<string, unknown>) => {
     const entry = entryOf(ref);
     if (!entry) return false;
-    return rowsFromCatalogEntry(ref.slice(0, ref.indexOf("/")), entry).some(
-      (written) =>
-        written.list === listId &&
-        Object.entries(written.row).every(([key, value]) => row[key] === value) &&
-        Object.keys(row).every((key) => key in written.row || stampColumns.has(key)),
-    );
+    const stamp = stampsByRef.get(ref);
+    return rowsFromCatalogEntry(ref.slice(0, ref.indexOf("/")), entry).some((written) => {
+      if (written.list !== listId) return false;
+      const want: Record<string, unknown> = { ...written.row, ...stamp };
+      return (
+        Object.entries(want).every(([key, value]) => row[key] === value) &&
+        Object.keys(row).every((key) => key in want || (!stamp && stampColumns.has(key)))
+      );
+    });
   };
   // `count` copies of an entry go, whole: a copy is the nth row of the entry in each list it writes to.
   // Copies nobody has edited go first, since the builder's own cannot be told from the player's

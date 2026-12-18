@@ -25455,10 +25455,13 @@ function builderChoicesIssues(
     return peers;
   };
   const seen = new Map<string, string>();
-  // A borrowed catalog's own entries are only additions to the lender's until borrowing is done.
-  const unreadCatalogs = (definition.catalogs ?? []).some(
-    (catalog) => (catalog.asset && !catalog.entries) || catalog.from,
-  );
+  // A catalog file not read in this pass may hold a choice; so may a borrowed catalog's lender, for the
+  // steps that read it.
+  const unreadFiles = (definition.catalogs ?? []).some((catalog) => catalog.asset && !catalog.entries);
+  const lentChoice = (ref: string) => {
+    const step = steps.find((each) => each.id === ref.slice(0, ref.indexOf("/")));
+    return step?.kind === "catalog" && !!catalogById.get(step.catalog)?.from;
+  };
   const catalogById = new Map((definition.catalogs ?? []).map((catalog) => [catalog.id, catalog]));
   const hasFilter = (entry: RulesetCatalogEntry, filterId: string, value: string | number) => {
     const have = entry.filters?.[filterId];
@@ -25844,7 +25847,7 @@ function builderChoicesIssues(
       ]))
         entry.grants?.trained?.fromChoices?.forEach((ref, refIndex) => {
           const kind = seen.get(ref);
-          if (kind === "skills" || kind === "saves" || (kind === undefined && unreadCatalogs)) return;
+          if (kind === "skills" || kind === "saves" || (kind === undefined && (unreadFiles || lentChoice(ref)))) return;
           const catalogIndex = definition.catalogs?.findIndex((each) => each.entries?.includes(entry)) ?? -1;
           const entryIndex = definition.catalogs?.[catalogIndex]?.entries?.indexOf(entry) ?? -1;
           add(
