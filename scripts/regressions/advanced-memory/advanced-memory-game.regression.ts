@@ -204,8 +204,11 @@ assert.match(generate, /chatMode === "game" && !input\.impersonate \? \[GAME_MAS
 assert.match(generate, /\(chatMode === "roleplay" \|\| chatMode === "game"\) && advancedMemorySettings\.enabled/);
 
 // A new session starts its own memory: the progress is left behind, the settings carry over.
-const gameRoutes = readFileSync(new URL("../../../packages/server/src/routes/game.routes.ts", import.meta.url), "utf8");
-assert.match(gameRoutes, /const carryMeta = withoutSessionAdvancedMemory\(previousSessionMeta\);/);
+const gameSessions = readFileSync(
+  new URL("../../../packages/server/src/services/game/game-sessions.service.ts", import.meta.url),
+  "utf8",
+);
+assert.match(gameSessions, /const carryMeta = withoutSessionAdvancedMemory\(previousSessionMeta\);/);
 const carried = withoutSessionAdvancedMemory({
   advancedMemory: { ...DEFAULT_ADVANCED_MEMORY_SETTINGS, enabled: true },
   advancedMemoryState: { resetRevision: "old", contextStarts: { gm: "old-message" } },

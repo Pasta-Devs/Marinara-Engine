@@ -10,9 +10,20 @@ import {
   type GameDataEditIssue,
   type GameDataEditRequest,
   type RulesetDefinition,
+  gameRouteWidgetsBodySchema,
+  type GameSetupConfig,
+  gameDataEditRequestSchema,
 } from "@marinara-engine/shared";
 import { buildPartyNpcId } from "../generation/game-party-utils.js";
 import { isRecord } from "../../utils/large-json.js";
+import { z } from "zod";
+import { sanitizeGameHudWidgets } from "./session-conclusion.js";
+import { createChatsStorage } from "../storage/chats.storage.js";
+import { GameRouteRefusal } from "./game-request-results.js";
+import { parseMeta } from "./game-chat-records.js";
+import { resolveGameRuleset, loadRulesetRegistry } from "./ruleset-registry.service.js";
+import { logger } from "../../lib/logger.js";
+import type { DB } from "../../db/connection.js";
 
 /** The largest value one key may save: generous for real games, small enough to refuse a paste accident. */
 export const GAME_DATA_EDIT_MAX_BYTES = 256 * 1024;
@@ -286,4 +297,97 @@ export function buildGameDataEditPatch(
     }
   }
   return issues.length > 0 ? { issues } : { patch };
+}
+
+/** A game's hand edits from its screen (#10605): the HUD widgets, and the State Editor's edits of the game's data. */
+export function createGameHandEdits(db: DB) {
+  // A caller that read the widgets first may pass them as `expected`: compared inside the write itself,
+  // so widgets the game changed meanwhile (a turn's tags move their values) are refused, not replaced (#7743).
+  const saveWidgets = async (
+    chatId: string,
+    { widgets: rawWidgets, expected }: z.infer<typeof gameRouteWidgetsBodySchema>,
+    checksBaseline: boolean,
+  ) => {
+    const widgets = sanitizeGameHudWidgets(rawWidgets, true);
+    const chats = createChatsStorage(db);
+    const chat = await chats.getById(chatId);
+    if (!chat) throw new Error("Chat not found");
+
+    const enableCustomWidgets = widgets.length > 0;
+    let stale: { widgets: unknown } | null = null;
+    await chats.patchMetadata(chatId, (freshMeta) => {
+      if (checksBaseline) {
+        const stored = freshMeta.gameWidgetState ?? null;
+        if (!sameGameDataValue(stored, expected ?? null)) {
+          stale = { widgets: stored };
+          return {};
+        }
+      }
+      const setupConfig = (freshMeta.gameSetupConfig as GameSetupConfig | null) ?? null;
+      return {
+        gameWidgetState: widgets,
+        enableCustomWidgets,
+        ...(setupConfig
+          ? {
+              gameSetupConfig: {
+                ...setupConfig,
+                enableCustomWidgets,
+                customHudWidgets: widgets.length > 0 ? widgets : undefined,
+              },
+            }
+          : {}),
+      };
+    });
+    // Read through a typed local: assigned only inside the updater, so TS would narrow it to null here.
+    const staleWidgets = stale as { widgets: unknown } | null;
+    if (staleWidgets) {
+      return new GameRouteRefusal(409, {
+        reason: "stale",
+        error: "The widgets changed in the game meanwhile.",
+        ...staleWidgets,
+      });
+    }
+
+    return { ok: true };
+  };
+
+  // The State Editor's hand edits of the game's own data (#7743). Only allow-listed keys, each
+  // checked; refused whole when any key changed since the editor opened it. Never the generic
+  // metadata PATCH, which merges any key unchecked and replaces lists like gameNpcs wholesale.
+  const editGameData = async (chatId: string, edits: z.infer<typeof gameDataEditRequestSchema>["edits"]) => {
+    const chats = createChatsStorage(db);
+    const chat = await chats.getById(chatId);
+    if (!chat) return new GameRouteRefusal(404, { error: "Chat not found" });
+    if (chat.mode !== "game") return new GameRouteRefusal(400, { error: "Not a game", issues: [] });
+
+    // Party card sheets are read through the game's pinned ruleset, resolved once before the queue.
+    const meta = parseMeta(chat.metadata);
+    const pinned =
+      meta.gameRuleset != null && edits.some((edit) => edit.key === "gameCharacterCards")
+        ? resolveGameRuleset(meta, await loadRulesetRegistry(db))
+        : null;
+    const ruleset = pinned?.status === "ok" ? pinned.definition : null;
+
+    let issues: GameDataEditIssue[] = [];
+    const updated = await chats.patchMetadata(chatId, (fresh) => {
+      const result = buildGameDataEditPatch(fresh, edits, ruleset);
+      if ("issues" in result) {
+        issues = result.issues;
+        return {};
+      }
+      return result.patch;
+    });
+    if (!updated) return new GameRouteRefusal(404, { error: "Chat not found" });
+    if (issues.length > 0) {
+      const stale = issues.some((issue) => issue.reason === "stale");
+      return new GameRouteRefusal(stale ? 409 : 400, {
+        error: stale ? "The game changed this data since the editor opened it" : "Some game data can't be saved",
+        issues,
+      });
+    }
+    logger.info("[game/data] %s: hand edit saved (%s)", chatId, edits.map((edit) => edit.key).join(", "));
+    return { saved: edits.map((edit) => edit.key) };
+  };
+
+  return { saveWidgets, editGameData };
 }

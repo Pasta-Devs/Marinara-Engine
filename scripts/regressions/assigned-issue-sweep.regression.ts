@@ -606,14 +606,17 @@ const gameRoutesSchemaSource = readFileSync(
   join(repositoryRoot, "packages/shared/src/schemas/game-routes.schema.ts"),
   "utf8",
 );
-const gameRoutesSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/game.routes.ts"), "utf8");
+const gameSetupSource = readFileSync(
+  join(repositoryRoot, "packages/server/src/services/game/game-setup.service.ts"),
+  "utf8",
+);
 assert.match(
   gameRoutesSchemaSource,
   /gameImageDynamicPromptEnabled: z\.boolean\(\)\.optional\(\)/u,
   "new-game setup accepts the dynamic Illustrator prompt choice",
 );
 assert.match(
-  gameRoutesSource,
+  gameSetupSource,
   /gameImageDynamicPromptEnabled:\s*resolveGameImageDynamicPromptEnabled\(setupConfig\)/u,
   "new-game creation stores the choice before initial Illustrator generation",
 );

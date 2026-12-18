@@ -8,7 +8,7 @@ import { readAvatarBase64 } from "./game-asset-generation.js";
 import type { NpcStoryProfile } from "./npc-story-profile.js";
 import { normalizeCharacterLookupName } from "./name-normalization.js";
 import { normalizeJournalMatch } from "./journal.service.js";
-import { parseStoredJson } from "./game-chat-records.js";
+import { parseStoredJson } from "./jsonish.js";
 
 export type SceneAssetNpcCandidate = {
   name: string;

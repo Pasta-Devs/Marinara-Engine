@@ -608,6 +608,10 @@ const cases: RegressionCase[] = [
         new URL("../../../packages/server/src/services/prompt/peek-prompt.ts", import.meta.url),
         "utf8",
       );
+      const gameSetupSource = readFileSync(
+        new URL("../../../packages/server/src/services/game/game-setup.service.ts", import.meta.url),
+        "utf8",
+      );
       const storyboardOrderOffset = settingsOrderSource.match(
         /order\.set\(STORYBOARD_AGENT_ID,\s*\(order\.get\("illustrator"\)\s*\?\?\s*order\.size\)\s*\+\s*(\d+(?:\.\d+)?)\);/u,
       )?.[1];
@@ -928,12 +932,12 @@ const cases: RegressionCase[] = [
       assert.match(routeSource, /meta\.storyboardAgentIncludeCharacterAppearance !== false/u);
       assert.match(routeSource, /meta\.storyboardAgentUseAvatarReferences !== false/u);
       assert.match(
-        routeSource,
+        gameSetupSource,
         /setupConfig\.enableSpriteGeneration \? \[BUILT_IN_AGENT_IDS\.ILLUSTRATOR\] : \[\]/u,
         "Game setup must activate Illustrator when visual generation is enabled",
       );
       assert.match(
-        routeSource,
+        gameSetupSource,
         /setupConfig\.gameStoryboardsEnabled \? \[STORYBOARD_AGENT_ID\] : \[\]/u,
         "Game setup must activate Storyboard when storyboard generation is enabled",
       );

@@ -4,7 +4,7 @@ import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { type GameChatModel, resolveGameConnection } from "./connection.service.js";
 import { createLLMProvider } from "../llm/provider-registry.js";
 import { withConnectionFallbackProvider } from "../llm/connection-fallback-provider.js";
-import { resolveBaseUrl, mergeCustomParameters } from "../../routes/generate/generate-route-utils.js";
+import { resolveBaseUrl } from "../generation/connection-base-url.js";
 import {
   type GenerationParameters,
   type GameInitialSetupConnectionSnapshot,
@@ -22,7 +22,11 @@ import {
 } from "../generation/model-access-policy.js";
 import { jsonishLooksTruncated } from "./jsonish.js";
 import type { ChatOptions, ChatMessage, ChatCompletionResult } from "../llm/base-provider.js";
-import { resolveStoredChatOptions, resolveStoredMaxTokens } from "../generation/generation-parameters.js";
+import {
+  mergeCustomParameters,
+  resolveStoredChatOptions,
+  resolveStoredMaxTokens,
+} from "../generation/generation-parameters.js";
 import { withAlwaysOnThinkingHeadroom } from "../generation/agent-generation-parameters.js";
 import { GenerationTimeoutError } from "../../lib/app-error.js";
 import { getChatGenerationTimeoutMs } from "../../config/runtime-config.js";
@@ -334,6 +338,64 @@ function createGameGenerationWatchdog(
   reset();
   return { promise, reset, clear };
 }
+
+/** The part of a reply the abort tracker watches: its response finishing, or closing first. */
+type ResponseEvents = {
+  raw: {
+    once(event: "finish" | "close", listener: () => void): unknown;
+    off(event: "finish" | "close", listener: () => void): unknown;
+  };
+};
+
+/** `setting` names the Request timeouts row `timeoutMs` comes from, so running out answers the 504 the Game wait
+ *  answers (#10923); without it the timer raises a plain Error. */
+export function createResponseAbortTracker(
+  reply: ResponseEvents | null,
+  timeoutMs: number,
+  label: string,
+  setting?: GameGenerationTimeoutSetting,
+): { signal: AbortSignal; touch: () => void; cleanup: () => void } {
+  const controller = new AbortController();
+  let finished = false;
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const abort = (reason: Error) => {
+    if (!controller.signal.aborted) controller.abort(reason);
+  };
+  const touch = () => {
+    if (controller.signal.aborted) return;
+    if (timeout) clearTimeout(timeout);
+    timeout = setTimeout(() => {
+      abort(
+        setting
+          ? new GameGenerationTimeoutError(label, timeoutMs, setting)
+          : new Error(`${label} timed out after ${Math.round(timeoutMs / 1000)} seconds`),
+      );
+    }, timeoutMs);
+    timeout.unref?.();
+  };
+
+  const cleanup = () => {
+    if (timeout) clearTimeout(timeout);
+    reply?.raw.off("finish", onFinish);
+    reply?.raw.off("close", onClose);
+  };
+  const onFinish = () => {
+    finished = true;
+    cleanup();
+  };
+  const onClose = () => {
+    if (!finished) abort(new Error(`${label} cancelled because the client disconnected`));
+    cleanup();
+  };
+
+  reply?.raw.once("finish", onFinish);
+  reply?.raw.once("close", onClose);
+  touch();
+  return { signal: controller.signal, touch, cleanup };
+}
+
+/** A model call's AbortSignal, from the route: it times out after `timeoutMs`, and stops when the client disconnects. */
+export type ResponseAbortSignal = (timeoutMs: number, label: string) => AbortSignal;
 
 // Game calls wait for the Text generation timeout (CHAT_GENERATION_TIMEOUT_MS) between outputs, like
 // chats. Thinking is output too: a reasoning model can think for minutes before its first token (#7177).

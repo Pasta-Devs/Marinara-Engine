@@ -343,3 +343,16 @@ export function jsonishLooksTruncated(raw: string): boolean {
   const scan = scanJsonishStructure(candidate);
   return scan.started && !scan.mismatched && (scan.inString || scan.escaped || scan.closers.length > 0);
 }
+
+/** A stored JSON column: parsed when it is a string (null when it does not parse), returned as it is otherwise. */
+export function parseStoredJson<T>(raw: unknown): T | null {
+  if (raw == null) return null;
+  if (typeof raw === "string") {
+    try {
+      return JSON.parse(raw) as T;
+    } catch {
+      return null;
+    }
+  }
+  return raw as T;
+}
