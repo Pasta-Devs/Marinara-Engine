@@ -10,7 +10,7 @@ import {
 import { useMemo } from "react";
 import { api, ApiError } from "../lib/api-client";
 import { isSpriteImageFile } from "../lib/sprite-folder-import";
-import { chatKeys } from "./use-chats";
+import { invalidateChatRecords } from "../lib/chat-keys";
 import { applyGroupEdits, type CachedGroup, type GroupEdit } from "../lib/character-group-cache";
 import {
   isJsonRecord,
@@ -484,7 +484,8 @@ export function useDeleteCharacter() {
       qc.invalidateQueries({ queryKey: characterKeys.list() });
       qc.invalidateQueries({ queryKey: characterKeys.summariesRoot() });
       qc.invalidateQueries({ queryKey: characterKeys.groups });
-      qc.invalidateQueries({ queryKey: chatKeys.all });
+      // The server takes the card out of every chat's members and Game party.
+      invalidateChatRecords(qc);
     },
   });
 }

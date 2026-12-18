@@ -5,7 +5,7 @@
 
 import { useEffect, useRef } from "react";
 import { normalizeAvatarCrop, type AvatarCrop, type Chat, type Message } from "@marinara-engine/shared";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, ApiError } from "../lib/api-client";
 import { shouldSuppressAutonomousMessages, toAutonomousPresenceStatus } from "../lib/user-status";
@@ -13,7 +13,7 @@ import { generationStopId, useChatStore } from "../stores/chat.store";
 import { useUIStore } from "../stores/ui.store";
 import { showLocalMessageNotification, showNativeMessageNotification } from "../lib/local-notifications";
 import { playConfiguredNotificationPing } from "../lib/notification-sound";
-import { captureChatMetadataVersion, chatKeys, guardServerChatSnapshot } from "./use-chats";
+import { captureChatMetadataVersion, chatKeys, chatListQuery, guardServerChatSnapshot } from "./use-chats";
 import { characterKeys } from "./use-characters";
 import { upsertPersistedMessages } from "./use-generate";
 
@@ -59,7 +59,7 @@ function parseMeta(chat: RawChat): Record<string, unknown> {
  * Fetch the ids of chats eligible for background autonomous messaging.
  *
  * Prefers the lightweight server-filtered endpoint (#4704). Falls back to the
- * legacy full-list fetch with local filtering when the endpoint is missing or
+ * app's cached chat list with local filtering when the endpoint is missing or
  * returns an unexpected shape (an older server routes the path to GET /:id),
  * so a new client against an old server keeps working instead of going
  * silently dead. A definitive 404 latches the fallback for the session so we
@@ -68,7 +68,7 @@ function parseMeta(chat: RawChat): Record<string, unknown> {
  */
 let candidatesEndpointUnavailable = false;
 
-async function fetchAutonomousCandidates(): Promise<Array<{ id: string }>> {
+async function fetchAutonomousCandidates(qc: QueryClient): Promise<Array<{ id: string }>> {
   if (!candidatesEndpointUnavailable) {
     try {
       const candidates = await api.get<Array<{ id: string }>>("/chats/autonomous-candidates");
@@ -85,7 +85,7 @@ async function fetchAutonomousCandidates(): Promise<Array<{ id: string }>> {
       // Fall through to the legacy path either way.
     }
   }
-  const allChats = await api.get<RawChat[]>("/chats");
+  const allChats: RawChat[] = await qc.fetchQuery({ ...chatListQuery, retry: false });
   return allChats.filter((chat) => {
     if (chat.mode !== "conversation") return false;
     try {
@@ -136,7 +136,7 @@ export function useBackgroundAutonomousPolling() {
       // that would restart the timer.
       let candidateChats: Array<{ id: string }>;
       try {
-        candidateChats = await fetchAutonomousCandidates();
+        candidateChats = await fetchAutonomousCandidates(qc);
       } catch {
         schedulePoll();
         return;

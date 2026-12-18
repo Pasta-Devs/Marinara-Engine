@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
-import { chatKeys } from "../lib/chat-keys";
+import { chatKeys, invalidateChatMessages } from "../lib/chat-keys";
 import type {
   GalleryTagKind,
   GeneratedSceneVideo,
@@ -236,8 +236,9 @@ export function useDeleteGalleryImage(chatId: string) {
       if (context?.previousAssets) qc.setQueryData(galleryKeys.assets(chatId), context.previousAssets);
     },
     onSettled: (_data, _error, variables) => {
-      // Version deletion can also change the image shown in messages and storyboards.
-      qc.invalidateQueries({ queryKey: chatKeys.all });
+      // Version deletion can also change the image shown in the picture's own chat's messages and in storyboards.
+      invalidateChatMessages(qc, variables?.chatId ?? chatId);
+      qc.invalidateQueries({ queryKey: chatKeys.swipeLists() });
       qc.invalidateQueries({ queryKey: gameStoryboardKeys.all });
       qc.invalidateQueries({ queryKey: cardGalleryKeys.characterRoot });
       qc.invalidateQueries({ queryKey: cardGalleryKeys.personaRoot });

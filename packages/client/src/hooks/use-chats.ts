@@ -3,6 +3,7 @@ import { create } from "zustand";
 import {
   infiniteQueryOptions,
   keepPreviousData,
+  queryOptions,
   useQuery,
   useInfiniteQuery,
   useMutation,
@@ -416,16 +417,21 @@ function withPendingName(chat: Chat, names: Map<string, string>): Chat {
   return name === undefined || name === chat.name ? chat : { ...chat, name };
 }
 
+/** The chat list, for `useChats` and for callers that read it once. */
+export const chatListQuery = queryOptions({
+  queryKey: chatKeys.list(),
+  // The list view leaves out heavy metadata such as summaries (#10579); open chats load it from GET /chats/:id.
+  queryFn: () => api.get<Chat[]>("/chats?view=list"),
+  staleTime: 10_000,
+});
+
 export function useChats(options: { enabled?: boolean; refetchOnMount?: boolean | "always" } = {}) {
   const pendingNames = usePendingChatNames();
   return useQuery({
-    queryKey: chatKeys.list(),
-    // The list view leaves out heavy metadata such as summaries (#10579); open chats load it from GET /chats/:id.
-    queryFn: () => api.get<Chat[]>("/chats?view=list"),
+    ...chatListQuery,
     select: (chats) => (pendingNames.size ? chats.map((chat) => withPendingName(chat, pendingNames)) : chats),
     enabled: options.enabled ?? true,
     placeholderData: (previousData) => previousData,
-    staleTime: 10_000,
     refetchOnMount: options.refetchOnMount ?? "always",
     refetchOnReconnect: true,
     retry: (failureCount, error) => {

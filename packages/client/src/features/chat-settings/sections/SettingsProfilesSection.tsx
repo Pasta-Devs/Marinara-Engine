@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
 import { Download, Pencil, Plus, Save, Star, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -9,7 +10,7 @@ import {
   type ChatPreset,
   type ChatPresetSettings,
 } from "@marinara-engine/shared";
-import { useChats } from "../../../hooks/use-chats";
+import { chatListQuery, useChats } from "../../../hooks/use-chats";
 import {
   useChatPresets,
   useSaveChatPresetSettings,
@@ -51,6 +52,7 @@ export function SettingsProfilesSection({
   setProfileBuilder,
 }: SettingsProfilesSectionProps) {
   const { t: localizeUi } = useUiTranslation();
+  const qc = useQueryClient();
   const { data: allChats } = useChats({ refetchOnMount: false });
 
   // Chat settings profiles (legacy API/type names still use "chat preset")
@@ -108,7 +110,7 @@ export function SettingsProfilesSection({
     );
     // Count from a fresh list so chats changed in another window are included. One try without
     // retries, so a failing list falls back to the loaded one at once.
-    const chatList = await api.get<Chat[]>("/chats").catch(() => allChats ?? []);
+    const chatList = await qc.fetchQuery({ ...chatListQuery, staleTime: 0, retry: false }).catch(() => allChats ?? []);
     const followerCount = chatList.filter(
       (other) =>
         other.id !== chat.id &&
