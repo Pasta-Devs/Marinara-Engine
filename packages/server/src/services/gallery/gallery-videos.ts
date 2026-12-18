@@ -464,7 +464,7 @@ export function createGalleryVideos(db: DB) {
   async function sendConversationVideo(
     chatId: string,
     input: z.infer<typeof generateConversationVideoSchema>,
-    signal: AbortSignal,
+    startSignal: () => AbortSignal,
   ) {
     const chat = await chats.getById(chatId);
     if (!chat) throw new GallerySceneVideoRequestError(404, "Chat not found");
@@ -527,7 +527,7 @@ export function createGalleryVideos(db: DB) {
         previewOnly: input.previewOnly,
         queue: input.queueMediaGenerationRequests,
         debugMode: input.debugMode,
-        signal,
+        signal: startSignal(),
       });
       if (!("video" in result)) return result;
 

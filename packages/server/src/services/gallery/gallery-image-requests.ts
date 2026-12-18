@@ -739,7 +739,7 @@ export function createGalleryImageRequests(db: DB) {
     chatId: string,
     imageId: string,
     input: z.infer<typeof regenerateGalleryImageSchema>,
-    signal: AbortSignal,
+    startSignal: () => AbortSignal,
   ) {
     const chat = await chats.getById(chatId);
     if (!chat) throw new GalleryImageRequestError(404, "Chat not found");
@@ -881,6 +881,7 @@ export function createGalleryImageRequests(db: DB) {
       );
     }
 
+    const signal = startSignal();
     let savedFilePath: string | null = null;
     let savedImageId: string | null = null;
     try {

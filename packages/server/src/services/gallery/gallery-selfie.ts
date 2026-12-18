@@ -36,7 +36,7 @@ export function createGallerySelfies(db: DB) {
   return async function takeGallerySelfie(
     chatId: string,
     input: z.infer<typeof generateConversationSelfieSchema>,
-    signal: AbortSignal,
+    startSignal: () => AbortSignal,
   ) {
     const chat = await chats.getById(chatId);
     if (!chat) throw new GalleryImageRequestError(404, "Chat not found");
@@ -177,7 +177,7 @@ export function createGallerySelfies(db: DB) {
       chars: characters,
       chats,
       connections,
-      signal,
+      signal: startSignal(),
       queue: input.queueImageGenerationRequests,
       previewOnly: input.previewOnly,
       onPreview: (selfiePreview) => {

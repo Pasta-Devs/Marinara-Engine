@@ -289,9 +289,10 @@ export async function galleryRoutes(app: FastifyInstance) {
     const { chatId } = req.params;
     if (!isValidChatId(chatId)) return reply.status(400).send({ error: "Invalid chatId" });
     const input = generateConversationVideoSchema.parse(req.body);
-    const signal = createResponseAbortSignal(reply, SCENE_VIDEO_GENERATION_TIMEOUT_MS, "Conversation video");
+    // The timeout starts where the service asks for the signal, after its checks, as before the move.
+    const startSignal = () => createResponseAbortSignal(reply, SCENE_VIDEO_GENERATION_TIMEOUT_MS, "Conversation video");
     try {
-      return await galleryVideos.sendConversationVideo(chatId, input, signal);
+      return await galleryVideos.sendConversationVideo(chatId, input, startSignal);
     } catch (err) {
       return answerGalleryRefusal(reply, err);
     }
@@ -317,9 +318,9 @@ export async function galleryRoutes(app: FastifyInstance) {
     if (!isValidChatId(chatId)) return reply.status(400).send({ error: "Invalid chatId" });
 
     const input = generateConversationSelfieSchema.parse(req.body);
-    const signal = createResponseAbortSignal(reply, SCENE_VIDEO_GENERATION_TIMEOUT_MS, "Selfie generation");
+    const startSignal = () => createResponseAbortSignal(reply, SCENE_VIDEO_GENERATION_TIMEOUT_MS, "Selfie generation");
     try {
-      return await takeGallerySelfie(chatId, input, signal);
+      return await takeGallerySelfie(chatId, input, startSignal);
     } catch (err) {
       return answerGalleryRefusal(reply, err);
     }
@@ -503,9 +504,10 @@ export async function galleryRoutes(app: FastifyInstance) {
       if (!isValidChatId(chatId)) return reply.status(400).send({ error: "Invalid chatId" });
 
       const input = regenerateGalleryImageSchema.parse(req.body);
-      const signal = createResponseAbortSignal(reply, SCENE_VIDEO_GENERATION_TIMEOUT_MS, "Gallery image regeneration");
+      const startSignal = () =>
+        createResponseAbortSignal(reply, SCENE_VIDEO_GENERATION_TIMEOUT_MS, "Gallery image regeneration");
       try {
-        return await imageRequests.regenerateGalleryImage(chatId, imageId, input, signal);
+        return await imageRequests.regenerateGalleryImage(chatId, imageId, input, startSignal);
       } catch (err) {
         return answerGalleryRefusal(reply, err);
       }
