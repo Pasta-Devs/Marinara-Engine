@@ -31,6 +31,7 @@ import {
   validateChatVariableName,
   createChatSchema,
   createMessageSchema,
+  mariReplyIdsSchema,
   clampChatSummaryPreviousCount,
   markAutonomousUnreadSchema,
   reassignMessagePersonaSchema,
@@ -1994,11 +1995,18 @@ export async function chatsRoutes(app: FastifyInstance) {
 
   // Edit message content
   app.patch<{ Params: { chatId: string; messageId: string } }>("/:chatId/messages/:messageId", async (req, reply) => {
-    const { content, mariPresetId } = req.body as { content: string; mariPresetId?: unknown };
+    const { content, mariPresetId, mariReplyIds } = req.body as {
+      content: string;
+      mariPresetId?: unknown;
+      mariReplyIds?: unknown;
+    };
     if (typeof content !== "string") return reply.status(400).send({ error: "content is required" });
     const preset = MARI_PRESET_IDS.find((id) => id === mariPresetId);
     if (mariPresetId !== undefined && !preset)
       return reply.status(400).send({ error: "Unknown Professor Mari preset" });
+    const replies = mariReplyIdsSchema.optional().safeParse(mariReplyIds);
+    if (!replies.success || (replies.data && !preset))
+      return reply.status(400).send({ error: "Invalid Professor Mari replies" });
     if (preset) {
       if (!requirePrivilegedAccess(req, reply, { feature: "Professor Mari workspace" })) return;
       const chat = await storage.getById(req.params.chatId);
@@ -2006,10 +2014,24 @@ export async function chatsRoutes(app: FastifyInstance) {
       if (!chat || !isHomeProfessorMariChat(chat) || message?.chatId !== chat.id || message.role !== "user") {
         return notFound(reply, "Professor Mari message not found");
       }
+      if (replies.data) {
+        const rows = await storage.listMessages(chat.id);
+        const tail = rows.slice(rows.findIndex((row) => row.id === message.id) + 1);
+        if (
+          tail.length !== replies.data.length ||
+          tail.some(
+            (row, index) =>
+              row.role !== "assistant" || row.characterId !== PROFESSOR_MARI_ID || row.id !== replies.data?.[index],
+          )
+        ) {
+          return reply.status(409).send({ error: "The Professor Mari turn changed before the edit was saved." });
+        }
+      }
     }
     const updated = await storage.updateMessageContent(req.params.messageId, content, {
       authored: true,
       mariPresetId: preset,
+      mariReplyIds: replies.data,
     });
     if (!updated) return notFound(reply, "Message not found");
     // An edited /dm reply edits its "Text from" card in the story too.

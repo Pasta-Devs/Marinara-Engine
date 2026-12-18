@@ -2745,6 +2745,7 @@ export function HomeProfessorMariChat({
     let lastSavedUserId = messagesRef.current.findLast(isSavedUserMessage)?.id;
     // A queued message's files live on the server, so a failure on one has its own way back (see the catch).
     let queuedMessageId = overrideRecovery?.pendingMessageId;
+    let runningReplacement = overrideRecovery?.replacement;
     let runningText = messageText;
     let runningContext = submittedContext;
     let runningAttachments = submittedAttachments;
@@ -2817,6 +2818,7 @@ export function HomeProfessorMariChat({
           queuedSinceSendIds: queuedSinceSendRef.current,
           // She finished and took the next one on the same reply: her answer comes in, your next message follows.
           onQueueNext: async (next) => {
+            runningReplacement = undefined;
             presavedAfterRef.current = null;
             queuedMessageId = next.id;
             runningText = next.text;
@@ -2847,6 +2849,7 @@ export function HomeProfessorMariChat({
           },
           // Her reply so far and your message are saved rows now, so a failure from here on has nothing to give back.
           onCheckpoint: async ({ ids, userMessageId }) => {
+            runningReplacement = undefined;
             queuedMessageId = undefined;
             // The same run, so the same subject: a failure from here on must not lose it from the composer or Retry.
             runningContext = persistentResourceContext(runningContext);
@@ -2900,7 +2903,7 @@ export function HomeProfessorMariChat({
           context: runningContext,
           references: [...runningReferences],
           mariPresetId: submittedPreset,
-          replacement: overrideRecovery?.replacement,
+          replacement: runningReplacement,
           localMessageId,
         },
         runChatId ?? undefined,

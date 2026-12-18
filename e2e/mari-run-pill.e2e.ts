@@ -393,6 +393,23 @@ test.describe("mobile Professor Mari", () => {
       releaseReplacement.resolve();
       await expect.poll(answers).toEqual([replacement]);
       expect(await userRows()).toEqual([expect.objectContaining({ id: saved.id, content: edited })]);
+      // A closed tab between PATCH and prompt must leave Retry attached to the edited turn.
+      const savedRows = await (await request.get(messagesPath)).json();
+      const replyIds = [savedRows.at(-1).id];
+      const update = messagesPath + "/" + saved.id;
+      const refused = await request.patch(update, {
+        data: { content: "Stale edit", mariPresetId: "office", mariReplyIds: ["another-answer"] },
+      });
+      expect(refused.status()).toBe(409);
+      expect((await userRows())[0]?.content).toBe(edited);
+      const pending = await request.patch(update, {
+        data: { content: "Interrupted edit", mariPresetId: "office", mariReplyIds: replyIds },
+      });
+      expect(pending.ok()).toBeTruthy();
+      const raw = (await (await request.get(messagesPath)).json())[0].extra;
+      const extra = typeof raw === "string" ? JSON.parse(raw) : raw;
+      expect(extra.mariRunError.message).toBeTruthy();
+      expect(extra.mariFailedReplacement).toEqual({ editRevision: extra.mariEditRevision, replyIds });
     } finally {
       releaseReplacement.resolve();
       interruptedReplies.resolve();

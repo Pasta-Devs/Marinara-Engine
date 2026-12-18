@@ -4060,6 +4060,7 @@ export class ProfessorMariWorkspaceService {
     /** Built-in skills the user linked with `@` this turn: recorded as reads so later turns keep them sticky. */
     let linkedHandbookIds: string[] = [];
     let persistedAssistantMessage: Awaited<ReturnType<typeof chatStorage.createMessage>> | null = null;
+    const savedAnswerId = () => (assistantMessagePersisted ? persistedAssistantMessage?.id : undefined);
     // #5725 Manual mode: whether this run ended by deferring mutating commands
     // behind the Accept action. Persisted on the assistant message's extra so
     // the NEXT run can arm silent command frames - the persisted content is
@@ -4243,18 +4244,32 @@ export class ProfessorMariWorkspaceService {
       }
       // Lock the request and all confirmed answers together. The insert, its metadata and the
       // retirement of the old answers share one transaction, including at a Send now checkpoint.
-      await chatStorage.removeMessages(
-        replacement.replyIds,
-        args.chatId,
-        async (rows) => {
-          if (rows.length !== replacement.replyIds.length || this.abortController !== controller) {
-            throw new Error("The Professor Mari reply changed before it could be replaced.");
-          }
-          await publish();
-          controller.signal.throwIfAborted();
-        },
-        [userMessage.id],
-      );
+      const before = persistedAssistantMessage;
+      try {
+        await chatStorage.removeMessages(
+          replacement.replyIds,
+          args.chatId,
+          async (rows) => {
+            if (rows.length !== replacement.replyIds.length || this.abortController !== controller) {
+              throw new Error("The Professor Mari reply changed before it could be replaced.");
+            }
+            await publish();
+            controller.signal.throwIfAborted();
+          },
+          [userMessage.id],
+        );
+      } catch (error) {
+        // Deletion also runs cleanup after commit. A committed answer must never be inserted twice.
+        const answerId = savedAnswerId();
+        if (answerId && (await chatStorage.getMessage(answerId))) {
+          logger.warn(error, "[Professor Mari] Could not finish cleanup after replacing the answer");
+          return;
+        }
+        // A rollback restores the tables, not these references. Stop still has a partial trace to save.
+        persistedAssistantMessage = before;
+        assistantMessagePersisted = false;
+        throw error;
+      }
     };
 
     // Waiting wins: a question, a hold or a staged change ends the run with Send now still in the list, and a run that
@@ -5175,7 +5190,17 @@ export class ProfessorMariWorkspaceService {
         // continue from the saved trace instead of re-running the whole request.
         const hadPartialWorkspaceState =
           assistantText.trim().length > 0 || thinkingText.trim().length > 0 || workspaceTrace.length > 0;
-        if (hadPartialWorkspaceState) {
+        const checkpointId = savedAnswerId();
+        if (replacement && replyUserMessageId === userMessage.id && checkpointId) {
+          // A completed Send now checkpoint replaced the old answer, but its promoted request failed to save.
+          // Retry must target the answer that actually committed.
+          await chatStorage
+            .updateMessageExtra(checkpointId, {
+              mariRunError: runError,
+              mariFailedReplacement: { ...replacement, replyIds: [checkpointId] },
+            })
+            .catch((saveErr) => logger.error(saveErr, "[Professor Mari] Failed to record the interrupted checkpoint"));
+        } else if (hadPartialWorkspaceState) {
           // persistAssistantMessage attaches the trace/thinking to the visible text and no-ops on
           // empty text, so when Mari failed before producing any `say` (the exact rate-limit-mid-
           // task case), seed a placeholder — otherwise the completed steps are still lost.

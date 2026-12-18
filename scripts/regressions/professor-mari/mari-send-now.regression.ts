@@ -256,6 +256,71 @@ try {
       "assistant: Continuing.",
     ]);
 
+    // Simulate Stop during publication, and a promoted request that cannot be written after a successful publication.
+    for (const stop of [true, false]) {
+      const before = await scenario("interrupted replacement", [{ say: "First answer." }]);
+      const [question, previous] = await chats.listMessages(before.chatId);
+      const regenerate = {
+        chatId: before.chatId,
+        text: question!.content,
+        existingUserMessageId: question!.id,
+        replacement: { editRevision: null, replyIds: [previous!.id] },
+        onEvent: () => {},
+      };
+      let interrupted = false;
+      const insert = db.insert;
+      db.insert = (...args: Parameters<typeof insert>) => {
+        const builder = insert.apply(db, args);
+        const values = builder.values.bind(builder);
+        builder.values = (rows: Record<string, unknown> | Record<string, unknown>[]) => {
+          if (!interrupted && !Array.isArray(rows)) {
+            if (stop && rows.role === "assistant") {
+              interrupted = true;
+              void service.abort();
+            } else if (!stop && rows.role === "user") {
+              interrupted = true;
+              throw new Error("Steer insert interrupted");
+            }
+          }
+          return values(rows);
+        };
+        return builder;
+      };
+      try {
+        if (stop) {
+          script = [{ say: "Stopped answer." }];
+          await service.prompt(regenerate);
+        } else {
+          script = [{ say: "Checkpoint answer.", calls: [read], onCall: steer("Save this later") }];
+          await assert.rejects(service.prompt(regenerate), /Steer insert interrupted/);
+        }
+      } finally {
+        db.insert = insert;
+      }
+      assert.ok(interrupted);
+      const rows = await chats.listMessages(before.chatId);
+      if (stop) {
+        assert.deepEqual(
+          rows.map((row) => row.content),
+          ["Do the thing.", "First answer.", "Stopped answer."],
+        );
+      } else {
+        assert.deepEqual(
+          rows.map((row) => row.content),
+          ["Do the thing.", "Checkpoint answer."],
+        );
+        const failed = JSON.parse(String(rows[1]!.extra));
+        assert.deepEqual(failed.mariFailedReplacement.replyIds, [rows[1]!.id]);
+        assert.equal((await store.takeNextPending(before.chatId))?.text, "Save this later");
+        script = [{ say: "Recovered." }];
+        await service.prompt({ ...regenerate, retrySavedMessage: true, replacement: failed.mariFailedReplacement });
+        assert.deepEqual(
+          (await chats.listMessages(before.chatId)).map((row) => row.content),
+          ["Do the thing.", "Recovered."],
+        );
+      }
+    }
+
     // A promotion admitted on a prior run can finish writing after a different speaker starts.
     const changedVoice = await scenario(
       "preset changed",

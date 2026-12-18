@@ -41,9 +41,11 @@ export const mariWorkspaceInstructionUpdateSchema = z.object({
   enabled: z.boolean().optional(),
 });
 
+// A partial failure can append one more saved reply. The server verifies the complete tail against the chat.
+export const mariReplyIdsSchema = z.array(z.string().min(1).max(100));
 const mariReplacementSchema = z.object({
   editRevision: z.string().min(1).max(100).nullable(),
-  replyIds: z.array(z.string().min(1).max(100)).max(100),
+  replyIds: mariReplyIdsSchema,
 });
 export type MariReplyReplacement = z.infer<typeof mariReplacementSchema>;
 

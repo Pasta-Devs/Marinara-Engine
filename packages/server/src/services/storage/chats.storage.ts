@@ -3265,7 +3265,7 @@ export function createChatsStorage(db: DB) {
     async updateMessageContent(
       id: string,
       content: string,
-      options: { authored?: boolean; mariPresetId?: MariPresetId } = {},
+      options: { authored?: boolean; mariPresetId?: MariPresetId; mariReplyIds?: string[] } = {},
     ) {
       return withPatchQueue(messageExtraPatchQueues, id, async () => {
         const existing = await this.getMessage(id);
@@ -3287,6 +3287,12 @@ export function createChatsStorage(db: DB) {
           // Save both copies together. Keep Retry available until the next run actually starts.
           if (mariEditRevision) {
             extra = { ...extra, mariPresetId: options.mariPresetId, mariEditRevision, mariFailedReplacement: null };
+            // A closed tab or a refused connection can interrupt Edit and Resend before its prompt arrives.
+            // Run start clears this marker in the same write that records the new attempt.
+            if (options.mariReplyIds) {
+              extra.mariRunError = { message: "The edited message hasn't been sent yet." };
+              extra.mariFailedReplacement = { editRevision: mariEditRevision, replyIds: options.mariReplyIds };
+            }
           }
           const activity = getRoleplayCommandActivity(extra);
           if (!existing || before === content || !activity.some((item) => item.contentOffset !== undefined))
@@ -4086,7 +4092,8 @@ export function createChatsStorage(db: DB) {
         }
         await this.replayShownSwipeVariables(variables);
       };
-      const CHUNK = 500;
+      // Replacing one confirmed turn requires a single beforeDelete callback and transaction.
+      const CHUNK = relatedMessageIds.length ? ids.length : 500;
       try {
         for (let i = 0; i < ids.length; i += CHUNK) {
           const chunk = ids.slice(i, i + CHUNK);

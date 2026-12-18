@@ -70,7 +70,11 @@ type MariMessageActionsInput = {
     existingUserMessageId?: string,
     context?: ProfessorMariAskContext | null,
     references?: readonly MariComposerReference[],
-    options?: { replacement: MariReplyReplacement },
+    options?: {
+      replacement: MariReplyReplacement;
+      onQueueNext: (next: { text: string }) => Promise<void>;
+      onCheckpoint: (checkpoint: { userMessageId: string }) => Promise<void>;
+    },
   ) => Promise<{ received: boolean; runId: number; hiddenDuringStream: boolean }>;
   setConnectionMenuOpen: Dispatch<SetStateAction<boolean>>;
   setMessages: Dispatch<SetStateAction<Message[]>>;
@@ -78,6 +82,27 @@ type MariMessageActionsInput = {
   setWorkspaceTimeline: Dispatch<SetStateAction<WorkspaceTimelineItem[]>>;
   workspaceRunIdRef: RefObject<number>;
 };
+
+// A regeneration can continue into a different request on the same stream.
+// Once that happens Retry belongs to the new user message, never the old replacement.
+function trackRetry(
+  chatId: string,
+  load: MariMessageActionsInput["loadMessages"],
+  initial: Parameters<MariMessageActionsInput["failRun"]>[1],
+) {
+  const attempt = {
+    current: initial,
+    onQueueNext: async ({ text }: { text: string }) => {
+      attempt.current = { ...retryOf(undefined), text };
+    },
+    onCheckpoint: async ({ userMessageId }: { userMessageId: string }) => {
+      attempt.current = retryOf(undefined);
+      const rows = await load(chatId, { restoreFocus: false }).catch(() => undefined);
+      attempt.current = retryOf(rows?.find((row) => row.id === userMessageId));
+    },
+  };
+  return attempt;
+}
 
 export function useMariMessageActions({
   activeChatIdRef,
@@ -182,7 +207,16 @@ export function useMariMessageActions({
       )
         return;
 
-      let replacement: ProfessorMariRecovery["replacement"];
+      const replacement = {
+        userMessageId: initialMessages[initialIndex - 1].id,
+        editRevision: toMessageExtra(initialMessages[initialIndex - 1])?.mariEditRevision ?? null,
+        replyIds: [messageId],
+      };
+      const attempt = trackRetry(chatId, loadMessages, {
+        ...retryOf(initialMessages[initialIndex - 1]),
+        mariPresetId: submittedPreset,
+        replacement,
+      });
       regenerationInFlightRef.current = true;
       setSending(true);
       try {
@@ -202,11 +236,6 @@ export function useMariMessageActions({
 
         messageLoadAbortRef.current?.abort();
         setMessages((current) => current.filter((message) => message.id !== messageId));
-        replacement = {
-          userMessageId: userMessage.id,
-          editRevision: toMessageExtra(userMessage)?.mariEditRevision ?? null,
-          replyIds: [messageId],
-        };
         const { received, runId, hiddenDuringStream } = await sendWorkspaceMessage(
           { id: chatId },
           userMessage.content,
@@ -215,13 +244,13 @@ export function useMariMessageActions({
           userMessage.id,
           getProfessorMariMessageContext(userMessage) ?? null,
           undefined,
-          { replacement },
+          { replacement, onCheckpoint: attempt.onCheckpoint, onQueueNext: attempt.onQueueNext },
         );
         if (!received && !hiddenDuringStream) throw new Error("Professor Mari did not return a regenerated response");
         void refreshAfterWorkspaceRun(chatId, runId);
       } catch (error) {
         void loadMessages(chatId).catch(() => undefined);
-        failRun(error, { ...retryOf(initialMessages[initialIndex - 1]), mariPresetId: submittedPreset, replacement });
+        failRun(error, attempt.current);
       } finally {
         regenerationInFlightRef.current = false;
         setSending(false);
@@ -261,7 +290,11 @@ export function useMariMessageActions({
       // Only your latest turn: Mari keeps no branches, so an older edit would silently drop later turns.
       if (userMessage?.role !== "user" || later.some((message) => message.role === "user")) return;
 
-      let replacement: ProfessorMariRecovery["replacement"];
+      const attempt = trackRetry(chatId, loadMessages, {
+        ...retryOf(userMessage),
+        text: content,
+        mariPresetId: submittedPreset,
+      });
       regenerationInFlightRef.current = true;
       setSending(true);
       try {
@@ -284,10 +317,12 @@ export function useMariMessageActions({
         const edited = await api.patch<Message>(`/chats/${chatId}/messages/${messageId}`, {
           content,
           mariPresetId: submittedPreset,
+          mariReplyIds: [...laterIds],
         });
         const editRevision = toMessageExtra(edited)?.mariEditRevision;
         if (!editRevision) throw new Error("Professor Mari could not confirm the saved edit.");
-        replacement = { userMessageId: userMessage.id, editRevision, replyIds: [...laterIds] };
+        const replacement = { userMessageId: userMessage.id, editRevision, replyIds: [...laterIds] };
+        attempt.current.replacement = replacement;
         const { received, runId, hiddenDuringStream } = await sendWorkspaceMessage(
           { id: chatId },
           content,
@@ -296,13 +331,13 @@ export function useMariMessageActions({
           userMessage.id,
           getProfessorMariMessageContext(userMessage) ?? null,
           undefined,
-          { replacement },
+          { replacement, onCheckpoint: attempt.onCheckpoint, onQueueNext: attempt.onQueueNext },
         );
         if (!received && !hiddenDuringStream) throw new Error("Professor Mari did not answer the edited message");
         void refreshAfterWorkspaceRun(chatId, runId);
       } catch (error) {
         void loadMessages(chatId).catch(() => undefined);
-        failRun(error, { ...retryOf(userMessage), text: content, mariPresetId: submittedPreset, replacement });
+        failRun(error, attempt.current);
       } finally {
         regenerationInFlightRef.current = false;
         setSending(false);
