@@ -27,7 +27,6 @@ import {
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { NEUTRAL_PANEL_HEADER, NEUTRAL_PANEL_TITLE } from "../ui/neutral-surface-styles";
-import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { coerceStatNumber, getStatPercent } from "../../features/tracker-panel/lib/tracker-stat-layout";
 import type {
   CharacterStat,
@@ -1823,12 +1822,10 @@ function StatBarEditable({
           <span className="text-[0.625rem] font-medium text-[var(--foreground)]/80">{stat.name}</span>
         )}
         <div className="group/field flex items-center gap-0.5 shrink-0 text-[0.5625rem] text-[var(--muted-foreground)]/60">
-          <DraftNumberInput
+          <input
+            type="number"
             value={value}
-            allowEmpty
-            commitOnValidChange
-            integer={false}
-            onCommit={(next) => onUpdateValue(next ?? 0)}
+            onChange={(e) => onUpdateValue(Number(e.target.value))}
             className={cn(
               "w-12 rounded bg-transparent text-right outline-none text-[var(--foreground)]/80 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
               valueLocked && HUD_LOCKED_FIELD_CLASS,
@@ -1842,12 +1839,10 @@ function StatBarEditable({
             })}
           />
           <span>/</span>
-          <DraftNumberInput
+          <input
+            type="number"
             value={max}
-            allowEmpty
-            commitOnValidChange
-            integer={false}
-            onCommit={(next) => onUpdateMax(next ?? 0)}
+            onChange={(e) => onUpdateMax(Number(e.target.value))}
             className={cn(
               "w-12 rounded bg-transparent outline-none text-[var(--foreground)]/80 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
               maxLocked && HUD_LOCKED_FIELD_CLASS,

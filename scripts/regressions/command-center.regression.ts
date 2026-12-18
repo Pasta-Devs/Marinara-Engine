@@ -3242,10 +3242,8 @@ assert.ok(!("mariDetailId" in mariSession));
   }
   const layerValue = (layerName: string) => layers.find(({ name }) => name === layerName)!.value;
   const layer = layerValue("omnibar");
-  assert.ok(
-    layer > layerValue("picker"),
-    "the omnibar layer must clear the highest app overlay (the chat help overlay)",
-  );
+  assert.ok(layer > 10_050, "the omnibar layer must clear the highest app overlay (the chat help overlay)");
+  assert.ok(layer > layerValue("picker"), "the omnibar layer must clear the picker layer");
   assert.equal(layerValue("toaster"), 999_999_999, "the sonner toaster stays above the omnibar layer");
   // The end-of-run sprite puff (.mari-sprite-ghost, the one exempt CSS value) had no user
   // left and was deleted, so any z-index at or above the layer in a stylesheet now fails this check.
