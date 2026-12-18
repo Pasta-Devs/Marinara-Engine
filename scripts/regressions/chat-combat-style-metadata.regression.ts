@@ -60,6 +60,27 @@ const create = async (metadata: Record<string, unknown>) => {
 };
 const patch = (id: string, payload: Record<string, unknown>) =>
   app.inject({ method: "PATCH", url: `/api/chats/${id}/metadata`, payload });
+// Hold the write ahead of this request until the route reads the old row, then commit it
+// before the request can enter the metadata queue.
+async function patchBehindWrite(id: string, earlierPatch: Record<string, unknown>, payload: Record<string, unknown>) {
+  let entered!: () => void;
+  const enteredQueue = new Promise<void>((resolve) => (entered = resolve));
+  let release!: () => void;
+  const blocked = new Promise<void>((resolve) => (release = resolve));
+  const earlier = withChatMetadataPatchQueue(id, async () => {
+    entered();
+    await blocked;
+    await storage.patchMetadata(id, earlierPatch, { metadataQueueHeld: true });
+  });
+  await enteredQueue;
+  const staleRowRead = new Promise<void>((resolve) => (afterRouteChatRead = resolve));
+  const request = patch(id, payload);
+  void request.then(() => {});
+  await staleRowRead;
+  release();
+  await earlier;
+  return request;
+}
 const cases: Array<{ name: string; run: () => Promise<void> }> = [];
 const check = (name: string, run: () => Promise<void>) => cases.push({ name, run });
 
@@ -131,37 +152,77 @@ try {
   for (const hideSummarisedMessages of [undefined, true]) {
     check(`a queued style change reads fresh ruleset state (${hideSummarisedMessages ?? "ordinary"})`, async () => {
       const id = await create({ gameRuleset: pin("classic"), gameCombatStyle: "classic" });
-      let entered!: () => void;
-      const enteredQueue = new Promise<void>((resolve) => (entered = resolve));
-      let release!: () => void;
-      const blocked = new Promise<void>((resolve) => (release = resolve));
-      const earlier = withChatMetadataPatchQueue(id, async () => {
-        entered();
-        await blocked;
-        await storage.patchMetadata(
-          id,
-          { gameRuleset: pin("tactical"), gameCombatStyle: "tactical" },
-          { metadataQueueHeld: true },
-        );
-      });
-      await enteredQueue;
-      const staleRowRead = new Promise<void>((resolve) => (afterRouteChatRead = resolve));
-      // Instrument only completion of the real row read, never its result or queue behavior.
-      const request = patch(id, {
-        gameCombatStyle: "classic",
-        ...(hideSummarisedMessages === undefined ? {} : { hideSummarisedMessages }),
-      });
-      void request.then(() => {});
-      await staleRowRead;
-      release();
-      await earlier;
-      const response = await request;
+      const response = await patchBehindWrite(
+        id,
+        { gameRuleset: pin("tactical"), gameCombatStyle: "tactical" },
+        { gameCombatStyle: "classic", ...(hideSummarisedMessages === undefined ? {} : { hideSummarisedMessages }) },
+      );
       assert.equal(response.statusCode, 400, response.body);
       assert.equal((await read(id)).metadata.gameCombatStyle, "tactical");
       assert.deepEqual((await read(id)).metadata.gameRuleset, pin("tactical"));
     });
   }
 
+  check("a draft opened before hosting cannot replace the shared roster without a base", async () => {
+    const solo = { gameCharacterCards: [{ name: "Juno", rulesetSheet: { v: 1 } }] };
+    const id = await create({});
+    assert.equal((await patch(id, solo)).statusCode, 200);
+    const multiplayer = { version: 1, role: "host", status: "active", roomId: "room_003", revision: 1 };
+    const gameCharacterCards = [{ name: "Juno", rulesetSheet: { v: 2 } }];
+    await storage.patchMetadata(id, { multiplayer, gameCharacterCards });
+    const stale = await patch(id, solo);
+    assert.equal(stale.statusCode, 409);
+    assert.equal(stale.json().code, "stale_room_sheet");
+    assert.deepEqual((await read(id)).metadata.gameCharacterCards, gameCharacterCards);
+  });
+
+  check("a host with an older party roster cannot overwrite a guest sheet", async () => {
+    const cards = [{ name: "Juno", class: "Scout", multiplayerParticipantId: "guest_01" }];
+    const multiplayer = { version: 1, role: "host", status: "active", roomId: "room_001", revision: 3 };
+    const id = await create({ gameCharacterCards: cards });
+    await storage.patchMetadata(id, { multiplayer });
+    const save = (expected: typeof cards) =>
+      patch(id, {
+        multiplayerSheetBase: { roomId: multiplayer.roomId, expected: { gameCharacterCards: expected } },
+        gameCharacterCards: [{ ...cards[0], class: "Mage" }],
+      });
+    assert.equal((await save([{ ...cards[0]!, class: "Knight" }])).statusCode, 409);
+    assert.deepEqual((await read(id)).metadata.gameCharacterCards, cards);
+    // A pass advances the room without changing the sheet this host is editing.
+    await storage.patchMetadata(id, { multiplayer: { ...multiplayer, revision: 4 } });
+    assert.equal((await save(cards)).statusCode, 200);
+    const saved = (await read(id)).metadata;
+    assert.deepEqual(saved.gameCharacterCards, [{ ...cards[0], class: "Mage" }]);
+    assert.ok(!Object.hasOwn(saved, "multiplayerSheetBase"));
+  });
+  check("a host save invalidates another tab's old roster and spoiler drafts under the metadata queue", async () => {
+    const cards = [{ name: "Juno", class: "Scout" }];
+    const room = { version: 1, role: "host", status: "active", roomId: "room_002", revision: 1 };
+    const id = await create({ gameCharacterCards: cards, gameStoryArc: "The harbor" });
+    await storage.patchMetadata(id, { multiplayer: room });
+    const save = (base: Record<string, unknown>, fields: Record<string, unknown>) =>
+      patch(id, { multiplayerSheetBase: { roomId: room.roomId, expected: base }, ...fields });
+    const original = { gameCharacterCards: cards };
+    const first = { gameCharacterCards: [{ name: "Juno", class: "Knight" }] };
+    const second = { gameCharacterCards: [{ name: "Juno", class: "Mage" }] };
+    assert.equal((await save(original, first)).statusCode, 200);
+    const stale = await save(original, second);
+    assert.equal(stale.statusCode, 409);
+    assert.equal(stale.json().code, "stale_room_sheet");
+    assert.deepEqual((await read(id)).metadata.gameCharacterCards, first.gameCharacterCards);
+    const spoilers = { ...first, gameStoryArc: "The harbor" };
+    await storage.patchMetadata(id, { gameStoryArc: "A new island" });
+    assert.equal((await save(spoilers, { ...first, gameStoryArc: "The docks" })).statusCode, 409);
+    assert.equal((await save(first, second)).statusCode, 200, "a fresh sheet does not depend on the story arc");
+    assert.equal((await read(id)).metadata.gameStoryArc, "A new island");
+    const competing = await patchBehindWrite(id, first, {
+      multiplayerSheetBase: { roomId: room.roomId, expected: second },
+      ...original,
+    });
+    assert.equal(competing.statusCode, 409);
+    assert.equal(competing.json().code, "stale_room_sheet");
+    assert.deepEqual((await read(id)).metadata.gameCharacterCards, first.gameCharacterCards);
+  });
   const failures: string[] = [];
   for (const { name, run } of cases) {
     try {

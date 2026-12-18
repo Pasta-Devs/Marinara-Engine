@@ -117,6 +117,9 @@ export async function validateNewRoomHumanGameName(db: DB, chatId: string, name:
     key &&
     named.length === 1 &&
     removedPlayerCard(named[0]!, participants) &&
+    // The old seat must receive any pending GM changes before its card can be rebound.
+    record(metadata.multiplayer).generation !== "running" &&
+    !metadata.multiplayerGamePending &&
     ![...records(metadata.gameNpcs), ...records(metadata.gamePartyArcs)].some((row) => nameKey(row.name) === key)
   )
     return;
@@ -150,6 +153,18 @@ export async function ensureRoomHumanGameCards(
     const matches = cards.filter(
       (card) => card.multiplayerParticipantId === participant.id || nameKey(card.name) === key,
     );
+    // A model can return two spellings for one player at setup. Neither unbound row
+    // establishes ownership. Give the player the same fresh card as an omitted row.
+    if (
+      matches.length > 1 &&
+      room.status === "active" &&
+      !room.round &&
+      current.metadata.gameSessionStatus === "ready" &&
+      matches.every((card) => !card.multiplayerParticipantId)
+    ) {
+      for (const duplicate of matches) cards.splice(cards.indexOf(duplicate), 1);
+      matches.length = 0;
+    }
     if (
       matches.length > 1 ||
       (matches[0]?.multiplayerParticipantId &&

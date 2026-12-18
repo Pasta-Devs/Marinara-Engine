@@ -782,119 +782,120 @@ export async function saveGameRulesetAdvancement(
   swipeIndex: number,
   definition: RulesetDefinition,
   turn: Pick<GameRulesetSheetTurn, "builds" | "baseBuilds">,
+  options?: { newMessageInTransaction: true },
 ): Promise<void> {
   const { builds, baseBuilds } = turn;
   // A prepare edits the build on a ruleset with neither advancement nor a party sheet.
   if (!definition.sheet.advancement && !definition.party && Object.keys(builds).length === 0) return;
   const chats = createChatsStorage(db);
-  await withChatMetadataPatchQueue(chatId, () =>
-    withMessageExtraPatchQueue(messageId, () =>
-      db.transaction(async () => {
-        const message = await chats.getMessage(messageId);
-        if (!message || message.chatId !== chatId || message.activeSwipeIndex !== swipeIndex)
-          throw new Error("Advancement reply is no longer active");
-        const messages = await chats.listMessages(chatId);
-        const index = messages.findIndex((entry) => entry.id === messageId);
-        const existing = advancementChanges(parseJsonRecord(message.extra).rulesetAdvancement);
-        let snapshots: AdvancementChange[] = [];
-        await chats.patchMetadata(
-          chatId,
-          (metadata) => {
-            if (definition.party) metadata = { ...metadata, gamePartySheet: metadata.gamePartySheet ?? null };
-            const cards = advancementCards(metadata);
-            const hasSnapshots = messages.some(
-              (entry) => advancementChanges(parseJsonRecord(entry.extra).rulesetAdvancement).length > 0,
-            );
-            const baseline = hasSnapshots ? advancementChanges(metadata.gameRulesetAdvancementBase) : [];
-            const known = new Set(baseline.map((entry) => entry.name));
-            for (const card of cards) {
-              if (typeof card.name !== "string") continue;
-              const name = advancementCardName(card);
-              if (known.has(name)) continue;
-              const read = card.rulesetSheet == null ? null : rulesetSheetEnvelopeSchema.safeParse(card.rulesetSheet);
-              if (read && !read.success) continue;
-              const before = read?.success ? read.data : null;
-              baseline.push({ name, before, after: before });
-              known.add(name);
-            }
-            const recorded = { ...metadata, gameRulesetAdvancementBase: baseline };
-            // A continuation builds on its own snapshot; a new swipe starts before its message.
-            const startCards = projectAdvancementCards(
-              recorded,
-              messages,
-              messages.slice(0, index + (existing.length ? 1 : 0)),
-            ) as Record<string, unknown>[];
-            const seen = new Set<string>();
-            snapshots = startCards.flatMap((card) => {
-              if (typeof card.name !== "string") return [];
-              const key = advancementCardName(card);
-              if (seen.has(key)) return [];
-              const parsed = card.rulesetSheet == null ? null : rulesetSheetEnvelopeSchema.safeParse(card.rulesetSheet);
-              if (parsed && !parsed.success) {
-                if (builds[key]) throw new Error("Advancement sheet is unreadable");
-                return [];
-              }
-              seen.add(key);
-              const previous = parsed?.success ? parsed.data : null;
-              let after = previous;
-              const build = builds[key];
-              const sheetDefinition = key === RULESET_PARTY_KEY ? rulesetPartyDefinition(definition) : definition;
-              if (build) {
-                if (!sheetDefinition) throw new Error("Party sheet no longer exists");
-                const migrated = previous ? readRulesetSheetEnvelope(sheetDefinition, previous) : null;
-                if (previous && !migrated) throw new Error("Advancement sheet is unreadable");
-                const current = structuredClone(migrated?.build ?? defaultRulesetSheetBuild(sheetDefinition));
-                const base = baseBuilds[key];
-                if (!base) throw new Error("Advancement has no starting build");
-                for (const group of ["fields", "abilities", "skills", "saves"] as const) {
-                  for (const [id, value] of Object.entries(build[group])) {
-                    if (value === base[group][id]) continue;
-                    if (current[group][id] !== base[group][id])
-                      throw new Error(`Advancement conflicts with an edited ${group}.${id}`);
-                    (current[group] as Record<string, string | number | boolean>)[id] = value;
-                  }
-                }
-                // A list a prepare changed (its prepared marks, a row it added), whole.
-                for (const [id, rows] of Object.entries(build.lists)) {
-                  if (isDeepStrictEqual(rows, base.lists[id])) continue;
-                  if (!isDeepStrictEqual(current.lists[id], base.lists[id]))
-                    throw new Error(`Advancement conflicts with an edited lists.${id}`);
-                  current.lists[id] = rows;
-                }
-                after = rulesetSheetEnvelopeSchema.parse({
-                  ...migrated,
-                  v: rulesetSheetStamp(definition, previous),
-                  build: current,
-                });
-                storedRulesetSheetsSchema.parse({ [definition.id]: after });
-              }
-              return [{ name: key, before: previous, after }];
-            });
-            if (Object.keys(builds).some((key) => !seen.has(key))) throw new Error("Advancement card no longer exists");
-            const beforeMessages = messages.map((entry) =>
-              entry.id === messageId
-                ? {
-                    ...entry,
-                    extra: {
-                      rulesetAdvancement: snapshots.map((snapshot) => ({ ...snapshot, after: snapshot.before })),
-                    },
-                  }
-                : entry,
-            );
-            const nextMessages = messages.map((entry) =>
-              entry.id === messageId ? { ...entry, extra: { rulesetAdvancement: snapshots } } : entry,
-            );
-            return {
-              gameRulesetAdvancementBase: baseline,
-              ...advancementMetadata(projectAdvancementCards(recorded, beforeMessages, nextMessages), metadata),
-            };
-          },
-          { metadataQueueHeld: true },
+  const write = async () => {
+    const message = await chats.getMessage(messageId);
+    if (!message || message.chatId !== chatId || message.activeSwipeIndex !== swipeIndex)
+      throw new Error("Advancement reply is no longer active");
+    const messages = await chats.listMessages(chatId);
+    const index = messages.findIndex((entry) => entry.id === messageId);
+    const existing = advancementChanges(parseJsonRecord(message.extra).rulesetAdvancement);
+    let snapshots: AdvancementChange[] = [];
+    await chats.patchMetadata(
+      chatId,
+      (metadata) => {
+        if (definition.party) metadata = { ...metadata, gamePartySheet: metadata.gamePartySheet ?? null };
+        const cards = advancementCards(metadata);
+        const hasSnapshots = messages.some(
+          (entry) => advancementChanges(parseJsonRecord(entry.extra).rulesetAdvancement).length > 0,
         );
-        await chats.updateMessageExtraForSwipe(messageId, swipeIndex, { rulesetAdvancement: snapshots }, undefined, {
-          messageQueueHeld: true,
+        const baseline = hasSnapshots ? advancementChanges(metadata.gameRulesetAdvancementBase) : [];
+        const known = new Set(baseline.map((entry) => entry.name));
+        for (const card of cards) {
+          if (typeof card.name !== "string") continue;
+          const name = advancementCardName(card);
+          if (known.has(name)) continue;
+          const read = card.rulesetSheet == null ? null : rulesetSheetEnvelopeSchema.safeParse(card.rulesetSheet);
+          if (read && !read.success) continue;
+          const before = read?.success ? read.data : null;
+          baseline.push({ name, before, after: before });
+          known.add(name);
+        }
+        const recorded = { ...metadata, gameRulesetAdvancementBase: baseline };
+        // A continuation builds on its own snapshot; a new swipe starts before its message.
+        const startCards = projectAdvancementCards(
+          recorded,
+          messages,
+          messages.slice(0, index + (existing.length ? 1 : 0)),
+        ) as Record<string, unknown>[];
+        const seen = new Set<string>();
+        snapshots = startCards.flatMap((card) => {
+          if (typeof card.name !== "string") return [];
+          const key = advancementCardName(card);
+          if (seen.has(key)) return [];
+          const parsed = card.rulesetSheet == null ? null : rulesetSheetEnvelopeSchema.safeParse(card.rulesetSheet);
+          if (parsed && !parsed.success) {
+            if (builds[key]) throw new Error("Advancement sheet is unreadable");
+            return [];
+          }
+          seen.add(key);
+          const previous = parsed?.success ? parsed.data : null;
+          let after = previous;
+          const build = builds[key];
+          const sheetDefinition = key === RULESET_PARTY_KEY ? rulesetPartyDefinition(definition) : definition;
+          if (build) {
+            if (!sheetDefinition) throw new Error("Party sheet no longer exists");
+            const migrated = previous ? readRulesetSheetEnvelope(sheetDefinition, previous) : null;
+            if (previous && !migrated) throw new Error("Advancement sheet is unreadable");
+            const current = structuredClone(migrated?.build ?? defaultRulesetSheetBuild(sheetDefinition));
+            const base = baseBuilds[key];
+            if (!base) throw new Error("Advancement has no starting build");
+            for (const group of ["fields", "abilities", "skills", "saves"] as const) {
+              for (const [id, value] of Object.entries(build[group])) {
+                if (value === base[group][id]) continue;
+                if (current[group][id] !== base[group][id])
+                  throw new Error(`Advancement conflicts with an edited ${group}.${id}`);
+                (current[group] as Record<string, string | number | boolean>)[id] = value;
+              }
+            }
+            // A list a prepare changed (its prepared marks, a row it added), whole.
+            for (const [id, rows] of Object.entries(build.lists)) {
+              if (isDeepStrictEqual(rows, base.lists[id])) continue;
+              if (!isDeepStrictEqual(current.lists[id], base.lists[id]))
+                throw new Error(`Advancement conflicts with an edited lists.${id}`);
+              current.lists[id] = rows;
+            }
+            after = rulesetSheetEnvelopeSchema.parse({
+              ...migrated,
+              v: rulesetSheetStamp(definition, previous),
+              build: current,
+            });
+            storedRulesetSheetsSchema.parse({ [definition.id]: after });
+          }
+          return [{ name: key, before: previous, after }];
         });
-      }),
-    ),
-  );
+        if (Object.keys(builds).some((key) => !seen.has(key))) throw new Error("Advancement card no longer exists");
+        const beforeMessages = messages.map((entry) =>
+          entry.id === messageId
+            ? {
+                ...entry,
+                extra: {
+                  rulesetAdvancement: snapshots.map((snapshot) => ({ ...snapshot, after: snapshot.before })),
+                },
+              }
+            : entry,
+        );
+        const nextMessages = messages.map((entry) =>
+          entry.id === messageId ? { ...entry, extra: { rulesetAdvancement: snapshots } } : entry,
+        );
+        return {
+          gameRulesetAdvancementBase: baseline,
+          ...advancementMetadata(projectAdvancementCards(recorded, beforeMessages, nextMessages), metadata),
+        };
+      },
+      { metadataQueueHeld: true },
+    );
+    await chats.updateMessageExtraForSwipe(messageId, swipeIndex, { rulesetAdvancement: snapshots }, undefined, {
+      messageQueueHeld: true,
+    });
+  };
+  // The room already holds the metadata queue and transaction. Its new message
+  // is invisible to other writers until commit, so no message queue can race it.
+  if (options?.newMessageInTransaction) return write();
+  await withChatMetadataPatchQueue(chatId, () => withMessageExtraPatchQueue(messageId, () => db.transaction(write)));
 }

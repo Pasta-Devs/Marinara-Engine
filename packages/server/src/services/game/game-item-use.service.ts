@@ -29,6 +29,7 @@ import {
   setGameInventoryStackQuantity,
   type RulesetMaterialTaken,
 } from "@marinara-engine/shared";
+import { assertSoloGameSettled, hostsLiveRoom } from "../multiplayer/generation-policy.js";
 import type { DB } from "../../db/connection.js";
 import { resolveVisibleGameStateAnchor } from "../../routes/generate/generate-route-utils.js";
 import { createChatsStorage, withChatMetadataPatchQueue } from "../storage/chats.storage.js";
@@ -134,10 +135,7 @@ function useForCarrier(
   stackId: string,
   live: RulesetLiveStates,
   roll: (sides: number) => number,
-  /** One of its further uses (1.267, 1.519), by its place in `moreUses` from 1. */
-  more?: number,
-  /** How long what it makes lasts (1.760), by its place in `makesItems.lasts` from 1. */
-  lasts?: number,
+  options: { more?: number; lasts?: number; newId?: () => string },
 ): { outcome: RulesetItemUseOutcome; live: RulesetLiveStates; revealed?: string } {
   const stack = stacks.find((each) => each.id === stackId);
   const holder = stack?.holder;
@@ -160,8 +158,7 @@ function useForCarrier(
     stackId,
     user: { name, build: card?.build ?? defaultRulesetSheetBuild(context.definition), live: live[key] },
     roll,
-    ...(more !== undefined ? { more } : {}),
-    ...(lasts !== undefined ? { lasts } : {}),
+    ...options,
   });
   if (!outcome.ok && revealed) {
     // What it truly does is nothing the rules work out: it is still found out, and the Game Master
@@ -207,8 +204,8 @@ export function gameInventoryItemUser(
   let used = false;
   const roll = rulesetCombatRoller(seed, 0);
   return {
-    useItem: (stacks, stackId) => {
-      const done = useForCarrier(context, itemOf, stacks, stackId, live, roll);
+    useItem: (stacks, stackId, newId) => {
+      const done = useForCarrier(context, itemOf, stacks, stackId, live, roll, { newId });
       if (!done.outcome.ok) return { ok: false, reason: done.outcome.reason };
       live = done.live;
       used = true;
@@ -277,7 +274,7 @@ export async function rollGameFightItemGate(
 }
 
 /** A use refused inside the transaction, so nothing it touched is written. */
-class ItemUseRefused extends Error {
+export class ItemUseRefused extends Error {
   constructor(
     readonly reason: RulesetItemUseRefusal | "no-state",
     readonly heldBy?: string[],
@@ -301,32 +298,9 @@ export async function useGameRulesetItem(
   const book = context ? await loadGameInventoryItemBook(db, { chatId }, "player") : undefined;
   if (!context || !book)
     return { ok: false, status: 409, error: "This game has no ruleset items", reason: "no-ruleset" };
-  let outcome: Extract<ReturnType<typeof useRulesetItemOutsideFight>, { ok: true }> | null = null;
-  let revealed: string | undefined;
-  let rulesetLive: RulesetLiveStates = {};
-  let committed: Awaited<ReturnType<typeof applyGameInventoryChangeHeld<null>>> = null;
   try {
-    await withChatMetadataPatchQueue(chatId, () =>
-      db.transaction(async () => {
-        const states = createGameStateStorage(db);
-        const visibleAnchor = resolveVisibleGameStateAnchor(await createChatsStorage(db).listMessages(chatId));
-        const row = await states.getForGeneration(chatId, { preferLatestVisible: true, visibleAnchor });
-        // A game with no state yet uses it on a fresh sheet, and the row is made as it is written.
-        const stored: RulesetLiveStates = parseStoredRulesetLive(row?.rulesetLive) ?? {};
-        let next: RulesetLiveStates = stored;
-        committed = await applyGameInventoryChangeHeld(db, chatId, (stacks) => {
-          const done = useForCarrier(context, book.itemOf, stacks, stackId, stored, roll, more, lasts);
-          if (!done.outcome.ok) throw new ItemUseRefused(done.outcome.reason, done.outcome.heldBy);
-          outcome = done.outcome;
-          revealed = done.revealed;
-          next = done.live;
-          return { stacks: done.outcome.stacks, journal: done.outcome.journal, value: null };
-        });
-        if (!committed || !outcome) throw new ItemUseRefused("no-stack");
-        const written = await writeGameRulesetLive(db, chatId, visibleAnchor, next);
-        if (!written) throw new ItemUseRefused("no-state");
-        rulesetLive = parseStoredRulesetLive(written.rulesetLive) ?? {};
-      }),
+    return await withChatMetadataPatchQueue(chatId, () =>
+      db.transaction((tx) => useGameRulesetItemHeld(tx, chatId, stackId, context, book, { roll, more, lasts })),
     );
   } catch (error) {
     if (!(error instanceof ItemUseRefused)) throw error;
@@ -344,17 +318,50 @@ export async function useGameRulesetItem(
       };
     return { ok: false, status: 409, error: `The item could not be used (${error.reason})`, reason: error.reason };
   }
-  const used = outcome as Extract<ReturnType<typeof useRulesetItemOutsideFight>, { ok: true }> | null;
-  const done = committed as Awaited<ReturnType<typeof applyGameInventoryChangeHeld<null>>>;
-  if (!used || !done) return { ok: false, status: 404, error: "Chat not found", reason: "no-stack" };
+}
+
+/** For the game screen and a room action that already owns the chat queue and transaction.
+ * Throw on refusal so the caller rolls back the item, sheet and any room receipt together. */
+export async function useGameRulesetItemHeld(
+  db: DB,
+  chatId: string,
+  stackId: string,
+  context: GameRulesetSheetContext,
+  book: RulesetItemBook,
+  options: { roll?: (sides: number) => number; more?: number; lasts?: number; guestHolder?: string; room?: boolean },
+): Promise<Extract<GameItemUseResult, { ok: true }>> {
+  const { roll = rollDieSecurely, more, lasts, guestHolder } = options;
+  const states = createGameStateStorage(db);
+  const visibleAnchor = resolveVisibleGameStateAnchor(await createChatsStorage(db).listMessages(chatId));
+  const row = await states.getForGeneration(chatId, { preferLatestVisible: true, visibleAnchor });
+  const stored: RulesetLiveStates = parseStoredRulesetLive(row?.rulesetLive) ?? {};
+  const committed = await applyGameInventoryChangeHeld(db, chatId, async (stacks, metadata) => {
+    // A stale Game screen must not bypass the room's spend-and-submit operation.
+    if (!options.room && hostsLiveRoom(metadata)) throw new ItemUseRefused("forbidden");
+    const done = useForCarrier(context, book.itemOf, stacks, stackId, stored, roll, { more, lasts });
+    if (!done.outcome.ok) throw new ItemUseRefused(done.outcome.reason, done.outcome.heldBy);
+    // Taking up what the use creates and losing what a worn item sustained change this
+    // same row. Apply both on top of the use, inside the caller's transaction.
+    if (!(await writeGameRulesetLive(db, chatId, visibleAnchor, done.live))) throw new ItemUseRefused("no-state");
+    return {
+      guestHolder,
+      stacks: done.outcome.stacks,
+      journal: done.outcome.journal,
+      value: { revealed: done.revealed, said: done.outcome.said },
+    };
+  });
+  if (!committed) throw new ItemUseRefused("no-stack");
+  const { said, revealed } = committed.value;
+  const written = await states.getForGeneration(chatId, { preferLatestVisible: true, visibleAnchor });
+  if (!written) throw new ItemUseRefused("no-state");
   return {
     ok: true,
-    inventory: done.stacks,
-    rulesetLive,
-    said: used.said,
-    line: rulesetItemUseLine(used.said),
+    inventory: committed.stacks,
+    rulesetLive: parseStoredRulesetLive(written.rulesetLive) ?? {},
+    said,
+    line: rulesetItemUseLine(said),
     ...(revealed ? { revealed } : {}),
-    ...(done.playerStats ? { playerStats: done.playerStats } : {}),
+    ...(committed.playerStats ? { playerStats: committed.playerStats } : {}),
   };
 }
 
@@ -403,6 +410,7 @@ export async function restGameRulesetCharacter(
         const stored: RulesetLiveStates = parseStoredRulesetLive(row?.rulesetLive) ?? {};
         // What they carry counts, as on their sheet: an Amulet of Health's hit points are healed to.
         const chat = await createChatsStorage(db).getById(chatId);
+        assertSoloGameSettled(parseJsonRecord(chat?.metadata));
         const held = book
           ? rulesetSheetItems(
               { itemOf: book.itemOf },
@@ -525,26 +533,42 @@ export async function setGameRulesetLive(
   chatId: string,
   character: string,
   live: RulesetLiveStates[string] | null,
+  room?: { roomId: string; expected: RulesetLiveStates[string] | null },
 ): Promise<{ ok: true; rulesetLive: RulesetLiveStates } | { ok: false; status: 404 | 409; error: string }> {
-  const context = await loadGameRulesetSheetContext(db, chatId);
-  if (!context) return { ok: false, status: 409, error: "This game has no ruleset" };
-  const found = cardAndBag(context, character);
-  if (!found) return { ok: false, status: 404, error: "No such character" };
-  const key = normalizeCharacterLookupName(found.card.name);
-  let result: RulesetLiveStates | null = null;
-  await withChatMetadataPatchQueue(chatId, () =>
-    db.transaction(async () => {
-      const states = createGameStateStorage(db);
-      const visibleAnchor = resolveVisibleGameStateAnchor(await createChatsStorage(db).listMessages(chatId));
-      const row = await states.getForGeneration(chatId, { preferLatestVisible: true, visibleAnchor });
-      const next: RulesetLiveStates = { ...(parseStoredRulesetLive(row?.rulesetLive) ?? {}) };
+  return withChatMetadataPatchQueue(chatId, () =>
+    db.transaction(async (tx) => {
+      const chats = createChatsStorage(tx);
+      const metadata = parseJsonRecord((await chats.getById(chatId))?.metadata);
+      assertSoloGameSettled(metadata);
+      const context = await loadGameRulesetSheetContext(tx, chatId);
+      if (!context) return { ok: false, status: 409, error: "This game has no ruleset" } as const;
+      const found = cardAndBag(context, character);
+      if (!found) return { ok: false, status: 404, error: "No such character" } as const;
+      const key = normalizeCharacterLookupName(found.card.name);
+      const visibleAnchor = resolveVisibleGameStateAnchor(await chats.listMessages(chatId));
+      const row = await createGameStateStorage(tx).getForGeneration(chatId, {
+        preferLatestVisible: true,
+        visibleAnchor,
+      });
+      const next = parseStoredRulesetLive(row?.rulesetLive) ?? {};
+      // A guest may have healed this same character since the host opened the sheet.
+      // Compare just the displayed entry, under the same queue as the guest's item use.
+      if (hostsLiveRoom(metadata) || room) {
+        if (
+          !room ||
+          !hostsLiveRoom(metadata) ||
+          parseJsonRecord(metadata.multiplayer).roomId !== room.roomId ||
+          JSON.stringify(next[key] ?? null) !== JSON.stringify(room.expected)
+        )
+          return { ok: false, status: 409, error: "The shared sheet changed" } as const;
+      }
       if (live && Object.keys(live).length > 0) next[key] = live;
       else delete next[key];
-      const written = await writeGameRulesetLive(db, chatId, visibleAnchor, next);
-      result = written ? (parseStoredRulesetLive(written.rulesetLive) ?? {}) : null;
+      const written = await writeGameRulesetLive(tx, chatId, visibleAnchor, next);
+      if (!written) return { ok: false, status: 404, error: "Chat not found" } as const;
+      return { ok: true, rulesetLive: parseStoredRulesetLive(written.rulesetLive) ?? {} } as const;
     }),
   );
-  return result ? { ok: true, rulesetLive: result } : { ok: false, status: 404, error: "Chat not found" };
 }
 
 /** A rest the sheet refused, so nothing it touched is written. */

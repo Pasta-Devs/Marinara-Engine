@@ -30,13 +30,11 @@ import {
   tileShadow,
   heightWash,
 } from "../../lib/tactical-board-look";
+import { rulesetAimTake, rulesetAimTurning, type RulesetCellChoice } from "../../lib/ruleset-aim";
 import {
   rulesetAimCatchesAllies,
-  rulesetAimTake,
   rulesetAimTemplate,
-  rulesetAimTurning,
   rulesetBoardCells,
-  type RulesetCellChoice,
   RULESET_BOARD_FOG_KEYS,
   RULESET_BOARD_LIGHT_KEYS,
   rulesetCellKey,

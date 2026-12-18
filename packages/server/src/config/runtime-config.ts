@@ -17,6 +17,7 @@ export {
   detectSteamOs,
   getEnvFilePath,
   getMonorepoRoot,
+  loadMultiplayerTlsOptions,
   loadTlsOptions,
   reloadRuntimeEnv,
   saveRequestTimeoutSettings,

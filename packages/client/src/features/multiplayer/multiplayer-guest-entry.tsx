@@ -5,7 +5,7 @@ import {
   readGuestParentMessage,
   type MultiplayerGuestPresentation,
 } from "./multiplayer-guest-channel";
-import { MULTIPLAYER_LIMITS, type MultiplayerAction } from "@marinara-engine/shared";
+import { multiplayerActionLimit, type MultiplayerAction } from "@marinara-engine/shared";
 import { generateClientId } from "../../lib/utils";
 import "./multiplayer-guest.css";
 
@@ -41,7 +41,7 @@ if (rootElement && window.parent !== window && !("MarinaraAndroidNative" in wind
     if (!port || closed || pending.size >= 4) return Promise.resolve(false);
     const id = generateClientId();
     const wire = JSON.stringify({ type: "action", id, action });
-    if (new TextEncoder().encode(wire).byteLength > MULTIPLAYER_LIMITS.actionBytes) return Promise.resolve(false);
+    if (new TextEncoder().encode(wire).byteLength > multiplayerActionLimit(action)) return Promise.resolve(false);
     return new Promise((settle) => {
       const timeout = setTimeout(() => {
         pending.delete(id);

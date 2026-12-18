@@ -124,6 +124,35 @@ try {
     "Explicitly hidden ordinary messages keep their visibility on regeneration",
   );
   assert.equal(hiddenExtra.hiddenFromAI, true);
+
+  // A hidden command carries encrypted reasoning across the next command-only reroll.
+  await chats.patchMetadata(chat.id, { excludePastReasoning: false });
+  const reasoning = [{ type: "reasoning", id: "rs_anchor", encrypted_content: "opaque", summary: [] }];
+  const previous = await chats.createMessage({ chatId: chat.id, role: "assistant", content: "" });
+  assert.ok(previous);
+  await chats.updateMessageExtra(previous.id, {
+    hiddenFromAI: true,
+    hiddenFromUser: true,
+    commandOnly: true,
+    encryptedReasoning: reasoning,
+  });
+  await chats.createMessage({ chatId: chat.id, role: "user", content: "Again." });
+  const target = await chats.createMessage({ chatId: chat.id, role: "assistant", content: "Try again." });
+  assert.ok(target);
+  content = '[react: emoji="😂"]';
+  await generate(target.id);
+  const anchor = JSON.parse((await chats.getMessage(target.id))!.extra);
+  assert.equal(anchor.commandOnly, true);
+  assert.deepEqual(anchor.encryptedReasoning, reasoning);
+  const rerolled = await chats.getSwipes(target.id);
+  assert.deepEqual(JSON.parse(rerolled[1]!.extra).encryptedReasoning, reasoning);
+
+  await chats.patchMetadata(chat.id, { excludePastReasoning: true });
+  await generate(target.id);
+  assert.equal(JSON.parse((await chats.getMessage(target.id))!.extra).encryptedReasoning, null);
+  const history = await chats.getSwipes(target.id);
+  assert.deepEqual(JSON.parse(history[1]!.extra).encryptedReasoning, reasoning);
+  assert.equal(JSON.parse(history[2]!.extra).encryptedReasoning, null);
 } finally {
   await provider.close();
   await app.close();

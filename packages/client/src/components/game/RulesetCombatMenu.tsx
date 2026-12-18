@@ -18,12 +18,10 @@ import { SearchInput } from "../ui/SearchInput";
 import { useRulesetKinds } from "./RulesetKindsContext";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
+import { rulesetAimSoFar, rulesetAimTurning, type RulesetCellChoice } from "../../lib/ruleset-aim";
 import {
-  rulesetAimSoFar,
   rulesetDistanceText,
   rulesetBeyondText,
-  rulesetAimTurning,
-  type RulesetCellChoice,
   rulesetOptionHasAim,
   rulesetOptionNeedsAim,
   rulesetSelfAim,
