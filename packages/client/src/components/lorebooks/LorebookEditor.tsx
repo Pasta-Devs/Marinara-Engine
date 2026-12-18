@@ -1197,15 +1197,18 @@ export function LorebookEditor() {
     useUIStore.setState({ lorebookDetailInitialEntryId: null });
     jumpToEntry(requestedEntryId);
   }, [entries, isLoading, jumpToEntry, requestedEntryId]);
-  // A deep link (e.g. the reply checkup's "lorebook budget" row) asked for a specific Overview field.
-  const initialFieldRef = useRef(useUIStore.getState().lorebookDetailInitialField);
+  // A deep link (e.g. the reply checkup's "lorebook budget" row) asked for a specific Overview field. Watched and
+  // cleared like the entry request above, so an editor that is already open still moves to it (#11134).
+  const requestedField = useUIStore((s) => s.lorebookDetailInitialField);
   useEffect(() => {
-    const field = initialFieldRef.current;
-    if (!field || isLoading || activeTab !== "overview") return;
-    initialFieldRef.current = null;
-    const target = contentRef.current?.querySelector<HTMLElement>(`[data-lorebook-field="${CSS.escape(field)}"]`);
-    if (target) scrollToElement(target);
-  }, [activeTab, isLoading, contentRef, scrollToElement]);
+    if (!requestedField || isLoading) return;
+    const target = contentRef.current?.querySelector<HTMLElement>(
+      `[data-lorebook-field="${CSS.escape(requestedField)}"]`,
+    );
+    if (!target) return;
+    useUIStore.setState({ lorebookDetailInitialField: null });
+    scrollToElement(target);
+  }, [requestedField, isLoading, contentRef, scrollToElement]);
   const entryNameById = useMemo(() => new Map(entries.map((entry) => [entry.id, entry.name])), [entries]);
   const activeChatForTest = useMemo(
     () =>

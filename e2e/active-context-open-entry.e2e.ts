@@ -22,14 +22,18 @@ async function addEntries(request: APIRequestContext, bookId: string, prefix: st
   return entries;
 }
 
-/** Asks the open editor for an entry the way every opener does. */
+/** Asks the open editor for an entry the way every opener does, or for a field as the reply checkup does. */
 async function requestEntry(page: Page, bookId: string, entryId: string) {
+  await openLorebook(page, bookId, { initialTab: "entries", entryId });
+}
+
+async function openLorebook(page: Page, bookId: string, options: Record<string, string>) {
   await page.evaluate(
     async (args) => {
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-      useUIStore.getState().openLorebookDetail(args.bookId, { initialTab: "entries", entryId: args.entryId });
+      useUIStore.getState().openLorebookDetail(args.bookId, args.options);
     },
-    { bookId, entryId },
+    { bookId, options },
   );
 }
 
@@ -91,6 +95,9 @@ for (const mode of ["roleplay", "conversation"] as const) {
       // and an entry in another lorebook.
       await requestEntry(page, other.id, otherEntries[26]!.id);
       await expectEntryOpen(page, otherEntries[26]!.id);
+      // The reply checkup's "lorebook budget" link moves the open editor to the Token Budget field.
+      await openLorebook(page, book.id, { initialTab: "overview", field: "token-budget" });
+      await expect(page.locator('[data-lorebook-field="token-budget"]')).toBeInViewport();
     } finally {
       await page.close();
       await request.delete(`/api/chats/${chat.id}?force=true`).catch(() => undefined);
