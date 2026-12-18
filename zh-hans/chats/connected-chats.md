@@ -128,6 +128,6 @@
 
 - **Discord webhook URL**：一个没有标签的输入框，只有一段以 `https://discord.com/api/webhooks/` 开头的占位文字。粘贴 webhook URL，就能把这个聊天的消息镜像到 Discord 频道。它另有专门的指南。
 - **Allow Noodle references**(允许引用 Noodle)：让 Noodle 时间线拉取这个聊天的最近消息。它默认关闭，只有安装了 Noodle 才会显示。
-- **Allow character DMs**(允许角色发私聊)（Roleplay）：让 Roleplay 角色在故事里主动给你开一条新的 Conversation 私聊。它默认关闭，即使没有连接也能用。如果 Roleplay 连接了 Conversation，消息会发到 Conversation 里。消息上方有一张写着 Roleplay 名称的 **From** 卡片，显示这条私聊所回应的 Roleplay 消息。角色把这张卡片当作来自故事的上下文来读，而不是你在私聊里写的话。Roleplay 回复里，在私聊发出的位置会显示一张 **Text from** 卡片，旁白在之后的轮次里会记得它。旁白也可以把私聊消息发到和该角色的私聊里，而不是所连的那个聊天。
+- **Allow character DMs**(允许角色发私聊)（Roleplay）：让 Roleplay 角色在故事里主动给你开一条新的 Conversation 私聊。它默认关闭，即使没有连接也能用。如果 Roleplay 连接了 Conversation，且该角色在这个 Conversation 里，消息会改为发到这个 Conversation 里；不在其中的角色会在单独的私聊里给你发消息。消息上方有一张写着 Roleplay 名称的 **From** 卡片，显示这条私聊所回应的 Roleplay 消息。角色把这张卡片当作来自故事的上下文来读，而不是你在私聊里写的话。Roleplay 回复里，在私聊发出的位置会显示一张 **Text from** 卡片，旁白在之后的轮次里会记得它。旁白也可以把私聊消息发到和该角色的私聊里，而不是所连的那个聊天。
 
 你回复角色的私聊时，Conversation 会被告知这是在发文字消息，而与那个角色当面见面的情节会在 Roleplay 里继续。`<influence>` 开启时，它会用 `<influence>` 传递这一点，而不是用 `[scene]` 开始一个场景。和同一聊天里其他角色的约定，仍然可以开始场景。
