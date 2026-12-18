@@ -918,11 +918,15 @@ A method throws for a path that is absolute, has an empty, `.` or `..` part, con
 
 The call returns `{ status, files, bytes, skipped }`:
 
-- `copied`: it copied every plain file, kept each file's date, and checked each copy's size and SHA-256 against the original. Links and other entries are never followed or copied; their paths are in `skipped`.
-- `nothing-to-copy`: the folder does not exist.
-- `already-done`: an earlier call copied the folder or found nothing to copy. The Engine records the outcome inside the package's folder, so the copy runs once and a backup carries the record.
+- `copied` means the Engine finished the copy. It kept the date of each file it copied and checked its size and SHA-256 against the original. `files` and `bytes` count only what it copied.
+- `nothing-to-copy` means the old folder does not exist.
+- `already-done` means a previous call finished. The Engine keeps the result in the package folder.
 
-The old folder stays where it is. Deleting it is the package's decision, once it trusts the copy. `into` must be empty, apart from the Engine's records: the copy never merges with files the package already keeps. When a copy fails its check or a file cannot be read, the call removes what it copied and its record, leaves the old folder as it was, and throws. It also throws, before it copies anything, when a file would land on a path `api.files` refuses: a name with `\` or `:`, or a `.marinara` folder at the top of the package's folder. Adopting with `into` avoids the last one. A later call starts again. If the Engine stops during a copy, the next call removes the partial copy first.
+Check `skipped` before deleting any old files. It lists paths the Engine left out, including links. The Engine leaves the old folder intact.
+
+Normally `into` must be empty apart from the Engine's records. If you imported a profile from an installation where the package had already copied its folder, the next call adds missing local files. It skips files that already exist at the destination and unchanged copies left behind by the other installation. Both appear in `skipped`, even if the call copied zero files. A later call returns the same list.
+
+If a read or a check fails, the call throws. Try again after fixing the cause. The Engine keeps restored files and retries the missing ones. It refuses paths that `api.files` cannot use, such as a name with `\` or `:` or a top-level `.marinara` folder. Choose a subfolder for `into` to avoid that last conflict.
 
 A package may adopt a folder only when all of these hold:
 
