@@ -937,7 +937,7 @@ Package servers run as trusted code, so this rule catches mistakes. It is not a 
 
 #### Web routes
 
-`api.registerRoutes(routes, { prefix })` needs the `routes` permission and a prefix of `/api/<package id>` or a path below it. It registers through the same code as `registerPrivilegedRoutes`, so its routes get the same sign-in and admin-secret checks, CSRF check, body limits, error answers, `runInternalRoute` calls and restart rules. It returns a promise of a cleanup function, which the Engine also calls when the package stops. Each route is an object:
+`api.registerRoutes(routes, { prefix })` needs the `routes` permission and a prefix of `/api/<package id>` or a path below it. It registers through the same code as `registerPrivilegedRoutes`, so its routes get the same sign-in and admin-secret checks, CSRF check, body limits, error answers, `runInternalRoute` calls and restart rules. Since 1.869, a media route takes the access of the Engine's own media files instead (see [Capability API 1.869](#capability-api-1869-media-routes)). It returns a promise of a cleanup function, which the Engine also calls when the package stops. Each route is an object:
 
 | Field                          | Meaning                                                                                                                                                                      |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1040,6 +1040,30 @@ await api.registerRoutes(
   { prefix: "/api/my-package" },
 );
 ```
+
+### Capability API 1.869: media routes
+
+A route from `api.registerRoutes` needs a browser signed in with Marinara's login, this computer, or the admin secret. A page sends the admin secret with its API calls, but `<video>`, `<audio>`, `new Audio()` and `<img>` send neither the secret nor the CSRF header the remembered admin access needs. On a device that entered only the admin secret, or on a trusted network with no login, a file such a route sends gets a `403` answer, while the Engine's own avatars, gallery pictures and videos load there.
+
+Set `media: true` on a `GET` route that sends such a file. The route then takes the access the Engine's own media file routes take, such as `/api/avatars/file/<name>`: any device that may open the app may load it, and a device that may not open the app is refused as before. `HEAD` requests to the route get the same access.
+
+```js
+await api.registerRoutes(
+  [
+    {
+      method: "GET",
+      path: "/clips/:name",
+      media: true,
+      handler: (request, { params }) => api.files.serve(`clips/${params.name}`, request, { contentType: "video/mp4" }),
+    },
+  ],
+  { prefix: "/api/my-package" },
+);
+```
+
+- Only a route that sends a file for a page to load should use it. The route must not change anything, because any page the device opens can load it.
+- `media: true` on a route of any other method makes `registerRoutes` throw.
+- It is a soft seam. An Engine before 1.869 ignores `media` and keeps the admin check, so the file loads only where the package's other routes work.
 
 ## Compatibility migration
 

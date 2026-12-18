@@ -896,6 +896,92 @@ try {
       },
     },
     {
+      // 1.869: Calls' clips and soundboard sounds play in <video> and Audio, which send no admin secret.
+      name: "a media route skips the package gate for GET and HEAD, only on GET, and only while it stays one",
+      async run() {
+        const app = Fastify();
+        try {
+          const pkg = installed("media-pack");
+          const prefix = { prefix: "/api/media-pack" };
+          const served: string[] = [];
+          const clip = (request: Request) => {
+            served.push(request.method);
+            return new Response("clip", { headers: { "content-type": "video/mp4" } });
+          };
+          await assert.rejects(
+            () =>
+              registerCapabilityWebRoutes(
+                app,
+                pkg,
+                [{ method: "POST", path: "/up", media: true, handler: clip }],
+                prefix,
+              ),
+            /cannot be a media route/u,
+          );
+          let parsed!: () => void;
+          let release!: () => void;
+          const reached = new Promise<void>((resolve) => (parsed = resolve));
+          const gate = new Promise<void>((resolve) => (release = resolve));
+          // As in the body case above, the first registration's preHandler holds a request past the gate.
+          const stopOlder = await registerCapabilityPrivilegedRoutes(
+            app,
+            pkg,
+            async (routes) => {
+              const preHandler = async (request: import("fastify").FastifyRequest) => {
+                if (request.headers["x-hold"]) {
+                  parsed();
+                  await gate;
+                }
+              };
+              routes.get("/held", { preHandler }, async () => "older");
+            },
+            prefix,
+          );
+          await stopOlder();
+          const stopMedia = await registerCapabilityWebRoutes(
+            app,
+            pkg,
+            [
+              { method: "GET", path: "/clip", media: true, handler: clip },
+              { method: "GET", path: "/list", handler: () => ({ clips: ["clip"] }) },
+              { method: "GET", path: "/held", media: true, handler: clip },
+            ],
+            prefix,
+          );
+          await app.ready();
+          // No admin secret, as a <video> element sends; loopback needs it here (MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK).
+          const media = await app.inject({ method: "GET", url: "/api/media-pack/clip" });
+          assert.equal(media.statusCode, 200, media.body);
+          assert.equal(media.body, "clip");
+          // HEAD shares the GET route's gate. Fastify's HEAD route cannot send a Response yet (an older, separate
+          // problem), so this checks that the request reaches the handler.
+          await app.inject({ method: "HEAD", url: "/api/media-pack/clip" });
+          assert.deepEqual(served, ["GET", "HEAD"]);
+          assert.equal((await app.inject({ method: "HEAD", url: "/api/media-pack/list" })).statusCode, 403);
+          assert.equal((await app.inject({ method: "GET", url: "/api/media-pack/list" })).statusCode, 403);
+          const pending = app.inject({ method: "GET", url: "/api/media-pack/held", headers: { "x-hold": "1" } });
+          await reached;
+          await stopMedia();
+          await registerCapabilityWebRoutes(
+            app,
+            pkg,
+            [
+              { method: "GET", path: "/clip", handler: clip },
+              { method: "GET", path: "/list", handler: () => ({ clips: ["clip"] }) },
+              { method: "GET", path: "/held", handler: clip },
+            ],
+            prefix,
+          );
+          release();
+          const held = await pending;
+          assert.equal(held.statusCode, 403, "the route stopped being a media route, so the gate runs at dispatch");
+          assert.equal((await app.inject({ method: "GET", url: "/api/media-pack/clip" })).statusCode, 403);
+        } finally {
+          await app.close();
+        }
+      },
+    },
+    {
       name: "a package that kept its activation context cannot turn its routes back on after it stopped",
       async run() {
         const id = "stopped-routes";
