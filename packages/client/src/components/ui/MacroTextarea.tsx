@@ -192,7 +192,7 @@ function ExpandedMacroEditor({
           readOnly={readOnly}
           maxLength={maxLength}
           className={cn(
-            "min-h-0 flex-1 resize-none bg-[var(--sidebar)] p-4 text-sm leading-6 text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)]",
+            "min-h-0 flex-1 resize-none bg-[var(--sidebar)] p-4 text-sm leading-6 text-[var(--foreground)] outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--primary)]/40 placeholder:text-[var(--muted-foreground)]",
             fontClassName,
           )}
           spellCheck={false}

@@ -315,7 +315,7 @@ export interface RulesetFightState {
   /** The loot table each opponent built from the bestiary carries, by combatant id: what a win rolls. */
   lootTables?: Record<string, string>;
   /** What the turn being played has done so far, kept while a window it opened waits on a person:
-   *  the rest of the turn picks up from here rather than from its start (re-test 11: an archer that
+   *  the rest of the turn picks up from here rather than from its start (an archer that
    *  shot, waited on Elara's Shield, then walked in as though it never had). */
   turnSoFar?: {
     actorId: string;
@@ -3837,7 +3837,7 @@ const RULESET_AREA_WALK_BOARD_CELLS = 400;
  *  not walk through three people's reach for a marginally better target, and not so much that it
  *  will stand still rather than take one hit to reach the only enemy it can fight. */
 const RULESET_PROVOKE_PENALTY = 0.25;
-/** How close to its hardest blow one must come for a mind's lean to count on it (re-test 13). */
+/** How close to its hardest blow one must come for a mind's lean to count on it. */
 const RULESET_FOCUS_ALIKE = 0.97;
 
 /**
@@ -4296,7 +4296,7 @@ function rulesetDangerAt(
       // nearly as dangerous as standing beside it; only the far end of its walk is much safer, to
       // one getting away. To one staying to fight there, anywhere it can walk to and strike is as
       // dangerous as beside it, and no reason to throw from afar instead: a captain walking six
-      // squares off a knight who walks six squares back makes nothing safer by it (re-test 14).
+      // squares off a knight who walks six squares back makes nothing safer by it.
       // Only a little less, so between two cells that do alike it takes the further.
       const out = (gap - reach) / Math.max(1, walks);
       const at =
@@ -4561,7 +4561,7 @@ function rulesetRetreatCell(
     const away = nearest(cell);
     if (away <= here) continue;
     const danger = rulesetDangerAt(definition, encounter, actor, cell);
-    // Never into a gap it has to squeeze into (re-test 14 and 15: a crocodile that dragged its prey
+    // Never into a gap it has to squeeze into (a crocodile that dragged its prey
     // into a corner gap, or a gap between rocks, and bit at a disadvantage for twelve rounds).
     if (span > 1 && rulesetSqueezeAt(definition, encounter, actor, cell)) continue;
     if (!best || away > best.away || (away === best.away && danger < best.danger))
@@ -4810,7 +4810,7 @@ export function rulesetWalkableCells(
   const span = rulesetSpanOf(actor);
   const away = (cell: { x: number; y: number }) =>
     foes.reduce((closest, foe) => Math.min(closest, rulesetGapFrom(cell, span, foe)), Infinity);
-  // Open ground before a gap it would squeeze into, as near (re-test 17).
+  // Open ground before a gap it would squeeze into, as near.
   const squeezes = new Map<string, number>();
   const squeezed = (cell: { x: number; y: number }) => {
     if (span <= 1 && !actor.squeezedFrom) return 0;
@@ -4910,7 +4910,7 @@ function rulesetCandidatesAfterMoving(
         : 0;
     const penalty = cell.provokes.length * (RULESET_PROVOKE_PENALTY + holding);
     // Blows from a gap it squeezes into are at a disadvantage the menu read here does not know of
-    // yet; blows from open ground, once squeezed, are out of the one it has (re-test 17: a
+    // yet; blows from open ground, once squeezed, are out of the one it has (a
     // crocodile biting from a gap for fifty rounds with open ground beside Brom).
     const scale = squeeze ? RULESET_SQUEEZED_BLOWS : actor.squeezedFrom ? 1 / RULESET_SQUEEZED_BLOWS : 1;
     for (const candidate of from) {
@@ -5442,7 +5442,7 @@ function rulesetCandidatesFrom(
           (entry.value !== undefined &&
             entry.value > (rulesetConditionPoints(definition, target, entry.condition) ?? 0));
         // What a result puts on them, read as any condition is: a shove with nowhere to send them
-        // (cornered, or held in place) does nothing (re-test 16).
+        // (cornered, or held in place) does nothing.
         const resultWorth = (result: RulesetCombatContestResult) => {
           if (ally) return 0;
           if ((result.applies ?? []).some(adds))
@@ -5463,7 +5463,7 @@ function rulesetCandidatesFrom(
           return shoves ? 0.15 : 0;
         };
         // Somebody it holds already is set up as much as wrestling them will: its blows are what is
-        // left (re-test 16, a crocodile shoving the cleric in its jaws a hundred times).
+        // left (a crocodile shoving the cleric in its jaws a hundred times).
         const mine = !ally && rulesetDragging(definition, encounter, actor).ids.includes(targetId);
         // Never more than a modest setup: a shove down is worth little to a lone shover, whose target
         // stands up before it could use it.
@@ -5796,7 +5796,7 @@ function rulesetCandidatesFrom(
         // the frail one is still a scratch, and a full Multiattack on the one beside it is worth more
         // than a dagger thrown far at disadvantage. Nobody counts as frailer than its side's mean, so
         // two daggers thrown at long range at the wizard do not beat the Multiattack on the fighter
-        // two steps away (re-test 12). By what it does, not by who takes it (re-test 13): the knight's
+        // two steps away. By what it does, not by who takes it: the knight's
         // greater health makes a Multiattack on him worth no less than the same harm on the wizard.
         // Finishing one off is weighed by its own health, though never as frailer than three quarters
         // of its side's mean.
@@ -5818,7 +5818,7 @@ function rulesetCandidatesFrom(
         // Everybody it could drop, the others it spreads to included: by its average, and by the most
         // its dice can roll where the blow is not one pulled to knock out (a Sacred
         // Flame of 2d8 on a thug at 11 killed under orders to spare), every dart it takes counted
-        // (round 2: three Magic Missile darts on a captain at 10).
+        // (three Magic Missile darts on a captain at 10).
         // In a dice pool the most is every die a success, as the ruleset throws it (a ghoul under
         // orders to spare shot a 4-dice pistol at one with 4 health left).
         const most = rulesetCombatIsPool(combat)
@@ -5834,7 +5834,7 @@ function rulesetCandidatesFrom(
         // What a hit puts on them (a net's, 1.169) counts as what it applies does.
         const struck = rulesetWithOnHit(fallingAction, average);
         const rider = rulesetEffectWorth(definition, combat, encounter, actor, struck, target) ?? 0;
-        // Worth as much as the save it forces is likely to fail (re-test 9): a dagger's scratch on a
+        // Worth as much as the save it forces is likely to fail: a dagger's scratch on a
         // caster who shrugs off any concentration save is no reason to throw it past a Multiattack.
         const breaks = target.concentrating ? 0.3 * rulesetConcentrationFails(combat, target, average) : 0;
         if (rider + breaks > 0) candidate.setup = (rider + breaks) * chance * odds;
@@ -5925,7 +5925,7 @@ function rulesetCandidatesFrom(
         // added.
         const level = rulesetPaidLevel(definition, actor, fallingAction, way.payWith);
         const stoppedLevel = rulesetStoppedLevel(definition, encounter);
-        // A slot is never spent on a cantrip but to keep its spender alive (re-test round 2: a
+        // A slot is never spent on a cantrip but to keep its spender alive (a
         // 3rd-level Counterspell on a cult fanatic's Sacred Flame), nor a stat block's answer of only
         // so many uses or one that has to recharge (a battle-mage's on a Fire Bolt).
         const dear = level > 0 || !!fallingAction.uses || !!fallingAction.recharge;
@@ -6000,7 +6000,7 @@ function rulesetCandidatesFrom(
       const holds = actor.actions.find((one) => one.id === id)?.concentration;
       if (holds && candidate.setup) candidate.setup *= staying;
       // Weighed as the harm it gives up, not as a price: a caster's prices count for less than
-      // what it does, and eight creatures went for a Hold Person (cloud class re-test round 2).
+      // what it does, and eight creatures went for a Hold Person.
       // Cast again, the same one lets go of itself as well: what it holds now is given up for what
       // it would hold, so a Bless on the same three is worth nothing more.
       if (holds) candidate.damage = (candidate.damage ?? 0) - letGo;
@@ -6725,7 +6725,7 @@ export function rulesetEffectWorth(
     const { rule } = gained;
     let each = 0;
     // One they get up from on their own turn (prone): gone before they act, so it is worth only the
-    // move it costs them and the blows their side takes before then (re-test 10: a lone sentinel
+    // move it costs them and the blows their side takes before then (a lone sentinel
     // shoving the fighter down every turn and never striking).
     const standsUp = foe && !!rule?.effects?.includes("half-move-to-stand");
     const before = standsUp ? rulesetBlowsBeforeTurn(encounter, actor, target) : 1;
@@ -6804,7 +6804,7 @@ export function rulesetEffectWorth(
     }
     if (rulesetBreaksOnHarm(rule)) each *= 0.6;
     // Ended by its holder's next attack (a Potion of Invisibility): one turn of it, whatever it says
-    // (cloud class re-test round 2: drunk on the first turn beside its foes).
+    // (drunk on the first turn beside its foes).
     const once = !foe && !!applied.endsWhenHolder?.attacks;
     worth += Math.min(1.2, each) * rulesetDurationWorth(once ? { rounds: 1 } : gained.lasts);
   }
@@ -7197,7 +7197,7 @@ function rulesetBoostWorth(
       if (dealt) keeps += 0.5 * struck;
     }
     // Ended by their next attack (a Potion of Invisibility), it lasts their one blow and the foes'
-    // turns before it, whatever it says (cloud class re-test round 2: drunk on the first turn).
+    // turns before it, whatever it says (drunk on the first turn).
     const turns = once ? 1 : rulesetTurnsHeld(gained.lasts);
     // Kept off only once a foe can get at them: a turn of it goes by first with none in a walk.
     const kept = Math.max(0, turns - (near ? 0 : 1));
@@ -7490,7 +7490,7 @@ function areaCandidates(
 }
 
 /**
- * Who of those caught a health pool or a health ceiling reaches (re-test 10): Sleep's 5d8 shared out
+ * Who of those caught a health pool or a health ceiling reaches: Sleep's 5d8 shared out
  * least health first while its average lasts, Power Word Stun only at or under its number. Everybody
  * caught, for anything else. A Sleep that can put nobody down is worth nothing, so it never spends a
  * slot held back for Shield.
@@ -8612,7 +8612,7 @@ function weighChoices(
     }
   }
   // A hungry one keeps at the one prey it has chosen: with it in hand, by biting it
-  // (re-test 16, a hundred shoves at a cornered Mira).
+  // (a hundred shoves at a cornered Mira).
   if (unit.tactics!.adjective === "hungry" && unit.tactics!.targetId) {
     const held = rulesetDragging(definition, encounter, actor).ids.includes(unit.tactics!.targetId);
     for (const candidate of candidates)
@@ -8898,7 +8898,7 @@ function shiftRulesetTemperament(
                 rulesetGap(one, actor) <= 1,
             ) &&
             !rulesetRetreatCell(definition, encounter, actor.id);
-  // What turned it, for the log (re-test 14): the first of its shifts that has happened.
+  // What turned it, for the log: the first of its shifts that has happened.
   let on: string | undefined;
   const turned = shiftCombatTemperament(unit.tactics, shifts, (trigger) => {
     const now = happened(trigger);
@@ -9082,7 +9082,7 @@ function rulesetLeashOf(
 }
 
 /**
- * Whom a guarding companion stays near (playtest re-test 9): the leader while nobody is fighting or
+ * Whom a guarding companion stays near (playtest): the leader while nobody is fighting or
  * the leader is, else the nearest friend with an opponent beside them, so a guard whose leader hangs
  * back goes to the friend fighting alone instead of standing idle at the leader's side.
  */
@@ -9202,7 +9202,7 @@ function weighRulesetOrders(
       const to = candidate.action.to;
       if (to) {
         // A walk to strike ends on the leash: off it, closer than before is still running off after
-        // a foe (re-test 14, a cultist eight squares out walking to six to stab a rogue). It walks
+        // a foe (a cultist eight squares out walking to six to stab a rogue). It walks
         // back instead.
         const after = rulesetGapFrom(to, rulesetSpanOf(actor), guarded);
         return after <= within;
@@ -9565,7 +9565,7 @@ const RULESET_DOWNED_FOCUS = 2;
 /**
  * A friend down and dying comes first (a cleric with Healing Word in hand cast
  * Sacred Flame and swung Spiritual Weapon while the wizard failed a death save): whatever heals one
- * is all it does while it can, whatever its orders (round 2: under no orders, Bless and then Spirit
+ * is all it does while it can, whatever its orders (under no orders, Bless and then Spirit
  * Guardians outranked lifting a rogue three death saves from dying).
  */
 function weighRulesetDowned(
@@ -9636,7 +9636,7 @@ const RULESET_AID_OVER_BOSS = 0.75;
 const RULESET_BLASTER_FOCUS = 0.8;
 
 /**
- * A companion goes after whoever is dropping areas on its side (re-test round 2: a cult mage threw a
+ * A companion goes after whoever is dropping areas on its side (a cult mage threw a
  * Fireball into the party every round and ended both fights untouched, while the wizard and the
  * cleric shot its cultists): a blow, a hold or an area that catches them comes first. Read from the
  * areas that landed this fight and from what each opponent still holds that harms an area.
@@ -9904,9 +9904,9 @@ function weighRulesetMindFocus(
     if (best > 0) focus *= Math.min(1, worth(candidate) / best);
     // Nor a blow that does much less harm than its hardest, whoever takes it: two daggers thrown at
     // disadvantage at a wizard do some six tenths of a Multiattack on the knight beside it, and win
-    // nothing by its liking (re-test 10). Full only for its hardest, none below 85 hundredths: two
+    // nothing by its liking. Full only for its hardest, none below 85 hundredths: two
     // daggers worth nine tenths of a Multiattack on the fighter two steps off no longer walk it away
-    // from him (re-test 12). Nor at all for a blow weaker than its hardest (re-test 13): the lean picks
+    // from him. Nor at all for a blow weaker than its hardest: the lean picks
     // between blows that hurt alike, and never lets two daggers worth 94 hundredths of a Multiattack
     // win over it.
     const expected = candidate.action.expected === undefined ? undefined : perAction(candidate);
@@ -10408,7 +10408,7 @@ function playRulesetTurn(
     // With no way left to the edge it fights on, as cornered things do (a
     // bugbear in a cavern with no way out dashed on the spot for fifteen turns).
     if (rulesetHasWayOut(definition, fight.encounter, actor)) {
-      // Its why before it runs, so the getaway reads as the broken morale it is (D4).
+      // Its why before it runs, so the getaway reads as the broken morale it is.
       recordReasons(fight, actorId, [{ why: "routed" }]);
       runForTheEdge(definition, state, fight, actorId);
       advanceTurn(definition, state, fight);
@@ -10484,7 +10484,7 @@ function playRulesetTurn(
       : undefined;
   // A weapon it carries taken in hand, or other ammunition picked, where that does clearly better: once, as the turn begins, never again on a turn picked up after a window.
   if (!earlier) takeBetterInHand(definition, state, fight, actorId);
-  // A caster or archer caught beside an opponent gets clear before it shoots (re-test 9).
+  // A caster or archer caught beside an opponent gets clear before it shoots.
   if (!stays) getClearToShoot(definition, state, fight, actorId);
   // A companion steps up to where it can reach whoever is dropping areas on the party.
   const pressing = !stays && pressRulesetBlaster(definition, state, fight, actorId, orders);
@@ -10583,7 +10583,7 @@ function playRulesetTurn(
     // anywhere it can get to. On a board that means it is out of reach, and the action is worth
     // more as a sprint towards the fight than as a dodge nobody is swinging at; the standard is
     // what is left once there is nowhere better to stand.
-    // Never once it has shot from afar this turn (re-test 12): it keeps the range it shot from.
+    // Never once it has shot from afar this turn: it keeps the range it shot from.
     if (
       picked.option.kind === "standard" &&
       !picked.defensive &&
@@ -10597,7 +10597,7 @@ function playRulesetTurn(
     // A sprint with nowhere to go is a turn spent on the spot.
     if (picked.option.kind === "standard" && rulesetStandardName(picked.option.id) === "dash") break;
     // Held at the end of its leash, a companion does not search for nobody or ready itself against
-    // opponents far off (playtest re-test 9): it waits beside the one it guards.
+    // opponents far off (playtest): it waits beside the one it guards.
     if (
       leash &&
       picked.option.kind === "standard" &&
@@ -10663,7 +10663,7 @@ function playRulesetTurn(
     ]);
     callOutSetUps(definition, fight, actorId);
     // Kept through what it does after the shot that is no blow of its own (a goblin's Hide), so
-    // the rest of its walk still keeps its distance (re-test 9); a blow up close ends it.
+    // the rest of its walk still keeps its distance; a blow up close ends it.
     const blow = !!rulesetCombatant(fight.encounter, actorId)?.actions.find((one) => one.id === picked.choice.optionId)
       ?.damage;
     if (afar || blow) shotFromAfar = afar;
@@ -10676,7 +10676,7 @@ function playRulesetTurn(
     !fight.encounter.window &&
     rulesetEncounterOutcome(fight.encounter) === "ongoing" &&
     !fight.events.some((one) => one.seq > seqBefore && "actorId" in one.event && one.event.actorId === actorId);
-  // Keeping to its ground with nobody on it: said, so it is no frozen token (re-test 14).
+  // Keeping to its ground with nobody on it: said, so it is no frozen token.
   if (silent && territory) record(fight, [{ type: "holdsGround", actorId }]);
   else if (silent && rulesetCombatStanding(rulesetCombatant(fight.encounter, actorId)!))
     recordReasons(fight, actorId, [
@@ -10734,9 +10734,8 @@ function rulesetShotFromAfar(
   if (!blows.every((blow) => !!blow?.range && !blow.reach && !!blow.damage)) return false;
   if (!rulesetPositionOf(actor) || !rulesetPositionOf(target) || rulesetGap(actor, target) <= 1) return false;
   // One far better up close (a knight's greatsword against its crossbow) shoots only while it cannot
-  // reach, and walks in after it (playtest re-test 15): keeping its distance is for those it serves.
-  // Each blow as often as it is made: a scout's two Longbow shots against its two Shortswords
-  // (re-test 17).
+  // reach, and walks in after it (playtest): keeping its distance is for those it serves.
+  // Each blow as often as it is made: a scout's two Longbow shots against its two Shortswords.
   const melee = (part: RulesetCombatAction | undefined) => !!part?.damage && (!part.range || !!part.reach);
   const ranged = (part: RulesetCombatAction | undefined) => !!part?.damage && !!part.range && !part.reach;
   const average = (one: RulesetCombatAction, kind: (part: RulesetCombatAction | undefined) => boolean): number =>
@@ -10748,7 +10747,7 @@ function rulesetShotFromAfar(
       : kind(one)
         ? rulesetAverageDamage(one.damage!)
         : 0;
-  // Only what it may take now: a Flame Blade it has not called up is no blade (re-test 16).
+  // Only what it may take now: a Flame Blade it has not called up is no blade.
   const usable = new Set(rulesetCombatOptions(definition, encounter, actorId).map((one) => one.id));
   const now = actor.actions.filter((one) => usable.has(one.id));
   const close = Math.max(0, ...now.map((one) => average(one, melee)));
@@ -10759,7 +10758,7 @@ function rulesetShotFromAfar(
 
 /**
  * Whether a shot from afar is better thrown from where it stands than after the walk it was picked
- * with (playtest re-test 9): a thinking archer with its target already in normal range does not
+ * with (playtest): a thinking archer with its target already in normal range does not
  * walk toward the other side first, only away from it.
  */
 function rulesetShootsFromHere(
@@ -10787,15 +10786,15 @@ function rulesetShootsFromHere(
   );
   const nearest = (cell: { x: number; y: number }) => Math.min(...foes.map((foe) => rulesetGapFrom(cell, span, foe)));
   if (nearest(to) >= nearest(home)) return false;
-  // In range is not in sight: a hill or a wood between them leaves the walk to a clear line
-  // (re-test 10), so the shot must be one it may take at them from here.
+  // In range is not in sight: a hill or a wood between them leaves the walk to a clear line,
+  // so the shot must be one it may take at them from here.
   const option = rulesetCombatOptions(definition, encounter, actorId).find((one) => one.id === choice.optionId);
   const legal = option ? new Set(rulesetOptionTargets(definition, encounter, actorId, option)) : new Set<string>();
   return choice.targetIds.every((id) => legal.has(id));
 }
 
 /**
- * Getting clear before it shoots (playtest re-test 9): one that thinks, standing beside an opponent
+ * Getting clear before it shoots (playtest): one that thinks, standing beside an opponent
  * while its blows from afar do more than its blows up close (a mage's Fire Bolt against its
  * quarterstaff), first teleports where nobody is beside it and an opponent is in the normal range of
  * one of them, by a teleport another budget pays for (Misty Step). Walking off would be struck on the
@@ -10919,7 +10918,7 @@ function takeBetterInHand(
 
 /**
  * A companion out of reach of an opponent who has dropped an area on the party steps up to where it
- * can reach them (re-test round 3: a cult mage twelve squares back in the dusk threw a Fireball every
+ * can reach them (a cult mage twelve squares back in the dusk threw a Fireball every
  * round and took no companion's blow in two lost fights): before it acts, to the safest cell this
  * turn's walk reaches from which it sees them within its longest blow's range. Returns whom it is
  * after while they are still out of its reach, for its idle turn to walk toward. Never under orders
@@ -11092,7 +11091,7 @@ function keepRulesetRange(
   const gap = nearest(home);
   for (const cell of rulesetWalkableCells(definition, fight.encounter, actorId)) {
     // Back or across, never in: a cell nearer the other side that reads as safer (woods between, a
-    // foe slowed by the ground) is still a walk into them after the shot (re-test 10).
+    // foe slowed by the ground) is still a walk into them after the shot.
     if (cell.provokes.length > 0 || !inRange(cell) || nearest(cell) < gap) continue;
     const danger = rulesetDangerAt(definition, fight.encounter, actor, cell);
     // Any real step down counts: much of the danger may be spells that reach it anywhere.
@@ -11163,7 +11162,7 @@ function hitAndRun(
  * else, prey and all. Whether it has its prey, so it stays with them rather than walking at anybody.
  */
 /**
- * Letting go of those it holds who are down while an opponent still stands (playtest re-test 16): a
+ * Letting go of those it holds who are down while an opponent still stands (playtest): a
  * crocodile with two downed in its jaws could bite nobody and readied all fight. A hold costs nothing
  * to let go of. A cruel one the game allows to strike the fallen keeps hold of them.
  */
@@ -11197,7 +11196,7 @@ function dragOffPrey(
   const tactics = [...state.party, ...state.enemies].find((one) => one.id === actorId)?.tactics;
   if (!actor || tactics?.adjective !== "hungry" || !fight.encounter.board?.grid) return false;
   // Only prey still fighting it: one lying down is no longer worth hauling off, and dragging it on
-  // round after round kept a fight going for twenty-five rounds (re-test 15).
+  // round after round kept a fight going for twenty-five rounds.
   const prey = rulesetDragging(definition, fight.encounter, actor).ids.filter((id) => {
     const one = rulesetCombatant(fight.encounter, id);
     return !!one && one.side !== actor.side && !one.down && rulesetCombatStanding(one);
@@ -11794,7 +11793,7 @@ function decisionOptionOf(
 }
 
 /**
- * The Engine's own top picks for a Game Master's turn (re-test 9 follow-up): its tactics' best three,
+ * The Engine's own top picks for a Game Master's turn: its tactics' best three,
  * each marked on the decision's option with a short reason, and added to the options where the
  * shortlist left it out. The Game Master still chooses; this is what this Engine would have done.
  */
@@ -12116,7 +12115,7 @@ function runRulesetCommand(
     state.yielded = true;
     // What only meant something inside it comes off, as every other ending takes it.
     fight.encounter = settleRulesetFledFight(definition, fight.encounter, rollerFor(fight)).state;
-    // Said in the fight's own log, so a surrender never reads as a wipe (re-test 14).
+    // Said in the fight's own log, so a surrender never reads as a wipe.
     record(fight, [{ type: "outcome", outcome: "defeat", yielded: true }]);
     return settled(state);
   }

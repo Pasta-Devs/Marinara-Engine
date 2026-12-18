@@ -107,7 +107,6 @@ function prepareIntensityOutput(
   };
 }
 
-/** Helper: get all devices from the client Map as an array. */
 function devicesArray(client: ButtplugClient): ButtplugClientDevice[] {
   return [...client.devices.values()];
 }
@@ -195,26 +194,22 @@ class ButtplugService {
     logger.info("[haptic] Disconnected");
   }
 
-  /** Start scanning for devices. */
   async startScanning(): Promise<void> {
     if (!this.client.connected) throw new Error("Not connected to Intiface Central");
     await this.client.startScanning();
   }
 
-  /** Stop scanning for devices. */
   async stopScanning(): Promise<void> {
     if (!this.client.connected) return;
     await this.client.stopScanning();
   }
 
-  /** Stop all devices. */
   async stopAll(): Promise<void> {
     if (!this.client.connected) return;
     this.clearAllTimers();
     await this.client.stopAllDevices();
   }
 
-  /** Execute a haptic command. */
   async executeCommand(cmd: HapticDeviceCommand): Promise<void> {
     await this.executeCommandInternal(cmd, { clearExistingTimers: true });
   }

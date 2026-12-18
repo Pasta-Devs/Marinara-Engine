@@ -2781,7 +2781,7 @@ const combatDiceSchema = z
  *  what a sheet already has. A column id starts with a letter, so this can never be one. */
 export const RULESET_CATALOG_ROW_KEY = "_catalog";
 
-/** The most stacked copies (1.870) one entry's grants give, counting the copies those copies give. */
+/** The most stacked copies (1.871) one entry's grants give, counting the copies those copies give. */
 export const RULESET_BUILDER_STACKED_COPIES_MAX = 64;
 
 /** The reserved key a row carries when it stands for another entry than the one that put it there
@@ -11272,6 +11272,43 @@ const lootTableSchema = z
   })
   .strict();
 
+/** The kinds of gathering spot the Engine's world map lays out (Capability API 1.870). */
+export const RULESET_GATHER_KINDS = ["herb", "ore", "timber", "salvage", "fish"] as const;
+
+/** What a gathering spot on the world map gives (Capability API 1.870): the loot table it rolls, on
+ *  which of the map's lands (the names bestiary `habitats` use), and, when it says, only at which kinds of
+ *  spot. A spot takes the first line that fits it. */
+const gatheringLineSchema = z
+  .object({
+    table: sheetId,
+    habitats: z.array(z.enum(RULESET_WILD_HABITATS)).min(1).max(RULESET_WILD_HABITATS.length),
+    kinds: z.array(z.enum(RULESET_GATHER_KINDS)).min(1).max(RULESET_GATHER_KINDS.length).optional(),
+  })
+  .strict();
+
+/** The places the party makes things at (Capability API 1.870): a camp out on the land, or a town's
+ *  workshop. */
+export const RULESET_RECIPE_STATIONS = ["camp", "workshop"] as const;
+
+/** So many of one of the ruleset's items, in a recipe. */
+const recipePartSchema = z
+  .object({ item: rulesetItemRefSchema, count: z.number().int().min(1).max(99).default(1) })
+  .strict();
+
+/** Something the party can make (Capability API 1.870): where, from which of the ruleset's items, what
+ *  it makes and how long it takes. What the made thing does is its own item's `use`, as for any item. */
+const recipeSchema = z
+  .object({
+    id: sheetId,
+    label: label.optional(),
+    station: z.enum(RULESET_RECIPE_STATIONS),
+    inputs: z.array(recipePartSchema).min(1).max(6),
+    output: recipePartSchema,
+    /** Game minutes the making takes; the Engine's own default when left out. */
+    minutes: z.number().int().min(1).max(1440).optional(),
+  })
+  .strict();
+
 /** Which of the ruleset's items a rule or a seller means: every word it names must match. */
 const itemFilterSchema = z
   .object({ rarity: sheetId.optional(), category: sheetId.optional(), tag: sheetId.optional() })
@@ -11452,6 +11489,11 @@ const itemsSchema = z
     /** Tables a won fight's creatures and the Game Master's `[loot:]` roll. A ruleset that declares
      *  any drops its own items instead of Game Mode's native loot. */
     lootTables: z.array(lootTableSchema).max(24).optional(),
+    /** What the world map's gathering spots give (Capability API 1.870): each line a loot table for some
+     *  of the map's lands. A spot no line fits gives Game Mode's own plain things. */
+    gathering: z.array(gatheringLineSchema).max(40).optional(),
+    /** What the party can make at a camp or a workshop (Capability API 1.870). */
+    recipes: z.array(recipeSchema).max(64).optional(),
     /** What an item the player types in becomes: a plain item, or nothing at all. */
     freeform: z.enum(["plain", "refuse"]).default("plain"),
     market: marketSchema.optional(),
@@ -12815,7 +12857,7 @@ const catalogGrantsSchema: z.ZodType<RulesetCatalogGrants, unknown> = z
         choose: z.array(builderTrainedChoiceSchema).min(1).max(4).optional(),
         /** The tier they are trained to: the first one above untrained when left out. */
         tier: sheetId.optional(),
-        /** Earlier skill or save choices, as `source_step/choice_id` (Capability API 1.870): whatever they
+        /** Earlier skill or save choices, as `source_step/choice_id` (Capability API 1.871): whatever they
          *  hold is trained to `tier`, never lowered, and nothing when they hold nothing. 2e's skilled
          *  heritage at 5th level, `{ "tier": "expert", "fromChoices": ["heritage/heritage_skill"] }`. */
         fromChoices: z
@@ -12850,9 +12892,9 @@ const catalogGrantsSchema: z.ZodType<RulesetCatalogGrants, unknown> = z
               .object({
                 catalog: sheetId,
                 ids: z.array(z.string().max(80)).min(1).max(20),
-                /** The entries' own grants apply too (Capability API 1.870), as a pick's do. */
+                /** The entries' own grants apply too (Capability API 1.871), as a pick's do. */
                 applyGrants: z.literal(true).optional(),
-                /** Each entry it gives is its own copy (Capability API 1.870): rows written again, and with
+                /** Each entry it gives is its own copy (Capability API 1.871): rows written again, and with
                  *  `applyGrants` its own grants and choices, however many other grants give it too. 2e's
                  *  Multilingual, given by both a background and a lineage. */
                 stacks: z.literal(true).optional(),
@@ -12872,7 +12914,7 @@ const catalogGrantsSchema: z.ZodType<RulesetCatalogGrants, unknown> = z
                 count: z.number().int().min(1).max(20),
                 filters: z.record(z.string(), z.union([z.number().finite(), z.string().max(80)])).optional(),
                 ids: z.array(z.string().max(80)).min(1).max(120).optional(),
-                /** The chosen entries' own grants apply too (Capability API 1.870), as a pick's do: a
+                /** The chosen entries' own grants apply too (Capability API 1.871), as a pick's do: a
                  *  wizard thesis's spellshape feat, with its own flag. */
                 applyGrants: z.literal(true).optional(),
               })
@@ -19494,6 +19536,36 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
     });
     unique(items.lootTables ?? [], at("lootTables"), "loot table");
     items.lootTables?.forEach((table, tableIndex) => checkLootTable(table, at("lootTables", tableIndex)));
+    // Gathering and recipes (1.870): a line's table is one of the block's loot tables; a recipe's items
+    // are the ruleset's own.
+    items.gathering?.forEach((line, lineIndex) => {
+      if (!items.lootTables?.some((table) => table.id === line.table)) {
+        issue(at("gathering", lineIndex, "table"), `No loot table "${line.table}"`);
+      }
+    });
+    unique(items.recipes ?? [], at("recipes"), "recipe");
+    items.recipes?.forEach((recipe, recipeIndex) => {
+      const parts: Array<[{ item: string }, PropertyKey[]]> = [
+        ...recipe.inputs.map((part, partIndex): [{ item: string }, PropertyKey[]] => [
+          part,
+          at("recipes", recipeIndex, "inputs", partIndex, "item"),
+        ]),
+        [recipe.output, at("recipes", recipeIndex, "output", "item")],
+      ];
+      for (const [part, path] of parts) {
+        const [catalogId, entryId] = part.item.split("/") as [string, string];
+        const catalog = def.catalogs?.find((each) => each.id === catalogId);
+        if (!catalog || catalog.holds !== "items") issue(path, `No item catalog "${catalogId}"`);
+        else if (
+          !layersApplied &&
+          catalog.entries &&
+          !catalog.from &&
+          !catalog.entries.some((each) => each.id === entryId && each.item)
+        ) {
+          issue(path, `No item "${entryId}" in catalog "${catalogId}"`);
+        }
+      }
+    });
     // What is drawn as it is used (1.808): categories and tags the block declares.
     (["categories", "tags"] as const).forEach((key) => {
       const known = key === "categories" ? items.categories : (items.tags ?? []);
@@ -25477,7 +25549,7 @@ function builderChoicesIssues(
     const have = entry.filters?.[filterId];
     return Array.isArray(have) ? typeof value === "string" && have.includes(value) : have === value;
   };
-  // What a catalog step can offer, by its fixed `filters` and `within` (1.870): an entry it never offers
+  // What a catalog step can offer, by its fixed `filters` and `within` (1.871): an entry it never offers
   // is never written by it. Its `upTo`, `offeredWhen` and the sheet are read at play, so not here.
   const offerable = new Map<string, RulesetCatalogEntry[]>();
   const stepOffers = (step: RulesetBuilderStep, visiting = new Set<string>()): RulesetCatalogEntry[] => {
@@ -25508,7 +25580,7 @@ function builderChoicesIssues(
     offerable.set(step.id, offered);
     return offered;
   };
-  // The entries a grant gives whose own grants apply (1.870), in the catalogs they come from.
+  // The entries a grant gives whose own grants apply (1.871), in the catalogs they come from.
   const entryIndex = new Map<string, Map<string, RulesetCatalogEntry>>();
   const entryById = (catalogId: string, id: string) => {
     let index = entryIndex.get(catalogId);
@@ -25728,7 +25800,7 @@ function builderChoicesIssues(
         if (step.kind === "trained" && steps.find((each) => each.kind === "trained") === step) {
           for (const choice of entry.grants?.trained?.choose ?? [])
             for (const id of choiceIds(choice)) changes[hostIndex]![choice.what].add(id);
-          // What a later grant raises is what the choices shown here hold (1.870).
+          // What a later grant raises is what the choices shown here hold (1.871).
           for (const ref of reachable.has(entry) ? (entry.grants?.trained?.fromChoices ?? []) : [])
             for (const choice of trainedChoices.get(ref) ?? [])
               for (const id of choiceIds(choice)) changes[hostIndex]![choice.what].add(id);
@@ -25741,7 +25813,7 @@ function builderChoicesIssues(
             if (choice.catalog === step.catalog) {
               for (const id of definition.catalogs?.find((each) => each.id === choice.catalog)?.feeds ?? [])
                 changes[hostIndex]!.lists.add(id);
-              // Chosen here, an entry whose grants apply writes all it grants (1.870).
+              // Chosen here, an entry whose grants apply writes all it grants (1.871).
               if (choice.applyGrants && reachable.has(entry))
                 for (const given of chained(
                   choiceCandidates(choice).map((each) => ({ catalog: choice.catalog, entry: each })),
@@ -25852,7 +25924,7 @@ function builderChoicesIssues(
           });
         }
       }
-      // An entry a grant gives whose own grants apply (1.870) offers its choices under this step too.
+      // An entry a grant gives whose own grants apply (1.871) offers its choices under this step too.
       const own = new Set((catalog?.entries ?? []).map((entry) => `${step.catalog}/${entry.id}`));
       for (const given of chained(stepOffers(step).map((entry) => ({ catalog: step.catalog, entry })))) {
         if (own.has(`${given.catalog}/${given.entry.id}`)) continue;
@@ -25882,7 +25954,7 @@ function builderChoicesIssues(
           seen.set(key, kind);
         }
       });
-    // A grant raises what an earlier skill or save choice holds (1.870), so it must name one. With a
+    // A grant raises what an earlier skill or save choice holds (1.871), so it must name one. With a
     // catalog file not read in this pass, or a lender not yet borrowed from, the choice may be in it: the
     // check waits for the pass that reads every file. Its step is the ruleset's own, so it must come
     // first either way.
@@ -26479,7 +26551,7 @@ function lighterIssues(
   });
 }
 
-/** The builder's choice and grant-chain checks (1.870) on a ruleset whose catalogs are all here, as a
+/** The builder's choice and grant-chain checks (1.871) on a ruleset whose catalogs are all here, as a
  *  store reads them once every file is in: a name deferred while a file was unread is checked now. */
 export function rulesetBuilderChoicesIssues(definition: RulesetDefinition): RulesetCatalogEntryIssue[] {
   const issues: RulesetCatalogEntryIssue[] = [];

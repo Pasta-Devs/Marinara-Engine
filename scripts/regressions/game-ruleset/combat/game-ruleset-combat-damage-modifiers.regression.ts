@@ -1,7 +1,5 @@
 /** Damage dealt and taken on attack hits (Capability API 1.133): 5e's Favor, Rage, Ray and Mark. */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -16,19 +14,20 @@ import {
   type RulesetCatalogEntry,
   type RulesetCombatEvent,
   type RulesetCombatRoller,
-  type RulesetDefinition,
   type RulesetEncounterState,
   type RulesetSheetItem,
 } from "../../../../packages/shared/src/index.js";
-import { getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
+import {
+  fiveEText as fiveE,
+  getCapabilityPackageInstallIssue,
+  parsed as parse,
+} from "../../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../../fixtures/temp-store.js";
 import { readPublishedRulesetSchema } from "../../fixtures/ruleset-schema.js";
 
 const store = makeTempStore("damage-modifiers");
 
 try {
-  const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
-  const fiveE = read("../../../../docs/development/ruleset-5e-2014.example.json");
   const modifiers: Record<string, any> = {
     favor: { to: "damage", attacks: "weapon", dice: "1d4", damageType: "radiant" },
     rage: { to: "damage", attacks: "weapon", blow: "melee", ability: "str", flat: 2 },
@@ -62,11 +61,6 @@ try {
     doc.items = { categories: [{ id: "gear", label: "Gear" }] };
     edit(doc);
     return doc;
-  };
-  const parse = (doc: unknown): RulesetDefinition => {
-    const result = parseRulesetDefinition(doc);
-    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    return result.definition;
   };
   const definition = parse(document());
   const build = rulesetSheetBuildSchema.parse({

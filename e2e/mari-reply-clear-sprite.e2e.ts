@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { readFileSync } from "node:fs";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
 import { seedUIState } from "./ui-state-fixture.js";
+import { settled } from "./settle.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -178,7 +179,7 @@ for (const [label, width, height] of [
           timeout: 30_000,
         });
         await expect(answer.locator(".mari-answer__sprite")).toBeVisible({ timeout: 20_000 });
-        await page.waitForTimeout(600);
+        await settled(answer);
 
         const geometry = await answer.evaluate((node) => {
           const rect = (el: Element) => el.getBoundingClientRect();

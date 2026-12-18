@@ -11,9 +11,7 @@ export interface WeatherState {
   type: WeatherType;
   temperature: number;
   description: string;
-  /** Wind speed: calm, breezy, windy, gale */
   wind: "calm" | "breezy" | "windy" | "gale";
-  /** Visibility: clear, reduced, poor */
   visibility: "clear" | "reduced" | "poor";
 }
 
@@ -109,7 +107,6 @@ function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)]!;
 }
 
-/** Generate weather for a given biome and season. */
 export function generateWeather(biome: Biome, season: Season = "summer", forcedType?: WeatherType): WeatherState {
   const baseWeights = { ...BIOME_WEATHER[biome] };
   const mods = SEASON_MODIFIERS[season] ?? {};

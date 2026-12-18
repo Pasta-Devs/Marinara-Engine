@@ -25,8 +25,7 @@ import {
   useUninstallCapabilityPackage,
 } from "../../hooks/use-capability-packages";
 import { useCustomAgentRepositories } from "../../hooks/use-custom-agent-repositories";
-import { useChats } from "../../hooks/use-chats";
-import { parseChatMetadata } from "../../lib/chat-display";
+import { useChatCounts } from "../../hooks/use-chats";
 import { ApiError, getPrivilegedActionErrorMessage } from "../../lib/api-client";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { cn } from "../../lib/utils";
@@ -114,26 +113,10 @@ export function AgentCatalogView() {
   const mainRef = useRef<HTMLElement>(null);
 
   const installedById = useMemo(() => new Map((installed.data ?? []).map((item) => [item.id, item])), [installed.data]);
-  const chats = useChats();
+  // Chats that run each package, counted by the server: only with agents on, and a package once per chat.
+  const { data: packageChatCounts } = useChatCounts("package");
+  const chatCountById = useMemo(() => new Map(Object.entries(packageChatCounts ?? {})), [packageChatCounts]);
   const capabilityAgents = useCapabilityAgentRegistry();
-  // Chats that run each package: a chat lists agent ids (or the package id), and only counts with agents on.
-  const chatCountById = useMemo(() => {
-    const packageByAgent = new Map(
-      (capabilityAgents.data ?? []).flatMap((agent) => (agent.packageId ? [[agent.id, agent.packageId] as const] : [])),
-    );
-    const counts = new Map<string, number>();
-    for (const chat of chats.data ?? []) {
-      const metadata = parseChatMetadata(chat.metadata);
-      if (metadata.enableAgents !== true || !Array.isArray(metadata.activeAgentIds)) continue;
-      const packageIds = new Set(
-        metadata.activeAgentIds
-          .filter((id: unknown): id is string => typeof id === "string")
-          .map((id: string) => packageByAgent.get(id) ?? id),
-      );
-      for (const id of packageIds) counts.set(id, (counts.get(id) ?? 0) + 1);
-    }
-    return counts;
-  }, [capabilityAgents.data, chats.data]);
   const settingsAgentById = useMemo(() => {
     const ids = new Map<string, string>();
     for (const agent of capabilityAgents.data ?? []) {

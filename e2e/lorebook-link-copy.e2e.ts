@@ -209,6 +209,7 @@ test("the close button leaves every open surface for the chat without covering a
     const chatList = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/chats");
     releaseChatList();
     await chatList;
+    // A fixed wait, past those 600 ms: the help must not show in this time.
     await page.waitForTimeout(1_000);
     await expect(page.locator("[data-chat-help-overlay]")).toHaveCount(0);
 

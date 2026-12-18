@@ -1,16 +1,13 @@
 // On a phone a toast sits below the header rows under the top bar, so it never covers their controls
 // (the Chat Settings star, an editor's Save and Close, the chat's buttons). Desktop keeps its place.
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import { openChatSettings, openChatTool } from "./chat-settings-tools.js";
 import { clickTopbarChats, clickTopbarPanel } from "./topbar-navigation.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import { inventoryButton } from "./game-inventory-fixture.js";
+import { createChat as createApiChat, activeGame } from "./chat-fixture.js";
 
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
 const TOAST_ID = "phone-toast-headers";
 const CHAT_NAME_WINDOW = "drawer:chat-settings:chat-name";
 // Every header row with controls a phone shows at the top: the top bar, the chat's buttons, a window or
@@ -127,50 +124,26 @@ async function createChat(
   characterIds: string[],
   metadata: Record<string, unknown> = {},
 ) {
-  const response = await request.post("/api/chats", {
-    data: { name: `Toast headers ${mode}`, mode, characterIds },
-    failOnStatusCode: true,
-  });
-  const { id } = (await response.json()) as { id: string };
-  await request.patch(`/api/chats/${id}/metadata`, {
-    data: {
+  const chat = await createApiChat(request, {
+    name: `Toast headers ${mode}`,
+    mode,
+    characterIds,
+    metadata: {
       chatSettingsHintDismissed: true,
       enableAgents: false,
       ...metadata,
-      ...(mode === "game"
-        ? { gameId: "toast-headers-game", gameSessionStatus: "active", gameSessionNumber: 1, gameIntroPresented: true }
-        : {}),
+      ...(mode === "game" ? activeGame("toast-headers-game") : {}),
     },
-    failOnStatusCode: true,
+    messages: mode === "game" ? [{ role: "assistant", content: "The game begins." }] : [],
   });
-  if (mode === "game") {
-    await request.post(`/api/chats/${id}/messages`, {
-      data: { role: "assistant", content: "The game begins." },
-      failOnStatusCode: true,
-    });
-  }
-  return id;
+  return chat.id;
 }
 
 async function prepare(page: Page, chatId: string) {
   await page.route("**/api/app-settings/ui", (route) =>
     route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
   );
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    notificationPosition: "top",
-    chatSettingsMoveTipDismissed: true,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-  });
-  await page.addInitScript(
-    ({ id, version }) => {
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-      localStorage.setItem("marinara-active-chat-id", id);
-    },
-    { id: chatId, version: APP_VERSION },
-  );
+  await prepareApp(page, { chatId, ui: { notificationPosition: "top", chatSettingsMoveTipDismissed: true } });
 }
 
 test("desktop toasts keep their top-centre place", async ({ page, request }, testInfo) => {

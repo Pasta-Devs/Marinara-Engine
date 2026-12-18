@@ -36,6 +36,7 @@ import { useCommitSpatialOwnerTurn } from "../../hooks/use-spatial-context";
 import { useApplyRegex } from "../../hooks/use-apply-regex";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { useCreateMessage, useDeleteMessage, useUpdateMessageExtra, chatKeys } from "../../hooks/use-chats";
+import { invalidateChatMessages, invalidateChatRecords } from "../../lib/chat-keys";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { isConnectionFlagTrue } from "../../lib/connection-filters";
 import { useConnections } from "../../hooks/use-connections";
@@ -759,7 +760,10 @@ export const ChatInput = memo(function ChatInput({
         prepareUserMessage(text, () =>
           toast.error(localizeUi("ui.chat.chatinput.failedToTranslateMessagePostingOriginal")),
         ),
-      invalidate: () => qc.invalidateQueries({ queryKey: chatKeys.all }),
+      invalidate: (linkedChatIds = []) => {
+        invalidateChatRecords(qc, [activeChatId]);
+        for (const chatId of [activeChatId, ...linkedChatIds]) invalidateChatMessages(qc, chatId);
+      },
       invalidateCharacter: (characterId) => qc.invalidateQueries({ queryKey: characterKeys.detail(characterId) }),
       dismissFeedback: (text) => setFeedback((current) => (current === text ? null : current)),
       characterNames: activeCharacterNames,
@@ -1102,7 +1106,7 @@ export const ChatInput = memo(function ChatInput({
       restoreSubmittedDraft();
       const msg = error instanceof Error ? error.message : "Generation failed";
       toast.error(msg);
-      console.error("Send failed:", error);
+      console.error("[chat-input] Send failed:", error);
     }
   }, [
     contextConnections,
@@ -2095,6 +2099,7 @@ export const ChatInput = memo(function ChatInput({
           rows={1}
           spellCheck
           autoCorrect="on"
+          // eslint-disable-next-line marinara/focus-visible-ring -- the composer shell (getChatInputShellClass) rings on focus-within
           className="mari-chat-input-textarea max-h-[12.5rem] min-w-0 flex-1 resize-none bg-transparent py-0 text-sm leading-normal text-foreground/90 placeholder:text-foreground/30 outline-none disabled:cursor-not-allowed disabled:opacity-40"
         />
 

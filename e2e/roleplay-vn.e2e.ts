@@ -1118,6 +1118,7 @@ for (const automatic of [false, true]) {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().setRoleplayVnAutoPlay(true);
       });
+      // A fixed wait: auto-play must not move on before the line has been spoken.
       await page.waitForTimeout(400);
       await expect(paragraph).toContainText("The archive falls quiet");
       await page.evaluate(() => (window as any).__vnSpeechAudio.dispatchEvent(new Event("ended")));
@@ -1126,6 +1127,7 @@ for (const automatic of [false, true]) {
         const { ttsService } = await import("/src/lib/tts-service.ts" as string);
         ttsService.pause();
       });
+      // A fixed wait: a paused voice must not move on in this time.
       await page.waitForTimeout(400);
       await expect(paragraph).toContainText("We have a new experiment");
       await page.evaluate(async () => {

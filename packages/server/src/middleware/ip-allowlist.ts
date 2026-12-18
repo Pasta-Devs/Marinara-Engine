@@ -137,7 +137,6 @@ function parseCIDR(entry: string): CIDREntry | null {
   return { bytes, prefixLen };
 }
 
-/** Check if the given IP bytes match the CIDR entry. */
 function matchesCIDR(ipBytes: number[], cidr: CIDREntry): boolean {
   const fullBytes = Math.floor(cidr.prefixLen / 8);
   const remainingBits = cidr.prefixLen % 8;

@@ -57,7 +57,12 @@ export function useRestartServer() {
       const logo = new Image();
       logo.src = "/logo.png";
       // A stalled logo request must not hold back the restart.
-      await Promise.race([logo.decode().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 1_500))]);
+      await Promise.race([
+        logo.decode().catch(() => {
+          // No logo: the sheet still opens.
+        }),
+        new Promise((resolve) => setTimeout(resolve, 1_500)),
+      ]);
       const { bootId } = await api.post<{ status: "restarting"; bootId: string }>("/admin/restart", { confirm: true });
       return bootId;
     },

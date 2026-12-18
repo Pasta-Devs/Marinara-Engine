@@ -744,7 +744,7 @@ const overlap = structuredClone(fate);
 overlap.sheet.builder.steps[0].quotas = Array(12).fill({ filter: "rating", value: 4, min: 1, max: 1 });
 parse(overlap); // One pick may satisfy several quotas, so their minima are not added together.
 
-// Capability API 1.870: entries a grant gives apply their own grants, a catalog step writes only what it can
+// Capability API 1.871: entries a grant gives apply their own grants, a catalog step writes only what it can
 // offer, a given entry may count once per source, and a grant may raise what an earlier choice holds.
 const chainDoc = () => {
   const doc = base();
@@ -1473,10 +1473,10 @@ assert.match(issue(150, filed, new Map([["catalogs/origins.json", { entries: fil
 assert.equal(issue(151, filed, new Map([["catalogs/origins.json", { entries: fileEntries }]])), null);
 assert.equal(issue(150, base()), null, "older rulesets remain compatible");
 assert.match(issue(104, ownHeldDoc) ?? "", /1\.105/);
-assert.match(issue(869, chainDoc()) ?? "", /1\.870/);
-assert.equal(issue(870, chainDoc()), null);
+assert.match(issue(870, chainDoc()) ?? "", /1\.871/);
+assert.equal(issue(871, chainDoc()), null);
 const commented = base();
 commented.$comment = { grants: { trained: { fromChoices: ["heritage/heritage_skill"] } } };
-assert.equal(issue(869, commented), null, "what a $comment holds needs no 1.870");
+assert.equal(issue(870, commented), null, "what a $comment holds needs no 1.871");
 assert.equal(issue(105, ownHeldDoc), null);
 console.log("game-ruleset-builder-choices: passed");

@@ -145,7 +145,9 @@ function persistAndNotify(options?: {
     }
   }
   if (evictedAudioKeys.length > 0) {
-    void deleteCachedTTSAudioKeys(evictedAudioKeys).catch(() => {});
+    void deleteCachedTTSAudioKeys(evictedAudioKeys).catch(() => {
+      // The old audio stays cached until pruning drops it; a later take 1 of the same line may play it.
+    });
   }
   snapshotVersion += 1;
   if (typeof window !== "undefined") {

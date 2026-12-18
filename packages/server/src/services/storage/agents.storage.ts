@@ -705,17 +705,14 @@ export function createAgentsStorage(db: DB) {
       await db.delete(agentRuns).where(and(eq(agentRuns.chatId, chatId), eq(agentRuns.resultType, "echo_message")));
     },
 
-    /** Delete all agent runs for a specific chat. */
     async clearRunsForChat(chatId: string) {
       await db.delete(agentRuns).where(eq(agentRuns.chatId, chatId));
     },
 
-    /** Delete all agent memory entries for a specific chat. */
     async clearMemoryForChat(chatId: string) {
       await db.delete(agentMemory).where(eq(agentMemory.chatId, chatId));
     },
 
-    /** Delete all memory for a specific agent in a specific chat. */
     async clearMemoryForAgentInChat(agentConfigId: string, chatId: string) {
       const resolvedAgentConfigId = await resolveAgentConfigId(agentConfigId);
       await db

@@ -84,7 +84,16 @@ const flame = spell("flame", {
   damageType: "fire",
   save: { save: "dex_save", onSuccess: "half" },
 });
-const spells = [bead, shortBead, web, firebolt, frost, flame];
+// A charge that goes off once its round is out, what it puts on picked by the slot it was paid with.
+const snare = spell("snare", {
+  ...beadMechanics({ rounds: 1 }),
+  cost: [{ pool: "slots_1", amount: 1 }],
+  applies: [
+    { condition: "prone", duration: { rounds: 1 }, paidSteps: { atMost: 0 } },
+    { condition: "blinded", duration: { rounds: 1 }, paidSteps: { atLeast: 1 } },
+  ],
+});
+const spells = [bead, shortBead, web, firebolt, frost, flame, snare];
 const definition = parsed(
   fiveE((doc) => {
     doc.catalogs.push({ id: "spells", label: "Spells", feeds: ["spells"], entries: spells });
@@ -132,6 +141,7 @@ const fight = (
             hp_max: 60,
             spellcasting_ability: "wis",
             slots_max_1: 9,
+            slots_max_2: 3,
           },
           lists: { spells: spells.flatMap((entry) => rowsFromCatalogEntry("spells", entry).map((row) => row.row)) },
         }),
@@ -156,7 +166,7 @@ const refused = (step: RulesetCombatStep) => step.events.find((one) => one.type 
 const cast = (
   state: RulesetEncounterState,
   label: string,
-  choice: { at?: RulesetCombatCell; targetIds?: string[] },
+  choice: { at?: RulesetCombatCell; targetIds?: string[]; payWith?: string },
 ) => {
   const option = rulesetCombatOptions(definition, state, "mage").find((one) => one.label === label);
   assert.ok(option, `the mage has no ${label}`);
@@ -201,6 +211,21 @@ const zoneEvents = (events: RulesetCombatEvent[], outcome: string) =>
   const recast = cast(again, "Shortbead", { at: { x: 18, y: 2 } });
   assert.equal(zoneEvents(recast.events, "detonated").length, 1, "letting go of it sets it off");
   assert.equal(hp(recast.state, "a"), 100 - 9, "2d6 and the 1d6 it grew");
+}
+
+// ── Gone off, it puts on only what the slot it was paid with puts on ──
+{
+  const conditionsOfA = (payWith?: string) => {
+    const step = cast(fight(), "Snare", { at: { x: 10, y: 7 }, ...(payWith ? { payWith } : {}) });
+    const events: RulesetCombatEvent[] = [];
+    const state = untilTurnOf(untilTurnOf(step.state, "mage", events), "a", events);
+    assert.equal(zoneEvents(events, "detonated").length, 1);
+    return who(state, "a")
+      .tracked.map((one) => one.condition)
+      .filter((id) => id === "prone" || id === "blinded");
+  };
+  assert.deepEqual(conditionsOfA(), ["prone"], "the lowest slot");
+  assert.deepEqual(conditionsOfA("slots_2"), ["blinded"], "one higher");
 }
 
 // ── Touching the bead ──

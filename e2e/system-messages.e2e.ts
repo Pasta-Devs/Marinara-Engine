@@ -1,28 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture";
-
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+import { prepareApp } from "./ui-state-fixture.js";
 
 async function openChat(page: Page, id: string) {
-  await isolateSyncedUISettings(page);
   await page.route("**/api/regex-scripts", (route) => route.fulfill({ json: [] }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay"],
-    appAccentPulseMode: false,
-    theme: "dark",
-    chatFontSize: 24,
+  await prepareApp(page, {
+    chatId: id,
+    ui: { chatHelpSeenModes: ["conversation", "roleplay"], appAccentPulseMode: false, theme: "dark", chatFontSize: 24 },
   });
-  await page.addInitScript(
-    ({ id, version }) => {
-      localStorage.setItem("marinara-active-chat-id", id);
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-    },
-    { id, version },
-  );
   await page.goto("/");
 }
 
@@ -176,7 +160,7 @@ test("Literal HTML inside backticks cannot change Roleplay formatting or load co
       '7. Dialogue uses `<font color="#HEX">` per NPC.\n\n## Following heading',
       '<strong>Real HTML</strong>\n7. Dialogue uses `<font color="#HEX">` per NPC.\n\n## Following heading\n<font color="#ff0000">Explicitly red</font>\n<span>Theme-colored tail</span>',
       `<strong>Real HTML</strong>\n\n\`\`\`html\n${code}\n\`\`\`\n\n## Following heading`,
-      '<strong>Real HTML</strong>\nx < y\n```text\n  first\n\nsecond\n```\n> z\n\n## Following heading',
+      "<strong>Real HTML</strong>\nx < y\n```text\n  first\n\nsecond\n```\n> z\n\n## Following heading",
     ];
     const messages: string[] = [];
     for (const content of contents) {

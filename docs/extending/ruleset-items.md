@@ -102,6 +102,8 @@ The block goes in `items` at the top level of the file. This is Ember Roads', a 
 - `native`: `true` by default. `false` turns off Game Mode's own untyped items in your ruleset's games (see **What reads items**). The Game Master can still invent items, written in your ruleset's words.
 - `freeform`: what an item the player types in becomes. `"plain"` (the default) keeps it as an item with no rules, as today. `"refuse"` allows only items of your ruleset.
 - `lootTables` (Capability API 1.63): optional, up to 24. What a won fight's creatures and the Game Master's `[loot:]` drop (see Loot, below).
+- `gathering` (Capability API 1.870): optional, up to 40. Which loot table a gathering spot on the world map rolls (see Gathering and recipes, below).
+- `recipes` (Capability API 1.870): optional, up to 64. What the party can make at a camp or a workshop (see Gathering and recipes, below).
 
 ## An item
 
@@ -485,6 +487,33 @@ A won fight drops loot in every Game Mode game, once, into the party's bags. Wit
 - A bestiary creature names the table it carries with `loot` (see [Creatures](ruleset-combat.md#creatures-a-bestiary-a-fight-reads)). A won ruleset fight rolls the table of each creature defeated, and a fight the Engine does not resolve by your rules has no bestiary creatures, so it drops nothing.
 - What drops goes into the shared view as an add does, the player's bag asked first, and what nobody can carry is left behind. The recap the Game Master gets says what dropped and that it is already in the bags, the journal says so, and a notification shows it.
 - The Game Master rolls a table in the story with `[loot: table="grave_goods" who="Ada"]` (`who=` for one character's bag), measured from where the turn began like its inventory tags, so a regenerated reply drops once. Each item that drops is answered as an add, and its instructions list your tables.
+
+## Gathering and recipes
+
+Game Mode's world map is getting gathering spots (herbs, ore, timber, salvage and fishing spots) and a way for the party to make things at a camp out on the land or at a town's workshop, without asking the model for each action. That is planned, separate work: Capability API 1.870 adds the declarations it will read, `gathering` and `recipes` in the `items` block, so your ruleset's games can use your own items there. Until the world map reads them, they are checked on import and nothing else uses them:
+
+```json
+"gathering": [
+  { "table": "grave_herbs", "habitats": ["swamp", "forest"], "kinds": ["herb"] },
+  { "table": "grave_goods", "habitats": ["ruins", "underground"] }
+],
+"recipes": [
+  {
+    "id": "tonic",
+    "label": "Brew a warming tonic",
+    "station": "camp",
+    "inputs": [{ "item": "kit/bitter-root", "count": 2 }],
+    "output": { "item": "kit/warming-tonic" },
+    "minutes": 30
+  }
+]
+```
+
+- A gathering line names one of your `lootTables`, the lands it applies to with `habitats` (the world map's land names: `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, the same names a creature's `habitats` use), and optionally the kinds of spot with `kinds` (`herb`, `ore`, `timber`, `salvage`, `fish`). Once the world map reads them, a spot takes the first line that fits it and rolls that table, so weights, counts and dice will work as they do for loot, and a spot no line fits will give Game Mode's own plain things.
+- A recipe has an `id`, an optional `label`, a `station` (`camp` or `workshop`), up to six `inputs` and one `output`, each one of your items as `<catalog>/<entry>` with a `count` (1 by default), and optionally the game `minutes` it takes.
+- What a gathered or made thing does is its item's own `use` (see Using items outside a fight). A raw root that sickens whoever eats it and the tonic brewed from it that warms and heals are two items: the root's `use` harms or puts on a condition, the tonic's heals.
+
+The Engine refuses a line whose table you do not declare, a recipe item your catalogs do not have, and two recipes with one id. An item in a catalog that is borrowed from another ruleset or kept in its own file is checked only for its catalog on import, as starting gear is, so whatever makes the recipe must still find the item before it changes the bags. A package that ships either key declares Capability API 1.870.
 
 ## Money
 

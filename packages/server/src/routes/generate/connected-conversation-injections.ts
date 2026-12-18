@@ -359,7 +359,7 @@ export async function injectConnectedConversationPromptBlocks(args: {
 
   // The player's /dm that hasn't been answered (#10961): without this the narrator wrote the reply itself. The hint
   // expires two story replies after the text and sits in the tail injection, so dropping it never moves the cached
-  // prompt prefix (Ylli, 2026-12-17).
+  // prompt prefix.
   if (chatMode === "roleplay" && !isSceneChat) {
     const rows = await chats.listMessages(chatId);
     const replacedAt = args.regenerateMessageId ? rows.findIndex((row) => row.id === args.regenerateMessageId) : -1;

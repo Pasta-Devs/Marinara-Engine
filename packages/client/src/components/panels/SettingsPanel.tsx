@@ -6165,9 +6165,9 @@ function ProfileImportSettings() {
       if (!previewToken) return;
       const token = previewToken;
       previewToken = undefined;
-      await api
-        .raw(`/backup/import-profile-preview/${encodeURIComponent(token)}`, { method: "DELETE" })
-        .catch(() => {});
+      await api.raw(`/backup/import-profile-preview/${encodeURIComponent(token)}`, { method: "DELETE" }).catch(() => {
+        // The server drops kept previews when it shuts down.
+      });
     };
     const startedAt = Date.now();
     const makeImportBody = (isZip: boolean, text: string): BodyInit => {

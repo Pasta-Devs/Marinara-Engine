@@ -3,6 +3,7 @@ import { create } from "zustand";
 import {
   infiniteQueryOptions,
   keepPreviousData,
+  queryOptions,
   useQuery,
   useInfiniteQuery,
   useMutation,
@@ -44,6 +45,7 @@ import {
   mergeAgentLorebookAttachments,
   normalizeAdvancedMemorySettings,
   normalizeChatSummaryEntries,
+  type ChatMode,
   type ChatModelPick,
 } from "@marinara-engine/shared";
 import type {
@@ -416,16 +418,28 @@ function withPendingName(chat: Chat, names: Map<string, string>): Chat {
   return name === undefined || name === chat.name ? chat : { ...chat, name };
 }
 
-export function useChats(options: { enabled?: boolean; refetchOnMount?: boolean | "always" } = {}) {
+// The list view leaves out heavy metadata such as summaries (#10579); open chats load it from GET /chats/:id.
+export const fetchChatList = () => api.get<Chat[]>("/chats?view=list");
+
+/** The chat list, for `useChats` and for callers that read it once. */
+export const chatListQuery = queryOptions({
+  queryKey: chatKeys.list(),
+  queryFn: fetchChatList,
+  staleTime: 10_000,
+});
+
+/** `mode` loads only that mode's chats (`GET /chats?view=list&mode=`), in the list's order. */
+export function useChats(options: { enabled?: boolean; refetchOnMount?: boolean | "always"; mode?: ChatMode } = {}) {
   const pendingNames = usePendingChatNames();
+  const { mode } = options;
   return useQuery({
-    queryKey: chatKeys.list(),
-    // The list view leaves out heavy metadata such as summaries (#10579); open chats load it from GET /chats/:id.
-    queryFn: () => api.get<Chat[]>("/chats?view=list"),
+    queryKey: mode ? chatKeys.listInMode(mode) : chatListQuery.queryKey,
+    queryFn: mode ? () => api.get<Chat[]>(`/chats?view=list&mode=${mode}`) : fetchChatList,
+    staleTime: 10_000,
     select: (chats) => (pendingNames.size ? chats.map((chat) => withPendingName(chat, pendingNames)) : chats),
     enabled: options.enabled ?? true,
-    placeholderData: (previousData) => previousData,
-    staleTime: 10_000,
+    // Another mode's chats are never shown in place of these.
+    placeholderData: mode ? undefined : (previousData) => previousData,
     refetchOnMount: options.refetchOnMount ?? "always",
     refetchOnReconnect: true,
     retry: (failureCount, error) => {
@@ -434,6 +448,16 @@ export function useChats(options: { enabled?: boolean; refetchOnMount?: boolean 
       return failureCount < 10;
     },
     retryDelay: (attempt) => Math.min(750 * 2 ** attempt, 5_000),
+  });
+}
+
+/** Counts over the chats the list shows (`GET /chats/counts`), for screens that need a number and not every chat. */
+export function useChatCounts(by: "mode" | "package" | "character", enabled = true) {
+  return useQuery({
+    queryKey: chatKeys.counts(by),
+    queryFn: ({ signal }) => api.get<Record<string, number>>(`/chats/counts?by=${by}`, { signal }),
+    enabled,
+    staleTime: 10_000,
   });
 }
 
@@ -1221,7 +1245,7 @@ export function useDeleteChatGroup() {
       qc.setQueryData<Chat[]>(chatKeys.group(groupId), []);
       qc.setQueryData<HomeFeedSnapshot>(homeFeedKeys.snapshot(), (old) => removeChatsFromHomeFeed(old, removedIds));
 
-      return { previous, previousGroup, previousHomeFeed, groupId };
+      return { previous, previousGroup, previousHomeFeed, groupId, removedIds };
     },
     onError: (_err, _input, context) => {
       if (context?.previous) qc.setQueryData(chatKeys.list(), context.previous);
@@ -1232,11 +1256,15 @@ export function useDeleteChatGroup() {
         qc.invalidateQueries({ queryKey: chatKeys.group(context.groupId) });
       }
     },
-    onSettled: (_data, _err, _input, context) => {
+    onSettled: (_data, error, _input, context) => {
       qc.invalidateQueries({ queryKey: chatKeys.list() });
       qc.invalidateQueries({ queryKey: homeFeedKeys.all });
       if (context?.groupId) {
         qc.invalidateQueries({ queryKey: chatKeys.group(context.groupId) });
+      }
+      // As for one deleted chat: a linked chat's row reads the detail, which must not keep naming a deleted chat.
+      if (!error) {
+        for (const id of context?.removedIds ?? []) qc.removeQueries({ queryKey: chatKeys.detail(id), exact: true });
       }
     },
   });

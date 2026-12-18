@@ -92,7 +92,7 @@ export function GameSetupLoreEntryPicker({
       )}
 
       <div className="overflow-hidden rounded-lg bg-[var(--card)] ring-1 ring-[var(--border)]">
-        <div className="flex items-center gap-2 border-b border-[var(--border)] px-3 py-1.5">
+        <div className="flex items-center gap-2 border-b border-[var(--border)] px-3 py-1.5 focus-within:ring-1 focus-within:ring-inset focus-within:ring-[var(--primary)]/40">
           <Search size={12} className="text-[var(--muted-foreground)]" />
           <input
             value={search}

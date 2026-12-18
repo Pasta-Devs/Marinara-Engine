@@ -137,7 +137,7 @@ test("a long Mari chat opens at its newest turn and reopens at once", async ({ p
     expect(messagesRequestedAt, "the messages did not wait for the Chats list").toBeLessThan(chatsListAnsweredAt);
     await page.unroute("**/api/chats/internal/professor-mari/chats");
     // Still at the newest turn once the older turns near the bottom took their real height.
-    await page.waitForTimeout(600);
+    await holdStill(pane.locator(".mari-transcript-stack"));
     await expect(pane.getByText(NEWEST)).toBeInViewport();
 
     // Reopen: the cached thread draws at once; the refresh is held back and is not needed to show it.

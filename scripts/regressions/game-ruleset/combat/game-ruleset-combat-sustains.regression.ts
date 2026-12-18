@@ -157,6 +157,19 @@ assert.deepEqual(
 );
 assert.equal(frightened(state, "shaky")!.rounds, 2, "started again, from the barbarian's next turn");
 
+// ── Kept up, a longer clock than its own is never cut back: what a charge's applies gave ──
+{
+  const longer = structuredClone(state);
+  longer.round += 1;
+  frightened(longer, "shaky")!.rounds = 4;
+  const kept = use(longer, true, "shaky");
+  assert.deepEqual(
+    of(kept.events, "sustained").map((one) => [one.targetId, one.condition]),
+    [["shaky", "frightened"]],
+  );
+  assert.equal(frightened(kept.state, "shaky")!.rounds, 4, "its four rounds left stay four");
+}
+
 // ── Only at a creature it is still on ──
 {
   const at = use(structuredClone(state), true, "steady");

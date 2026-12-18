@@ -61,7 +61,9 @@ export function createAndroidHostHeartbeat(input: {
     requestPending = true;
     void input
       .request()
-      .catch(() => {})
+      .catch(() => {
+        // The next tick sends another heartbeat.
+      })
       .finally(() => {
         requestPending = false;
       });

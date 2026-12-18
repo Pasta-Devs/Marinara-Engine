@@ -596,6 +596,7 @@ function PlayerControls({ onAction }: { onAction: (text: string) => void }) {
               className="flex-1 rounded-lg border border-[var(--marinara-chat-chrome-input-border)] bg-foreground/5 px-3 py-2 text-xs text-foreground/80 placeholder:text-foreground/25 disabled:opacity-30"
             />
             <button
+              aria-label={localizeUi("ui.chat.playercontrols.send")}
               onClick={handleCustomSubmit}
               disabled={isProcessing || !customInput.trim()}
               className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-foreground transition-all hover:bg-blue-500 disabled:opacity-30"
@@ -801,6 +802,7 @@ function EncounterModalInner() {
               </button>
             )}
             <button
+              aria-label={localizeUi("common.close")}
               onClick={() => void requestCloseEncounter()}
               className="rounded-lg p-1.5 text-foreground/40 hover:bg-foreground/10 hover:text-foreground/80"
             >

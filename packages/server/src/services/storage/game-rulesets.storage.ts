@@ -245,7 +245,7 @@ function assertStorableRuleset(input: PutGameRulesetInput): void {
   for (const catalog of complete.catalogs ?? []) {
     // What names entries of other catalogs: a creature's spells, an entry's amends (1.302), the
     // weapons it conjures (1.306), the choices a grant raises and the entries whose grants it applies
-    // (1.870).
+    // (1.871).
     if (
       !catalog.entries?.some(
         (entry) =>

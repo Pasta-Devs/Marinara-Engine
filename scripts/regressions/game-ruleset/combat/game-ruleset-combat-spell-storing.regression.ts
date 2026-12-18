@@ -185,6 +185,12 @@ const spends = (step: { events: RulesetCombatEvent[] }) => step.events.filter((o
   assert.deepEqual([said.by, said.level, said.holderId], ["Ring of Spell Storing", 3, "mage"]);
   assert.equal(spends(stored), 1, "a 3rd-level slot paid");
   assert.equal(hp(stored.state), 100, "nothing done now");
+  // Cast into it as it would be cast: its action spent, so it is not had again this turn.
+  assert.equal(rulesetCombatant(stored.state, "mage")!.budgets.action, 0, "the action is spent");
+  assert.ok(
+    stored.events.some((one) => one.type === "budget" && one.actorId === "mage" && one.budget === "action"),
+    JSON.stringify(stored.events),
+  );
   // A second does not fit the two levels left.
   const second = option(again(structuredClone(stored.state), "mage"), "mage", "Bolt");
   assert.deepEqual(second?.storesIn?.[0]?.room, 2);

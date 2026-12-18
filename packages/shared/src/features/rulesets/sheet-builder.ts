@@ -929,7 +929,7 @@ export function rulesetItemAccess(
   return [...refs];
 }
 
-/** A pick that counts, or an entry a grant gives whose own grants apply (Capability API 1.870). */
+/** A pick that counts, or an entry a grant gives whose own grants apply (Capability API 1.871). */
 export interface RulesetBuilderGrant {
   /** The catalog step it was picked at, or for a given entry the step of the pick its grant came from. */
   step: StepOf<"catalog">;
@@ -950,7 +950,7 @@ export interface RulesetBuilderGrant {
  *  bounds a ruleset read without its checks. */
 const RULESET_BUILDER_GIVEN_MAX = 4096;
 
-/** Whether any entry gives entries whose own grants apply (1.870), per set of catalogs. */
+/** Whether any entry gives entries whose own grants apply (1.871), per set of catalogs. */
 const chainsGrants = new WeakMap<RulesetCatalogEntriesById, boolean>();
 function catalogsChainGrants(catalogs: RulesetCatalogEntriesById): boolean {
   let found = chainsGrants.get(catalogs);
@@ -968,7 +968,7 @@ function catalogsChainGrants(catalogs: RulesetCatalogEntriesById): boolean {
 }
 
 /** Every pick that counts, with the step that made it, in step order, and after them the entries their
- *  grants give whose own grants apply (1.870), each after the grant that gave it. */
+ *  grants give whose own grants apply (1.871), each after the grant that gave it. */
 export function rulesetBuilderGranting(
   definition: RulesetDefinition,
   state: RulesetBuilderState,
@@ -1024,7 +1024,7 @@ function builderGranting(
   return granting;
 }
 
-/** The entries the grants so far give whose own grants apply (1.870): those added outright, then those
+/** The entries the grants so far give whose own grants apply (1.871): those added outright, then those
  *  chosen. An entry already picked, or given once, applies once, except a copy a grant `stacks`. */
 function givenEntries(
   definition: RulesetDefinition,
@@ -1134,7 +1134,7 @@ export interface RulesetBuilderTrainedSlot extends RulesetBuilderChoiceSlot {
 export interface RulesetBuilderEntrySlot extends RulesetBuilderChoiceSlot {
   /** The catalog the entries are chosen from; `from` holds their ids. */
   catalog: string;
-  /** The chosen entries' own grants apply (Capability API 1.870). */
+  /** The chosen entries' own grants apply (Capability API 1.871). */
   appliesGrants?: true;
 }
 
@@ -1342,7 +1342,7 @@ export function rulesetBuilderTrainedSlots(
         outright[what].set(id, Math.max(tier, outright[what].get(id) ?? -1));
     }
   }
-  // What a grant raises an earlier choice's skills to (1.870), by the choice it raises: a choice never
+  // What a grant raises an earlier choice's skills to (1.871), by the choice it raises: a choice never
   // qualifies through its own raise.
   const raises = { skills: new Map<string, Map<string, number>>(), saves: new Map<string, Map<string, number>>() };
   const trainedTo = (what: "skills" | "saves", id: string, except?: string) =>
@@ -1456,7 +1456,7 @@ export function rulesetBuilderTrainedSlots(
         for (const id of entry.grants?.trained?.[what] ?? []) have[what].add(id);
       if (!hostStep || rulesetBuilderStepVisible(definition, hostStep, build))
         (entry.grants?.trained?.choose ?? []).forEach((choice, index) => slot(step, entry, key, choice, index));
-      // What an earlier choice holds, raised (1.870), counts from here on as trained outright, once it
+      // What an earlier choice holds, raised (1.871), counts from here on as trained outright, once it
       // holds it: a `held` choice only what is trained to its floor without the raise.
       for (const ref of entry.grants?.trained?.fromChoices ?? []) {
         const what = earlierWhat.get(ref);
@@ -1551,7 +1551,7 @@ function entrySlotsOf(
   const steps = definition.sheet.builder?.steps ?? [];
   const granting = grantsInOrder(granted, catalogs);
   // What the picks give outright (1.788) is held already, so no choice offers it again; but not what an
-  // entry chosen through that very choice gives (1.870), or choosing it would take it back.
+  // entry chosen through that very choice gives (1.871), or choosing it would take it back.
   const givenBy = new Map<string, (string[] | undefined)[]>();
   for (const { entry, via } of granting)
     for (const add of entry.grants?.entries?.add ?? [])
@@ -1843,7 +1843,7 @@ function desired(
   for (const slot of trainedSlots) {
     for (const id of slot.chosen) if (!slot.replaced?.includes(id)) train(slot.what, id, slot.tier);
   }
-  // What an earlier choice holds, trained again to a grant's tier (1.870); `train` never lowers it.
+  // What an earlier choice holds, trained again to a grant's tier (1.871); `train` never lowers it.
   const holds = new Map<string, { what: "skills" | "saves"; ids: string[] }>();
   for (const slot of trainedSlots) {
     if (!slot.ref) continue;
@@ -1867,7 +1867,7 @@ function desired(
       if (!out.rows.includes(ref)) out.rows.push(ref);
     }
   }
-  // Entries given outright (1.788): an elf's Common and Elvish. A grant that `stacks` (1.870) writes its
+  // Entries given outright (1.788): an elf's Common and Elvish. A grant that `stacks` (1.871) writes its
   // own copy however many others give the entry: Multilingual from a background and from a lineage.
   // Ordinary grants first, so a stacked copy never stands in for one, whichever giver comes first.
   for (const stacked of [false, true])
@@ -2509,7 +2509,7 @@ function applyRulesetBuilderLegacy(
         out[id] = before;
         continue;
       }
-      // A raise of what a choice holds (1.870) lifts a lower rank the player set, whoever trained it
+      // A raise of what a choice holds (1.871) lifts a lower rank the player set, whoever trained it
       // before, and gives it back when it goes; a higher one stays theirs.
       const lifted =
         raised.has(`${what}/${id}`) &&
@@ -2570,7 +2570,7 @@ function applyRulesetBuilderLegacy(
   }
 
   // Rows: an entry's rows go when it is unpicked and come when it is picked, never twice. A row the
-  // player had already added from the catalog is theirs. An entry a grant `stacks` (1.870) comes once
+  // player had already added from the catalog is theirs. An entry a grant `stacks` (1.871) comes once
   // for each copy the builder wants, below.
   let lists: RulesetSheetBuild["lists"] = { ...build.lists };
   const tally = (refs: readonly string[]) => {

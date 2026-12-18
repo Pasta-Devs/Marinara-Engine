@@ -479,7 +479,7 @@ function cachesByDefault(provider: unknown): boolean {
 
 /** API responses never carry the saved model list; `/connections/:id/models` serves it. */
 /**
- * Whether a saved Model has settings of its own (decision 30): a name, tuning or limits the user set. Such a Model
+ * Whether a saved Model has settings of its own: a name, tuning or limits the user set. Such a Model
  * stays in "Your models" without its star; a Model with only catalog values goes when its star is removed.
  */
 export function hasOwnModelSettings(
@@ -1482,7 +1482,7 @@ export function createConnectionsStorage(db: DB) {
       return Promise.all(available.map((r: any) => withKey(r)));
     },
 
-    /** `keepChatPicks`: chats that use this Model keep it as a catalog pick on a sibling Model (unstar, decision 30). */
+    /** `keepChatPicks`: chats that use this Model keep it as a catalog pick on a sibling Model (unstar). */
     async remove(id: string, keepChatPicks = false) {
       // The sweep rewrites chat metadata, so no metadata patch may write a merge read before it.
       const cleanup = await withAllChatMetadataQueues(db, async (tx) => {
@@ -1637,7 +1637,7 @@ export function createConnectionsStorage(db: DB) {
     },
 
     /**
-     * "Move to connection…" (decision 28): the Model joins another Connection of the same service and endpoint and
+     * "Move to connection…": the Model joins another Connection of the same service and endpoint and
      * takes that Connection's key, usage settings, review state and catalog. Its id stays, so chats, per-chat picks
      * and agents that point at it keep working. A Model under import review, one that borrows another row's key
      * or one that sends its key to a second host cannot move: that would hand a key across the review boundary.

@@ -31,6 +31,7 @@ import {
   open,
   readdir,
   readFile,
+  realpath,
   rm,
   rmdir,
   stat,
@@ -102,6 +103,10 @@ export async function freeDiskBytes(path: string): Promise<number> {
 
 export function realPathSync(path: string): string {
   return realpathSync(path);
+}
+
+export function realPath(path: string): Promise<string> {
+  return realpath(path);
 }
 
 export function readTextFileSync(path: string): string {

@@ -2,7 +2,7 @@
 // chats and Peek read a Roleplay through these lines, so each says who did what: the narrator's reply with the texts
 // it sent embedded, and the cards for what crossed between the chats ("You texted", "From your texts with").
 //
-// Who may see a crossed-over event: only a chat where one of its characters sent or got it (Ylli, 2026-12-17). A card
+// Who may see a crossed-over event: only a chat where one of its characters sent or got it. A card
 // whose other end is the reader itself is left out, since the reader has that as its own message. Story narration is
 // visible to every chat tied to the story.
 import {

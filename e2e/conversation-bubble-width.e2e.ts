@@ -4,15 +4,11 @@
 // bubble width sets it as a share of the chat pane and Custom message box width narrows and centers the message box;
 // phones keep both widths.
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import type { pickPersistedUIState } from "../packages/client/src/stores/ui.store.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
 
-type Settings = Partial<ReturnType<typeof pickPersistedUIState>>;
-type PublicUiHost = { __MARINARA_HOST__?: { stores: { ui: { setState: (next: Settings) => void } } } };
+type PublicUiHost = { __MARINARA_HOST__?: { stores: { ui: { setState: (next: UIStateSeed) => void } } } };
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const LONG = Array.from(
   { length: 12 },
   () => "A long message that should wrap well before the edge of the window.",
@@ -53,29 +49,14 @@ test.afterEach(async ({ request }) => {
   for (const id of characterIds) await request.delete(`/api/characters/${id}`);
 });
 
-async function openChat(page: Page, settings: Settings = {}) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    rightPanelOpen: false,
-    sidebarOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    conversationMessageStyle: "bubble",
-    ...settings,
-  });
-  await page.addInitScript(
-    ({ id, appVersion }) => {
-      localStorage.setItem("marinara-active-chat-id", id);
-      localStorage.setItem("marinara:whats-new:seen-version", appVersion);
-    },
-    { id: chatId, appVersion: version },
-  );
+async function openChat(page: Page, settings: UIStateSeed = {}) {
+  await prepareApp(page, { chatId, ui: { conversationMessageStyle: "bubble", ...settings } });
   await page.goto("/");
   await expect(page.locator(`[data-message-id="${groupedId}"]`).first()).toBeVisible();
 }
 
 /** Change settings in the running app through the Engine's public UI store. */
-async function setUi(page: Page, values: Settings) {
+async function setUi(page: Page, values: UIStateSeed) {
   await page.evaluate(async (next) => {
     const { ensureMarinaraHost } = await import("/src/lib/marinara-host.ts" as string);
     await ensureMarinaraHost();

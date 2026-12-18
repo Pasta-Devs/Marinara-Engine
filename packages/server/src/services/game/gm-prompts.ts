@@ -100,7 +100,6 @@ export interface GmPromptContext {
   playerNotes?: string;
   /** Active HUD widgets the model designed (so it can update them) */
   hudWidgets?: HudWidget[];
-  /** Content rating: sfw or nsfw */
   rating?: "sfw" | "nsfw";
   /** The player's own rating guidelines, used instead of the built-in text for `rating`. */
   ratingGuidelines?: string | null;

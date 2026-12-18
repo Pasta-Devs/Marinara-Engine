@@ -137,7 +137,6 @@ export async function removeBackupFolder(name: string): Promise<boolean> {
 
   if (!existsSync(backupDir)) return false;
 
-  // Remove recursively
   await rm(backupDir, { recursive: true, force: true });
   return true;
 }

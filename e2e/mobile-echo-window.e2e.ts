@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
+import { createChat as createApiChat } from "./chat-fixture.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -127,11 +128,7 @@ for (const pinned of [true, false]) {
 
 test("desktop Echo closed in a chat stays closed when that chat opens again (#10039)", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "Desktop Echo reopens from the chat's saved layout.");
-  const createChat = async (name: string) => {
-    const response = await page.request.post("/api/chats", { data: { name, mode: "roleplay", characterIds: [] } });
-    expect(response.ok()).toBeTruthy();
-    return ((await response.json()) as { id: string }).id;
-  };
+  const createChat = async (name: string) => (await createApiChat(page.request, { name, mode: "roleplay" })).id;
   const echoChatId = await createChat("Echo closed by its chat");
   const otherChatId = await createChat("Chat without Echo");
   try {

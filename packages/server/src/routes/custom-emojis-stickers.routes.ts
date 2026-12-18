@@ -92,7 +92,6 @@ function registerCustomImageRoutes(app: FastifyInstance, kind: CustomImageKind) 
     return isFileUniqueConstraintError(error, kind.table, ["name"]);
   }
 
-  // List
   app.get("/", async () => {
     const rows = (await storage.list()) as CustomImageRow[];
     return rows.map(withUrl);

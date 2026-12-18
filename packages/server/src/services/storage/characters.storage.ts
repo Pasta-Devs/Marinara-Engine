@@ -618,7 +618,6 @@ async function writePersonaRow(database: DB, row: PersonaStorageRow) {
     .where(isPersonaCard(row.id));
 }
 
-/** Insert a new persona card. */
 async function insertPersonaCard(
   database: DB,
   values: {

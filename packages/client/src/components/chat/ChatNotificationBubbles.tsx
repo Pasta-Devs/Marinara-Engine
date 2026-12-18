@@ -225,6 +225,11 @@ function NotificationBubble({
     >
       {/* Dismiss button */}
       <button
+        aria-label={
+          isCall
+            ? localizeUi("ui.chat.notificationbubble.declineCall")
+            : localizeUi("ui.chat.notificationbubble.dismiss")
+        }
         onClick={(e) => {
           e.stopPropagation();
           if (isCall) onDeclineCall();

@@ -148,7 +148,6 @@ export async function botBrowserPygmalionRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  // Check session status
   app.get("/pygmalion/session", async () => {
     return { active: !!pygToken, hasToken: !!pygToken };
   });

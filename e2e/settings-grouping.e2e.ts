@@ -156,6 +156,7 @@ test("A template that may be blank saves blank only once it has loaded", async (
     await openTemplates();
     // The client retries once; wait until both requests failed and the query settled.
     await expect.poll(() => failures).toBe(2);
+    // A fixed wait: the failed query must not fill the draft in this time.
     await page.waitForTimeout(500);
     await expect(draft).not.toHaveValue("Built-in framing");
     await draft.fill("");

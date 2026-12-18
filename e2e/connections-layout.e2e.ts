@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { openJobsPage, panelSearch, showConnectionsList } from "./connections-panel.js";
 import { seedUIState } from "./ui-state-fixture.js";
+import { settled } from "./settle.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -513,16 +514,16 @@ test("Move to account offers the same service first, then other services with a 
         await page.setViewportSize({ width, height: 900 });
         dialog = await openMove();
         await expect(dialog.locator("[data-move-targets]")).toBeVisible();
-        await page.waitForTimeout(400); // let the dialog finish its enter animation
+        await settled(dialog);
         await page.screenshot({ path: `.tmp/move-ui/targets-${width}-dark.png` });
         await dialog.locator(`[data-move-target="${router.account.id}"]`).click();
         await expect(dialog.locator('[data-move-candidate="openai/gpt-5.5"]')).toBeVisible();
-        await page.waitForTimeout(400); // let the dialog finish its enter animation
+        await settled(dialog);
         await page.screenshot({ path: `.tmp/move-ui/model-step-${width}-dark.png` });
         await dialog.getByRole("button", { name: "Back", exact: true }).click();
         await dialog.locator(`[data-move-target="${empty.account.id}"]`).click();
         await expect(dialog.locator("[data-move-not-offered]")).toBeVisible();
-        await page.waitForTimeout(400); // let the dialog finish its enter animation
+        await settled(dialog);
         await page.screenshot({ path: `.tmp/move-ui/not-offered-${width}-dark.png` });
         await page.keyboard.press("Escape");
         await expect(dialog).toHaveCount(0);

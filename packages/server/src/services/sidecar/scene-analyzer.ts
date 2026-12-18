@@ -23,7 +23,6 @@ export interface SceneAnalyzerContext {
   turnNumber?: number;
   /** Available background tags the model can select from. */
   availableBackgrounds: string[];
-  /** Available SFX tags. */
   availableSfx: string[];
   /** Current active widgets with their latest values. */
   activeWidgets: HudWidget[];
@@ -55,9 +54,7 @@ export interface SceneAnalyzerContext {
   currentLocation?: string | null;
   /** Encounter tier while in combat (#5161). Scoring-only — never sent to the analyzer LLM. */
   enemyTier?: string | null;
-  /** Current weather. */
   currentWeather: string | null;
-  /** Current time of day. */
   currentTimeOfDay: string | null;
   /** Game setup genre, e.g. fantasy, sci-fi, modern. */
   genre?: string | null;

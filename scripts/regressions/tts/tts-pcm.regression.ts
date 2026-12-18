@@ -7,7 +7,8 @@ import { createRequire } from "node:module";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 import { TTS_SETTINGS_KEY, ttsAudioFormatSchema } from "../../../packages/shared/src/types/tts.js";
-import { resolveTTSPcmFormat, ttsRoutes, wrapTTSPcm16AsWav } from "../../../packages/server/src/routes/tts.routes.js";
+import { ttsRoutes } from "../../../packages/server/src/routes/tts.routes.js";
+import { resolveTTSPcmFormat, wrapTTSPcm16AsWav } from "../../../packages/server/src/services/audio/tts-provider.js";
 import { pcm16ToWav } from "../../../packages/server/src/utils/wav.js";
 
 assert.equal(ttsAudioFormatSchema.parse("mp3"), "mp3");

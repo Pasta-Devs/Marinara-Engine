@@ -2835,7 +2835,7 @@ export function GameSetupWizard({
                       />
                       {characterFolders.length > 0 && (
                         <div className="mt-1.5 overflow-hidden rounded-lg bg-[var(--card)] ring-1 ring-[var(--border)]">
-                          <div className="flex items-center gap-2 px-3 py-2">
+                          <div className="flex items-center gap-2 px-3 py-2 focus-within:ring-1 focus-within:ring-inset focus-within:ring-[var(--primary)]/40">
                             <FolderOpen size="0.75rem" className="shrink-0 text-[var(--muted-foreground)]" />
                             <Select
                               label={localizeUi("ui.game.gamesetupwizard.addPartyMembersFromFolder")}
@@ -3572,7 +3572,7 @@ export function GameSetupWizard({
 
                       {/* Search + add */}
                       <div className="overflow-hidden rounded-lg ring-1 ring-[var(--border)] bg-[var(--card)]">
-                        <div className="flex items-center gap-2 border-b border-[var(--border)] px-3 py-1.5">
+                        <div className="flex items-center gap-2 border-b border-[var(--border)] px-3 py-1.5 focus-within:ring-1 focus-within:ring-inset focus-within:ring-[var(--primary)]/40">
                           <Search size={12} className="text-[var(--muted-foreground)]" />
                           <input
                             value={lbSearch}

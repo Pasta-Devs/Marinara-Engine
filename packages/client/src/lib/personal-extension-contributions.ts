@@ -390,7 +390,7 @@ export function resolvePersonalExtensionCommand(key: string): PersonalExtensionH
   if (!target && !warnedMissingCommandTargets.has(key)) {
     warnedMissingCommandTargets.add(key);
     console.warn(
-      `Personal extension "${command.extensionId}": command "${command.id}" targets "${command.targetContributionId}", which is not a registered non-command contribution.`,
+      `[Personal Extension ${command.extensionId}] Command "${command.id}" targets "${command.targetContributionId}", which is not a registered non-command contribution.`,
     );
   }
   return target;

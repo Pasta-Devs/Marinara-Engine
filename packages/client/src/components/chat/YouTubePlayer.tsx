@@ -193,7 +193,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
     try {
       playerRef.current?.stopVideo();
     } catch {
-      /* ignore */
+      // The embed may not be ready yet; then there is nothing to stop.
     }
     lastQueryRef.current = "";
     setNowPlaying(null);
@@ -222,7 +222,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
       try {
         playerRef.current?.destroy();
       } catch {
-        /* ignore */
+        // The embed may already be torn down.
       }
       playerRef.current = null;
     };
@@ -239,7 +239,7 @@ export function YouTubePlayer({ mobile = false }: { mobile?: boolean } = {}) {
     try {
       playerRef.current?.stopVideo();
     } catch {
-      /* ignore */
+      // The embed may not be ready yet; then there is nothing to stop.
     }
     lastQueryRef.current = "";
     setNowPlaying(null);

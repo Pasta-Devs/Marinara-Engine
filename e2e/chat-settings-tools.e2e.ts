@@ -10,6 +10,7 @@ import {
   openChatSettingsTool,
   type ChatSettingsTool,
 } from "./chat-settings-tools.js";
+import { createChat as createApiChat, activeGame } from "./chat-fixture.js";
 
 type ChatMode = "conversation" | "roleplay" | "game";
 
@@ -18,31 +19,13 @@ const APP_VERSION = (
 ).version;
 
 async function createChat(request: APIRequestContext, mode: ChatMode) {
-  const response = await request.post("/api/chats", {
-    data: { name: `${mode} Chat Settings tools`, mode, characterIds: [] },
+  const chat = await createApiChat(request, {
+    name: `${mode} Chat Settings tools`,
+    mode,
+    metadata:
+      mode === "game" ? activeGame("chat-settings-tools-game") : mode === "roleplay" ? { enableAgents: true } : {},
+    messages: mode === "game" ? [{ role: "assistant", content: "The tools test game begins." }] : [],
   });
-  expect(response.ok()).toBeTruthy();
-  const chat = (await response.json()) as { id: string };
-  const metadata =
-    mode === "game"
-      ? {
-          gameId: "chat-settings-tools-game",
-          gameSessionStatus: "active",
-          gameSessionNumber: 1,
-          gameIntroPresented: true,
-        }
-      : mode === "roleplay"
-        ? { enableAgents: true }
-        : null;
-  if (metadata) {
-    expect((await request.patch(`/api/chats/${chat.id}/metadata`, { data: metadata })).ok()).toBeTruthy();
-  }
-  if (mode === "game") {
-    const message = await request.post(`/api/chats/${chat.id}/messages`, {
-      data: { role: "assistant", content: "The tools test game begins." },
-    });
-    expect(message.ok()).toBeTruthy();
-  }
   return { id: chat.id, mode };
 }
 

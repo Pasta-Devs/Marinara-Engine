@@ -1172,6 +1172,7 @@ test("A shared setup brings its setting kit to a new game and refuses one that d
   // does not draw), so nothing of it lands over what the first file set.
   const noSettlements = { ...wuxia, layers: wuxia.layers.map(({ settlements: _, ...layer }) => layer) };
   await file.setInputFiles(shared(noSettlements, "Broken kit"));
+  // A fixed wait: the refused file must not change the name in this time.
   await page.waitForTimeout(500);
   await expect(gameName).toHaveValue("Rivers and lakes");
   const { next } = stepNavigation(wizard);
@@ -1438,6 +1439,7 @@ test("A shared setup brings its world to a new game", async ({ page }, testInfo)
   await expect(gameName).toHaveValue("Rivers and lakes");
   // A world that is not one refuses the whole file.
   await file.setInputFiles(shared({ ...world, seed: -1 }, "Broken world"));
+  // A fixed wait: the refused file must not change the name in this time.
   await page.waitForTimeout(500);
   await expect(gameName).toHaveValue("Rivers and lakes");
   const { next } = stepNavigation(wizard);

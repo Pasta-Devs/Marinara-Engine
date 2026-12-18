@@ -108,10 +108,8 @@ export async function botBrowserRoutes(app: FastifyInstance, options: BotBrowser
       params.set("username", username);
     }
 
-    // Token limits
     if (max_tokens) params.set("max_tokens", max_tokens);
 
-    // Tag filters
     if (tags) params.set("topics", tags);
     if (excludeTags) params.set("excludetopics", excludeTags);
 
@@ -193,7 +191,6 @@ export async function botBrowserRoutes(app: FastifyInstance, options: BotBrowser
     });
   });
 
-  // Get full character data from Chub
   app.get<{ Params: { "*": string } }>("/chub/character/*", async (req) => {
     const fullPath = (req.params as Record<string, string>)["*"];
     if (!fullPath) throw new Error("Missing character path");

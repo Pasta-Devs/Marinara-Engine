@@ -40,7 +40,7 @@ import {
   type RulesetSheetOp,
 } from "../../../packages/shared/src/index.js";
 import type { SkillCheckModifierContext } from "../../../packages/server/src/services/game/skill-check-resolution.service.js";
-import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { fiveEText, getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
 const store = makeTempStore("ruleset-wound-tracks");
@@ -398,8 +398,7 @@ try {
 
   // ── A ruleset with a PLAIN track behaves exactly as it does today ──
   {
-    const fiveEUrl = new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url);
-    const parsed = parseRulesetDefinition(JSON.parse(readFileSync(fileURLToPath(fiveEUrl), "utf8")));
+    const parsed = parseRulesetDefinition(JSON.parse(fiveEText));
     assert.ok(parsed.ok, "the 5e example must still validate");
     const fiveE = parsed.definition;
     const fiveEBuild = defaultRulesetSheetBuild(fiveE);

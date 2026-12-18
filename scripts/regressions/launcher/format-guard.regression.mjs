@@ -248,18 +248,21 @@ for (const dockerfile of ["Dockerfile", "Dockerfile.lite"]) {
     `${dockerfile} must ship protect-launcher-data.mjs — docs/TROUBLESHOOTING.md tells Docker users to run unshard in a one-off container`,
   );
 }
-const updatesRoutesSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/updates.routes.ts"), "utf8");
+const updateCheckoutSource = readFileSync(
+  join(repositoryRoot, "packages/server/src/platform/update-checkout.ts"),
+  "utf8",
+);
 for (const pinnedFragment of ["checkTargetStorageFormat", ":storage-format.json", "targetFormat >= onDiskFormat"]) {
   assert.ok(
-    updatesRoutesSource.includes(pinnedFragment),
-    `updates.routes.ts must keep its twin of the launcher guard (missing: ${pinnedFragment}) — the server cannot import scripts/protect-launcher-data.mjs`,
+    updateCheckoutSource.includes(pinnedFragment),
+    `platform/update-checkout.ts must keep its twin of the launcher guard (missing: ${pinnedFragment}) — the server cannot import scripts/protect-launcher-data.mjs`,
   );
 }
 const launcherGuardSource = readFileSync(join(repositoryRoot, "scripts/protect-launcher-data.mjs"), "utf8");
 for (const pinnedFragment of [":storage-format.json", "targetFormat >= onDiskFormat"]) {
   assert.ok(
     launcherGuardSource.includes(pinnedFragment),
-    `protect-launcher-data.mjs guard drifted from its updates.routes.ts twin (missing: ${pinnedFragment})`,
+    `protect-launcher-data.mjs guard drifted from its platform/update-checkout.ts twin (missing: ${pinnedFragment})`,
   );
 }
 // The unshard command keeps private copies of the store's shard constants (it

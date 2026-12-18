@@ -2756,7 +2756,9 @@ function GameSurfaceComponent({
       .then((gs) => {
         if (gs && !controller.signal.aborted && currentRead()) useGameStateStore.getState().setGameState(gs);
       })
-      .catch(() => {});
+      .catch(() => {
+        // Aborted or offline: keep the state the store already holds.
+      });
     return () => controller.abort();
   }, [activeChatId, roomRevision, roomRoundId, currentRead]);
 
@@ -2810,7 +2812,9 @@ function GameSurfaceComponent({
         type: "location",
         data: { location: loc, description: `The party is at ${loc}.` },
       })
-      .catch(() => {});
+      .catch(() => {
+        // A missed note only leaves a gap in the journal.
+      });
   }, [activeChatId, gameSnapshot?.location]);
 
   // Asset store
@@ -3452,7 +3456,9 @@ function GameSurfaceComponent({
                 chatStyle: true,
               }),
             );
-            partyCardChoiceQueueRef.current = choice.catch(() => {});
+            partyCardChoiceQueueRef.current = choice.catch(() => {
+              // The queue only waits for the choice; the chain returned below gets the rejection.
+            });
             return choice.then((characterId) => recruitPartyMember.mutateAsync({ ...variables, characterId }));
           })
           .catch(forgetCommand);
@@ -3477,7 +3483,9 @@ function GameSurfaceComponent({
             sourceSegmentIndex: readable.sourceSegmentIndex,
           },
         })
-        .catch(() => {});
+        .catch(() => {
+          // The journal copy is a convenience; the note still shows in the story.
+        });
     },
     [activeChatId],
   );
@@ -4774,7 +4782,9 @@ function GameSurfaceComponent({
           .patch(`/chats/${activeChatId}/metadata`, {
             gameRecentSpotifyTracks: recentSpotifyTrackHistoryRef.current,
           })
-          .catch(() => {});
+          .catch(() => {
+            // The history only steers away from repeats; one lost write is harmless.
+          });
         await queryClient.invalidateQueries({ queryKey: spotifyKeys.player });
       } catch (error) {
         console.warn("[spotify/game] Failed to play scene track:", error);
@@ -4988,7 +4998,9 @@ function GameSurfaceComponent({
           recentMusicHistoryRef.current = appendRecentMusic(recentMusicHistoryRef.current, state.currentMusic);
           patch.gameRecentMusic = recentMusicHistoryRef.current;
         }
-        api.patch(`/chats/${activeChatId}/metadata`, patch).catch(() => {});
+        api.patch(`/chats/${activeChatId}/metadata`, patch).catch(() => {
+          // Best-effort: the next scene change saves again.
+        });
       }, 1500);
     });
     return () => {
@@ -5004,7 +5016,9 @@ function GameSurfaceComponent({
             gameSceneAmbient: currentAmbient,
             gameRecentMusic: recentMusicHistoryRef.current,
           })
-          .catch(() => {});
+          .catch(() => {
+            // Unmounting: there is no screen left to tell.
+          });
       }
     };
   }, [activeChatId]);
@@ -5023,7 +5037,9 @@ function GameSurfaceComponent({
       combatPersistTimer.current = null;
     }
     combatPendingSnapshotRef.current = null;
-    api.patch(`/chats/${chatId}/metadata`, { gameCombatState: null, gameTacticalCombatSnapshot: null }).catch(() => {});
+    api.patch(`/chats/${chatId}/metadata`, { gameCombatState: null, gameTacticalCombatSnapshot: null }).catch(() => {
+      // Best-effort, like the other combat saves here.
+    });
   }, []);
 
   const combatRestoredChatIdRef = useRef<string | null>(null);
@@ -5198,7 +5214,9 @@ function GameSurfaceComponent({
       if (pending) {
         api
           .patch(`/chats/${pending.chatId}/metadata`, { gameCombatState: pending.snapshot }, { keepalive: true })
-          .catch(() => {});
+          .catch(() => {
+            // Unmounting or unloading: there is no screen left to tell.
+          });
         combatPendingSnapshotRef.current = null;
       }
     };
@@ -5262,7 +5280,9 @@ function GameSurfaceComponent({
             gameNarrationIndex: index,
             gameNarrationMessageId: narrationProgressMessageId,
           })
-          .catch(() => {});
+          .catch(() => {
+            // This browser keeps the place too (segmentStorageKey).
+          });
       }, 500);
     },
     [activeChatId, narrationProgressMessageId, segmentStorageKey],
@@ -5279,7 +5299,9 @@ function GameSurfaceComponent({
               gameNarrationIndex: saved.index,
               gameNarrationMessageId: saved.messageId,
             })
-            .catch(() => {});
+            .catch(() => {
+              // This browser keeps the place too (segmentStorageKey).
+            });
         }
       }
     };
@@ -5435,7 +5457,9 @@ function GameSurfaceComponent({
     writeStoredJson(segmentStorageKey, { index: 0, messageId: turnKey } satisfies StoredNarrationProgress);
     api
       .patch(`/chats/${activeChatId}/metadata`, { gameNarrationIndex: 0, gameNarrationMessageId: turnKey })
-      .catch(() => {});
+      .catch(() => {
+        // This browser keeps the reset too (segmentStorageKey).
+      });
 
     const tags = parseGmTags(msg.content);
     const directAddressMode = latestAssistantDirectAddressMode;
@@ -7831,7 +7855,9 @@ function GameSurfaceComponent({
             time: formattedTime,
           });
         }
-        api.patch(`/chats/${activeChatId}/game-state`, { time: formattedTime }).catch(() => {});
+        api.patch(`/chats/${activeChatId}/game-state`, { time: formattedTime }).catch(() => {
+          // The chat metadata above holds the time; this only mirrors it for the HUD.
+        });
         toast.success(localizeUi("ui.game.gamesurfacecomponent.setGameDayToValue1", { value1: nextTime.day }));
       } catch (error) {
         toastError(error, localizeUi("ui.game.gamesurfacecomponent.failedToUpdateGameDay"));
@@ -7881,7 +7907,9 @@ function GameSurfaceComponent({
             createdAt: "",
           });
         }
-        api.patch(`/chats/${activeChatId}/game-state`, { time: formattedTime }).catch(() => {});
+        api.patch(`/chats/${activeChatId}/game-state`, { time: formattedTime }).catch(() => {
+          // The chat metadata above holds the time; this only mirrors it for the HUD.
+        });
         toast.success(
           localizeUi("ui.game.gamesurfacecomponent.setGameTimeToValue1", {
             value1: getGameTimeOfDayLabel(nextTime.hour),
@@ -8950,7 +8978,9 @@ function GameSurfaceComponent({
         next.set(`${messageId}:${segmentIndex}`, payload);
         return next;
       });
-      api.patch(`/chats/${activeChatId}/metadata`, { [key]: payload }).catch(() => {});
+      api
+        .patch(`/chats/${activeChatId}/metadata`, { [key]: payload })
+        .catch((error) => toastError(error, localizeUi("ui.game.gamesurfacecomponent.segmentChangeSaveFailed")));
 
       if (payload.readableContent) {
         upsertReadableJournalEntry({
@@ -8961,7 +8991,7 @@ function GameSurfaceComponent({
         });
       }
     },
-    [activeChatId, upsertReadableJournalEntry],
+    [activeChatId, localizeUi, upsertReadableJournalEntry],
   );
 
   const handleDeleteSegment = useCallback(
@@ -8974,9 +9004,11 @@ function GameSurfaceComponent({
         next.add(`${messageId}:${segmentIndex}`);
         return next;
       });
-      api.patch(`/chats/${activeChatId}/metadata`, { [key]: true }).catch(() => {});
+      api
+        .patch(`/chats/${activeChatId}/metadata`, { [key]: true })
+        .catch((error) => toastError(error, localizeUi("ui.game.gamesurfacecomponent.segmentChangeSaveFailed")));
     },
-    [activeChatId],
+    [activeChatId, localizeUi],
   );
 
   const handleEditMessage = useCallback(
@@ -12648,7 +12680,9 @@ function GameSurfaceComponent({
               outcome: outcome === "flee" ? "fled" : outcome,
             },
           })
-          .catch(() => {});
+          .catch(() => {
+            // The journal copy is a convenience; the combat still shows in the story.
+          });
       };
       // The recap belongs to the chat the fight ended in, whichever one is open by then (`sendCombatResult`
       // keeps that chat): without it the Game Master never learns the outcome, and reopening the chat
@@ -13601,7 +13635,9 @@ function GameSurfaceComponent({
                         audioManager.unlock();
                         setIntroPresented(true);
                         writeStoredText(introPresentationStorageKey, "1");
-                        api.patch(`/chats/${activeChatId}/metadata`, { gameIntroPresented: true }).catch(() => {});
+                        api.patch(`/chats/${activeChatId}/metadata`, { gameIntroPresented: true }).catch(() => {
+                          // This browser keeps the flag too (introPresentationStorageKey).
+                        });
                         setIntroTypewriterDone(false);
                         // Retry any autoplay-blocked audio now that we have a user gesture
                         audioManager.retryPending();

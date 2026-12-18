@@ -46,11 +46,13 @@ import {
   buildDynamicGameImagePromptMessages,
   dynamicGameImagePromptRequestOptions,
   resolveDynamicGameImagePromptConnection,
-  resolveNpcPortraitAppearance,
-  sanitizeNpcPortraitAppearanceText,
   selectLatestGameTurnNarration,
   shouldUseDynamicGameImagePromptGenerator,
-} from "../../../packages/server/src/routes/game.routes.js";
+} from "../../../packages/server/src/services/game/game-image-prompts.js";
+import {
+  resolveNpcPortraitAppearance,
+  sanitizeNpcPortraitAppearanceText,
+} from "../../../packages/server/src/services/game/scene-asset-npcs.js";
 import type { PromptOverridesStorage } from "../../../packages/server/src/services/storage/prompt-overrides.storage.js";
 import {
   listPromptOverrideKeys,
@@ -180,8 +182,8 @@ const cases: RegressionCase[] = [
         new URL("../../../packages/client/src/hooks/use-game-storyboards.ts", import.meta.url),
         "utf8",
       );
-      const gameRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/game.routes.ts", import.meta.url),
+      const storyboardServiceSource = readFileSync(
+        new URL("../../../packages/server/src/services/game/game-storyboards.service.ts", import.meta.url),
         "utf8",
       );
 
@@ -214,16 +216,16 @@ const cases: RegressionCase[] = [
         /onClick=\{\(\) => void handleGenerateTurnStoryboard\(\)\}[\s\S]{0,300}manualStoryboardReviewActive/,
       );
       assert.match(storyboardHookSource, /previewOnly: true/);
-      assert.match(gameRouteSource, /if \(input\.previewOnly\)/);
-      assert.match(gameRouteSource, /createStoryboardReviewPlanEnvelope\(\{/);
-      assert.match(gameRouteSource, /plannerWarning: illustratorErrorMessage/);
+      assert.match(storyboardServiceSource, /if \(input\.previewOnly\)/);
+      assert.match(storyboardServiceSource, /createStoryboardReviewPlanEnvelope\(\{/);
+      assert.match(storyboardServiceSource, /plannerWarning: illustratorErrorMessage/);
       assert.match(
-        gameRouteSource,
+        storyboardServiceSource,
         /usedFallbackStoryboardPlanner = reviewedStoryboard\.usedFallbackPlanner \|\| !reviewedPlanHasRenderableKeyframe/u,
       );
       assert.match(gameSurfaceSource, /preview\.plannerWarning/);
-      assert.match(gameRouteSource, /storyboardPromptOverrideById\.get\(`storyboard:\$\{frame\.index\}`\)/);
-      assert.match(gameRouteSource, /\[debug\/game\/storyboard-image-preview\]/);
+      assert.match(storyboardServiceSource, /storyboardPromptOverrideById\.get\(`storyboard:\$\{frame\.index\}`\)/);
+      assert.match(storyboardServiceSource, /\[debug\/game\/storyboard-image-preview\]/);
     },
   },
   {
@@ -783,12 +785,12 @@ const cases: RegressionCase[] = [
       );
 
       const galleryRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/gallery.routes.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/gallery/gallery-videos.ts", import.meta.url),
         "utf8",
       );
       assert.match(galleryRouteSource, /!promptDraft && chat\.mode === "roleplay"/u);
       // Roleplay planning goes through the shared clip writer, which uses the Prompt Model and the director messages.
-      assert.match(galleryRouteSource, /writeRoleplayClipDirection\(app\.db/u);
+      assert.match(galleryRouteSource, /writeRoleplayClipDirection\(db/u);
       const clipWriterSource = readFileSync(
         new URL("../../../packages/server/src/services/video/roleplay-clip-writer.ts", import.meta.url),
         "utf8",
@@ -1764,7 +1766,7 @@ const cases: RegressionCase[] = [
       });
 
       const galleryRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/gallery.routes.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/gallery/gallery-image-requests.ts", import.meta.url),
         "utf8",
       );
       const compilerStart = galleryRouteSource.indexOf("async function compileGalleryImageRequest");

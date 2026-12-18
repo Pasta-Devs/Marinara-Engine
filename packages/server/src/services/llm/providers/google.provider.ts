@@ -863,11 +863,9 @@ export class GoogleProvider extends BaseLLMProvider {
         if (part.thoughtSignature) lastSignature = part.thoughtSignature;
 
         if (part.thought && part.text) {
-          // Thought summary part
           thoughtText += part.text;
           options.onThinking?.(part.text);
         } else if (part.text && !part.thought) {
-          // Regular text part
           responseText += part.text;
           if (options.onToken) await options.onToken(part.text);
         }
@@ -1134,11 +1132,9 @@ export class GoogleProvider extends BaseLLMProvider {
         if (part.thoughtSignature) lastSignature = part.thoughtSignature;
 
         if (part.thought && part.text) {
-          // Thought summary part
           thoughtText += part.text;
           if (options.onThinking) options.onThinking(part.text);
         } else if (part.text && !part.thought) {
-          // Regular text part
           responseText += part.text;
           yield part.text;
         }

@@ -3,25 +3,10 @@ import { readFileSync } from "node:fs";
 import AdmZip from "adm-zip";
 import { openEditorSection } from "./editor-sections.js";
 import { downloadExport } from "./export-save.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 async function prepare(page: Page, chatId?: string) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    gameInstantTextReveal: true,
-  });
-  await page.addInitScript(
-    ({ version, chatId }) => {
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-      if (chatId) localStorage.setItem("marinara-active-chat-id", chatId);
-    },
-    { version, chatId },
-  );
+  await prepareApp(page, { chatId, ui: { gameInstantTextReveal: true } });
   await page.goto("/");
 }
 

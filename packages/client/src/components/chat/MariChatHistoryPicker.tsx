@@ -301,7 +301,7 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
       {!selected ? (
         <>
           <div className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-3">
-            <div className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5">
+            <div className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 focus-within:border-[var(--primary)]/40 focus-within:ring-1 focus-within:ring-[var(--primary)]/20">
               <Search size="0.875rem" className="shrink-0 text-[var(--muted-foreground)]" />
               <input
                 value={search}
@@ -379,7 +379,7 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
                           value={lastN}
                           onFocus={() => setMode("last")}
                           onChange={(event) => setLastN(Math.max(1, Number(event.target.value) || 1))}
-                          className="w-16 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 text-center text-sm text-[var(--foreground)] outline-none"
+                          className="w-16 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 text-center text-sm text-[var(--foreground)] outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20"
                         />
                         {localizeUi("ui.chat.homeprofessormarichat.attachChatHistoryLastSuffix")}
                       </span>
@@ -394,7 +394,7 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
                           value={rangeFrom}
                           onFocus={() => setMode("range")}
                           onChange={(event) => setRangeFrom(Math.max(1, Number(event.target.value) || 1))}
-                          className="w-14 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 text-center text-sm text-[var(--foreground)] outline-none"
+                          className="w-14 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 text-center text-sm text-[var(--foreground)] outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20"
                         />
                         {localizeUi("ui.chat.homeprofessormarichat.attachChatHistoryRangeTo")}
                         <input
@@ -404,7 +404,7 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
                           value={rangeTo}
                           onFocus={() => setMode("range")}
                           onChange={(event) => setRangeTo(Math.max(1, Number(event.target.value) || 1))}
-                          className="w-14 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 text-center text-sm text-[var(--foreground)] outline-none"
+                          className="w-14 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 text-center text-sm text-[var(--foreground)] outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20"
                         />
                       </span>
                     )}

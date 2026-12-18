@@ -404,7 +404,7 @@ export function mapPackLockIssue(
   return one ? null : `${pack.name} sets the game's world to one of its own maps.`;
 }
 
-/** An author's map pack to check before export (E7-A): the manifest's `gameSurface.mapPack` block, its
+/** An author's map pack to check before export: the manifest's `gameSurface.mapPack` block, its
  *  JSON files by path as parsed, and the package's other assets (pictures, audio) by path and size. */
 export interface MapPackCheckInput {
   mapPack: unknown;

@@ -1,33 +1,17 @@
 import { expect, test, type APIRequestContext, type Page, type TestInfo } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { crc32 } from "node:zlib";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
 import { openChatSettingsTool } from "./chat-settings-tools.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const requireServer = createRequire(new URL("../packages/server/package.json", import.meta.url));
 const sharp = requireServer("sharp");
 
 async function openChat(page: Page, chatId: string, showIllustratorReasonToasts?: boolean) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    rightPanelOpen: false,
-    sidebarOpen: false,
-    messagesPerPage: 20,
-    enableStreaming: true,
-    showIllustratorReasonToasts,
-    streamingSpeed: 100,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
+  await prepareApp(page, {
+    chatId,
+    ui: { messagesPerPage: 20, enableStreaming: true, showIllustratorReasonToasts, streamingSpeed: 100 },
   });
-  await page.addInitScript(
-    ({ id, appVersion }) => {
-      localStorage.setItem("marinara-active-chat-id", id);
-      localStorage.setItem("marinara:whats-new:seen-version", appVersion);
-    },
-    { id: chatId, appVersion: version },
-  );
   await page.goto("/");
 }
 

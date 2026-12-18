@@ -4,7 +4,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { AVATAR_EMOTIONS, AVATAR_EXTRA_FEELINGS, PNGTUBER_DEFAULT_MOTION } from "@marinara-engine/shared";
 import { chooseOption } from "./select-field.js";
-import { seedUIState } from "./ui-state-fixture.js";
+import { seedUIState, prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
 
 // #7537 and #7915: expression sprites preview in setup, but chats require a saved, enabled avatar.
 // The 2D Avatars agent page shows one set of controls (the
@@ -19,9 +19,6 @@ import { seedUIState } from "./ui-state-fixture.js";
 // removal on, also for an owner without sprites, and the faces it saves become the owner's sprites. It starts
 // with the six main faces on one 2x3 sheet and can make all 29, a sheet at a time (one face at a time on older
 // GPT Image models), with one review of every sheet's prompt.
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
 
 const FIRST_LOAD_TIMEOUT_MS = 30_000;
 
@@ -61,7 +58,7 @@ const AGENT = {
   defaultPromptTemplate: "",
 };
 
-async function preparePage(page: Page, characterId: string, ui: Record<string, unknown>, chatId?: string) {
+async function preparePage(page: Page, characterId: string, ui: UIStateSeed, chatId?: string) {
   // Each page keeps its own UI state: settings the agent page syncs to the server must not reach the chat page.
   await page.route("**/api/app-settings/ui", (route) =>
     route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
@@ -83,22 +80,10 @@ async function preparePage(page: Page, characterId: string, ui: Record<string, u
       })),
     }),
   );
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["roleplay"],
-    trackerPanelEnabled: false,
-    trackerPanelOpen: false,
-    ...ui,
+  await prepareApp(page, {
+    chatId,
+    ui: { chatHelpSeenModes: ["roleplay"], trackerPanelEnabled: false, trackerPanelOpen: false, ...ui },
   });
-  await page.addInitScript(
-    ({ appVersion, activeChatId }) => {
-      localStorage.setItem("marinara:whats-new:seen-version", appVersion);
-      if (activeChatId) localStorage.setItem("marinara-active-chat-id", activeChatId);
-    },
-    { appVersion: APP_VERSION, activeChatId: chatId ?? null },
-  );
 }
 
 // The owner field is the shared CharacterSelect (#8763): a persona picker that lists characters too.

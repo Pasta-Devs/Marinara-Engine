@@ -940,6 +940,7 @@ export function RegexScriptEditor() {
                     placeholder={localizeUi("ui.agents.regexscripteditor.stringToTrim")}
                   />
                   <button
+                    aria-label={localizeUi("ui.agents.regexscripteditor.removeTrimString")}
                     onClick={() => {
                       setLocalTrimStrings((prev) => prev.filter((_, j) => j !== i));
                       markDirty();

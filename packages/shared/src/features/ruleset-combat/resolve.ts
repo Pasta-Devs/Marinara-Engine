@@ -389,6 +389,7 @@ import type {
   RulesetCombatRays,
   RulesetCombatHealAdd,
   RulesetAttackedRecord,
+  RulesetMissedPart,
   RulesetCombatCharge,
   RulesetCombatClauseSave,
   RulesetCombatMove,
@@ -4107,15 +4108,30 @@ function parentsFirst<T extends RulesetCombatApplies>(ctx: RulesetCombatContext,
 
 /** The entry of `condition` that `source` holds on `target` and that was not there in `had`: the one an
  *  application just put on, which may wait beneath an older one of theirs (1.860). Where none went on, as a
- *  number that changed nothing, their entry that was there already. */
+ *  number that changed nothing, their entry that was there already; none where it was refused (a chance
+ *  missed, an immunity, one of a group already held). */
 function entryPutOn(
+  ctx: RulesetCombatContext,
   target: RulesetCombatant,
   condition: string,
   source: string,
   had: ReadonlySet<RulesetTrackedCondition>,
+  /** Where the events of that application start. */
+  from: number,
 ): RulesetTrackedCondition | undefined {
   const theirs = rulesetAllEntries(target).filter((one) => one.condition === condition && one.source === source);
-  return theirs.find((one) => !had.has(one)) ?? theirs[0];
+  const fresh = theirs.find((one) => !had.has(one));
+  if (fresh) return fresh;
+  const already = ctx.events
+    .slice(from)
+    .some(
+      (event) =>
+        event.type === "condition" &&
+        event.targetId === target.id &&
+        event.condition === condition &&
+        event.reason === "already",
+    );
+  return already ? theirs[0] : undefined;
 }
 
 function holdsNumber(ctx: RulesetCombatContext, condition: string): boolean {
@@ -6434,7 +6450,14 @@ function detonate(ctx: RulesetCombatContext, caster: RulesetCombatant, zone: Rul
   const targets = ids
     .map((id) => rulesetCombatant(ctx.state, id))
     .filter((target): target is RulesetCombatant => !!target && rulesetCombatStanding(target));
-  const { concentration: _held, zone: _zone, summons: _summons, gives: _gives, ...again } = action;
+  // Putting on only what the steps it was paid with put on as it was cast (1.517).
+  const {
+    concentration: _held,
+    zone: _zone,
+    summons: _summons,
+    gives: _gives,
+    ...again
+  } = paidStepsOnly(action, stepsPaid(ctx, caster, action, zone.payWith));
   const times = zone.grown ?? 0;
   if (rule.grows && times > 0 && again.damage) {
     again.damage = {
@@ -6523,6 +6546,8 @@ function storeChoice(
     });
   }
   spendAvailability(ctx, working, action);
+  // Its budget too, as casting it would spend.
+  if (option.budget) payForChoice(ctx, working, option.budget, option.price);
   if (!storeInto(ctx, working, action, holder, place.item, level)) {
     return refusal(state, choice.actorId, "bad-target", option.id);
   }
@@ -7309,7 +7334,14 @@ function zoneStrike(
     if (aimedAlso) ctx.aimedAlso = aimedAlso;
     return;
   }
-  const { concentration: _held, zone: _zone, summons: _summons, gives: _gives, ...again } = action;
+  // Putting on only what the steps it was paid with put on as it was cast (1.517).
+  const {
+    concentration: _held,
+    zone: _zone,
+    summons: _summons,
+    gives: _gives,
+    ...again
+  } = paidStepsOnly(action, stepsPaid(ctx, caster, action, zone.payWith));
   // What it deals at its triggers may be another type than as it appeared (1.198), or the one
   // named as it was cast (1.753).
   const struckType = zone.damageType ?? action.zone?.damageType;
@@ -9689,6 +9721,8 @@ function applyChoice(
     holderActed(ctx, working, action, before);
     // What the harm ended is over first, as after a blow: a daze the harm broke stops no answer.
     for (const end of ctx.harmEndings.splice(0)) end();
+    // What lasted for this action alone is over before anybody it hurt is asked, as after a blow.
+    endActionConditions(ctx);
     // Whoever its result hurt is asked about being hurt, as after any action's harm.
     if (harmed && rulesetEncounterOutcome(ctx.state) === "ongoing")
       openMoment(
@@ -12189,14 +12223,18 @@ function takeReaction(
   // Whoever missed makes that attack again at the one its holder picked (1.422).
   if (action.redirects && trigger.kind === "attacked") {
     const attacker = rulesetCombatant(ctx.state, trigger.sourceId);
-    const attack = attacker?.actions.find((one) => one.id === trigger.optionId);
+    // Only the part of it that missed its holder, where it was made of parts.
+    const part = trigger.missedWith?.[taking.id];
+    const missedWith = part?.optionId ?? trigger.optionId;
+    const place = part ? part.place : trigger.place;
+    const attack = attacker?.actions.find((one) => one.id === missedWith);
     stirs(ctx, taking, "acted");
     holderActed(ctx, taking, action, undefined, { targets: workingTargets, from: ctx.events.length });
     const at = workingTargets[0];
     if (attacker && attack && at) {
       ctx.events.push({ type: "added", actorId: taking.id, targetId: at.id, label: action.label, to: attack.label });
       // Its own attack landing elsewhere: at the place the first one took, and not counted again (1.856).
-      if (trigger.place !== undefined) ctx.pendingPlace = { actorId: attacker.id, place: trigger.place };
+      if (place !== undefined) ctx.pendingPlace = { actorId: attacker.id, place };
       resolveAction(ctx, attacker, attack, [at]);
     }
     answered();
@@ -12697,6 +12735,34 @@ function takeLairAction(
   };
 }
 
+/** How many steps of higher cost an action was paid with: its innate level over its base, or its cost. */
+function stepsPaid(
+  ctx: RulesetCombatContext,
+  actor: RulesetCombatant,
+  action: RulesetCombatAction,
+  payWith: string | undefined,
+): number {
+  return action.innate
+    ? Math.max(0, action.innate.level - action.innate.baseLevel)
+    : payWith
+      ? rulesetCostSteps(ctx.definition, action, payWith, actor)
+      : 0;
+}
+
+/** Only what the steps paid put on (1.517): Magic Weapon's +2 from a 4th-level slot. */
+function paidStepsOnly(action: RulesetCombatAction, steps: number): RulesetCombatAction {
+  if (!action.applies?.some((entry) => entry.paidSteps)) return action;
+  return {
+    ...action,
+    applies: action.applies.filter(
+      ({ paidSteps }) =>
+        !paidSteps ||
+        ((paidSteps.atLeast === undefined || steps >= paidSteps.atLeast) &&
+          (paidSteps.atMost === undefined || steps <= paidSteps.atMost)),
+    ),
+  };
+}
+
 /** The action with what it applies lasting `perStep` rounds more for each step of higher cost it is
  *  paid with (1.447), or its `bySteps` rounds (1.470), and held by no concentration from its
  *  `concentrationBelowStep` up (1.470); or as it is when nothing of it changes. */
@@ -12710,23 +12776,8 @@ function durationsPaid(
     typeof entry.duration === "object" && (!!entry.duration.perStep || !!entry.duration.bySteps);
   const picked = action.applies?.some((entry) => entry.paidSteps);
   if (!action.applies?.some(grows) && !action.concentrationBelowStep && !picked) return action;
-  const steps = action.innate
-    ? Math.max(0, action.innate.level - action.innate.baseLevel)
-    : payWith
-      ? rulesetCostSteps(ctx.definition, action, payWith, actor)
-      : 0;
-  // Only what the steps paid put on (1.517): Magic Weapon's +2 from a 4th-level slot.
-  if (picked) {
-    action = {
-      ...action,
-      applies: action.applies!.filter(
-        ({ paidSteps }) =>
-          !paidSteps ||
-          ((paidSteps.atLeast === undefined || steps >= paidSteps.atLeast) &&
-            (paidSteps.atMost === undefined || steps <= paidSteps.atMost)),
-      ),
-    };
-  }
+  const steps = stepsPaid(ctx, actor, action, payWith);
+  if (picked) action = paidStepsOnly(action, steps);
   if (steps <= 0) return action;
   const roundsPaid = (duration: { rounds: number; perStep?: number; bySteps?: Array<number | "until-dispelled"> }) =>
     duration.bySteps
@@ -15057,6 +15108,15 @@ function endActionConditions(ctx: RulesetCombatContext): void {
     for (const entry of rulesetAllEntries(holder)) if (entry.thisAction) endEntry(ctx, holder, entry, "expired");
 }
 
+/** The part of an attack made of parts that missed each target, where that is not the attack itself. */
+function partsMissed(
+  attacked: RulesetAttackedRecord,
+  optionId: string,
+): { missedWith?: Record<string, RulesetMissedPart> } {
+  const parts = Object.entries(attacked.missedWith ?? {}).filter(([, part]) => part.optionId !== optionId);
+  return parts.length > 0 ? { missedWith: Object.fromEntries(parts) } : {};
+}
+
 /** An action, and then the window for everybody it hurt who has something that answers being hurt.
  *  Read off the damage the action itself wrote, so nothing inside the resolver has to know that a
  *  window exists.
@@ -15168,6 +15228,7 @@ function harmedBy(
         ...(attacked.place === undefined ? {} : { place: attacked.place }),
         targetIds: attacked.targetIds,
         missedIds: attacked.missedIds,
+        ...partsMissed(attacked, action.id),
         blows: attacked.blows,
         sourceId: actor.id,
         optionId: action.id,
@@ -15378,10 +15439,16 @@ function resolveStandard(
     // A thief who has moved no more than half their speed hides with advantage, and a ranger
     // standing still adds what that is worth (1.292).
     const traits = rulesetHidingTraits(ctx.definition, actor);
+    // Where walking is bought with actions, a turn starts with none and buys whole allowances, so what
+    // is left says nothing of what was walked: the cells walked this turn do.
+    const walked =
+      actor.movement === undefined
+        ? undefined
+        : rulesetMovementCostBudget(ctx.combat)
+          ? Math.max(0, (actor.trail?.length ?? 1) - 1)
+          : actor.movement - (actor.movementLeft ?? 0);
     const slow =
-      traits.slow &&
-      actor.movement !== undefined &&
-      actor.movement - (actor.movementLeft ?? 0) <= Math.floor(actor.movement / 2);
+      traits.slow && actor.movement !== undefined && walked !== undefined && walked <= Math.floor(actor.movement / 2);
     const check = hidingCheck(
       ctx,
       actor,
@@ -17708,6 +17775,12 @@ function resolveActionBody(
   return result;
 }
 
+/** A blow of the row a use rolled or counted to, held for its target's answer, marked with the row's place
+ *  so the use picks up at that row. Its own `part`, if any, is kept for whatever the row is made of. */
+function heldRow(hold: RulesetHitHold | null, row: number): RulesetHitHold | null {
+  return hold ? { ...hold, row } : null;
+}
+
 /** What a charge lets follow at the one it struck (1.546), once the blow is done: a lion's bite at a
  *  target its Pounce knocked prone, paid from its bonus action. */
 function chargeThen(
@@ -17806,14 +17879,24 @@ function resolveActionBodyIn(
   // with an area, or on its user. A row that does nothing a fight can use is only told.
   // Or by how many times it has been used (1.687): an androsphinx's Roar, louder each time. Its uses
   // are spent as it is made, so the count already holds this one.
-  if ((action.rollsAmong || action.byUse) && !held) {
+  // A part's blow held for its target's answer (`row` set, its place in the list) picks up there.
+  if ((action.rollsAmong || action.byUse) && (!held || held.row !== undefined)) {
     let part: RulesetCombatAction | undefined;
+    let picked = held?.row;
+    if (held) {
+      const id = action.byUse ? action.byUse[picked!] : action.rollsAmong![picked!]?.id;
+      part = actor.actions.find((one) => one.id === id);
+      if (!part) return null;
+      const { row: _row, ...inPart } = held;
+      return heldRow(resolveAction(ctx, actor, part, targets, payWith, inPart), picked!);
+    }
     if (action.byUse) {
       const used = action.uses ? action.uses.count - rulesetActionUses(actor, action, ctx.state) : 1;
-      const step = Math.min(action.byUse.length - 1, Math.max(0, used - 1));
-      part = actor.actions.find((one) => one.id === action.byUse![step]);
+      picked = Math.min(action.byUse.length - 1, Math.max(0, used - 1));
+      part = actor.actions.find((one) => one.id === action.byUse![picked!]);
     } else {
       const row = rollWeighted(ctx, actor, action.label, action.rollsAmong!);
+      picked = row ? action.rollsAmong!.indexOf(row) : undefined;
       part = row?.id ? actor.actions.find((one) => one.id === row.id) : undefined;
     }
     if (!part || actor.defeated) return null;
@@ -17842,14 +17925,13 @@ function resolveActionBodyIn(
       } else if (rulesetIsAttack(part)) countAttack(ctx, actor, part);
     }
     try {
-      resolveAction(ctx, actor, part, caught, payWith);
+      return heldRow(resolveAction(ctx, actor, part, caught, payWith), picked!);
     } finally {
       delete ctx.pendingPlace;
       if (aimed) ctx.aimedAt = aimed;
       else delete ctx.aimedAt;
       if (aimedAlso) ctx.aimedAlso = aimedAlso;
     }
-    return null;
   }
   // Other uses' effects beside it (1.535), each on whom its burst around its user catches, spending
   // nothing of theirs: Thunder and Lightning's Thunderclap.
@@ -17891,12 +17973,23 @@ function resolveActionBodyIn(
   }
   // Its user's weapon at each creature its area catches (1.428), a roll and a shot for each:
   // Whirlwind Attack, Volley. Its own side only when it says "any".
-  if (action.strikesWith && !action.reaction && !held) {
-    const weapon = rulesetBestWeapon(actor, action.strikesWith);
+  // A blow of it held for its target's answer (`part` set) picks up at that target, and the creatures
+  // still to come after it are the ones it caught then.
+  if (action.strikesWith && !action.reaction && (!held || held.part !== undefined)) {
+    const weapon =
+      (held?.weapon !== undefined ? actor.actions.find((one) => one.id === held.weapon) : undefined) ??
+      rulesetBestWeapon(actor, action.strikesWith);
     // One use at every creature its area catches is one attack, in one place in the turn (1.856): the place
     // already taken, for a table's row rolled by a use that is an attack itself.
-    let placed = ctx.pendingPlace?.actorId === actor.id ? ctx.pendingPlace : undefined;
+    let placed = held
+      ? held.place === undefined
+        ? undefined
+        : { actorId: actor.id, place: held.place }
+      : ctx.pendingPlace?.actorId === actor.id
+        ? ctx.pendingPlace
+        : undefined;
     if (
+      !held &&
       !placed &&
       weapon &&
       ctx.combat.attackRoll?.multipleAttack &&
@@ -17906,14 +17999,27 @@ function resolveActionBodyIn(
       countAttack(ctx, actor, weapon);
       placed = ctx.pendingPlace;
     }
-    for (const target of targets) {
-      if (!weapon || target.id === actor.id || target.defeated) continue;
-      if (target.side === actor.side && action.targets.side !== "any") continue;
-      if (!rulesetShotsAvailable(actor, weapon)) break;
-      ctx.events.push({ type: "added", actorId: actor.id, targetId: target.id, label: action.label, to: weapon.label });
-      spendAvailability(ctx, actor, weapon);
-      if (placed) ctx.pendingPlace = { ...placed };
-      resolveAction(ctx, actor, weapon, [target]);
+    const struck = held
+      ? [held.targetId, ...held.rest].flatMap((id) => rulesetCombatant(ctx.state, id) ?? [])
+      : targets;
+    for (const [index, target] of struck.entries()) {
+      const resuming = held && index === 0 && target.id === held.targetId ? { ...held, rest: [] } : undefined;
+      if (!weapon || target.id === actor.id || (target.defeated && !resuming)) continue;
+      if (!resuming) {
+        if (target.side === actor.side && action.targets.side !== "any") continue;
+        if (!rulesetShotsAvailable(actor, weapon)) break;
+        ctx.events.push({
+          type: "added",
+          actorId: actor.id,
+          targetId: target.id,
+          label: action.label,
+          to: weapon.label,
+        });
+        spendAvailability(ctx, actor, weapon);
+        if (placed) ctx.pendingPlace = { ...placed };
+      }
+      const hold = resolveAction(ctx, actor, weapon, [target], undefined, resuming);
+      if (hold) return { ...hold, part: 0, weapon: weapon.id, rest: struck.slice(index + 1).map((one) => one.id) };
     }
     return null;
   }
@@ -17932,7 +18038,9 @@ function resolveActionBodyIn(
         // On its putter's clock, kept up in their own turn, the end of this one does not count.
         const startsNext =
           entry.clockOf === "source" && !entry.clock && rulesetOnOwnTurn(ctx.state, actor) && ctx.ticking !== actor.id;
-        entry.rounds = startsNext ? rounds + 1 : rounds;
+        const fresh = startsNext ? rounds + 1 : rounds;
+        // Started again as its own put it on, never cut back below a longer clock a charge gave it.
+        entry.rounds = typeof entry.rounds === "number" && entry.rounds > fresh ? entry.rounds : fresh;
         ctx.events.push({
           type: "sustained",
           actorId: actor.id,
@@ -18747,6 +18855,12 @@ function resolveActionBodyIn(
       });
       if (!record.targetIds.includes(target.id)) record.targetIds.push(target.id);
       if (!landed && !record.missedIds.includes(target.id)) record.missedIds.push(target.id);
+      if (!landed) {
+        (record.missedWith ??= {})[target.id] = {
+          optionId: action.id,
+          ...(ctx.attackPlace === undefined ? {} : { place: ctx.attackPlace }),
+        };
+      }
       record.blows[target.id] = rulesetBlowKind(ctx.state, actor, target, action);
     }
     if (!landed) {
@@ -18862,6 +18976,12 @@ function resolveActionBodyIn(
       });
       saved = true;
       noteSaved(ctx.state, actor, action, target);
+      // Made, a save that negates leaves them nothing of it, as a rolled one would.
+      if (action.save.onSuccess === "negates") {
+        putOn(resisted());
+        spendUsed();
+        continue;
+      }
     } else if (action.save?.alliesMayFail && target.side === actor.side) {
       // A friend lets it in (1.278): failed, nothing rolled.
       ctx.events.push({
@@ -19337,9 +19457,17 @@ function resolveActionBodyIn(
             type: clause.type ?? addDamage.type,
             // Dealt only on a critical, so there is no normal total of it to double.
             onCritical: !!clause.onCritical,
+            ...(clause.save ? { save: clause.save } : {}),
           })),
       ];
       for (const one of amounts) {
+        // A clause with a save of its own asks the target for it, as a clause of the blow does.
+        const clauseSave = "save" in one ? one.save : undefined;
+        const { saved: own, band } = clauseSave
+          ? rollSaveBanded(ctx, target, clauseSave.save, clauseSave.difficulty, actor.id, saveFromFor(target), against)
+          : { saved: false, band: undefined };
+        if (own && clauseSave?.onSuccess === "none") continue;
+        const oneShare = clauseSaveShare(clauseSave, own, band, share);
         const extraOf = "extra" in one ? one.extra : undefined;
         const rolled: { rolls: number[]; flat: number; total: number; pool?: RulesetDamageInput["pool"] } = pooled
           ? throwHarm(ctx, target, one.amount, one.type, 0, extraOf)
@@ -19354,8 +19482,8 @@ function resolveActionBodyIn(
           ...(one.type ? { damageType: one.type } : {}),
           rolls: [...rolled.rolls, ...bonus.rolls],
           flat: rolled.flat + bonus.flat,
-          amount: saveShareOf(total, share),
-          ...(halved ? { saved: true } : {}),
+          amount: saveShareOf(total, oneShare),
+          ...(oneShare === 0.5 ? { saved: true } : {}),
           ...(critical ? { critical: true } : {}),
           ...(rolled.pool ? { pool: rolled.pool } : {}),
           ...(add.drain ? { drainsBack: add.drain } : {}),
@@ -19790,6 +19918,9 @@ function applyActionConditions(
   payWith: string | undefined,
   steps: number,
 ): void {
+  // Held by a concentration its own blow has already broken (its caster caught in it): over, so
+  // nothing of it goes on.
+  if (action.concentration && actor.concentrating?.actionId !== action.id) return;
   // Its health as it lands (1.450), read once: Divine Word's tiers.
   const healthNow = healthOf(ctx, target).value;
   // Not while its applier already holds what it names on somebody (1.740), nor what ends with it:
@@ -19831,6 +19962,7 @@ function applyActionConditions(
       ? rulesetSheetValue(ctx.definition, actor, rulesetAppliedValueRef(applies.value))
       : undefined;
     const had = new Set(rulesetAllEntries(target));
+    const appliedFrom = ctx.events.length;
     applyConditionId(ctx, target, applies.condition, applies, {
       ...(value !== undefined ? { value } : {}),
       // A spell's, the level it was cast at (1.299): what magical darkness puts its light out by.
@@ -19858,7 +19990,7 @@ function applyActionConditions(
     });
     // Spared once what it put on ends (1.674): a dragon's Frightful Presence.
     if (action.sparedAfter?.whenEnds) {
-      const on = entryPutOn(target, applies.condition, actor.id, had);
+      const on = entryPutOn(ctx, target, applies.condition, actor.id, had, appliedFrom);
       if (on) on.auraSafeOnEnd = rulesetSparedKey(actor, action);
     }
   }
@@ -20485,12 +20617,13 @@ function aurasAtTurn(ctx: RulesetCombatContext, actor: RulesetCombatant): void {
     const applies = worse ? save.failedBy!.applies : save.applies;
     for (const applied of parentsFirst(ctx, appliesOn(ctx, applies as RulesetCombatApplies[], thrown))) {
       const had = new Set(rulesetAllEntries(actor));
+      const appliedFrom = ctx.events.length;
       applyConditionId(ctx, actor, applied.condition, applied, {
         sourceId: holder.id,
         difficulty,
       });
       // Once it ends, however it ends, that aura stays off them (1.269): a sea hag's.
-      const on = entryPutOn(actor, applied.condition, holder.id, had);
+      const on = entryPutOn(ctx, actor, applied.condition, holder.id, had, appliedFrom);
       if (save.immuneWhenEnds && on) on.auraSafeOnEnd = key;
     }
   }

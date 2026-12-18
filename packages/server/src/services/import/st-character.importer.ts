@@ -340,7 +340,6 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
   const avatarDataUrl = raw._avatarDataUrl as string | null;
   delete raw._avatarDataUrl;
 
-  // Extract browser source marker if present
   const botBrowserSource = raw._botBrowserSource as string | null;
   delete raw._botBrowserSource;
 
@@ -374,7 +373,6 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
   const split = options?.splitDescription ? await beforeCardWrite(() => splitCharacterDescription(data)) : null;
   let descriptionSplit: DescriptionSplitResult | null = split;
 
-  // Tag with browser source if imported from browser
   if (botBrowserSource) {
     data.extensions.botBrowserSource = botBrowserSource;
   }
@@ -1131,7 +1129,6 @@ export async function importCharX(buf: Buffer, db: DB, options?: STCharacterImpo
   const assets = cardData.assets as Array<{ type: string; uri: string; name: string; ext: string }> | undefined;
 
   if (assets && Array.isArray(assets)) {
-    // Find the main icon asset
     const mainIcon =
       assets.find((a) => a.type === "icon" && a.name === "main") ?? assets.find((a) => a.type === "icon");
 

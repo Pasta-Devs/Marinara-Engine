@@ -34,7 +34,8 @@ const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { decryptApiKey } = await import("../../../packages/server/src/utils/crypto.js");
 const { errorHandler } = await import("../../../packages/server/src/middleware/error-handler.js");
-const { openAiVoiceUrl, ttsRoutes } = await import("../../../packages/server/src/routes/tts.routes.js");
+const { ttsRoutes } = await import("../../../packages/server/src/routes/tts.routes.js");
+const { openAiVoiceUrl } = await import("../../../packages/server/src/utils/openai-voice-url.js");
 const { connectionAccountsRoutes } = await import("../../../packages/server/src/routes/connection-accounts.routes.js");
 
 // A voice server with three addresses: the card's own source, and two OpenAI-compatible services.

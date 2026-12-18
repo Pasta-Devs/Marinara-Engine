@@ -18,7 +18,7 @@ import {
 } from "@marinara-engine/shared";
 import { api, ApiError } from "../lib/api-client";
 import { agentKeys } from "./use-agents";
-import { chatKeys } from "./use-chats";
+import { invalidateChatRecords } from "../lib/chat-keys";
 import { i18n } from "../localization/i18n";
 import {
   beginCapabilityClientImport,
@@ -669,7 +669,7 @@ export function useCapabilityClientModules() {
             error: capabilityClientErrorMessage(error),
             attempt,
           });
-          console.error(`Could not load client capability ${item.id}`, error);
+          console.error(`[capabilities] Could not load client capability ${item.id}`, error);
         });
     }
     for (const packageId of capabilityClientModuleStates.keys()) {
@@ -685,7 +685,8 @@ function useInvalidateCapabilityState() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: capabilityPackageKeys.all }),
       queryClient.invalidateQueries({ queryKey: agentKeys.all }),
-      queryClient.invalidateQueries({ queryKey: chatKeys.all }),
+      // Removing a package takes its agents out of every chat; its lorebook claims sit under each chat's detail.
+      invalidateChatRecords(queryClient),
     ]);
   };
 }

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
+import { settled } from "./settle.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 
@@ -41,7 +42,7 @@ test("pressing and dragging the Home Mari widget lifts her, then she springs bac
 }, testInfo) => {
   await page.goto("/");
   const { figure, art, startX, startY } = await holdWidgetAndDrag(page);
-  await page.waitForTimeout(400);
+  await settled(figure);
   await page.screenshot({ path: testInfo.outputPath(`mari-hold-held-${testInfo.project.name}.png`) });
   await page.mouse.up();
   await expect(figure).toBeHidden({ timeout: 3_000 });

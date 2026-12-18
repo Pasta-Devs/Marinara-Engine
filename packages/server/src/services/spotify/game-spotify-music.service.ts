@@ -1,13 +1,16 @@
 import { createHash } from "node:crypto";
 import { sleep } from "../../utils/sleep.js";
-import type {
-  GameSpotifySourceType,
-  SceneSpotifyTrackCandidate,
-  SceneSpotifyTrackSelection,
+import {
+  type GameSpotifySourceType,
+  type SceneSpotifyTrackCandidate,
+  type SceneSpotifyTrackSelection,
+  SPOTIFY_RECENT_TRACK_HISTORY_LIMIT,
+  gameRouteSpotifyCandidatesSchema,
+  gameRouteSpotifyPlaySchema,
 } from "@marinara-engine/shared";
 import { normalizeSpotifySourceType } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
-import type { createAgentsStorage } from "../storage/agents.storage.js";
+import { createAgentsStorage } from "../storage/agents.storage.js";
 import {
   fetchSpotifyApi,
   normalizeSpotifySearchQuery,
@@ -24,6 +27,11 @@ import {
   scoreSpotifyCandidate,
   type SpotifyTrackInner,
 } from "./spotify-track-candidates.js";
+import { z } from "zod";
+import { createChatsStorage } from "../storage/chats.storage.js";
+import { GameRouteRefusal } from "../game/game-request-results.js";
+import { parseMeta } from "../game/game-chat-records.js";
+import type { DB } from "../../db/connection.js";
 
 type AgentsStorage = ReturnType<typeof createAgentsStorage>;
 
@@ -647,4 +655,79 @@ export async function playGameSpotifyTrack(args: {
     repeatState: current?.repeatState ?? repeatState ?? null,
     device: current?.deviceName ?? targetDeviceName,
   };
+}
+
+/** A Game chat's scene music (#10605): the candidates for a scene, and a track played. */
+export function createGameSceneMusic(db: DB) {
+  function normalizeSpotifyTrackHistory(value: unknown): string[] {
+    return Array.isArray(value)
+      ? value
+          .filter((uri): uri is string => typeof uri === "string" && uri.startsWith("spotify:track:"))
+          .slice(0, SPOTIFY_RECENT_TRACK_HISTORY_LIMIT)
+      : [];
+  }
+
+  const findSceneMusic = async (input: z.infer<typeof gameRouteSpotifyCandidatesSchema>) => {
+    const chats = createChatsStorage(db);
+    const agents = createAgentsStorage(db);
+    const chat = await chats.getById(input.chatId);
+    if (!chat) return new GameRouteRefusal(404, { error: "Chat not found" });
+
+    const meta = parseMeta(chat.metadata);
+    const query = buildGameSpotifySceneQuery({
+      narration: input.narration,
+      playerAction: input.playerAction,
+      context: input.context,
+    });
+    const currentSpotifyTrack =
+      typeof input.context.currentSpotifyTrack === "string" &&
+      input.context.currentSpotifyTrack.startsWith("spotify:track:")
+        ? input.context.currentSpotifyTrack
+        : null;
+    const recentTrackUris = Array.from(
+      new Set([
+        ...(currentSpotifyTrack ? [currentSpotifyTrack] : []),
+        ...normalizeSpotifyTrackHistory(input.context.recentSpotifyTracks),
+      ]),
+    );
+
+    try {
+      return await getGameSpotifyCandidates({
+        storage: agents,
+        chatMeta: meta,
+        query,
+        limit: input.limit,
+        recentTrackUris,
+      });
+    } catch (err) {
+      logger.warn(err, "[spotify/game] Failed to build scene music candidates");
+      return new GameRouteRefusal(getGameSpotifyErrorStatus(err), {
+        error: err instanceof Error ? err.message : "Spotify candidate selection failed",
+      });
+    }
+  };
+
+  const playSceneMusic = async (input: z.infer<typeof gameRouteSpotifyPlaySchema>) => {
+    const chats = createChatsStorage(db);
+    const agents = createAgentsStorage(db);
+    const chat = await chats.getById(input.chatId);
+    if (!chat) return new GameRouteRefusal(404, { error: "Chat not found" });
+
+    try {
+      return await playGameSpotifyTrack({
+        storage: agents,
+        chatMeta: parseMeta(chat.metadata),
+        track: input.track,
+        deviceId: input.deviceId ?? null,
+        mobileDeviceOnly: input.mobileDeviceOnly === true,
+      });
+    } catch (err) {
+      logger.warn(err, "[spotify/game] Failed to play scene music");
+      return new GameRouteRefusal(getGameSpotifyErrorStatus(err), {
+        error: err instanceof Error ? err.message : "Spotify playback failed",
+      });
+    }
+  };
+
+  return { findSceneMusic, playSceneMusic };
 }

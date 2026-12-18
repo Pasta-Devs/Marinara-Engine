@@ -42,8 +42,9 @@ const { createGameRulesetsStorage } =
   await import("../../../packages/server/src/services/storage/game-rulesets.storage.js");
 const { createGameEngineStateStorage } =
   await import("../../../packages/server/src/services/storage/game-engine-state.storage.js");
-const { combatDirectorRoutes, COMBAT_DIRECTOR_NAMESPACE } =
-  await import("../../../packages/server/src/routes/combat-director.routes.js");
+const { combatDirectorRoutes } = await import("../../../packages/server/src/routes/combat-director.routes.js");
+const { COMBAT_DIRECTOR_NAMESPACE } =
+  await import("../../../packages/server/src/services/game/combat-director-session.js");
 const { ROOM_GUEST_FIGHT_CONTROLLER, roomFightPlayers } =
   await import("../../../packages/server/src/services/multiplayer/fight-players.js");
 const {
@@ -114,7 +115,7 @@ const unit = (id: string, name: string, side: "player" | "enemy") => ({
 const db = await getDB();
 const app = Fastify();
 app.decorate("db", db);
-let bridge: import("../../../packages/server/src/routes/combat-director.routes.js").RoomFightBridge | undefined;
+let bridge: import("../../../packages/server/src/services/game/combat-director-session.js").RoomFightBridge | undefined;
 let absent = new Set<string>();
 const changed: string[] = [];
 await app.register(combatDirectorRoutes, {

@@ -1864,8 +1864,9 @@ function SectionsTab({
                       autoFocus
                     />
                   ) : (
-                    <span
-                      className="flex-1 cursor-pointer truncate text-xs font-medium"
+                    <button
+                      type="button"
+                      className="flex-1 cursor-pointer truncate text-left text-xs font-medium"
                       onClick={() => {
                         setEditingGroupId(g.id);
                         setEditingGroupName(g.name);
@@ -1873,7 +1874,7 @@ function SectionsTab({
                       title={localizeUi("ui.presets.sectionstab.clickToRename")}
                     >
                       {g.name}
-                    </span>
+                    </button>
                   )}
                   <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
                     {sections.filter((s: any) => s.groupId === g.id).length}{" "}
@@ -1894,6 +1895,7 @@ function SectionsTab({
                         onDeleteGroup.mutate({ presetId, groupId: g.id });
                       }
                     }}
+                    aria-label={localizeUi("ui.presets.sectionstab.deleteGroup")}
                     className="rounded p-0.5 text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
                   >
                     <Trash2 size="0.625rem" />
@@ -1929,6 +1931,10 @@ function SectionsTab({
             const group = section.groupId ? groupMap.get(section.groupId) : null;
             const RoleIcon = ROLE_ICONS[role] ?? Settings2;
             const markerConfig = isMarker ? readMarkerConfig(section.markerConfig) : null;
+            const sectionName =
+              markerConfig?.type === "recalled_messages" && section.name === "Recalled Messages"
+                ? markerLabel("recalled_scenes")
+                : section.name;
             const hasContentTextarea = !isMarker || markerConfig?.type === "agent_data";
             // History markers always send in preset order; a depth setting means nothing for them.
             const isHistoryMarker = markerConfig?.type === "chat_history" || markerConfig?.type === "recent_history";
@@ -2080,7 +2086,10 @@ function SectionsTab({
                       </button>
                     </div>
                     <button
+                      type="button"
                       data-preset-section-toggle
+                      aria-label={sectionName || localizeUi("ui.presets.sectionstab.promptBlock")}
+                      aria-expanded={isExpanded}
                       onClick={() => toggleExpanded(section.id)}
                       className="shrink-0 rounded p-0.5 hover:bg-[var(--accent)]"
                     >
@@ -2098,9 +2107,7 @@ function SectionsTab({
                       )}
                       onClick={() => toggleExpanded(section.id)}
                     >
-                      {markerConfig?.type === "recalled_messages" && section.name === "Recalled Messages"
-                        ? markerLabel("recalled_scenes")
-                        : section.name}
+                      {sectionName}
                     </span>
 
                     {isMarker && (

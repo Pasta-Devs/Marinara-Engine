@@ -5,6 +5,7 @@ import { expect, test, type APIRequestContext, type Locator, type Page } from "@
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { drawerToggle, openChatSettings } from "./chat-settings-tools.js";
+import { createChat as createApiChat, activeGame } from "./chat-fixture.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -22,24 +23,17 @@ async function createChat(
   characterIds: string[],
   name = `${mode} Chat Settings state`,
 ) {
-  const response = await request.post("/api/chats", {
-    data: { name, mode, characterIds },
+  const chat = await createApiChat(request, {
+    name,
+    mode,
+    characterIds,
+    ...(mode === "game"
+      ? {
+          metadata: activeGame("chat-settings-state-game"),
+          messages: [{ role: "assistant", content: "The state test game begins." }],
+        }
+      : {}),
   });
-  expect(response.ok()).toBeTruthy();
-  const chat = (await response.json()) as { id: string };
-  if (mode === "game") {
-    const metadata = {
-      gameId: "chat-settings-state-game",
-      gameSessionStatus: "active",
-      gameSessionNumber: 1,
-      gameIntroPresented: true,
-    };
-    expect((await request.patch(`/api/chats/${chat.id}/metadata`, { data: metadata })).ok()).toBeTruthy();
-    const message = await request.post(`/api/chats/${chat.id}/messages`, {
-      data: { role: "assistant", content: "The state test game begins." },
-    });
-    expect(message.ok()).toBeTruthy();
-  }
   return chat.id;
 }
 

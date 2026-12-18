@@ -121,7 +121,10 @@ for (const source of ["漢字かな한글𠀀".repeat(300), "First sentence. ".r
 }
 
 // Execute the existing private, pure Game cutter without starting route/storage dependencies.
-const gameSource = readFileSync(new URL("../../packages/server/src/routes/game.routes.ts", import.meta.url), "utf8");
+const gameSource = readFileSync(
+  new URL("../../packages/server/src/services/game/session-conclusion.ts", import.meta.url),
+  "utf8",
+);
 const gameCutter = gameSource.slice(
   gameSource.indexOf("function truncateSessionTranscriptMiddle("),
   // Up to the line the next function starts on, whether or not it is exported.

@@ -1,7 +1,7 @@
 // Game illustrations load only the library characters the scene names (#9673), and the lookup still picks the
 // same character for each name as it did with the whole library loaded.
 import assert from "node:assert/strict";
-import { selectIllustrationCandidateCharacters } from "../../../packages/server/src/routes/game.routes.js";
+import { selectIllustrationCandidateCharacters } from "../../../packages/server/src/services/game/game-illustration-assets.js";
 import {
   addNameLookupEntry,
   findCharAvatarFuzzy,

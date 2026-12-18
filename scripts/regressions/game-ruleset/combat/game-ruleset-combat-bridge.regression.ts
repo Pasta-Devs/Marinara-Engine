@@ -39,10 +39,10 @@ import {
   type RulesetDefinition,
   type RulesetSheetBuild,
 } from "../../../../packages/shared/src/index.js";
+import { fiveEText as fiveText } from "../../fixtures/ruleset-harness.js";
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 const emberText = read("../../../../docs/examples/rulesets/ember-roads.json");
-const fiveText = read("../../../../docs/development/ruleset-5e-2014.example.json");
 
 /** A variant of one of the shipped example files: parse, edit, validate. */
 function parsed(text: string, edit: (doc: Record<string, any>) => void = () => {}): RulesetDefinition {
