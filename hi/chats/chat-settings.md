@@ -58,7 +58,7 @@ Chat Settings के सबसे ऊपर वाला सर्च बॉक�
 - **Connected Chats** (कनेक्टेड चैट): एक चैट को दूसरी चैट से जोड़ता है। देखें [कनेक्टेड चैट](connected-chats.md)।
 - **Lorebooks** (लोरबुक): दुनिया की जानकारी जोड़ता है। देखें [लोरबुक का परिचय](../lorebooks/overview.md)।
 - **Chat Summary** (चैट सारांश): सारांश देखता है और बनाता है। देखें [Memory Recall और चैट सारांश](../agents/memory.md#chat-summary-roleplay)। (जहाँ सारांश लागू होते हैं)
-- **Active Context** (एक्टिव कॉन्टेक्स्ट): इस चैट में सक्रिय लोरबुक और कॉन्टेक्स्ट दिखाता है। देखें [टोकन बजट और रिकर्शन](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context)।
+- **Active Context** (एक्टिव कॉन्टेक्स्ट): इस चैट में सक्रिय लोरबुक, Chat Summary की एंट्री और बाकी कॉन्टेक्स्ट दिखाता है। देखें [टोकन बजट और रिकर्शन](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context) और [देखें कि किसी जवाब में कौन-से सारांश इस्तेमाल हुए](../agents/memory.md#see-which-summaries-a-reply-used)।
 - **Agents** (एजेंट): मददगार चालू करता है। देखें [एजेंट: आपकी चैट में मदद करने वाले AI](../agents/agents-overview.md)।
 - **Agent activity** (एजेंट की गतिविधि): दिखाता है कि एजेंट ने क्या किया। ट्रैकर फिर चलाएँ, एजेंट दोबारा चलाएँ या रोकें, ट्रैकर साफ़ करें। देखें [एजेंट की गतिविधि](../roleplay/getting-started.md#agent-activity)। (Roleplay, जब एजेंट या Advanced Memory चालू हो)
 - **Author's Notes**: ऐसा नोट जिसे मॉडल हर टर्न पर पढ़ता है। देखें [Author's Notes](../roleplay/getting-started.md#authors-notes)। (Roleplay)
