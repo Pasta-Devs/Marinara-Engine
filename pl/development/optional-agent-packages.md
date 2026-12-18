@@ -689,7 +689,7 @@ await api.registerRoutes(
 
 - Używaj tego tylko na trasie, która wysyła plik wczytywany przez stronę. Trasa nie może niczego zmieniać, bo każda strona otwarta na urządzeniu może ją wczytać.
 - `media: true` na trasie z inną metodą sprawia, że `registerRoutes` zgłasza błąd.
-- Ścieżka, którą pakiet obsłużył już przez `registerPrivilegedRoutes` w tym samym uruchomieniu Engine, zachowuje sprawdzenie administratora do ponownego uruchomienia Engine, bo Fastify zachowuje hooki tej trasy.
+- Ścieżka, którą pakiet w tym samym uruchomieniu Engine zarejestrował najpierw przez `registerPrivilegedRoutes`, zachowuje sprawdzenie administratora do ponownego uruchomienia Engine, bo Fastify zachowuje hooki pierwszej rejestracji trasy.
 - Pakiet może to ustawić w każdej wersji Engine. Wersje Engine starsze niż 1.869 ignorują `media` i zostawiają sprawdzenie administratora, więc plik wczytuje się tylko tam, gdzie działają pozostałe trasy pakietu.
 
 <a id="compatibility-migration"></a>

@@ -688,7 +688,7 @@ await api.registerRoutes(
 
 - ページが読み込むファイルを送るルートにだけ使ってください。デバイスで開いたどのページからでも読み込めるので、ルートは何も変更してはいけません。
 - ほかのメソッドのルートに`media: true`を付けると、`registerRoutes`がエラーを投げます。
-- 同じEngineの実行中にパッケージが先に`registerPrivilegedRoutes`で提供したパスは、Fastifyがそのルートのフックを保持するため、Engineが再起動するまで管理者の確認が続きます。
+- 同じEngineの実行中にパッケージが最初に`registerPrivilegedRoutes`で登録したパスは、Fastifyがルートの最初の登録のフックを保持するため、Engineが再起動するまで管理者の確認が続きます。
 - パッケージはどのEngineでも設定できます。1.869より前のEngineは`media`を無視して管理者の確認を続けるので、ファイルはパッケージのほかのルートが動く場所でだけ読み込まれます。
 
 <a id="compatibility-migration"></a>

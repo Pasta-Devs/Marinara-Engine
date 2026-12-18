@@ -691,7 +691,7 @@ await api.registerRoutes(
 
 - Ne l'utilise que pour une route qui envoie un fichier qu'une page charge. La route ne doit rien modifier, car toute page que l'appareil ouvre peut la charger.
 - `media: true` sur une route d'une autre méthode fait lever une erreur à `registerRoutes`.
-- Un chemin que le package a déjà servi avec `registerPrivilegedRoutes` pendant la même exécution d'Engine garde la vérification d'administration jusqu'au redémarrage d'Engine, car Fastify garde les hooks de cette route.
+- Un chemin que le package a d'abord enregistré avec `registerPrivilegedRoutes` pendant la même exécution d'Engine garde la vérification d'administration jusqu'au redémarrage d'Engine, car Fastify garde les hooks du premier enregistrement d'une route.
 - Un package peut le définir sur n'importe quel Engine. Un Engine antérieur à 1.869 ignore `media` et garde la vérification d'administration, si bien que le fichier ne se charge que là où les autres routes du package fonctionnent.
 
 <a id="compatibility-migration"></a>
