@@ -22,7 +22,10 @@ export function openGameSceneVideoFile(chatId: string, filename: string) {
   return validateVideoAssetFile(gameSceneVideos.pathOf(`${chatId}/${filename}`), filename);
 }
 
-/** Deletes the chat's clip folder and everything in it; false when it has none. */
-export function removeChatGameSceneVideos(chatId: string): Promise<boolean> {
-  return gameSceneVideos.remove(chatId);
+/**
+ * Deletes the chat's clip folder and everything in it. A folder that cannot be seen (missing or unreadable) is
+ * skipped, as the existence check before it did; a failed removal throws.
+ */
+export async function removeChatGameSceneVideos(chatId: string): Promise<void> {
+  if (gameSceneVideos.existsSync(chatId)) await gameSceneVideos.remove(chatId);
 }

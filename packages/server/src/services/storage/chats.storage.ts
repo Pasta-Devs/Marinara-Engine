@@ -104,6 +104,11 @@ import { createAppSettingsStorage } from "./app-settings.storage.js";
 
 const gallery = openMediaStore("gallery");
 
+/** Deletes the chat's gallery folder. One that cannot be seen is skipped, as the existence check before it did. */
+async function removeChatGalleryFolder(chatId: string): Promise<void> {
+  if (gallery.existsSync(chatId)) await gallery.remove(chatId);
+}
+
 /** Total character budget for durable conversation notes per roleplay chat. Oldest pruned on insert. */
 export const CONVERSATION_NOTES_BUDGET_CHARS = 4000;
 
@@ -1798,18 +1803,7 @@ export function createChatsStorage(db: DB) {
           .map((image) => galleryFileHasReferences(db, image.filePath)),
       )
     ).some(Boolean);
-    if (!hasSharedLocalFile) await removeChatFiles(chatId, [() => gallery.remove(chatId)]);
-  }
-
-  /** Runs each removal of a deleted chat's files; a failure is logged so the rest still run. */
-  async function removeChatFiles(chatId: string, removals: Array<() => Promise<unknown>>): Promise<void> {
-    for (const remove of removals) {
-      try {
-        await remove();
-      } catch (error) {
-        logger.warn(error, "Failed to remove files after deleting chat %s", chatId);
-      }
-    }
+    if (!hasSharedLocalFile) await removeChatGalleryFolder(chatId);
   }
 
   async function removeChatDatabaseRecords(database: DB, chatId: string): Promise<string[]> {
@@ -1867,10 +1861,17 @@ export function createChatsStorage(db: DB) {
           }),
       )
     ).some(Boolean);
-    await removeChatFiles(chatId, [
-      ...(hasSharedLocalFile ? [] : [() => gallery.remove(chatId)]),
+    const removals = [
+      ...(hasSharedLocalFile ? [] : [() => removeChatGalleryFolder(chatId)]),
       () => removeChatGameSceneVideos(chatId),
-    ]);
+    ];
+    for (const remove of removals) {
+      try {
+        await remove();
+      } catch (error) {
+        logger.warn(error, "Failed to remove files after deleting chat %s", chatId);
+      }
+    }
   }
 
   return {
@@ -2705,7 +2706,7 @@ export function createChatsStorage(db: DB) {
         await db.delete(gameDicePools).where(eq(gameDicePools.chatId, chat.id));
         await db.delete(gameWorldSnapshots).where(eq(gameWorldSnapshots.chatId, chat.id));
         await cleanupChatGallery(chat.id);
-        await removeChatFiles(chat.id, [() => removeChatGameSceneVideos(chat.id)]);
+        await removeChatGameSceneVideos(chat.id);
       }
 
       await db.delete(chats).where(eq(chats.groupId, groupId));
