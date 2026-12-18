@@ -19818,7 +19818,7 @@
   "ui.presets.sectionstab.noGroupsYetCreateOneToOrganizeSections": "No groups yet. Create one to organize sections.",
   "ui.presets.sectionstab.noSectionsYetAddOneToGetStarted": "No sections yet. Add one to get started.",
   "ui.presets.sectionstab.olderSummaries": "Older Summaries",
-  "ui.presets.sectionstab.olderSummariesDescription": "Places the older summaries that Semantic retrieval finds for each reply. Chat Summary keeps the recent ones. With Semantic retrieval off, or without this marker, every summary stays in Chat Summary. With Advanced Memory on, this marker sends nothing.",
+  "ui.presets.sectionstab.olderSummariesDescription": "Places the older summaries that Semantic retrieval finds for each reply; Chat Summary keeps the recent ones. Sends nothing while Semantic retrieval is off or Advanced Memory is on.",
   "ui.presets.sectionstab.olderSummariesPlaceFailed": "Older Summaries was added at the end of the list. Move it where the recalled summaries should go.",
   "ui.presets.sectionstab.openGroupsPanelToCreateOne": "(open Groups panel to create one)",
   "ui.presets.sectionstab.orderedInSequence": "Ordered (in sequence)",

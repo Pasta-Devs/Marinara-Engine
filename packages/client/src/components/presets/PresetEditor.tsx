@@ -1555,8 +1555,9 @@ function SectionsTab({
                 : (besideFirstActive("recent_history", 0) ??
                   besideFirstActive("chat_summary", 1) ??
                   besideFirstActive("chat_history", 0));
-            if (index === null || index === sectionIds.length) return;
+            if (index === null) return;
             sectionIds.splice(index, 0, created.id);
+            if (sectionIds.every((id: string, position: number) => id === ordered[position])) return;
             await onReorderSections.mutateAsync({ presetId, sectionIds });
           } catch {
             // The section exists at the end of the list; only its placement failed.

@@ -84,6 +84,7 @@ try {
     {
       text: compiled,
       layout: null,
+      recalledSummaries: null,
       picks: [
         { id: "harbor", reason: "always" },
         { id: "ledger", reason: "always" },
