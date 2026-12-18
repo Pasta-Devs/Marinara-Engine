@@ -1949,6 +1949,21 @@ const spellbook = parsedOrThrow(
       given.adjustments.some((line) => /given a sheet for Spark Lash/.test(line)),
       "the open one is given it",
     );
+    // A name that lands on an entry already given (written twice, or "(Bear)" and "(Wolf)" of one
+    // entry) adds no row, and is no closed list's.
+    const twice = sheetless(
+      spellbook,
+      [{ name: "Jab" }, { name: "Spark Lash", spell: true }, { name: "Spark Lash (Lesser)", spell: true }],
+      proposed,
+    );
+    assert.ok(
+      !twice.adjustments.some((line) => /not open to an invented opponent/.test(line)),
+      twice.adjustments.join("; "),
+    );
+    assert.ok(
+      twice.adjustments.some((line) => /given a sheet for Spark Lash, Spark Lash \(Lesser\)/.test(line)),
+      twice.adjustments.join("; "),
+    );
   }
 
   // A bestiary creature written with a sheet keeps the list, and so does a party member.

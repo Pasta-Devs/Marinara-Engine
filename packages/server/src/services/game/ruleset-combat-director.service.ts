@@ -1302,9 +1302,11 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
           .find((one) => one.missing.length === 0);
         if (!found) missing.push(name);
         else {
+          // Closed only when the drop took rows and left none new: a name that lands on an entry
+          // already given adds no row on any ruleset.
           const open = dropRulesetUninventedLists(definition, found.sheet).sheet;
-          if (rowCount(open) > rowCount(sheet)) sheet = open;
-          else closed.push(name);
+          if (rowCount(found.sheet) > rowCount(open) && rowCount(open) <= rowCount(sheet)) closed.push(name);
+          else sheet = open;
         }
       }
       if (closed.length > 0)
