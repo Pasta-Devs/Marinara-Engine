@@ -17,6 +17,7 @@ import {
   serializeWindowLayoutSnapshot,
 } from "../../lib/floating-window-layout";
 import { selectWindowLayoutSnapshot, useFloatingWindowStore } from "../../stores/floating-window.store";
+import { chatWindowDefaultKeys } from "../../lib/query-keys";
 
 /**
  * Save an arrangement for future chats without changing any existing chat or profile. It carries the
@@ -34,7 +35,7 @@ export function ChatWindowFavoriteButton({
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const settingsKey = getChatWindowDefaultSettingsKey(mode);
-  const queryKey = ["chat-window-default", mode];
+  const queryKey = chatWindowDefaultKeys.mode(mode);
   const path = `/app-settings/${settingsKey}`;
   const favorite = useQuery({
     queryKey,
@@ -73,7 +74,7 @@ export function ChatWindowFavoriteButton({
       return value;
     },
     onSuccess: (value, variables) => {
-      queryClient.setQueryData(["chat-window-default", variables.mode], value);
+      queryClient.setQueryData(chatWindowDefaultKeys.mode(variables.mode), value);
       toast.success(
         t(value ? "chat.settings.favoriteLayout.saved" : "chat.settings.favoriteLayout.cleared", {
           mode: t(`settings.modes.${variables.mode}`),

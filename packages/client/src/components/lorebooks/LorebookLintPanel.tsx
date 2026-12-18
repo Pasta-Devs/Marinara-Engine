@@ -12,6 +12,7 @@ import {
   type LorebookLintSeverity,
 } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
+import { formatNumber } from "../../lib/format";
 
 const PAGE_SIZE = 150;
 const SEVERITIES: LorebookLintSeverity[] = ["error", "warning", "info"];
@@ -61,8 +62,8 @@ export function LorebookLintPanel({ entries, onJumpToEntry }: Props) {
     return t(`lorebook.editor.lint.code.${issue.code}`, {
       key: issue.key ?? "",
       names,
-      tokens: issue.tokens?.toLocaleString() ?? "",
-      limit: maxTokens.toLocaleString(),
+      tokens: issue.tokens == null ? "" : formatNumber(issue.tokens),
+      limit: formatNumber(maxTokens),
     });
   };
 

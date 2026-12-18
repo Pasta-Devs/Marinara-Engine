@@ -113,6 +113,7 @@ import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { GameStoryBoundariesFields } from "../game/GameStoryBoundariesFields";
 import { pickFiles } from "../../lib/pick-files";
+import { formatNumber } from "../../lib/format";
 
 // Tab definitions
 const TABS = [
@@ -1797,7 +1798,7 @@ function SectionsTab({
           title={localizeUi("ui.presets.sectionstab.enabledStaticPresetValue1TokensDescription")}
         >
           {localizeUi("ui.presets.sectionstab.enabledStaticPresetValue1Tokens", {
-            value1: enabledStaticTokens.toLocaleString(),
+            value1: formatNumber(enabledStaticTokens),
           })}
         </span>
         {!hasLorebookMarker && parentChatHasLorebook && !lorebookWarningDismissed && (
@@ -2154,7 +2155,7 @@ function SectionsTab({
                         <>
                           <span aria-hidden="true" className="sm:hidden">
                             {localizeUi("ui.presets.sectionstab.tokenEstimateShort", {
-                              tokens: sectionTokens.toLocaleString(),
+                              tokens: formatNumber(sectionTokens),
                             })}
                           </span>
                           <span className="max-sm:sr-only">{formatEstimatedTokens(sectionTokens, localizeUi)}</span>

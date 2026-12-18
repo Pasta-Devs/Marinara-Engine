@@ -15,12 +15,7 @@ import { readStoredJson, writeStoredJson } from "../lib/stored-settings";
 import { translate } from "../localization/i18n";
 import { useChatStore } from "../stores/chat.store";
 import { useUIStore } from "../stores/ui.store";
-import { chatKeys } from "./use-chats";
-
-export const advancedMemoryKeys = {
-  status: (chatId: string) => ["advanced-memory", chatId] as const,
-  sources: (chatId: string, recordId: string) => ["advanced-memory-sources", chatId, recordId] as const,
-};
+import { advancedMemoryKeys, chatKeys } from "../lib/chat-keys";
 
 export const ADVANCED_MEMORY_SETTINGS_EVENT = "marinara:advanced-memory-settings";
 const notifiedFailures = new Map<string, string>();
@@ -242,7 +237,7 @@ export function useAdvancedMemoryAction(chatId: string) {
       // Record edits change neither chat metadata nor their source messages.
       if (request.action === "record" || request.action === "delete-record") return;
       void qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
-      void qc.invalidateQueries({ queryKey: ["advanced-memory-sources", chatId] });
+      void qc.invalidateQueries({ queryKey: advancedMemoryKeys.sourcesRoot(chatId) });
     },
     onError: (error) => toast.error(t("chat.advancedMemory.failed", { message: error.message })),
   });
@@ -260,7 +255,7 @@ export function useAdvancedMemorySources(chatId: string, recordId: string | null
 
 export function useAdvancedMemoryKnowledgeMessages(chatId: string, enabled: boolean, before?: string) {
   return useQuery({
-    queryKey: ["advanced-memory-knowledge-messages", chatId, before],
+    queryKey: advancedMemoryKeys.knowledgeMessages(chatId, before),
     queryFn: ({ signal }) => {
       const params = new URLSearchParams({ limit: "50" });
       if (before) params.set("before", before);

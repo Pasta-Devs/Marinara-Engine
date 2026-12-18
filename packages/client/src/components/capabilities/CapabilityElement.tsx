@@ -117,7 +117,7 @@ function CapabilityLoadingState({
     return (
       <div
         data-chat-floating-panel
-        className="fixed inset-0 z-[10020] flex min-h-0 items-center justify-center bg-[var(--background)] px-5"
+        className="fixed inset-0 z-(--mari-layer-package-screen) flex min-h-0 items-center justify-center bg-[var(--background)] px-5"
         data-capability-client-state="loading"
         data-capability-package-id={packageId}
       >
@@ -290,7 +290,7 @@ function CapabilityFailureState({
   return (
     <div
       data-chat-floating-panel
-      className="fixed inset-0 z-[10020] flex min-h-0 items-center justify-center bg-[var(--background)] px-5"
+      className="fixed inset-0 z-(--mari-layer-package-screen) flex min-h-0 items-center justify-center bg-[var(--background)] px-5"
     >
       <div className="w-full max-w-lg">{failure}</div>
     </div>
@@ -389,7 +389,7 @@ function CapabilityRefreshState({
   return (
     <div
       data-chat-floating-panel
-      className="fixed inset-0 z-[10020] flex min-h-0 items-center justify-center bg-[var(--background)] px-5"
+      className="fixed inset-0 z-(--mari-layer-package-screen) flex min-h-0 items-center justify-center bg-[var(--background)] px-5"
     >
       <div className="w-full max-w-lg">{notice}</div>
     </div>

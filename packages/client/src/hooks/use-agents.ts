@@ -12,7 +12,10 @@ export const agentKeys = {
   detail: (id: string) => ["agents", id] as const,
   customRuns: (chatId: string) => ["agents", "runs", "custom", chatId] as const,
   // SecretPlotPanel also uses agentKeys.memory() directly, so invalidations stay coherent.
-  memory: (agentType: string, chatId: string) => ["agent-memory", agentType, chatId] as const,
+  memoryRoot: () => ["agent-memory"] as const,
+  memory: (agentType: string, chatId: string) => [...agentKeys.memoryRoot(), agentType, chatId] as const,
+  /** The Agent Suite's copy of a chat's game state. */
+  suiteGameState: (chatId: string) => ["agent-suite", "game-state", chatId] as const,
   importPolicy: () => ["agents", "policy", "import"] as const,
   modelSummary: (chatId: string | null) => ["agents", "model-summary", chatId ?? ""] as const,
 };

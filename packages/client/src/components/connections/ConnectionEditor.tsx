@@ -167,6 +167,7 @@ import { IS_LITE_BUILD } from "../../lib/build-flags";
 import { Button } from "../ui/Button";
 import { Input, Textarea } from "../ui/Input";
 import { pickFiles } from "../../lib/pick-files";
+import { formatNumber } from "../../lib/format";
 
 /** Links where users can obtain API keys for each provider */
 const DEFAULT_CACHING_AT_DEPTH = 5;
@@ -2474,17 +2475,18 @@ export function ConnectionEditor({
           <label className="block text-xs" htmlFor="decision-state-tokens">
             {t("connections.decision.stateTokens")}
           </label>
-          <Input
+          <DraftNumberInput
             id="decision-state-tokens"
-            type="number"
             min={1}
             max={30000}
             value={localMaxStateTokens}
-            onChange={(event) => {
-              setLocalMaxStateTokens(Math.min(30000, Math.max(1, Math.trunc(Number(event.target.value)) || 1)));
+            allowEmpty
+            commitOnValidChange
+            onCommit={(next) => {
+              setLocalMaxStateTokens(next ?? 1);
               markDirty();
             }}
-            className="h-11 w-32 px-3 text-xs md:h-9"
+            className="mari-chrome-field h-11 w-32 px-3 text-xs md:h-9"
           />
           <label className="block text-xs" htmlFor="decision-time-limit">
             {t("connections.decision.timeLimit")}
@@ -4107,7 +4109,7 @@ export function ConnectionEditor({
                 {localMaxTokensOverride ? (
                   <span className="text-xs text-[var(--muted-foreground)]">
                     {localizeUi("ui.connections.connectioneditor.value1TokensMax", {
-                      value1: localMaxTokensOverride.toLocaleString(),
+                      value1: formatNumber(localMaxTokensOverride),
                     })}
                   </span>
                 ) : null}

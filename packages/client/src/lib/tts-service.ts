@@ -10,6 +10,7 @@ import { cleanTTSInputText } from "./tts-dialogue";
 import { queryClient } from "./query-client";
 import { SILENT_AUDIO_DATA_URI } from "./silent-audio";
 import { translate } from "../localization/i18n";
+import { ttsKeys } from "./query-keys";
 
 export type TTSState = "idle" | "loading" | "playing" | "paused" | "blocked" | "error";
 
@@ -505,7 +506,7 @@ class TTSService {
    * already loaded (useTTSConfig's query) and never asks the server; until they load, the default cleanup applies.
    */
   cleanSpeechText(text: string): string {
-    return cleanTTSInputText(text, queryClient.getQueryData<TTSConfigResponse>(["tts", "config"]));
+    return cleanTTSInputText(text, queryClient.getQueryData<TTSConfigResponse>(ttsKeys.config));
   }
 
   /** Check whether a clip for this request is currently stored in the audio cache. */

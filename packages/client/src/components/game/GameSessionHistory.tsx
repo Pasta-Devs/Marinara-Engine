@@ -24,6 +24,7 @@ import { AnimatedText } from "./AnimatedText";
 import { GameSetupSummary } from "./GameSetupSummary";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { recordOrEmpty } from "@marinara-engine/shared";
+import { uiLocale } from "../../lib/format";
 
 function normalizeText(value: unknown, fallback = ""): string {
   if (typeof value === "string") {
@@ -365,12 +366,12 @@ export function GameSessionHistory({
   };
 
   const currentSessionDateStr = currentSessionDate
-    ? new Date(currentSessionDate).toLocaleDateString(undefined, {
+    ? new Date(currentSessionDate).toLocaleDateString(uiLocale(), {
         month: "short",
         day: "numeric",
         year: "numeric",
       })
-    : new Date().toLocaleDateString(undefined, {
+    : new Date().toLocaleDateString(uiLocale(), {
         month: "short",
         day: "numeric",
         year: "numeric",
@@ -672,7 +673,7 @@ export function GameSessionHistory({
               const lorebookRun =
                 lorebookKeeperLastRun?.sessionNumber === session.sessionNumber ? lorebookKeeperLastRun : null;
               const date = new Date(session.timestamp);
-              const dateStr = date.toLocaleDateString(undefined, {
+              const dateStr = date.toLocaleDateString(uiLocale(), {
                 month: "short",
                 day: "numeric",
                 year: "numeric",

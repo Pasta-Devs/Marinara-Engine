@@ -1,3 +1,4 @@
+import { uiLocale } from "./format";
 export const FALLBACK_CONVERSATION_TIME_ZONE = "UTC";
 
 export function isValidConversationTimeZone(value: unknown): value is string {
@@ -35,10 +36,10 @@ export function listConversationTimeZones(selectedTimeZone?: string): string[] {
   ).sort((left, right) => left.localeCompare(right));
 }
 
-export function formatConversationTimeZone(timeZone: string, now = new Date()): string {
+export function formatConversationTimeZone(timeZone: string, locale = uiLocale(), now = new Date()): string {
   const location = timeZone.replaceAll("_", " ").replaceAll("/", " / ");
   try {
-    const offset = new Intl.DateTimeFormat(undefined, {
+    const offset = new Intl.DateTimeFormat(locale, {
       timeZone,
       timeZoneName: "longOffset",
     })

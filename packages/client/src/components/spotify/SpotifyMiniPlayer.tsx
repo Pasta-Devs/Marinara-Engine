@@ -52,7 +52,9 @@ import {
 } from "../music/MobileMusicWidget";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
+import { Slider } from "../ui/Slider";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
+import { spotifyKeys } from "../../lib/query-keys";
 
 type SpotifyRepeatState = "off" | "track" | "context";
 
@@ -154,12 +156,6 @@ declare global {
     };
   }
 }
-
-const spotifyKeys = {
-  status: ["spotify", "status"] as const,
-  player: ["spotify", "player"] as const,
-  devices: ["spotify", "devices"] as const,
-};
 
 const SPOTIFY_GREEN_CLASS = "text-[#1DB954]";
 const SPOTIFY_GREEN_BG_CLASS = "bg-[#1DB954]";
@@ -777,13 +773,13 @@ export function SpotifyMiniPlayer({
         >
           <VolumeIcon size="0.75rem" />
         </button>
-        <input
-          type="range"
+        <Slider
+          accent={false}
           min={0}
           max={100}
           step={1}
           value={volumeDraft}
-          onChange={(event) => setVolumeDraft(Number(event.target.value))}
+          onChange={(volume) => setVolumeDraft(volume)}
           onPointerUp={commitVolume}
           onKeyUp={commitVolume}
           onBlur={commitVolume}

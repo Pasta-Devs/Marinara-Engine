@@ -243,7 +243,7 @@ export function QuickReplyMenu({ actions, disabled = false }: QuickReplyMenuProp
             <div
               ref={menuRef}
               data-chat-input-popup="quick-reply"
-              className="fixed z-[9999]"
+              className="fixed z-(--mari-layer-popup)"
               style={{
                 top: menuPosition.top,
                 left: menuPosition.left,

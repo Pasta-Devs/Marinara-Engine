@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { FloatingWindow, PHONE_FULL_SHEET_CLASS, PHONE_SHEET_CLASS } from "../ui/FloatingWindow";
 import { NEUTRAL_PANEL_SCROLL_AREA, NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
-import { SETTINGS_BUTTON_CLASS, SettingsButton, ToggleSetting } from "../panels/settings/SettingControls";
+import { SettingsButton, ToggleSetting } from "../panels/settings/SettingControls";
 import { readCssPixels } from "../chat/chat-settings-window";
 import { useServerConsoleLogs } from "../../hooks/use-server-console-logs";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
@@ -234,20 +234,15 @@ export function ServerConsoleWindow() {
       <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-[var(--border)] px-2 py-2">
         <div role="group" aria-label={t("serverConsole.filters")} className="flex flex-wrap items-center gap-1">
           {LEVEL_FILTERS.map((level) => (
-            <button
+            <SettingsButton
               key={level}
-              type="button"
+              variant="chip"
               aria-pressed={enabledLevels.has(level)}
               onClick={() => toggleLevel(level)}
-              className={cn(
-                SETTINGS_BUTTON_CLASS,
-                toolbarButtonPhoneClass,
-                "mari-chrome-control--chip",
-                phoneLayout && "px-3",
-              )}
+              className={cn(toolbarButtonPhoneClass, phoneLayout && "px-3")}
             >
               {t(`serverConsole.level.${level}`)}
-            </button>
+            </SettingsButton>
           ))}
         </div>
         <SearchInput

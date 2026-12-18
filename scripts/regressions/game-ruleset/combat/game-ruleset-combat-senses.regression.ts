@@ -23,6 +23,7 @@ import {
 } from "../../../../packages/shared/src/index.js";
 import { getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../../fixtures/temp-store.js";
+import { readPublishedRulesetSchema } from "../../fixtures/ruleset-schema.js";
 
 const store = makeTempStore("senses");
 
@@ -380,7 +381,7 @@ try {
       if (!parsed.ok) assert.match(parsed.issues.join("; "), kind === "condition" ? /lacks/ : /needs/);
     }
   }
-  const schema = read("../../../../docs/extending/ruleset.schema.json");
+  const schema = readPublishedRulesetSchema();
   const found = { needs: 0, lacks: 0 };
   const walk = (node: any): void => {
     if (!node || typeof node !== "object") return;

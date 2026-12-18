@@ -10,6 +10,7 @@ import {
 } from "@marinara-engine/shared";
 import { parseMessageExtraRecord } from "./chat-message-extra";
 import type { OmnibarTranslate } from "./omnibar-entity-rows";
+import { formatNumber } from "./format";
 
 export function checkReply(
   message: { content: string; extra?: unknown },
@@ -57,7 +58,7 @@ export function replyLineLead(
   return replyLineFindings(findings, options)[0] ?? (options.open ? replyLineFindings(findings)[0] : undefined);
 }
 
-const num = (value: string | number | undefined) => (typeof value === "number" ? value.toLocaleString() : value);
+const num = (value: string | number | undefined) => (typeof value === "number" ? formatNumber(value) : value);
 
 /** Short label: the quiet line ("Cut off · Check") and the Fix row's detail. */
 export function replyCheckupLabel(finding: ReplyCheckupFinding, t: OmnibarTranslate): string {

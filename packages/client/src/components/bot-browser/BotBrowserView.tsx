@@ -93,6 +93,7 @@ import {
 } from "../characters/CardUpdateChoices";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
+import { formatNumber } from "../../lib/format";
 
 // Types
 
@@ -2704,7 +2705,7 @@ export function BotBrowserView() {
                       browserKind === "lorebooks"
                         ? "ui.botBrowser.botbrowserview.value1LorebooksFromValue2"
                         : "ui.botBrowser.botbrowserview.value1CardsFromValue2",
-                      { value1: totalCount.toLocaleString(), value2: activeProviderName },
+                      { value1: formatNumber(totalCount), value2: activeProviderName },
                     )
                   : localizeUi("ui.botBrowser.botbrowserview.browsingValue1", { value1: activeProviderName })}
             </p>
@@ -2726,11 +2727,11 @@ export function BotBrowserView() {
                 <button
                   type="button"
                   aria-label={localizeUi("ui.botBrowser.botbrowserview.closeProviderMenu")}
-                  className="fixed inset-0 z-[9998] cursor-default"
+                  className="fixed inset-0 z-[calc(var(--mari-layer-popup)-1)] cursor-default"
                   onClick={() => setSourceOpen(false)}
                 />
                 <div
-                  className="mari-chrome-token-scope mari-chrome-selection-bar mari-chrome-selection-bar--opaque fixed z-[9999] min-w-[180px] overflow-y-auto shadow-xl"
+                  className="mari-chrome-token-scope mari-chrome-selection-bar mari-chrome-selection-bar--opaque fixed z-(--mari-layer-popup) min-w-[180px] overflow-y-auto shadow-xl"
                   style={{
                     left: sourceMenuPosition.left,
                     top: sourceMenuPosition.top,
@@ -3539,7 +3540,7 @@ export function BotBrowserView() {
       {/* DataCat NSFW Warning */}
       {pendingDatacatSwitch && (
         <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center"
+          className="fixed inset-0 z-(--mari-layer-popup) flex items-center justify-center"
           onClick={(e) => {
             if (e.target === e.currentTarget) setPendingDatacatSwitch(false);
           }}
@@ -3611,7 +3612,7 @@ function LoginModal({
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center"
+      className="fixed inset-0 z-(--mari-layer-popup) flex items-center justify-center"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

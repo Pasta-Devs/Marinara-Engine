@@ -169,7 +169,7 @@ export function QuickConnectionSwitcher({
             className={cn(
               // Two panes; a fixed size keeps the menu still while a catalog loads or is filtered.
               // The solid surface backs the translucent card with the page background (#8833).
-              "mari-chat-style-surface mari-chat-solid-surface fixed z-[9999] flex h-[min(34rem,calc(100dvh-6rem))] w-[min(40rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border border-foreground/10 shadow-2xl",
+              "mari-chat-style-surface mari-chat-solid-surface fixed z-(--mari-layer-popup) flex h-[min(34rem,calc(100dvh-6rem))] w-[min(40rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border border-foreground/10 shadow-2xl",
               chatMode === "roleplay"
                 ? "[--mari-chat-solid-paint:var(--card)]"
                 : "[--mari-chat-solid-paint:var(--background)]",

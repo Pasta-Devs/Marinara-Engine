@@ -15,7 +15,7 @@ import {
 } from "@marinara-engine/shared";
 import { showAlertDialog, showConfirmDialog } from "../../../lib/app-dialogs";
 import { type AvatarLayoutControls } from "../../../components/chat/AvatarLayoutSettings";
-import { useCharacters, usePersonas, type SpriteInfo } from "../../../hooks/use-characters";
+import { useCharacters, usePersonas, type SpriteInfo, spriteKeys } from "../../../hooks/use-characters";
 import { lorebookKeys, useLorebooks } from "../../../hooks/use-lorebooks";
 import { useGenerate } from "../../../hooks/use-generate";
 import { useHasDecisionModel } from "../../../hooks/use-decision-model";
@@ -116,6 +116,7 @@ import {
   buildConversationCommandToggleOptions,
   readConversationCommandToggles,
 } from "../lib/conversation-command-toggles";
+import { spotifyKeys } from "../../../lib/query-keys";
 
 const PROSE_GUARDIAN_TEXT_FIELDS = new Set<string>([
   "proseGuardianBannedWords",
@@ -585,7 +586,7 @@ export function useChatAgents({
     : metadata.spritePlacements;
   const hasCustomSpritePlacements = Object.keys(normalizeSpritePlacements(spritePlacementSource)).length > 0;
   const spotifyPlaylistsQuery = useQuery({
-    queryKey: ["spotify", "playlists", 50],
+    queryKey: spotifyKeys.playlists(50),
     queryFn: () =>
       api.get<{
         playlists: Array<{
@@ -940,7 +941,7 @@ export function useChatAgents({
             .getState()
             .setChatBackground(`/api/backgrounds/file/${encodeURIComponent(result.filename)}?v=${Date.now()}`);
         }
-        qc.invalidateQueries({ queryKey: ["chats"] });
+        qc.invalidateQueries({ queryKey: chatKeys.all });
         toast.success(
           localizeUi(
             part === "stencil" && result.stencil === "none"
@@ -1333,7 +1334,7 @@ export function useChatAgents({
 
   const chatSpriteQueries = useQueries({
     queries: chatSpriteSubjects.map((subject) => ({
-      queryKey: ["sprites", subject.id],
+      queryKey: spriteKeys.list(subject.id),
       queryFn: () => api.get<SpriteInfo[]>(`/sprites/${subject.id}`),
       enabled: !!subject.id,
       staleTime: 5 * 60_000,

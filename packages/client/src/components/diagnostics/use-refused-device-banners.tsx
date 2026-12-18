@@ -7,13 +7,14 @@ import { useTranslation } from "react-i18next";
 import { api, ApiError } from "../../lib/api-client";
 import { executeStateNavigation } from "../../lib/state-navigation";
 import type { AppBannerCandidate } from "../ui/AppBanner";
+import { accessKeys } from "../../lib/query-keys";
 
 type RefusedDevice = { id: string; label: string; reason: "noLogin" | "allowlist"; at: number };
 
 export function useRefusedDeviceBanners(): AppBannerCandidate[] {
   const { t } = useTranslation();
   const { data } = useQuery({
-    queryKey: ["access-refusals"],
+    queryKey: accessKeys.refusals,
     queryFn: () => api.get<{ refusals: RefusedDevice[] }>("/access/refusals").then((body) => body.refusals),
     retry: false,
     // Only a 403 means "not for this browser"; a network or server error is retried on the next tick.

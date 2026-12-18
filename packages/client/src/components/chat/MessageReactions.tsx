@@ -164,7 +164,7 @@ function ReactionPill({
         createPortal(
           <div
             ref={tipRef}
-            className="pointer-events-none fixed z-[9999] flex max-w-[18rem] items-center gap-2 rounded-lg bg-[var(--card)] px-2.5 py-1.5 text-[0.75rem] text-[var(--foreground)] shadow-xl ring-1 ring-[var(--border)]"
+            className="pointer-events-none fixed z-(--mari-layer-popup) flex max-w-[18rem] items-center gap-2 rounded-lg bg-[var(--card)] px-2.5 py-1.5 text-[0.75rem] text-[var(--foreground)] shadow-xl ring-1 ring-[var(--border)]"
             style={{ top: pos.top, left: pos.left, visibility: pos.ready ? "visible" : "hidden" }}
           >
             {reaction.imageUrl ? (

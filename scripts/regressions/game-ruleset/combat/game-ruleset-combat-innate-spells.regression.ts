@@ -28,6 +28,7 @@ import {
 } from "../../../../packages/shared/src/index.js";
 import { fiveEText, getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../../fixtures/temp-store.js";
+import { readPublishedRulesetSchema } from "../../fixtures/ruleset-schema.js";
 
 const store = makeTempStore("innate-spells");
 
@@ -828,9 +829,7 @@ try {
 
   // The editor can express the coven pairing, bounds, and a creature with only spells.
   {
-    const schema = JSON.parse(
-      readFileSync(fileURLToPath(new URL("../../../../docs/extending/ruleset.schema.json", import.meta.url)), "utf8"),
-    );
+    const schema = readPublishedRulesetSchema();
     let found = 0;
     const visit = (node: any) => {
       if (!node || typeof node !== "object") return;

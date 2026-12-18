@@ -63,7 +63,10 @@ import {
 } from "@marinara-engine/shared";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
+import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { pickFiles } from "../../lib/pick-files";
+import { spotifyKeys } from "../../lib/query-keys";
+import { spriteKeys } from "../../hooks/use-characters";
 
 export type MusicProvider = MusicPlayerSource;
 export type CustomMusicSource = "game-assets" | "folder";
@@ -893,7 +896,7 @@ function ExpressionSetupFields({
   const { t: localizeUi } = useUiTranslation();
   const spriteQueries = useQueries({
     queries: spriteSubjects.map((subject) => ({
-      queryKey: ["sprites", subject.id],
+      queryKey: spriteKeys.list(subject.id),
       queryFn: () => api.get<Array<{ expression: string; filename: string; url: string }>>(`/sprites/${subject.id}`),
       enabled: !!subject.id,
       staleTime: 5 * 60_000,
@@ -1084,7 +1087,7 @@ function MusicDjSetupFields({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const spotifyPlaylistsQuery = useQuery({
-    queryKey: ["spotify", "playlists", 50],
+    queryKey: spotifyKeys.playlists(50),
     queryFn: () =>
       api.get<{
         playlists: Array<{
@@ -1490,21 +1493,14 @@ export function AgentAddSetupFields({
             <label className="flex flex-col gap-1 rounded-lg bg-[var(--background)]/65 px-3 py-2 ring-1 ring-[var(--border)]">
               <SetupLabel>{localizeUi("ui.agents.agenteditor.runInterval")}</SetupLabel>
               <div className="flex items-center gap-2">
-                <input
-                  type="number"
+                <DraftNumberInput
                   min={1}
                   max={100}
                   value={value.secretPlotRunInterval}
                   disabled={disabled}
-                  onChange={(event) =>
-                    onChange({
-                      secretPlotRunInterval: normalizePositiveInteger(
-                        event.target.value,
-                        value.secretPlotRunInterval,
-                        100,
-                      ),
-                    })
-                  }
+                  allowEmpty
+                  commitOnValidChange
+                  onCommit={(next) => onChange({ secretPlotRunInterval: next ?? 1 })}
                   className="w-24 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs tabular-nums text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
                 />
                 <span className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -1579,18 +1575,14 @@ export function AgentAddSetupFields({
           </div>
           <label className="flex min-w-0 flex-col gap-1 text-[0.625rem] text-[var(--muted-foreground)]">
             <SetupLabel>{localizeUi("ui.chat.agentaddsetupfields.readBehind")}</SetupLabel>
-            <input
-              type="number"
+            <DraftNumberInput
               min={0}
               max={100}
-              step={1}
               value={value.lorebookKeeperReadBehindMessages}
               disabled={disabled}
-              onChange={(event) =>
-                onChange({
-                  lorebookKeeperReadBehindMessages: normalizeNonNegativeInteger(event.target.value, 0, 100),
-                })
-              }
+              allowEmpty
+              commitOnValidChange
+              onCommit={(next) => onChange({ lorebookKeeperReadBehindMessages: next ?? 0 })}
               className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
             />
           </label>

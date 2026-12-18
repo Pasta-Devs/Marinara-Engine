@@ -9,6 +9,7 @@ import { NEUTRAL_PANEL_SUBTITLE } from "../ui/neutral-surface-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { Spinner } from "../ui/Spinner";
+import { formatNumber } from "../../lib/format";
 
 type LorebookEntryStatus = "normal" | "constant" | "selective";
 
@@ -175,21 +176,21 @@ function formatBudgetName(blockedBy: BudgetSkippedLorebookEntry["blockedBy"], t:
 
 function formatBudgetCap(entry: BudgetSkippedLorebookEntry, t: TFunction) {
   if (entry.blockedBy === "lorebook") {
-    return `${entry.lorebookUsedTokens.toLocaleString()} / ${entry.lorebookBudget.toLocaleString()}`;
+    return `${formatNumber(entry.lorebookUsedTokens)} / ${formatNumber(entry.lorebookBudget)}`;
   }
   if (entry.blockedBy === "chat") {
-    return `${entry.chatUsedTokens.toLocaleString()} / ${entry.chatBudget.toLocaleString()}`;
+    return `${formatNumber(entry.chatUsedTokens)} / ${formatNumber(entry.chatBudget)}`;
   }
   if (entry.blockedBy === "location") {
     return t("chat.activeContext.budget.locationUsage", {
-      count: entry.chatUsedTokens.toLocaleString(),
+      count: formatNumber(entry.chatUsedTokens),
     });
   }
   return t("chat.activeContext.budget.combinedUsage", {
-    lorebookUsed: entry.lorebookUsedTokens.toLocaleString(),
-    lorebookBudget: entry.lorebookBudget.toLocaleString(),
-    chatUsed: entry.chatUsedTokens.toLocaleString(),
-    chatBudget: entry.chatBudget.toLocaleString(),
+    lorebookUsed: formatNumber(entry.lorebookUsedTokens),
+    lorebookBudget: formatNumber(entry.lorebookBudget),
+    chatUsed: formatNumber(entry.chatUsedTokens),
+    chatBudget: formatNumber(entry.chatBudget),
   });
 }
 
@@ -218,7 +219,7 @@ function BudgetSkippedEntryRow({ entry }: { entry: BudgetSkippedLorebookEntry })
           </span>
         )}
         <span className="shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
-          ~{entry.estimatedTokens.toLocaleString()}
+          ~{formatNumber(entry.estimatedTokens)}
         </span>
       </div>
       <p className="mt-0.5 truncate pl-5 text-[0.625rem] text-[var(--muted-foreground)]">
@@ -245,7 +246,7 @@ function BudgetSkippedEntryRow({ entry }: { entry: BudgetSkippedLorebookEntry })
           )}
           <p>
             {localizeUi("ui.chat.budgetskippedentryrow.entryEstimate")}
-            {entry.estimatedTokens.toLocaleString()} {localizeUi("ui.agents.agenteditor.tokens")}
+            {formatNumber(entry.estimatedTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
           </p>
           <p>
             {localizeUi("ui.chat.budgetskippedentryrow.budgetUsedBeforeEntry")} {formatBudgetCap(entry, localizeUi)}
@@ -272,7 +273,7 @@ function budgetSkipHints(entries: BudgetSkippedLorebookEntry[], t: TFunction): s
   }
   const location = entries.find((entry) => entry.blockedBy === "location");
   if (location) {
-    hints.push(t("chat.activeContext.budgetHint.location", { tokens: location.chatBudget.toLocaleString() }));
+    hints.push(t("chat.activeContext.budgetHint.location", { tokens: formatNumber(location.chatBudget) }));
   }
   return hints;
 }
@@ -350,7 +351,7 @@ export function ActiveLorebookEntriesContent({ chatId }: { chatId: string }) {
       <p className="mb-2 text-[0.625rem] text-[var(--muted-foreground)]">
         {localizeUi("chat.activeContext.activeEntries", {
           count: entries.length,
-          tokens: (data?.totalTokens ?? 0).toLocaleString(),
+          tokens: formatNumber(data?.totalTokens ?? 0),
         })}
       </p>
       <BudgetSkippedEntriesNotice entries={skippedEntries} />

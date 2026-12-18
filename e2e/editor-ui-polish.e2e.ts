@@ -648,7 +648,7 @@ for (const peer of ["privateNetwork", "internet"] as const) {
     );
     await page.reload();
     const banner = page
-      .locator("div.fixed.z-\\[9999\\]")
+      .locator("div.fixed.z-\\(--mari-layer-popup\\)")
       .filter({ has: page.getByText("Others can open Marinara without a password", { exact: true }) });
     await expect(banner).toBeVisible();
     const icon = banner.locator("svg").first();

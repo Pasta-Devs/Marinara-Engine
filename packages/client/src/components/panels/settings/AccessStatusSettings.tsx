@@ -12,6 +12,7 @@ import { useLoginSetupCode } from "../../../hooks/use-remote-login";
 import { Popover } from "../../ui/Popover";
 import { LOGIN_USER_INPUT_ID, RemoteLoginSettings, SetupCodeLoginForm } from "./RemoteLoginSettings";
 import { SettingsSection, SettingsButton } from "./SettingControls";
+import { accessKeys } from "../../../lib/query-keys";
 
 const LINK_BUTTON_CLASS =
   "inline-flex min-h-11 items-center text-left font-semibold text-[var(--foreground)] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--ring)]";
@@ -213,7 +214,7 @@ export function AdminSecretMaker({ onSaved }: { onSaved: () => void }) {
   const done = (secret: string) => {
     onSaved();
     setShown(secret || null);
-    void qc.invalidateQueries({ queryKey: ["access-status"] });
+    void qc.invalidateQueries({ queryKey: accessKeys.status });
   };
   const make = useMutation({
     mutationFn: () => api.post<{ secret: string; remembered: boolean }>("/access/admin-secret"),
@@ -229,7 +230,7 @@ export function AdminSecretMaker({ onSaved }: { onSaved: () => void }) {
   const remove = useMutation({
     mutationFn: () => api.delete("/access/admin-secret"),
     // While .env wins, this browser keeps its copy: that is the .env secret.
-    onSuccess: () => (envWins ? void qc.invalidateQueries({ queryKey: ["access-status"] }) : done("")),
+    onSuccess: () => (envWins ? void qc.invalidateQueries({ queryKey: accessKeys.status }) : done("")),
     onError: (error) =>
       toast.error(getPrivilegedActionErrorMessage(error, t("settings.sections.adminAccess.removeFailed"))),
   });

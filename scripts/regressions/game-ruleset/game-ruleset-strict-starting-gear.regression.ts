@@ -15,6 +15,7 @@ import {
   type RulesetBuilderStep,
 } from "../../../packages/shared/src/index.js";
 import { getCapabilityPackageInstallIssue } from "../fixtures/ruleset-harness.js";
+import { readPublishedRulesetSchema } from "../fixtures/ruleset-schema.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
 const store = makeTempStore("strict-starting-gear");
@@ -128,7 +129,7 @@ try {
   const legacy = structuredClone(doc);
   delete legacy.sheet.builder.steps[0].strict;
   assert.equal(getCapabilityPackageInstallIssue(manifest(108) as never, legacy), null);
-  const editorSchema = JSON.parse(readFileSync(join(root, "docs/extending/ruleset.schema.json"), "utf8"));
+  const editorSchema = readPublishedRulesetSchema();
   const findGearStep = (node: any): any => {
     if (!node || typeof node !== "object") return undefined;
     if (node.properties?.kind?.const === "startingGear") return node;

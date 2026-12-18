@@ -110,7 +110,7 @@ import {
   ChatControlWindow,
   closeChatControlSheet,
 } from "../chat/ChatControlWindow";
-import type { ChatImage } from "../../hooks/use-gallery";
+import { galleryKeys, type ChatImage } from "../../hooks/use-gallery";
 import { useGameStateStore } from "../../stores/game-state.store";
 import { useGalleryStore } from "../../stores/gallery.store";
 import { useAgentStore } from "../../stores/agent.store";
@@ -401,6 +401,7 @@ import {
 import type { ReadableTag } from "../../lib/game-tag-parser";
 import type { DirectionCommand, GameNpc, GameNpcVoice, GameStoryboardViewerDisplayMode } from "@marinara-engine/shared";
 import { GAME_CHECKPOINT_LOADED_EVENT } from "../../lib/game-checkpoint-events";
+import { spotifyKeys } from "../../lib/query-keys";
 
 type JournalReadable = ReadableTag & {
   sourceMessageId?: string | null;
@@ -2695,7 +2696,7 @@ function GameSurfaceComponent({
     chatMeta.gameAudioMusicEnabled !== false &&
     !useMusicDjPlayerMusic;
   const sceneVideosQuery = useQuery({
-    queryKey: ["game", "scene-videos", activeChatId],
+    queryKey: gameKeys.sceneVideos(activeChatId),
     queryFn: () => api.get<{ videos: GeneratedSceneVideo[] }>(`/game/scene-videos/${activeChatId}`),
     enabled: !!activeChatId,
     staleTime: 30_000,
@@ -4749,7 +4750,7 @@ function GameSurfaceComponent({
       if (!activeChatId || !useSpotifyGameMusic || !track?.uri) return;
       setSpotifyRetryPending(true);
       try {
-        const cachedPlayer = queryClient.getQueryData<SpotifyPlayerSnapshot>(["spotify", "player"]) ?? null;
+        const cachedPlayer = queryClient.getQueryData<SpotifyPlayerSnapshot>(spotifyKeys.player) ?? null;
         let spotifyPlayer = cachedPlayer;
         if (!spotifyPlayer?.device?.id) {
           spotifyPlayer = await api.get<SpotifyPlayerSnapshot>("/spotify/player").catch(() => cachedPlayer);
@@ -4792,7 +4793,7 @@ function GameSurfaceComponent({
             gameRecentSpotifyTracks: recentSpotifyTrackHistoryRef.current,
           })
           .catch(() => {});
-        await queryClient.invalidateQueries({ queryKey: ["spotify", "player"] });
+        await queryClient.invalidateQueries({ queryKey: spotifyKeys.player });
       } catch (error) {
         console.warn("[spotify/game] Failed to play scene track:", error);
         toastError(error, localizeUi("ui.game.gamesurfacecomponent.spotifySceneMusicFailed"));
@@ -5977,7 +5978,7 @@ function GameSurfaceComponent({
 
   const installGeneratedIllustration = useCallback(
     async (illustration: { tag: string; segment?: number }, options?: ApplyGeneratedAssetsOptions) => {
-      void queryClient.invalidateQueries({ queryKey: ["gallery", activeChatId] });
+      void queryClient.invalidateQueries({ queryKey: galleryKeys.chat(activeChatId) });
       await fetchManifest();
       if (options?.applyIllustrationToScene === false) {
         return;
@@ -6805,8 +6806,8 @@ function GameSurfaceComponent({
         const galleryStore = useGalleryStore.getState();
         galleryStore.pinVideo(result.video);
         galleryStore.syncLatestViewer({ ...result.video, kind: "video" as const });
-        void queryClient.invalidateQueries({ queryKey: ["gallery", "scene-videos", activeChatId] });
-        void queryClient.invalidateQueries({ queryKey: ["game", "scene-videos", activeChatId] });
+        void queryClient.invalidateQueries({ queryKey: galleryKeys.sceneVideos(activeChatId) });
+        void queryClient.invalidateQueries({ queryKey: gameKeys.sceneVideos(activeChatId) });
         await sceneVideosQuery.refetch();
         toast.success(localizeUi("ui.game.gamesurfacecomponent.sceneVideoGenerated"), { duration: 1800 });
       } catch (error) {
@@ -6841,10 +6842,10 @@ function GameSurfaceComponent({
           ...(existing ?? []).filter((entry) => entry.id !== storyboard.id),
         ],
       );
-      void queryClient.invalidateQueries({ queryKey: ["gallery", activeChatId] });
-      void queryClient.invalidateQueries({ queryKey: ["gallery", "assets", activeChatId] });
-      void queryClient.invalidateQueries({ queryKey: ["gallery", "scene-videos", activeChatId] });
-      void queryClient.invalidateQueries({ queryKey: ["game", "scene-videos", activeChatId] });
+      void queryClient.invalidateQueries({ queryKey: galleryKeys.chat(activeChatId) });
+      void queryClient.invalidateQueries({ queryKey: galleryKeys.assets(activeChatId) });
+      void queryClient.invalidateQueries({ queryKey: galleryKeys.sceneVideos(activeChatId) });
+      void queryClient.invalidateQueries({ queryKey: gameKeys.sceneVideos(activeChatId) });
       if (options.refetchTurnStoryboards) void turnStoryboardsQuery.refetch();
       void sceneVideosQuery.refetch();
     },
@@ -13285,7 +13286,7 @@ function GameSurfaceComponent({
       <>
         <Suspense
           fallback={
-            <div className="fixed inset-0 z-[10001] flex items-center justify-center bg-[var(--background)]/90">
+            <div className="fixed inset-0 z-[calc(var(--mari-layer-dialog)+1)] flex items-center justify-center bg-[var(--background)]/90">
               <Spinner size="lg" className="text-[var(--primary)]" />
             </div>
           }
@@ -13428,7 +13429,7 @@ function GameSurfaceComponent({
           {setupFailure?.chatId === activeChatId && !gameSetup.isPending && (
             <div
               role="alert"
-              className="fixed left-1/2 top-3 z-[10002] flex w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 items-start gap-3 rounded-lg border border-red-400/40 bg-red-950/90 px-4 py-3 text-sm text-red-100 shadow-xl backdrop-blur"
+              className="fixed left-1/2 top-3 z-[calc(var(--mari-layer-dialog)+2)] flex w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 items-start gap-3 rounded-lg border border-red-400/40 bg-red-950/90 px-4 py-3 text-sm text-red-100 shadow-xl backdrop-blur"
             >
               <p className="flex-1">
                 {setupFailure.running && setupFailure.message

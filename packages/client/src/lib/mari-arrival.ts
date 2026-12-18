@@ -10,6 +10,7 @@ import type { MariReferencedResource } from "./mari-referenced-resources";
 import type { OmnibarTranslate } from "./omnibar-entity-rows";
 import type { OmnibarContext } from "./omnibar-search";
 import { formatRelativeContact } from "./relative-time";
+import { formatNumber } from "./format";
 
 /** Two actions only the omnibar can run: back to its search on settings, and K5's Undo. */
 export type MariArrivalAction =
@@ -318,7 +319,7 @@ export function buildMariArrival(context: OmnibarContext, data: MariArrivalData)
           t("mari.arrival.cards.tightenPrompt", "Tighten its prompt"),
           `Tighten the ${agent.name} agent's prompt. Show the change as a review.`,
           t("mari.arrival.cards.tightenPromptDetail", "≈{{tokens}} tokens · shown as a review", {
-            tokens: tokens(agent.promptLength).toLocaleString(),
+            tokens: formatNumber(tokens(agent.promptLength)),
           }),
           "Pencil",
         ),
