@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from "react";
 import { useMariAppearancePack } from "../../hooks/use-mari-appearance-pack";
 import { useMariSpriteSource } from "../../lib/mari-sprite-ready";
 import { MariHold } from "./mari/MariHold";
-import type { MariStoryState } from "../../lib/mari-work-animations";
+import { MARI_APPEARANCE_PACKS, type MariStoryState } from "../../lib/mari-work-animations";
 import "./mari-appearance.css";
 
 /**
@@ -18,14 +18,17 @@ import "./mari-appearance.css";
  */
 export function MariStorySprite({
   state,
+  presetId,
   settleTo,
   pullTarget = true,
 }: {
   state: MariStoryState;
+  presetId?: string;
   settleTo?: MariStoryState;
   pullTarget?: boolean;
 }) {
-  const pack = useMariAppearancePack();
+  const current = useMariAppearancePack();
+  const pack = MARI_APPEARANCE_PACKS.find((item) => item.id === presetId) ?? current;
   const [settled, setSettled] = useState(false);
   const shown = settled && settleTo ? settleTo : state;
   const sheet = useMariSpriteSource(pack.stories[shown].src);

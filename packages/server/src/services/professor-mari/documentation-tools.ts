@@ -131,12 +131,21 @@ export async function readCanonicalDocumentation(
     }
     throw new Error(`Heading not found in ${normalized}: "${heading}".${hint}`);
   }
+  // A search can land on a maintenance section instead of the definition.
+  // Carry only the bounded introduction from the very same file snapshot.
+  // The requested section remains the entire visible tool result.
+  const title = firstMarkdownHeading(content);
+  const introduction =
+    section && section.startLine > 1 && section.heading !== title
+      ? headingProse(title, content.slice(0, 3200), content.length > 3200)
+      : undefined;
   const selected = section?.content ?? content;
   const maxChars = Math.max(1_000, Math.min(MAX_READ_CHARS, Math.trunc(requestedMaxChars) || DEFAULT_READ_CHARS));
   const truncated = selected.length > maxChars;
   return {
     path: normalized,
-    heading: section?.heading ?? firstMarkdownHeading(content),
+    heading: section?.heading ?? title,
+    ...(introduction ? { introduction } : {}),
     startLine: section?.startLine ?? 1,
     content: truncated ? `${selected.slice(0, maxChars).trimEnd()}\n…` : selected,
     truncated,
@@ -167,4 +176,69 @@ export function formatDocumentationRead(result: Awaited<ReturnType<typeof readCa
     "",
     result.content,
   ].join("\n");
+}
+
+const guideSentences = new Intl.Segmenter("en", { granularity: "sentence" });
+
+// In a prose paragraph the guide may illustrate a rule with fictional dialogue or a pair
+// of sample phrases. Keep the rule, so each voice can choose its own illustration. Never
+// filter the full documentation read, a standalone paragraph, or formatted instructions.
+function guideProse(paragraph: string) {
+  if (/[\n`*|#\[\]]/u.test(paragraph)) return paragraph;
+  const sentences = [...guideSentences.segment(paragraph)].map(({ segment }) => segment);
+  return sentences
+    .filter((sentence, index) => {
+      if (!index || /\b(?:must|only|never|cannot|requires?|unless|not|if|except)\b/iu.test(sentence)) return true;
+      const illustration = /^(?:For example,|For instance,|Imagine |Suppose )/iu.test(sentence);
+      const samplePair = /^(?:A|An) [^"“]+["“][^"”]+["”][^"“]*\b(?:can|could|might|would)\b[^"“]*["“][^"”]+["”]/u.test(
+        sentence,
+      );
+      return !illustration && !samplePair;
+    })
+    .join("")
+    .trim();
+}
+
+/** A heading lookup includes all its descendants. For a concept, keep the prose directly under that heading. */
+export function documentationOverview(result: Awaited<ReturnType<typeof readCanonicalDocumentation>>) {
+  const section = headingProse(result.heading, result.content, result.truncated);
+  if (!section) return undefined;
+  // Whole-page reads and parent headings can include the exact answer
+  // below the overview. Only carry complete, bounded subsections from
+  // this same read. Never guess how an excerpt or a fenced sample ends.
+  const lines = result.content.split(/\r?\n/u);
+  const headings = [...iterateMarkdownHeadings(lines)];
+  const sections = headings.flatMap(({ heading, index }, i) => {
+    if (heading === result.heading || (!i && result.startLine === 1)) return [];
+    const next = headings[i + 1];
+    if ((!next && result.truncated) || (next && next.level > headings[i]!.level)) return [];
+    const text = lines
+      .slice(index + 1, next?.index)
+      .join("\n")
+      .trim();
+    return text && text.length <= 2400 ? [{ heading, text }] : [];
+  });
+  return {
+    path: result.path,
+    ...section,
+    ...(sections.length ? { sections } : {}),
+    ...(result.introduction ? { introduction: result.introduction } : {}),
+  };
+}
+
+function headingProse(heading: string, content: string, truncated: boolean) {
+  const lines = content.split(/\r?\n/u);
+  const headings = iterateMarkdownHeadings(lines);
+  const first = headings.next().value;
+  const start = first?.heading === heading ? first.index + 1 : 0;
+  const end = start ? headings.next().value?.index : first?.index;
+  const text = lines.slice(start, end).join("\n").trim();
+  if (!text || (truncated && end === undefined) || text.length > 2_400) return undefined;
+  return {
+    heading,
+    text: text
+      .split(/\n{2,}/u)
+      .map(guideProse)
+      .join("\n\n"),
+  };
 }

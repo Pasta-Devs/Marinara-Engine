@@ -121,6 +121,52 @@ test("Home widgets: Daily Encounter empty state fits and Professor Mari is shown
     .toBe(true);
 });
 
+test("Home widgets: switching Mari keeps the Guide heading and action on their own fixed lines", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2027, 5, 15, 12));
+  await page.goto("/");
+  const guide = page.locator("[data-home-professor-content]");
+  await expect(guide).toBeVisible({ timeout: 30_000 });
+  await page.evaluate(() => document.fonts.ready);
+  const layout = () =>
+    guide.evaluate((column) => {
+      const card = column.getBoundingClientRect();
+      return [column.firstElementChild!, column.querySelector("h2")!, column.querySelector("button span")!].map(
+        (element) => {
+          const rect = element.getBoundingClientRect();
+          return {
+            x: Math.round(rect.x - card.x),
+            y: Math.round(rect.y - card.y),
+            fits:
+              element.scrollWidth <= element.clientWidth &&
+              rect.height <= parseFloat(getComputedStyle(element).lineHeight) + 1,
+          };
+        },
+      );
+    });
+  const classic = await layout();
+  expect(classic.every((line) => line.fits)).toBe(true);
+  for (const pack of ["office", "dottore", "golden", "safari", "raccoon", "party", "hungover"]) {
+    await page.evaluate(async (id) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      const ui = useUIStore.getState();
+      ui.markMariPackUnlocked(id);
+      ui.setMariAppearancePack(id);
+    }, pack);
+    await expect(
+      page.locator(`[data-home-professor-art] img[src^="/sprites/mari/${pack}/portrait-idle.webp"]`),
+    ).toBeVisible();
+    if (pack === "golden") {
+      const apple = await page.evaluate(async () =>
+        (await import("/src/lib/command-center.ts" as string)).isApplePlatform(),
+      );
+      await expect(guide.locator("[data-home-professor-description]")).toHaveText(
+        `Press ${apple ? "⌘" : "CTRL"}+K. I'll fix it.`,
+      );
+    }
+    await expect.poll(layout, { message: pack }).toEqual(classic);
+  }
+});
+
 test("Home widgets: a large UI font never pushes the empty message over its title or cuts Mari's text early (#7032)", async ({
   page,
 }, testInfo) => {
@@ -148,11 +194,12 @@ test("Home widgets: a large UI font never pushes the empty message over its titl
         const link = Array.from(card.querySelectorAll("button")).find(
           (button) => button.textContent?.trim() === "Open character library",
         )!;
-        // Mari's text column clips its own overflow, so its box must reach the card's padding edge (where the
-        // card's own clip used to cut) without passing the border, and hold her whole text.
+        // The column fills the card between its borders. Only Mari's description can scroll.
         const guide = document.querySelector('[data-component="HomeBrowserHub.ProfessorWidget"]')!;
         const column = guide.querySelector("[data-home-professor-content]")!;
         const columnBox = column.getBoundingClientRect();
+        const action = column.querySelector("button span")!;
+        const description = column.querySelector("[data-home-professor-description]")!;
         const guideBox = guide.getBoundingClientRect();
         const border = Number.parseFloat(getComputedStyle(guide).borderTopWidth);
         return {
@@ -162,6 +209,8 @@ test("Home widgets: a large UI font never pushes the empty message over its titl
             .every((box) => box.height <= 0.5 || box.top >= title.bottom - 0.5),
           emptyLinkInside: within(link.getBoundingClientRect(), card.getBoundingClientRect(), 8),
           mariTextWhole:
+            action.scrollWidth <= action.clientWidth &&
+            description.clientHeight >= Math.floor(parseFloat(getComputedStyle(description).lineHeight)) &&
             Math.abs(columnBox.top - (guideBox.top + border)) <= 0.5 &&
             Math.abs(columnBox.bottom - (guideBox.bottom - border)) <= 0.5 &&
             [column.firstElementChild!, column.querySelector("[data-home-professor-action]")!].every((element) =>

@@ -15,12 +15,7 @@ import {
   type MessageActionMode,
   type MessageActionPins,
 } from "../lib/message-action-pins";
-import {
-  activeSeasonalMariPack,
-  getMariAppearancePack,
-  mariSeasonKey,
-  resolveMariAppearancePack,
-} from "../lib/mari-work-animations";
+import { getMariAppearancePack, resolveMariAppearancePack } from "../lib/mari-work-animations";
 import {
   IMAGE_STYLE_PROFILES_STORAGE_KEY,
   normalizeImageStyleProfileSettings,
@@ -88,7 +83,6 @@ import {
 } from "../lib/snap-dock-layout";
 import {
   readSeasonalPreview,
-  seasonalThemeFor,
   withSeasonalYear,
   type SeasonalPreview,
   type SeasonalThemeId,
@@ -967,14 +961,10 @@ export interface UIState {
   omnibarWindowWidthRem: number;
   /** Search window height in rem; null sizes it to its results, as before. */
   omnibarWindowHeightRem: number | null;
-  /** One complete appearance, shared by every Professor Mari surface. */
+  /** One preset pairs the look and voice across every Professor Mari surface. */
   mariAppearancePackId: string;
-  /** Packs whose play-time rule was met once; the one-time "unlocked" toast has been shown for them. */
+  /** Permanent play-time unlocks and official event debuts. */
   mariUnlockedPackIds: string[];
-  /** `mariSeasonKey` of the dated pack window the user picked another pack in; "" follows the dated pack. */
-  mariSeasonOptOut: string;
-  /** The same for a `?seasonalPreview=` page: this page load only, never saved or synced. */
-  mariSeasonPreviewOptOut: string;
   chatBackground: string | null;
   /** Last picked background URLs, newest first; kept on this device only. */
   recentChatBackgrounds: string[];
@@ -2194,19 +2184,8 @@ function normalizePersistedMainSurface(persisted: Record<string, unknown>) {
   persisted.detailReturnRightPanel = null;
 }
 
-/**
- * The pack Professor Mari wears for this state (`resolveMariAppearancePack`). Its dated pack follows the seasonal
- * theme worn for the user (`seasonalThemeFor`), and a preview page reads its own unsaved opt-out.
- */
-export function shownMariAppearancePack(state: UIState, playHours: number | null = null, now: Date = new Date()) {
-  return resolveMariAppearancePack(
-    state.mariAppearancePackId,
-    state.mariUnlockedPackIds,
-    playHours,
-    state.seasonalPreview ? state.mariSeasonPreviewOptOut : state.mariSeasonOptOut,
-    seasonalThemeFor(state, now).themeId,
-    now,
-  );
+export function shownMariAppearancePack(state: UIState, playHours: number | null = null, now = new Date()) {
+  return resolveMariAppearancePack(state.mariAppearancePackId, state.mariUnlockedPackIds, playHours, now.getTime());
 }
 
 /**
@@ -2346,7 +2325,6 @@ export function pickSyncedSettings(state: UIState) {
     omnibarWindowHeightRem: normalizeOmnibarWindowHeightRem(state.omnibarWindowHeightRem),
     mariAppearancePackId: getMariAppearancePack(state.mariAppearancePackId).id,
     mariUnlockedPackIds: state.mariUnlockedPackIds,
-    mariSeasonOptOut: state.mariSeasonOptOut,
     achievementsEnabled: state.achievementsEnabled,
     seasonalThemesDisabled: state.seasonalThemesDisabled,
     seasonalGreetingYears: state.seasonalGreetingYears,
@@ -2905,7 +2883,6 @@ export function pickPersistedUIState(current: UIState) {
     omnibarWindowHeightRem: normalizeOmnibarWindowHeightRem(state.omnibarWindowHeightRem),
     mariAppearancePackId: getMariAppearancePack(state.mariAppearancePackId).id,
     mariUnlockedPackIds: state.mariUnlockedPackIds,
-    mariSeasonOptOut: state.mariSeasonOptOut,
     chatBackground: state.chatBackground,
     recentChatBackgrounds: state.recentChatBackgrounds,
     defaultRoleplayBackground: state.defaultRoleplayBackground,
@@ -3243,8 +3220,6 @@ export const useUIStore = create<UIState>()(
         omnibarWindowHeightRem: null,
         mariAppearancePackId: "basic",
         mariUnlockedPackIds: [],
-        mariSeasonOptOut: "",
-        mariSeasonPreviewOptOut: "",
         chatBackground: null,
         recentChatBackgrounds: [],
         defaultRoleplayBackground: DEFAULT_ROLEPLAY_BACKGROUND_URL,
@@ -3894,17 +3869,7 @@ export const useUIStore = create<UIState>()(
         setMariCompanionRoot: (root) => set({ mariCompanionRoot: root }),
         setOmnibarWindowWidthRem: (width) => set({ omnibarWindowWidthRem: normalizeOmnibarWindowWidthRem(width) }),
         setOmnibarWindowHeightRem: (height) => set({ omnibarWindowHeightRem: normalizeOmnibarWindowHeightRem(height) }),
-        // A dated pack is never stored: picking it clears the opt-out, so the user's own pick returns after its window.
-        // A preview page keeps its opt-out unsaved, so trying the preview never opts out of the real holiday.
-        setMariAppearancePack: (packId) => {
-          const pack = getMariAppearancePack(packId);
-          const state = get();
-          const seasonal = activeSeasonalMariPack(seasonalThemeFor(state).themeId);
-          const optOut = (key: string) =>
-            state.seasonalPreview ? { mariSeasonPreviewOptOut: key } : { mariSeasonOptOut: key };
-          if (pack.season) set(optOut(""));
-          else set({ mariAppearancePackId: pack.id, ...(seasonal && optOut(mariSeasonKey(seasonal))) });
-        },
+        setMariAppearancePack: (packId) => set({ mariAppearancePackId: getMariAppearancePack(packId).id }),
         markMariPackUnlocked: (packId) =>
           set((state) =>
             state.mariUnlockedPackIds.includes(packId)
@@ -4554,7 +4519,6 @@ export const useUIStore = create<UIState>()(
             omnibarWindowWidthRem: OMNIBAR_WINDOW_WIDTH_DEFAULT_REM,
             omnibarWindowHeightRem: null,
             mariAppearancePackId: "basic",
-            mariSeasonOptOut: "",
             chatBackground: null,
             defaultRoleplayBackground: DEFAULT_ROLEPLAY_BACKGROUND_URL,
             chatBackgroundBlur: 0,
@@ -5523,7 +5487,6 @@ export const useUIStore = create<UIState>()(
                   ),
                 )
               : {},
-          mariSeasonOptOut: typeof persisted.mariSeasonOptOut === "string" ? persisted.mariSeasonOptOut : "",
           loadRemoteMessageImages: persisted.loadRemoteMessageImages === true,
           approvedRemoteImageUrls: normalizeApprovedRemoteImageUrls(persisted.approvedRemoteImageUrls),
           uiStyleOverrides: normalizeUiStyleOverrides(persisted.uiStyleOverrides),

@@ -8,6 +8,7 @@ import type { GameDicePlaceholderRecord } from "../utils/dice-placeholder.js";
 import type { GenerationGuideSource } from "../utils/generation-guide.js";
 import type { ContextFitSummary, GenerationFallbackNotice } from "./generation-integration.js";
 import type { HapticFeedbackSensitivity } from "./haptic.js";
+import type { MariReplyReplacement } from "../schemas/professor-mari-workspace.schema.js";
 import type { AgentCardContextMode, AgentTrackerDataSection } from "./agent.js";
 import type { CustomEmojiSelectionPrefs } from "../schemas/custom-emoji.schema.js";
 import type { DiceRollResult, GameDicePoolConsumption, GameDicePoolMismatch } from "./game.js";
@@ -1229,6 +1230,9 @@ export interface MessageExtra {
   roleplayCommandActivity?: RoleplayCommandActivity[] | null;
   /** Professor Mari workspace trace shown on the home assistant transcript. */
   mariWorkspaceTimeline?: MariWorkspaceTraceItem[] | null;
+  mariDocSources?: import("../mari-doc-sources.js").MariDocSources;
+  /** The speaker when this reply was sent. Older messages follow the current picker. */
+  mariVoiceDecision?: { preset: string; path: string; reason?: string; guideDeclined?: string };
   /** Trusted resource results from Professor Mari workspace app-data commands. */
   mariWorkspaceActionResults?: MariWorkspaceActionResult[] | null;
   /** Resource focus used for this Professor Mari exchange, retained for transcript context. */
@@ -1252,11 +1256,15 @@ export interface MessageExtra {
    * when she saved nothing), so a reload still shows it failed. `dismissed` once you close its card.
    */
   mariRunError?: { message: string; dismissed?: boolean } | null;
+  /** Identifies the exact Mari user edit being sent, including edits that only change the voice. */
+  mariEditRevision?: string;
+  /** The confirmed reply tail to retry if this replacement failed. */
+  mariFailedReplacement?: MariReplyReplacement | null;
   /** Send now reached her after steps but before any words: the text is a placeholder, shown muted. */
   mariCheckpointFiller?: boolean;
   /**
-   * #8711: a claim check flagged this reply's words in a run that tried no change. The words stay as she wrote them,
-   * and the client adds a localized note that no change was made or held. Never part of the text or her history.
+   * #8711: a claim check flagged this reply in a run that tried no change.
+   * Kept as metadata only. It stays out of the transcript and model history.
    */
   mariNothingChanged?: boolean;
   /** Per-swipe sprite expressions from the Expression Engine agent */

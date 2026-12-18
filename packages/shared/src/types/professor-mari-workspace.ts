@@ -2,6 +2,18 @@ import type { MariPermissionsMode } from "../constants/mari-permissions-mode.js"
 import type { MariRuntime } from "../constants/mari-runtime.js";
 import type { MariComposerReference } from "./chat.js";
 
+export const MARI_PRESET_IDS = [
+  "basic",
+  "office",
+  "golden",
+  "dottore",
+  "safari",
+  "raccoon",
+  "party",
+  "hungover",
+] as const;
+export type MariPresetId = (typeof MARI_PRESET_IDS)[number];
+
 export type ProfessorMariEntryPoint =
   | "home"
   | "floating-assistant"
@@ -141,14 +153,14 @@ export interface ProfessorMariHandoff {
 export interface ProfessorMariQuickPromptRequest {
   message: string;
   connectionId?: string | null;
+  mariPresetId?: string;
   context?: Pick<ProfessorMariAskContext, "source"> &
     Partial<Pick<ProfessorMariAskContext, "capability" | "query" | "resource" | "field" | "fieldId" | "action">>;
   debugMode?: boolean;
   /**
    * The omnibar aside fires this without being asked, on a typing pause. That
    * call must never carry persistent memories or the contents of the focused
-   * field: it sends the query, the surface, and the focused resource's label,
-   * and nothing else.
+   * field: it sends the query, the surface, the preset id, and the focused resource's label.
    */
   unasked?: boolean;
   /**
@@ -1204,6 +1216,7 @@ export interface ProfessorMariPromptAttachment {
  * message is held by definition.
  */
 export interface MariPendingMessage {
+  mariPresetId?: string;
   /** Was still waiting when a later send began. It now goes only on its own Send. */
   held?: boolean;
   /** Send now: goes in at her next step instead of when she finishes. Text only. */
@@ -1268,9 +1281,9 @@ export type MariWorkspacePromptEvent =
     }
   | { type: "suggestions"; data: MariSuggestionChip[] }
   | { type: "todos"; data: MariTodoItem[] }
-  // A queued message is about to run on this same reply; the client moves it from the pending list into the transcript.
-  | { type: "queue_next"; data: { id: string; text: string } }
+  // A drained request either reached the thread or went back to the queue. Retry needs the ID of the owner.
+  | { type: "queue_next"; data: { id: string; text: string; userMessageId?: string } }
   // Send now reached her: her reply so far and your message(s) are saved, and the same run carries on with a new reply.
-  | { type: "checkpoint"; data: { ids: string[]; userMessageId: string } }
+  | { type: "checkpoint"; data: { ids: string[]; userMessageId: string; text: string } }
   | { type: "done"; data?: unknown }
   | { type: "error"; data: string };

@@ -12696,6 +12696,7 @@ test(
     const guideGeometry = await page.locator('[data-home-widget-id="professor"]').evaluate((guide) => {
       const panel = guide.querySelector<HTMLElement>('[data-component="HomeBrowserHub.ProfessorWidget"]')!;
       const content = guide.querySelector<HTMLElement>("[data-home-professor-content]")!;
+      const description = content.querySelector<HTMLElement>("[data-home-professor-description]")!;
       const art = guide.querySelector<HTMLElement>("[data-home-professor-art]")!;
       const action = guide.querySelector<HTMLElement>("[data-home-professor-action]")!;
       const grid = guide.parentElement!;
@@ -12724,8 +12725,10 @@ test(
         artInsidePanel: inside(artBounds, panelBounds),
         actionInsidePanel: inside(actionBounds, panelBounds),
         preservesGridGap: siblingSeparations.every((separation) => separation >= gap - 1),
-        // The card lets Mari rise past its top border (#7032), so its text column clips the overflow instead.
-        contentOverflowY: getComputedStyle(content).overflowY,
+        // Only the description scrolls. The heading and action stay inside the card.
+        contentFits: content.scrollHeight <= content.clientHeight + 1,
+        descriptionInsideColumn: inside(description.getBoundingClientRect(), contentBounds),
+        descriptionOverflowY: getComputedStyle(description).overflowY,
       };
     });
     expect(guideGeometry).toEqual({
@@ -12734,7 +12737,9 @@ test(
       artInsidePanel: true,
       actionInsidePanel: true,
       preservesGridGap: true,
-      contentOverflowY: "clip",
+      contentFits: true,
+      descriptionInsideColumn: true,
+      descriptionOverflowY: "auto",
     });
     const chromeSurfaces = await page.evaluate(() => ({
       app: getComputedStyle(document.querySelector<HTMLElement>('[data-component="TopBar"]')!).backgroundColor,

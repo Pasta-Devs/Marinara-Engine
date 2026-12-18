@@ -153,6 +153,95 @@ async function withFixtureProvider(request: APIRequestContext, run: (bodies: str
   }
 }
 
+test("Retry keeps the original Mari when a refused message returns to the composer", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  await withFixtureProvider(request, async () => {
+    const sent: { mariPresetId: string; message: string }[] = [];
+    await page.route("**/api/professor-mari/workspace/prompt", async (route) => {
+      sent.push(route.request().postDataJSON());
+      await route.fulfill({ status: 403, json: { error: "Refused before saving" } });
+    });
+    await openApp(page);
+    const choose = (pack: string) =>
+      page.evaluate(async (id) => {
+        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+        useUIStore.getState().setMariAppearancePack(id);
+      }, pack);
+    await choose("office");
+    await openMari(page);
+    const input = composer(page);
+    const send = mariPane(page).getByRole("button", { name: "Send to Professor Mari" });
+    await input.fill("Original");
+    await send.click();
+    await expect.poll(() => sent.length).toBe(1);
+    await expect(input).toHaveValue("Original");
+    await choose("safari");
+    await input.fill("Edited");
+    await mariPane(page).getByRole("button", { name: "Retry", exact: true }).click();
+    await expect.poll(() => sent.length).toBe(2);
+    await expect(input).toHaveValue("Edited");
+    await input.fill("Fresh");
+    await send.click();
+    await expect.poll(() => sent.length).toBe(3);
+    expect(sent.map(({ mariPresetId, message }) => [mariPresetId, message])).toEqual([
+      ["office", "Original"],
+      ["office", "Edited"],
+      ["safari", "Fresh"],
+    ]);
+    await expect(input).toHaveValue("Fresh");
+  });
+});
+
+test("Retry follows the queue or the saved turn when regeneration advances", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  await withFixtureProvider(request, async () => {
+    await openApp(page);
+    await openMari(page);
+    const pane = mariPane(page);
+    await composer(page).fill("Describe the character picker");
+    await pane.getByRole("button", { name: "Send to Professor Mari" }).click();
+    const regenerate = pane.getByRole("button", { name: "Regenerate", exact: true }).last();
+    await expect(regenerate).toBeVisible();
+    const text = "Next question";
+    const queue = { type: "queue_next", data: { id: "queued", text } };
+    // These turns are missing from the fixture transcript, just like an unsuccessful checkpoint reload.
+    for (const event of [
+      queue,
+      { type: "queue_next", data: { ...queue.data, userMessageId: "saved" } },
+      { type: "checkpoint", data: { ids: ["queued"], text, userMessageId: "saved" } },
+    ]) {
+      const path = "**/api/professor-mari/workspace/prompt";
+      await page.route(
+        path,
+        (route) =>
+          route.fulfill({
+            contentType: "text/event-stream",
+            body: [event, { type: "error", data: "Connection interrupted" }]
+              .map((item) => "data: " + JSON.stringify(item) + "\n\n")
+              .join(""),
+          }),
+        { times: 1 },
+      );
+      await regenerate.click();
+      await page.getByRole("button", { name: "Regenerate", exact: true }).last().click();
+      const retry = pane.getByRole("button", { name: "Retry", exact: true });
+      await expect(retry).toBeVisible();
+      await page.route(path, (route) => route.fulfill({ status: 403, json: { error: "Retry captured" } }), {
+        times: 1,
+      });
+      const sent = page.waitForRequest(path);
+      await retry.click();
+      const payload = (await sent).postDataJSON();
+      expect(payload.message).toBe(text);
+      expect(payload.replacement).toBeUndefined();
+      expect(payload.pendingMessageId).toBe(event === queue ? "queued" : undefined);
+      expect(payload.existingUserMessageId).toBe(event === queue ? undefined : "saved");
+      await pane.getByRole("button", { name: "Dismiss", exact: true }).click();
+      await expect(regenerate).toBeVisible();
+    }
+  });
+});
+
 async function closeMari(page: Page) {
   await omnibar(page).getByRole("button", { name: "Close", exact: true }).click();
   // Her window unmounts with the dialog, so nothing she holds in component state survives this.
