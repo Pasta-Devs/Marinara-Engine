@@ -1192,8 +1192,11 @@ export function LorebookEditor() {
   // The editor stays mounted while it is open, so it watches the request and clears it once handled: asking again,
   // for this lorebook or another one, is then a new request it sees (#11134).
   const requestedEntryId = useUIStore((s) => s.lorebookDetailInitialEntryId);
-  // The open entry drawer's unsaved form (Professor Mari's review reads it too).
+  // The open entry drawer's unsaved form (Professor Mari's review and the leave gate read it too).
   const entryDraftRef = useRef<LorebookEntryDraft | null>(null);
+  // A jump that waited for a save runs with the editor as it is then, not as it was when the save began.
+  const jumpToEntryRef = useRef(jumpToEntry);
+  jumpToEntryRef.current = jumpToEntry;
   useEffect(() => {
     const target = requestedEntryId ? entries.find((entry) => entry.id === requestedEntryId) : undefined;
     // An entry in a folder waits for the folders too, or a collapsed parent would keep it hidden. If they fail to
@@ -1208,7 +1211,7 @@ export function LorebookEditor() {
       return;
     }
     void draft.flush().then((saved) => {
-      if (saved && useUIStore.getState().lorebookDetailId === lorebookId) jumpToEntry(target.id);
+      if (saved && useUIStore.getState().lorebookDetailId === lorebookId) jumpToEntryRef.current(target.id);
     });
   }, [entries, foldersFailed, isLoading, jumpToEntry, lorebookId, rawFolders, requestedEntryId]);
   // A deep link (e.g. the reply checkup's "lorebook budget" row) asked for a specific Overview field. Watched and
@@ -1939,7 +1942,19 @@ export function LorebookEditor() {
     await saveInFlightRef.current;
     return !lorebookDirtyRef.current;
   }, [requestLorebookSave]);
-  useEditorLeaveSave(`lorebookDetailId:${lorebookId}`, lorebookDirty, saveSafely, saving);
+  // Leaving this lorebook (another lorebook, another editor, Back) also closes the open entry's drawer, so the gate
+  // saves its edits as well and holds the switch when they don't save (#11134).
+  const saveBeforeLeaving = useCallback(async (): Promise<boolean> => {
+    const draft = entryDraftRef.current;
+    if (draft && !(await draft.flush())) return false;
+    return lorebookDirtyRef.current ? saveSafely() : true;
+  }, [saveSafely]);
+  useEditorLeaveSave(
+    `lorebookDetailId:${lorebookId}`,
+    lorebookDirty || expandedEntryId !== null,
+    saveBeforeLeaving,
+    saving,
+  );
 
   // Prof. Mari and the lorebook's fields, as in the Character editor. An entry's fields anchor as
   // `entries.<entryId>.<key>` and belong to the entry's own record, so the entries are members here.

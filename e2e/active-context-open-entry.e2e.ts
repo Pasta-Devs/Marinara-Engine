@@ -37,6 +37,39 @@ async function openLorebook(page: Page, bookId: string, options: Record<string, 
   );
 }
 
+const CONTENT_PLACEHOLDER = "The content that will be injected into the prompt when this entry activates…";
+
+/**
+ * Edits an open entry while its saves fail, asks for another entry, and expects the editor to stay on the edited one
+ * with the text still there. Saves work again afterwards.
+ */
+async function expectEditHeld(page: Page, bookId: string, entryId: string, text: string, ask: () => Promise<void>) {
+  const row = page.locator(`[data-lorebook-entry-row-id="${entryId}"]`);
+  const content = row.getByPlaceholder(CONTENT_PLACEHOLDER, { exact: true });
+  const url = `**/api/lorebooks/${bookId}/entries/${entryId}`;
+  let failedSaves = 0;
+  await page.route(url, (route) => {
+    if (route.request().method() !== "PATCH") return route.continue();
+    failedSaves++;
+    return route.fulfill({ status: 500, json: { error: "Save failed" } });
+  });
+  await content.fill(text);
+  await ask();
+  await expect.poll(() => failedSaves).toBeGreaterThan(0);
+  await page.waitForTimeout(500);
+  await expect(row.getByRole("button", { name: "Collapse entry", exact: true })).toBeVisible();
+  await expect(content).toHaveValue(text);
+  await page.unroute(url);
+}
+
+async function savedContent(request: APIRequestContext, bookId: string, entryId: string) {
+  const saved = (await (await request.get(`/api/lorebooks/${bookId}/entries`)).json()) as Array<{
+    id: string;
+    content: string;
+  }>;
+  return saved.find((entry) => entry.id === entryId)?.content;
+}
+
 async function expectEntryOpen(page: Page, entryId: string) {
   const row = page.locator(`[data-lorebook-entry-row-id="${entryId}"]`);
   await expect(row).toBeInViewport();
@@ -93,40 +126,20 @@ for (const mode of ["roleplay", "conversation"] as const) {
       await requestEntry(page, book.id, next.id);
       await expectEntryOpen(page, next.id);
       // An open entry whose edits don't save stays open with them instead of losing them to the jump,
-      const nextRow = page.locator(`[data-lorebook-entry-row-id="${next.id}"]`);
-      const content = nextRow.getByPlaceholder(
-        "The content that will be injected into the prompt when this entry activates…",
-        { exact: true },
+      await expectEditHeld(page, book.id, next.id, "Edited before the jump", () =>
+        requestEntry(page, book.id, target.id),
       );
-      const entryUrl = `**/api/lorebooks/${book.id}/entries/${next.id}`;
-      let failedSaves = 0;
-      await page.route(entryUrl, (route) => {
-        if (route.request().method() !== "PATCH") return route.continue();
-        failedSaves++;
-        return route.fulfill({ status: 500, json: { error: "Save failed" } });
-      });
-      await content.fill("Edited before the jump");
-      await requestEntry(page, book.id, target.id);
-      await expect.poll(() => failedSaves).toBeGreaterThan(0);
-      await page.waitForTimeout(500);
-      await expect(nextRow.getByRole("button", { name: "Collapse entry", exact: true })).toBeVisible();
-      await expect(content).toHaveValue("Edited before the jump");
-      // and once they save, the jump goes ahead,
-      await page.unroute(entryUrl);
+      // and once they save, the jump goes ahead.
       await requestEntry(page, book.id, target.id);
       await expectEntryOpen(page, target.id);
-      await expect
-        .poll(async () => {
-          const saved = (await (await request.get(`/api/lorebooks/${book.id}/entries`)).json()) as Array<{
-            id: string;
-            content: string;
-          }>;
-          return saved.find((entry) => entry.id === next.id)?.content;
-        })
-        .toBe("Edited before the jump");
-      // and an entry in another lorebook.
+      await expect.poll(() => savedContent(request, book.id, next.id)).toBe("Edited before the jump");
+      // An entry in another lorebook waits for the open entry's edits the same way.
+      await expectEditHeld(page, book.id, target.id, "Edited before leaving", () =>
+        requestEntry(page, other.id, otherEntries[26]!.id),
+      );
       await requestEntry(page, other.id, otherEntries[26]!.id);
       await expectEntryOpen(page, otherEntries[26]!.id);
+      await expect.poll(() => savedContent(request, book.id, target.id)).toBe("Edited before leaving");
       // The reply checkup's "lorebook budget" link moves the open editor to the Token Budget field.
       await openLorebook(page, book.id, { initialTab: "overview", field: "token-budget" });
       await expect(page.locator('[data-lorebook-field="token-budget"]')).toBeInViewport();
