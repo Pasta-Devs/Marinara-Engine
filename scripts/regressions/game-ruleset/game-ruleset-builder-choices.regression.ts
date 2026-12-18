@@ -1393,6 +1393,29 @@ const typedOver = { ...halfFirst, build: { ...halfFirst.build, skills: { insight
 const raisedOver = halfAt(5, typedOver);
 assert.equal(raisedOver.build.skills.insight, "expertise", "the raise lifts the typed rank");
 assert.equal(halfAt(1, raisedOver).build.skills.insight, "proficient", "the typed rank comes back, not the choice's");
+// Typed over the raised rank while the raise stands, then raised higher: the latest typed rank is the one
+// given back.
+halfSkill.resolution.proficiencyTiers.push({ id: "master", label: "Master", multiplier: 3 });
+halfSkill.catalogs
+  .find((one: { id: string }) => one.id === "advancement")
+  .entries.push({
+    id: "skilled-9",
+    label: "Skilled Heritage (9th)",
+    filters: { level: 9 },
+    grants: { trained: { tier: "master", fromChoices: ["heritage/heritage_skill"] } },
+  });
+const masterDef = parse(halfSkill);
+const masterAt = (level: number, prior: Built) =>
+  applyRulesetBuilder(
+    masterDef,
+    { ...prior.build, fields: { ...prior.build.fields, level } },
+    prior.state,
+    catalogsOf(masterDef),
+  );
+const typedUnder = { ...raisedOver, build: { ...raisedOver.build, skills: { insight: "half" } } };
+const mastered = masterAt(9, typedUnder);
+assert.equal(mastered.build.skills.insight, "master");
+assert.equal(masterAt(1, mastered).build.skills.insight, "half", "the latest typed rank comes back");
 
 // An ordinary pick's rows go on whole: while one list is full, none is written, and they come with room.
 const fleetDoc = chainDoc();

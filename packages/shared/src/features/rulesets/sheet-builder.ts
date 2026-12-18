@@ -2529,7 +2529,9 @@ function applyRulesetBuilderLegacy(
       ) {
         out[id] = tier;
         next[what][id] = tier;
-        if (before !== undefined) remember(before);
+        // A rank the player typed since is the one to give back, not an older one.
+        if (lifted && current !== undefined) remember(current);
+        else if (before !== undefined) remember(before);
         else if (retrain && current !== undefined) remember(current);
       }
     }
