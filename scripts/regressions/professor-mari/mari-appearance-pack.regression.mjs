@@ -63,6 +63,7 @@ for (const appearance of MARI_APPEARANCE_PACKS) {
   assert.ok(!prefetch.some((url) => preload.includes(url)), "the idle prefetch never repeats the startup preload");
   assert.ok(!prefetch.includes(appearance.stories.research.src), "tier 3 stories are never prefetched");
   assert.ok(!prefetch.includes(appearance.poses.wave), "tier 3 poses are never prefetched");
+  assert.ok(!prefetch.includes(appearance.poses.profile), "the picker portrait loads on demand");
 }
 for (const [group, keys] of [
   ["stories", MARI_STORY_STATES],
