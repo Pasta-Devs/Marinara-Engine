@@ -1771,7 +1771,7 @@
   }
 
   /* A background layer, not a ::before: right-click menus scroll, and the wash would scroll away with the rows.
-     Without color-mix() there is no tint: the build's fallback for it would be the full, solid accent. */
+     Without color-mix() there is no tint: the build's fallback for it would be the full, solid color. */
   @supports (color: color-mix(in srgb, red, red)) {
     html[data-menu-tint="true"] .mari-menu {
       --mari-menu-tint-color: var(--mari-menu-tint, var(--mari-menu-accent));
@@ -1784,6 +1784,12 @@
         var(--mari-menu-tint-end,);
       /* Text fields let the tint through, with the faint fill of a list's search box (PickerParts). */
       --marinara-chat-chrome-input-bg: color-mix(in srgb, currentColor 4%, transparent);
+    }
+    /* The row under the pointer is a shade of the menu's text, like a picker's selected row. The app's --accent is one
+       fixed color that Pulse and RGB Mode don't move, so it stayed purple on a menu of any other color. */
+    .mari-menu > * {
+      --accent: color-mix(in srgb, var(--mari-menu-ink) 10%, transparent);
+      --accent-foreground: var(--mari-menu-ink);
     }
   }
 
@@ -1864,8 +1870,7 @@
   white-space: nowrap;
 }
 
-.mari-chrome-control:hover,
-:where(.mari-recent-status-row):hover > .mari-chrome-control {
+.mari-chrome-control:hover {
   border-color: var(--marinara-chat-chrome-button-border-hover);
   background: var(--marinara-chat-chrome-button-bg-hover);
   color: var(--marinara-chat-chrome-button-text-hover);
@@ -3208,7 +3213,7 @@
 [data-marinara-chat-chrome-accent-mode="gradient"]
   .mari-chrome-control:not(.mari-chrome-control--danger):not(.mari-chat-mode-action):not(
     .mari-panel-gradient-button
-  ):is(:hover, :where(.mari-recent-status-row):hover > *) {
+  ):hover {
   border-color: var(--marinara-chat-chrome-button-border-hover);
   background: var(--marinara-chat-chrome-surface-bg-hover);
 }

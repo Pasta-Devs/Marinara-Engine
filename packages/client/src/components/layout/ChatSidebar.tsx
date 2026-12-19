@@ -143,6 +143,7 @@ import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { activateRowFromKey } from "../../lib/activate-row-from-key";
 import { Spinner } from "../ui/Spinner";
 import { Button, IconButton } from "../ui/Button";
+import { handleMenuKeyDown, MenuItems } from "../ui/Popover";
 import { Input } from "../ui/Input";
 
 // Opened from a menu only, so it loads on first use instead of weighing on the AppShell chunk.
@@ -2821,24 +2822,22 @@ function UserStatusFooter({
     <div ref={ref} className="relative border-t border-[var(--border)]/30 px-3 py-2">
       {/* Popup */}
       {open && (
-        <div className="mari-menu absolute bottom-full left-2 right-2 mb-1 p-1.5">
-          {STATUS_OPTIONS.map((opt) => (
-            <Button
-              key={opt.value}
-              onClick={() => {
-                setUserStatusManual(opt.value);
-                setOpen(false);
-              }}
-              selected={userStatus === opt.value}
-              className="w-full justify-start px-2.5 py-2 text-left"
-            >
-              <span className={`h-2 w-2 rounded-full ${opt.color}`} />
-              <div className="min-w-0 flex-1">
-                <div className="text-xs font-medium text-[var(--foreground)]">{opt.label}</div>
-                <div className="text-[0.625rem] text-[var(--muted-foreground)]">{opt.description}</div>
-              </div>
-            </Button>
-          ))}
+        <div
+          role="menu"
+          aria-label={localizeUi("ui.layout.userstatusfooter.changeActivityStatus")}
+          onKeyDown={handleMenuKeyDown}
+          className="mari-menu absolute bottom-full left-2 right-2 mb-1 overflow-hidden py-1"
+        >
+          <MenuItems
+            items={STATUS_OPTIONS.map((opt) => ({
+              label: opt.label,
+              hint: opt.description,
+              icon: <span className={`block h-2 w-2 rounded-full ${opt.color}`} />,
+              checked: userStatus === opt.value,
+              onSelect: () => setUserStatusManual(opt.value),
+            }))}
+            onClose={() => setOpen(false)}
+          />
         </div>
       )}
       <div className="flex min-w-0 items-center gap-1.5">
@@ -2888,15 +2887,18 @@ function UserStatusFooter({
               {recentActivitySuggestions.map((activity) => {
                 const removeLabel = localizeUi("ui.layout.userstatusfooter.removeRecentStatus", { activity });
                 return (
-                  <div key={activity} className="mari-recent-status-row relative flex">
-                    <Button
+                  <div
+                    key={activity}
+                    className="relative flex rounded-lg transition-colors focus-within:bg-[var(--accent)] hover:bg-[var(--accent)]"
+                  >
+                    <button
+                      type="button"
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => applyRecentActivity(activity)}
-                      size="small"
-                      className="w-full px-8! text-xs max-md:px-9!"
+                      className="min-w-0 flex-1 truncate py-1.5 ps-2 pe-8 rounded-lg text-start text-xs text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] max-md:min-h-9 max-md:pe-9"
                     >
-                      <span className="truncate">{activity}</span>
-                    </Button>
+                      {activity}
+                    </button>
                     <button
                       type="button"
                       aria-label={removeLabel}
@@ -2907,8 +2909,8 @@ function UserStatusFooter({
                         forgetUserActivity(activity);
                       }}
                       className={cn(
-                        "absolute inset-y-0 right-0 flex w-8 items-center justify-center rounded-lg text-[var(--marinara-chat-chrome-button-text)] transition-colors max-md:w-9 rtl:left-0 rtl:right-auto",
-                        "hover:text-[var(--marinara-chat-chrome-button-text-hover)] focus-visible:text-[var(--marinara-chat-chrome-button-text-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
+                        "absolute inset-y-0 right-0 flex w-8 items-center justify-center rounded-lg text-[var(--muted-foreground)] transition-colors max-md:w-9 rtl:left-0 rtl:right-auto",
+                        "hover:text-[var(--foreground)] focus-visible:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
                       )}
                     >
                       <X size="0.75rem" className="mari-rgb-static-icon" aria-hidden="true" />

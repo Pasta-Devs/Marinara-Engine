@@ -328,6 +328,31 @@ test.describe("menu surfaces", () => {
       await eachMenu(page, async (target) => expect(await surface(target)).toEqual(expected));
     });
 
+    test("Use widget colors in chat reaches the hint over a reaction", async ({ page, request }) => {
+      const chat = await createChat(request, { name: "Reactions", mode: "conversation", characterIds: [characterId] });
+      try {
+        const sent = await request.post(`/api/chats/${chat.id}/messages`, {
+          data: {
+            role: "assistant",
+            characterId,
+            content: "Hi.",
+            extra: { reactions: [{ emoji: "📚", by: ["user"] }] },
+          },
+        });
+        expect(sent.ok()).toBeTruthy();
+        await openChat(page, chat.id, { theme: "dark", appAccentPulseMode: false, chatWidgetPreset: "mari" });
+        await useWidgetColors(page);
+        await page.locator(".mari-message-reactions button").first().hover();
+        const hint = page.locator("body > .mari-menu.pointer-events-none");
+        await expect(hint).toBeVisible();
+        const { color, image } = await surface(hint);
+        await useWidgetColors(page, false);
+        await expect.poll(() => surface(hint)).not.toMatchObject({ color, image });
+      } finally {
+        await request.delete(`/api/chats/${chat.id}?force=true`);
+      }
+    });
+
     test("--mari-menu-* restyles menus and leaves the windows alone", async ({ page }) => {
       const window = await openWithWindow(page, chatId, "dark", WINDOW_THEME);
       const before = await surface(window);
@@ -472,6 +497,45 @@ test.describe("menu surfaces", () => {
       expect(color, "the bottom layer is opaque").toMatch(/^rgb\(/u);
       expect(image).toContain("rgba(245, 245, 245, 0.8)");
       await expect(chooser).toHaveCSS("color", "rgb(17, 17, 17)");
+    });
+
+    for (const [look, css, ink] of [
+      ["the app's colors", "", null],
+      ["light windows", ":root { --mari-window-bg: rgb(245 245 245); --mari-window-text: #111111; }", 17],
+    ] as const) {
+      test(`the row under the pointer is a shade of the menu's text, with ${look}`, async ({ page }) => {
+        await openWithWindow(page, chatId, "dark", css);
+        await page.getByRole("button", { name: "Attach and more", exact: true }).click();
+        const row = page.locator(".mari-chat-input-popup").getByText("Roll dice", { exact: true });
+        await row.hover();
+        const painted = () =>
+          row.evaluate((element) => {
+            for (let box: Element | null = element; box && !box.matches(".mari-menu"); box = box.parentElement) {
+              const color = getComputedStyle(box).backgroundColor;
+              if (color !== "rgba(0, 0, 0, 0)") return color;
+            }
+            return "none";
+          });
+        // Gray and see-through. It was the app's purple hover color, #2a1a3e, on a menu of any color.
+        await expect.poll(painted).toMatch(/^color\(srgb ([\d.]+) \1 \1 \/ 0\.(09\d*|1)\)$/u);
+        if (ink !== null) expect(Number((await painted()).split(" ")[1])).toBeCloseTo(ink / 255, 2);
+      });
+    }
+
+    test("the status rows show the menu through, and the picked one is marked", async ({ page }) => {
+      await openChat(page, chatId, { theme: "dark", appAccentPulseMode: false, sidebarOpen: true });
+      const open = page.getByRole("button", { name: "Change activity status", exact: true });
+      await open.click();
+      const rows = page.getByRole("menu", { name: "Change activity status", exact: true }).getByRole("menuitemradio");
+      await expect(rows).toHaveCount(4);
+      await page.mouse.move(5, 5);
+      for (const row of await rows.all()) await expect(row).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      const idle = rows.filter({ hasText: "Idle" });
+      await expect(idle).not.toBeChecked();
+      await idle.click();
+      await expect(rows).toHaveCount(0);
+      await open.click();
+      await expect(idle).toBeChecked();
     });
 
     for (const widgetColors of [false, true]) {
