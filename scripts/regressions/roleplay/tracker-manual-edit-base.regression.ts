@@ -3,8 +3,8 @@
 // reply began, not from the swipe it replaces, which lends only its locks. Drives the real chat and
 // generate routes with a fake provider that records what the main model and the tracker agents were shown.
 import assert from "node:assert/strict";
-import { readFileSync, statSync } from "node:fs";
-import { createRequire } from "node:module";
+import fs, { readFileSync } from "node:fs";
+import { createRequire, syncBuiltinESMExports } from "node:module";
 import { join } from "node:path";
 import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
@@ -386,12 +386,25 @@ try {
     await chatApi.edit(nextTarget, { npcPortraitPicks: [[alice.name, bobs]] });
     assert.equal((await lastPick()).file, fileOf(latest), "a picture that is not this NPC's is ignored");
 
-    // Picks are ordered by when their files were written, so no two uploads may share that time.
-    const burst = await Promise.all(Array.from({ length: 40 }, () => upload()));
-    const writtenAt = burst.map((path) =>
-      Math.trunc(statSync(join(store.dir, "avatars", "npc", chat.id, fileOf(path)!)).mtimeMs),
-    );
-    assert.equal(new Set(writtenAt).size, burst.length, "every upload has its own time");
+    // Picks are ordered by when their files were written, so no two uploads may share that time, however coarse the
+    // disk's clock is: this one moves every 100 ms.
+    const realStat = fs.statSync;
+    fs.statSync = ((...args: Parameters<typeof realStat>) => {
+      const stats = realStat(...args);
+      if (stats) stats.mtimeMs = Math.floor(Number(stats.mtimeMs) / 100) * 100;
+      return stats;
+    }) as typeof realStat;
+    syncBuiltinESMExports();
+    try {
+      const burst = await Promise.all(Array.from({ length: 4 }, () => upload()));
+      const writtenAt = burst.map(
+        (path) => fs.statSync(join(store.dir, "avatars", "npc", chat.id, fileOf(path)!)).mtimeMs,
+      );
+      assert.equal(new Set(writtenAt).size, burst.length, "every upload has its own time");
+    } finally {
+      fs.statSync = realStat;
+      syncBuiltinESMExports();
+    }
     const proto = await upload("__proto__");
     await chatApi.edit(nextTarget, { npcPortraitPicks: [["__proto__", proto]] });
     const saved = (await chats.getById(chat.id))!.metadata;
