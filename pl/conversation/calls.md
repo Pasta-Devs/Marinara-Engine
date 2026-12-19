@@ -92,6 +92,20 @@ Jeśli mikrofon jest wyciszony przez dłuższy czas, zobaczysz komunikat "You ar
 
 Jeśli opuścisz czat Conversation podczas rozmowy, ekran zmniejsza się do pływającego okienka z nazwą czatu, upływającym czasem i przyciskiem **End call**. Kliknij okienko, aby wrócić. Rozmowa trwa dalej, gdy przeglądasz aplikację.
 
+Odtwarzanie w tle i opisane poniżej ustawienia mikrofonu wymagają pakietu Calls w wersji 1.6.0 lub nowszej.
+
+Gdy przejdziesz do innej karty, aplikacja Marinara nadal próbuje odtwarzać odpowiedzi głosowe. Jeśli przeglądarka wstrzyma odtwarzanie, wróć do karty z rozmową i kliknij lub dotknij ekranu, żeby je wznowić.
+
+### Ustawienia mikrofonu
+
+Kliknij przycisk z ikoną głośnika (**Character volume**). Ustawienia znajdziesz pod nagłówkiem **Microphone** (mikrofon).
+
+- Włącz **Push to talk** (naciśnij, żeby mówić). Gdy mówisz, przytrzymaj przycisk mikrofonu lub klawisz skrótu. Domyślnie jest to **V**. Możesz wybrać inną literę.
+- Włącz **Pause mic during replies** (wycisz mikrofon podczas odpowiedzi), żeby mikrofon nie zbierał głosu postaci. W polu **Resume after** (wznów po) ustaw, po jakim czasie mikrofon ma się ponownie włączyć. Możesz wybrać od 0 do 2 sekund. Domyślnie jest to 0,5 sekundy.
+- Jeśli korzystasz z Local Whisper lub natywnego wejścia audio dostawcy, włącz **Noise suppression** (tłumienie szumów), żeby ograniczyć hałas w tle. W polu **End turn after silence** (zakończ turę po ciszy) ustaw, jak długo po przerwie w mówieniu aplikacja ma czekać na dalszą część wypowiedzi. Możesz wybrać od 1 do 10 sekund. Domyślnie są to 3 sekundy.
+
+Przy rozpoznawaniu mowy w przeglądarce to ona ustala czas oczekiwania. Jeśli korzystasz z dyktowania systemowego, użyj ustawień mikrofonu na swoim urządzeniu.
+
 ### Soundboard
 
 Soundboard ma cztery wbudowane dźwięki, których nie można usunąć: **Soft Chime**, **Tap**, **Sparkle** i **Pop**. Kliknij **Upload**, aby dodać własne (mp3, wav, ogg, webm lub m4a, do 8 MB każdy). Własne wgrane dźwięki możesz usunąć. Postacie mogą odtwarzać dźwięk komendą soundboardu.

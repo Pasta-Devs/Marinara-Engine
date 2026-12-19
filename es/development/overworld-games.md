@@ -85,6 +85,20 @@ Los paquetes de mosaicos guardan la paleta y cada mosaico (cada tipo de terreno,
 
 Un paquete solo necesita los mosaicos que cambia, y todo lo que deja fuera se dibuja sencillo. Un paquete que nombra un mosaico que Marinara no dibuja conserva el resto e indica lo que dejó fuera.
 
+### Elegir iconos para el inventario
+
+Los paquetes de iconos cambian las imágenes en Game Mode. Tus objetos y las reglas siguen igual.
+
+1. Abre **Agents → Icon packs** (Agentes → Paquetes de iconos) y haz clic en **Import an icon pack** (Importar un paquete de iconos).
+2. Elige un archivo JSON de un paquete de tablero que contenga `"environment": "icons"`. Revisa las imágenes, la versión y el número de iconos en la vista previa.
+3. Haz clic en **Import pack** (Importar paquete). El paquete aparece en la lista.
+4. Elige un paquete en **Default for all campaigns** (Predeterminado para todas las campañas). Con **Automatic** (Automático) se usa el primer paquete en orden alfabético.
+5. Para cambiar los iconos de una sola partida, abre **Chat Settings → Icon packs** (Configuración del chat → Paquetes de iconos) en esa partida. Elige un paquete, **Use default** (Usar el predeterminado) o **No icon pack** (Sin paquete de iconos).
+
+En **Agents → Icon packs**, haz clic en el nombre del paquete para volver a ver la vista previa. Usa **Export** para exportarlo o **Remove** para quitar todas sus versiones.
+
+Si un objeto no tiene una imagen que le corresponda, verás la primera letra de su nombre. Si ves **Missing pack**, vuelve a importar el paquete que falta o elige otro. Si esa versión ya existe con otras imágenes, asigna un número de versión más alto al nuevo archivo.
+
 ### El pueblo
 
 En un asentamiento, elígelo en el overworld y elige **Enter** para ver el pueblo. Está trazado a partir del mundo: calles y una plaza, los lugares que el mundo o la historia tienen en él (con su nombre en sus edificios), un gran salón en un lugar más grande, talleres de los oficios por los que es conocido el lugar, y casas. La gente está donde la pone la hora: trabajando de día, en la plaza al atardecer, en casa de noche.

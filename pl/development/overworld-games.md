@@ -85,6 +85,20 @@ Pakiety kafelków przechowują paletę i każdy kafelek (każdy rodzaj terenu, o
 
 Pakiet potrzebuje tylko tych kafelków, które zmienia, a wszystko, czego nie zawiera, jest rysowane w zwykły sposób. Pakiet, który podaje kafelek nierysowany przez aplikację Marinara Engine, zachowuje resztę i informuje, co pominął.
 
+### Wybór ikon w ekwipunku
+
+Pakiety ikon zmieniają obrazki w trybie Game Mode. Przedmioty i zasady gry pozostają takie same.
+
+1. Otwórz **Agents → Icon packs** (agenci → pakiety ikon) i kliknij **Import an icon pack** (import pakietu ikon).
+2. Wybierz plik JSON pakietu planszy z wpisem `"environment": "icons"`. Sprawdź w podglądzie obrazki, numer wersji i liczbę ikon.
+3. Kliknij **Import pack** (import pakietu). Pakiet pojawi się na liście.
+4. W polu **Default for all campaigns** (domyślny pakiet dla wszystkich kampanii) wybierz pakiet. Po wybraniu opcji **Automatic** (automatycznie) gra użyje pierwszego pakietu w kolejności alfabetycznej.
+5. Aby zmienić ikony tylko w jednej kampanii, otwórz w niej **Chat Settings → Icon packs** (ustawienia czatu → pakiety ikon). Wybierz pakiet, **Use default** (użyj domyślnego pakietu) lub **No icon pack** (bez pakietu ikon).
+
+W sekcji **Agents → Icon packs** kliknij nazwę pakietu, żeby ponownie otworzyć podgląd. Kliknij **Export** (eksport), żeby wyeksportować pakiet, lub **Remove** (usuwanie), żeby usunąć wszystkie jego wersje.
+
+Jeśli do przedmiotu nie pasuje żaden obrazek, zobaczysz pierwszą literę jego nazwy. Gdy pojawi się komunikat **Missing pack**, zaimportuj brakujący pakiet ponownie lub wybierz inny. Jeśli ta sama wersja już istnieje i zawiera inne obrazki, nadaj nowemu plikowi wyższy numer wersji.
+
 ### Miasto
 
 Gdy drużyna jest w osadzie, wybierz ją na mapie świata i kliknij **Wejdź**, żeby zobaczyć miasto. Jego układ wynika ze świata: ulice i plac, miejsca, które ma w nim świat albo opowieść (podpisane na budynkach), ratusz w większej miejscowości, warsztaty rzemiosł, z których miejscowość słynie, oraz domy. Mieszkańcy są tam, gdzie o tej godzinie powinni być: w pracy za dnia, na placu o zmierzchu, w domu nocą.

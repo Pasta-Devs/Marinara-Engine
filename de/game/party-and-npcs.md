@@ -166,9 +166,19 @@ Eine gewählte Stimme gehört zu dem Voice-Modell, auf dem du sie gewählt hast.
 Wer das Spiel leitet, legst du im Einrichtungsassistenten fest, im Schritt **Party** unter **Game Master Mode** (Game-Master-Modus). Der Modus wird beim Anlegen des Spiels festgelegt.
 
 - **Standalone GM** (Standard): Marinara baut dir einen GM. Der Einrichtungsassistent beschreibt ihn als „A snarky narrator running the show“. Eine Charakterkarte brauchst du nicht.
-- **Character GM**: Eine deiner eigenen Charakterkarten ist der GM. Das Modell spielt diesen Charakter und leitet dabei weiter das Spiel. Wähl das für eine bestimmte Erzählstimme.
+- **Character GM**: Eine deiner eigenen Charakterkarten ist der GM. Das Modell spielt diesen Charakter und leitet dabei weiter das Spiel. Wähl diese Option, wenn dieser Charakter die Geschichte in seinem eigenen Stil erzählen soll.
 
 Ist das dein erstes Spiel, nimm **Standalone GM**.
+
+### Stimme des GM
+
+Bei aktiver [Sprachausgabe](../media/tts-setup.md) kannst du in beiden GM-Modi eine Erzählerstimme wählen. Sie gilt für die automatische Erzählung und für **Play voice-over** (Sprachausgabe abspielen) in dieser Kampagne, auch in späteren Sitzungen. NPCs behalten ihre eigenen Stimmen.
+
+1. Wähl bei der Einrichtung im Schritt **Party** die Option **GM voice** (Stimme des GM). Öffne in einem bestehenden Spiel **Session → Journal → Timeline** (Sitzung → Tagebuch → Zeitleiste) und wähl **GM voice**.
+2. Such dir eine Stimme aus der Liste der Erzählerstimmen aus.
+3. Mit **Preview** kannst du sie anhören.
+
+Mit **Use global narrator** (globalen Erzähler verwenden) gelten wieder deine Einstellungen für die Stimme. Wechselst du die Stimmquelle für den Erzähler, nutzt das Spiel den globalen Erzähler, bis du zurückwechselst oder eine neue Stimme wählst.
 
 ## Referenz: Inventar mit Regelsatz
 

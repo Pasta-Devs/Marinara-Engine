@@ -14,6 +14,8 @@ Ekran należy do zestawu zasad:
 
 Każde działanie zapisuje się w arkuszu postaci w chwili, gdy dochodzi do skutku. Zamknięcie karty przeglądarki w trakcie walki niczego nie gubi, a GM dostaje potem informację, że liczby są już rozstrzygnięte.
 
+Aby sprawdzić działanie akcji bez jej wykonywania, najedź na nią kursorem lub przejdź do niej klawiszem <kbd>Tab</kbd>. Na telefonie stuknij **Inspect action** (szczegóły akcji) obok jej nazwy. Zobaczysz opis i możliwe efekty podane w zestawie zasad. Aby zamknąć szczegóły, naciśnij <kbd>Esc</kbd> lub stuknij poza okienkiem.
+
 ## Rozgrywanie tury
 
 1. Odczytaj z dziennika i panelu rundę, kolejność i swoje budżety.

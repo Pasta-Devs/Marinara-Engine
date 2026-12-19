@@ -14,6 +14,8 @@ L'écran est celui de l'ensemble de règles :
 
 Chaque action est écrite dans la feuille de personnage dès qu'elle aboutit. Fermer l'onglet en plein combat ne fait rien perdre, et le GM est ensuite informé que les chiffres sont réglés.
 
+Pour consulter une action sans l'exécuter, survole-la avec la souris ou utilise la touche <kbd>Tab</kbd> pour placer le focus dessus. Sur ton téléphone, touche **Inspect action** (examiner l'action) à côté de l'action. Tu verras la description et les effets possibles prévus par l'ensemble de règles. Appuie sur <kbd>Esc</kbd> ou touche l'écran en dehors de l'encadré pour le fermer.
+
 ## Jouer ton tour
 
 1. Lis le journal et le panneau pour connaître le round, l'ordre et tes budgets.

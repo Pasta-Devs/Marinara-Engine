@@ -92,6 +92,20 @@ Bleibst du eine Weile stummgeschaltet, siehst du „You are muted! Remember to u
 
 Verlässt du die Conversation während eines Anrufs, schrumpft sie zu einem schwebenden Popout mit dem Chat-Namen, der verstrichenen Zeit und **End call**. Klicke auf das Popout, um zurückzukehren. Der Anruf läuft weiter, während du stöberst.
 
+Für die Wiedergabe im Hintergrund und die folgenden Mikrofoneinstellungen brauchst du Calls 1.6.0 oder neuer.
+
+Marinara versucht, gesprochene Antworten auch dann abzuspielen, wenn du in einem anderen Tab bist. Wenn dein Browser die Wiedergabe anhält, wechsle zurück zum Anruf-Tab und klicke oder tippe dort, um sie fortzusetzen.
+
+### Mikrofoneinstellungen
+
+Klicke auf die Lautsprechertaste (**Character volume**). Die Mikrofoneinstellungen findest du dort unter **Microphone** (Mikrofon).
+
+- Aktiviere **Push to talk** (Zum Sprechen gedrückt halten) und halte beim Sprechen die Mikrofontaste oder die zugewiesene Taste auf der Tastatur gedrückt. Standardmäßig ist das **V**. Du kannst einen anderen Buchstaben wählen.
+- Aktiviere **Pause mic during replies** (Mikrofon während der Antworten ausschalten), damit das Mikrofon die Stimme des Charakters nicht aufnimmt. Unter **Resume after** (Fortsetzen nach) legst du fest, wie lange das Mikrofon danach ausgeschaltet bleibt. Du kannst 0 bis 2 Sekunden einstellen. Der Standardwert ist 0,5 Sekunden.
+- Bei Local Whisper oder der direkten Audioeingabe beim Anbieter kannst du mit **Noise suppression** (Rauschunterdrückung) Hintergrundgeräusche reduzieren. Mit **End turn after silence** (Zug nach Stille beenden) stellst du ein, wie lange Marinara nach einer Pause auf deine nächsten Worte wartet. Du kannst 1 bis 10 Sekunden einstellen. Der Standardwert ist 3 Sekunden.
+
+Die Spracherkennung des Browsers bestimmt ihre Wartezeiten selbst. Wenn du die Diktierfunktion deines Betriebssystems nutzt, verwende die Mikrofoneinstellungen deines Geräts.
+
 ### Soundboard
 
 Das Soundboard hat vier eingebaute Töne, die du nicht löschen kannst: **Soft Chime**, **Tap**, **Sparkle** und **Pop**. Klicke auf **Upload**, um eigene hinzuzufügen (mp3, wav, ogg, webm oder m4a, jeweils bis zu 8 MB). Du kannst deine eigenen Uploads löschen. Charaktere können mit dem Soundboard-Befehl einen Ton abspielen.
