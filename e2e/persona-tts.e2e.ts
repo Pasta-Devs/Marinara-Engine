@@ -395,18 +395,33 @@ async function checkGroupAutoplay(page: Page, request: APIRequestContext, action
     // Keep an earlier reading busy until the next generation starts.
     await queue("opening", a.id, "Listen.");
     await expect.poll(() => spoken).toEqual(["aria-voice: Listen."]);
-    await queue("a", a.id, "First.");
+    const first = await create(request, `/chats/${chat.id}/messages`, {
+      role: "assistant",
+      characterId: a.id,
+      content: "First.",
+    });
+    await queue(first.id, a.id, "First.");
+    await queue("deleting", b.id, "Pending deletion.");
     await queue("removed", a.id, "Deleted while waiting.");
     await queue("old-b", b.id, "Replacing this.");
     await page.evaluate(
-      async ({ chatId, id, action }) => {
+      async ({ chatId, id, action, evicted }) => {
         const { queryClient } = await import("/src/lib/query-client.ts" as string);
         const { chatKeys } = await import("/src/lib/chat-keys.ts" as string);
         const key = chatKeys.messages(chatId);
+        // Keep a pending delete in the raw cache while a different saved reply falls out of the window.
+        const pending = queryClient.getMutationCache().build(queryClient, {
+          mutationKey: ["chat-message-delete", chatId],
+          mutationFn: () =>
+            new Promise<void>((resolve) =>
+              window.addEventListener("finish-test-delete", () => resolve(), { once: true }),
+            ),
+        });
+        void pending.execute("deleting");
         const rows = queryClient
           .getQueryData(key)
           .pages.flat()
-          .filter((row: { id: string }) => row.id !== "removed");
+          .filter((row: { id: string }) => row.id !== "removed" && row.id !== evicted);
         queryClient.setQueryData(key, { pages: [rows], pageParams: [undefined] });
         const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
         const state = useChatStore.getState();
@@ -416,13 +431,14 @@ async function checkGroupAutoplay(page: Page, request: APIRequestContext, action
         state.setStreaming(true, chatId);
         await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       },
-      { chatId: chat.id, id: b.id, action },
+      { chatId: chat.id, id: b.id, action, evicted: first.id },
     );
     await queue("new-b", b.id, "Second.");
     release();
     await expect.poll(() => spoken).toEqual(["aria-voice: Listen.", "aria-voice: First.", "bram-voice: Second."]);
   } finally {
     release();
+    await page.evaluate(() => window.dispatchEvent(new Event("finish-test-delete"))).catch(() => undefined);
     await request.delete(`/api/chats/${chat.id}`);
     for (const id of [a.id, b.id]) await request.delete(`/api/characters/${id}`);
   }

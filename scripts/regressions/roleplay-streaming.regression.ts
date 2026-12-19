@@ -2028,6 +2028,19 @@ const previousTTSRevision = getTTSAutoplayRevision(previousTTSMessage);
   assert.equal(useChatStore.getState().continuationStreams.has(chatId), false);
   const target = generationTargetMessageId(continuing);
   assert.equal(isCurrentGroupTTSReply([first], pages, target), true);
+  const hidden = new Set([second.id]);
+  assert.equal(
+    isCurrentGroupTTSReply([first, second], pages, undefined, hidden),
+    false,
+    "pending delete in a split reply",
+  );
+  assert.equal(isCurrentGroupTTSReply([first], pages, undefined, hidden), true, "unrelated delete");
+  assert.equal(isCurrentGroupTTSReply([first], [[{ ...first, extra: { hiddenFromUser: true } }]]), false);
+  assert.equal(
+    isCurrentGroupTTSReply([first], [[{ ...first, content: "Edited" }], [first]]),
+    false,
+    "the current page wins over an older lookup",
+  );
   assert.equal(
     isCurrentGroupTTSReply([second], pages, target),
     false,

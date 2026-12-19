@@ -13281,6 +13281,7 @@ function GameSurfaceComponent({
           }
         >
           <GameSetupWizard
+            key={activeChatId}
             activeChatId={activeChatId}
             isNewGame={needsCreation}
             chatMetadata={chatMeta}

@@ -22,6 +22,8 @@ import {
 } from "react";
 import { useQueries, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import {
+  getHiddenMessageIds,
+  fetchUncachedMessages,
   useChatMessages,
   useChatMessageCount,
   useChat,
@@ -3895,17 +3897,27 @@ const LocalChatArea = memo(function LocalChatArea({
           ).lines;
           return { requests: lines, text };
         };
-        const readingCancelled = () => {
+        const readingCancelled = async (queued: TTSAutoplayMessage[]) => {
+          const groupReply = !userMessage && mode === "conversation" && chatCharIds.length > 1;
+          // A page-size reset or a trim can evict a queued reply. Confirm only missing parts,
+          // then check live edits, pending deletes and replacement state again before playback.
+          const confirmed = groupReply ? await fetchUncachedMessages(queryClient, targetChatId, queued, signal) : [];
+          if (!confirmed) return true;
           const state = useChatStore.getState();
           if (signal?.aborted || cfg !== ttsConfigRef.current || state.activeChatId !== targetChatId) return true;
-          if (!userMessage && mode === "conversation" && chatCharIds.length > 1) {
+          if (groupReply) {
             // Each group member starts a new generation. Only a swipe or continuation of this very
             // reply supersedes it. The query cache can already contain a delete or edit before React renders it.
             const controller = state.abortControllers.get(targetChatId);
             const replacing =
               controller && controller !== queuedController ? generationTargetMessageId(controller) : undefined;
             const cached = queryClient.getQueryData<InfiniteData<MessageWithSwipes[]>>(chatKeys.messages(targetChatId));
-            return !isCurrentGroupTTSReply([...earlierMessages, lastMsg], cached?.pages, replacing);
+            return !isCurrentGroupTTSReply(
+              queued,
+              [...(cached?.pages ?? []), confirmed],
+              replacing,
+              getHiddenMessageIds(queryClient, targetChatId),
+            );
           }
           const currentGeneration = ttsGenerationRef.current;
           const currentMessage = findLatestTTSAutoplayMessage(messagesRef.current ?? []);
@@ -3920,7 +3932,7 @@ const LocalChatArea = memo(function LocalChatArea({
           [...earlierMessages, lastMsg].map(async (message) => ({ message, ...(await requestsFor(message)) })),
         );
 
-        if (readingCancelled()) return;
+        if (await readingCancelled(parts.map(({ message }) => message))) return;
         const chunks = parts.flatMap(({ message, requests }) =>
           requests.map((_request, index) => ({ messageId: message.id, requests, index })),
         );

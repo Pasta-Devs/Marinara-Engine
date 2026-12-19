@@ -653,6 +653,7 @@ export function GameSetupWizard({
   const [experienceArtStylePrompt, setExperienceArtStylePrompt] = useState<string | null>(null);
   const [gmCharacterId, setGmCharacterId] = useState<string | null>(null);
   const [gmVoice, setGmVoice] = useState(() => (isNewGame ? null : setupGmVoice(chatMetadata?.gameGmVoice)));
+  const gmVoiceEdited = useRef(false);
   const [partyCharacterIds, setPartyCharacterIds] = useState<string[]>(() =>
     Array.from(new Set(initialPartyCharacterIds.filter((id) => characters.some((character) => character.id === id)))),
   );
@@ -1380,7 +1381,7 @@ export function GameSetupWizard({
       }
 
       const shareFile = parseGameSetupShareFileJson(await file.text());
-      const warnings = applySetupShareFile(shareFile);
+      const warnings = applySetupShareFile(shareFile, "import");
       const warningCount = warnings.length;
       setImportedSetupNotice(
         warningCount > 0
@@ -1401,7 +1402,7 @@ export function GameSetupWizard({
 
   /** Fills every step from a setup snapshot (a shared file, or this game's own saved setup) and
    *  returns the selections this install could not restore. */
-  const applySetupShareFile = (shareFile: GameSetupShareFile) => {
+  const applySetupShareFile = (shareFile: GameSetupShareFile, source: "import" | "restore") => {
     const imported = resolveGameSetupImport(shareFile, {
       characters,
       connections,
@@ -1518,7 +1519,11 @@ export function GameSetupWizard({
     setGmMode(config.gmMode);
     setGameIntro(config.gameIntro ?? null);
     setGmCharacterId(config.gmCharacterId ?? null);
-    setGmVoice(setupGmVoice(config.gmVoice));
+    // Loading the lists used by restore can outlast a voice edit, including a reset to the global narrator.
+    if (source === "import" || !gmVoiceEdited.current) {
+      const current = source === "restore" ? chatMetadata?.gameGmVoice : undefined;
+      setGmVoice(setupGmVoice(current === undefined ? config.gmVoice : current));
+    }
     setPartyCharacterIds(config.partyCharacterIds);
     setPersonaId(config.personaId ?? null);
     setPlayerGoals(config.playerGoals);
@@ -1627,8 +1632,7 @@ export function GameSetupWizard({
           setup: saved,
         }),
       );
-      const warnings = applySetupShareFile(shareFile);
-      if (chatMetadata?.gameGmVoice !== undefined) setGmVoice(setupGmVoice(chatMetadata.gameGmVoice));
+      const warnings = applySetupShareFile(shareFile, "restore");
       // This game's own ruleset and Experience are already fixed: no notice about importing them.
       setRulesetImportNotice(null);
       setExperienceImportNotice(null);
@@ -2807,7 +2811,13 @@ export function GameSetupWizard({
                       </div>
                     )}
 
-                    <GameVoicePicker gmVoice={gmVoice} onChange={setGmVoice} />
+                    <GameVoicePicker
+                      gmVoice={gmVoice}
+                      onChange={(voice) => {
+                        gmVoiceEdited.current = true;
+                        setGmVoice(voice);
+                      }}
+                    />
 
                     {/* Party Members */}
                     <div>
