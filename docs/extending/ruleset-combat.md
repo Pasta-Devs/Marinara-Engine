@@ -10,6 +10,7 @@ Sections on this page:
 - [Combat: a fight your own rules resolve](#combat-a-fight-your-own-rules-resolve)
   - [Every key](#every-key)
   - [Saves against conditions, damage or magic](#saves-against-conditions-damage-or-magic)
+  - [Dying as one counter](#dying-as-one-counter)
   - [Four degrees of success](#four-degrees-of-success)
   - [A fight thrown in pools: dice-pool](#a-fight-thrown-in-pools-dice-pool)
   - [A fight thrown in symbol dice: symbol-pool](#a-fight-thrown-in-symbol-dice-symbol-pool)
