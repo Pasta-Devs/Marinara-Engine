@@ -601,7 +601,7 @@ function begin(
   combat: RulesetCombat,
   state: RulesetEncounterState,
   roller: RulesetCombatRoller,
-): { ctx: RulesetCombatContext; finish: () => RulesetCombatStep } {
+): { ctx: RulesetCombatContext; finish: (walkedAway?: boolean) => RulesetCombatStep } {
   const next = structuredClone(state);
   rulesetNoteFight(next);
   const readiedAt = rulesetPlacedFrom();
@@ -630,7 +630,7 @@ function begin(
   leaveWithCallers(ctx);
   return {
     ctx,
-    finish: () => {
+    finish: (walkedAway = false) => {
       // Stopped time that reached somebody else is over (1.507).
       timeStopReached(ctx);
       // Who a wearer's item kept off them, and whom they have now attacked, harmed or forced to save
@@ -720,6 +720,17 @@ function begin(
           ...(points !== undefined ? { points } : {}),
         });
       }
+      // Where dying is a value (1.875), anything that stops a regeneration may be what loses the fight: a
+      // torch put out, an aura gone. Said here where the step has not said it, and by whoever answers last
+      // where a window is open.
+      if (
+        next.dyingIsValue &&
+        !walkedAway &&
+        !next.window &&
+        rulesetEncounterOutcome(state) === "ongoing" &&
+        !ctx.events.some((event) => event.type === "outcome")
+      )
+        noteOutcome(ctx);
       rulesetSyncRegrowing(definition, next);
       next.cursor = state.cursor + rolls;
       return { state: next, events: ctx.events, ...(ctx.unanswered?.length ? { unanswered: ctx.unanswered } : {}) };
@@ -11812,7 +11823,7 @@ function settleFledFight(
   const { ctx, finish } = begin(definition, combat, state, roller);
   rollOutCountedSaves(ctx);
   ctx.events.push(...liftRulesetFightEffects(definition, ctx.state));
-  return finish();
+  return finish(true);
 }
 
 /**

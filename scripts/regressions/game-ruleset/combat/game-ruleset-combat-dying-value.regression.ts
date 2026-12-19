@@ -357,7 +357,12 @@ type Live = { hp?: number; stable?: true; conditions?: string[] } & Partial<
 const fight = (
   lives: Partial<Record<"a" | "b" | "c", Live>> = {},
   definition: RulesetDefinition = rules,
-  more: { alone?: boolean; heldGround?: RulesetHeldGround; foe?: number } = {},
+  more: {
+    alone?: boolean;
+    heldGround?: RulesetHeldGround;
+    foe?: number;
+    board?: Partial<NonNullable<Parameters<typeof createRulesetEncounter>[0]["board"]>>;
+  } = {},
 ): RulesetEncounterState => {
   const member = (id: "a" | "b" | "c") => {
     const { hp = 20, stable, conditions, ...tracks } = lives[id] ?? {};
@@ -395,6 +400,7 @@ const fight = (
         ...(more.alone ? {} : { b: { x: 8, y: 4 }, c: { x: 14, y: 4 } }),
         foe: { x: 11, y: 8 },
       },
+      ...more.board,
     },
     ...(more.heldGround ? { heldGround: more.heldGround } : {}),
   });
@@ -841,11 +847,12 @@ test("a sleep that gave temporary points takes what is left of them as it runs o
   assert.deepEqual([temp(state), who(state, "a").tracked[0]!.gaveTemp], [5, 5]);
   const entry = () => who(state, "a").tracked.find((one) => one.condition === "unconscious")!;
   const lost: RulesetCombatEvent[] = [];
-  while (entry().rounds !== null) {
+  for (let turn = 0; turn < 12 && entry().rounds !== null; turn++) {
     const step = next(state, [14], padded);
     lost.push(...of(step.events, "temporary").filter((one) => "lost" in one && one.lost));
     state = step.state;
   }
+  assert.equal(entry().rounds, null, "the sleep's clock ran out");
   assert.equal(lost.length, 1, "told once");
   assert.equal(temp(state), 0);
   assert.ok(holds(state, "a") && who(state, "a").down);
@@ -1328,6 +1335,54 @@ test("the last one standing drops, with regeneration that brings them back up: t
   const steadied = next(act(alone(stopped), "burn", "a", [12], stopped).state, [15], stopped);
   assert.ok(who(steadied.state, "a").stable);
   assert.equal(rulesetEncounterOutcome(steadied.state), "defeat");
+});
+
+test("regeneration the dark keeps off: the fight ends as the light goes, and not before", () => {
+  const moonlit = (carried?: Record<string, unknown>) =>
+    parsed(
+      fightRules((_dying, doc) => {
+        doc.combat.senses = [{ id: "darkvision", label: "Darkvision" }];
+        doc.combat.sight = { darkness: { seeIn: ["darkvision"], ...(carried ? { carried } : {}) } };
+        doc.sheet.live.conditions.push({ id: "mending", label: "Mending" });
+        doc.combat.conditions.push({
+          condition: "mending",
+          effects: [],
+          regenerates: { flat: 5, notIn: { light: ["dark"] } },
+        });
+      }),
+    );
+  const lying = down({ dying: 1, conditions: ["mending", "unconscious"] });
+  // What round 1 begins with is already so as the fight does, whichever way it changes the light.
+  const opening = (light: "dark" | "bright", becomes: "dark" | "bright") =>
+    fight({ a: lying }, moonlit(), {
+      alone: true,
+      board: {
+        light,
+        events: [
+          { at: "round-start", from: 1, where: { block: { x: 0, y: 0, w: 30, h: 9 } }, change: { light: becomes } },
+        ],
+      },
+    });
+  assert.equal(rulesetEncounterOutcome(opening("bright", "dark")), "defeat");
+  assert.equal(rulesetEncounterOutcome(opening("dark", "bright")), "ongoing");
+  // The only light is the torch of a companion the opponents hold, who puts it out.
+  const torchlit = moonlit({ bright: 60, dim: 60, label: "Torch" });
+  const lit = fight({ a: lying, c: down({ stable: true }) }, torchlit, { board: { light: "dark" } });
+  for (const id of ["a", "c"]) who(lit, id).doused = true;
+  who(lit, "b").side = "enemy";
+  assert.equal(rulesetEncounterOutcome(lit), "ongoing");
+  const choice = { actorId: "b", optionId: "light:carried", targetIds: [] };
+  const doused = applyRulesetCombatChoice(torchlit, as(lit, "b"), choice, dice());
+  assert.equal(rulesetEncounterOutcome(doused.state), "defeat");
+  assert.deepEqual(
+    doused.events.map((one) => one.type),
+    ["switch", "outcome"],
+  );
+  // A fight the party walked away from is not lost as well, where what kept them in it ends with it.
+  who(lit, "a").tracked.push({ condition: "mending", rounds: 5 } as never);
+  const left = settleRulesetFledFight(torchlit, lit, dice());
+  assert.ok(!holds(left.state, "a", "mending") && !who(left.state, "a").regrowing);
+  assert.deepEqual(of(left.events, "outcome"), []);
 });
 
 test("an opponent at 0 is out, with nothing said of dying", () => {

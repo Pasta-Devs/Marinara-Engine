@@ -8098,7 +8098,6 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
     state.order.findIndex((id) => !rulesetCombatant(state, id)?.defeated),
   );
   if (dyingValue?.movesInitiative) state.turnId = state.turn;
-  rulesetSyncRegrowing(definition, state);
   const crashed = openCrashes(definition, combat, state);
   state.opening = [
     ...refused,
@@ -8132,6 +8131,8 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
       ? ([{ type: "turn", actorId: state.order[state.turn], round: 1 }] as RulesetCombatEvent[])
       : []),
   ];
+  // Once the board is as round 1 begins on it: its light may keep a regeneration off.
+  rulesetSyncRegrowing(definition, state);
   const first = currentRulesetActor(state);
   // Whose turn has begun this round (1.327): the first one's, as the fight begins.
   if (first) state.acted = [first.id];
