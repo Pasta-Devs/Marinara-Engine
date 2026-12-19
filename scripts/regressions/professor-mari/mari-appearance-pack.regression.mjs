@@ -56,13 +56,14 @@ for (const appearance of MARI_APPEARANCE_PACKS) {
   const preload = mariAssetUrls(appearance, 1);
   assert.deepEqual(
     preload.sort(),
-    [appearance.poses.profile, appearance.poses.greet].sort(),
+    [appearance.poses.head, appearance.poses.greet].sort(),
     "tier 1 is first paint only",
   );
   assert.ok(prefetch.length > 0 && prefetch.every((url) => urls.includes(url)), "prefetch only the selected pack");
   assert.ok(!prefetch.some((url) => preload.includes(url)), "the idle prefetch never repeats the startup preload");
   assert.ok(!prefetch.includes(appearance.stories.research.src), "tier 3 stories are never prefetched");
   assert.ok(!prefetch.includes(appearance.poses.wave), "tier 3 poses are never prefetched");
+  assert.ok(prefetch.includes(appearance.poses.profile), "the selected portrait is ready for offline use");
 }
 for (const [group, keys] of [
   ["stories", MARI_STORY_STATES],
@@ -94,6 +95,8 @@ for (const appearance of MARI_APPEARANCE_PACKS) {
   assert.deepEqual([held.format, held.width, held.height, held.hasAlpha], ["webp", 1200, 450, true]);
   // Hover: the approved hover portrait is the idle portrait's size, so the swap moves nothing.
   const idle = await sharp(fileURLToPath(publicFile(appearance.portraits.idle))).metadata();
+  const head = await sharp(fileURLToPath(publicFile(appearance.poses.head))).metadata();
+  assert.deepEqual([head.width, head.height, head.hasAlpha], [128, 128, true], appearance.id + " navigation icon");
   const profile = await sharp(fileURLToPath(publicFile(appearance.poses.profile))).metadata();
   assert.deepEqual([profile.width, profile.height], [128, 128], appearance.id + " selector");
   assert.deepEqual([idle.width, idle.height], [128, 192], appearance.id + " Guide portrait");

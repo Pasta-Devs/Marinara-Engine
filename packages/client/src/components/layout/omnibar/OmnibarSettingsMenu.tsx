@@ -431,8 +431,8 @@ function RuntimeRow() {
 /**
  * Presets pair the voice with the portraits and stories. A grid of cards,
  * one native radio each: Tab reaches the cards, arrow keys move and select like any radio group,
- * Space or Enter selects, and screen readers hear "radio, checked". Each preview is that
- * pack's profile pose, tier 3: never at app load, and only once the grid comes within 200 px of
+ * Space or Enter selects, and screen readers hear "radio, checked". The app prefetches only the
+ * selected portrait at idle. The grid requests previews once it comes within 200 px of
  * the visible part of this view. The browser's own `loading="lazy"` margin is far larger than this
  * view, so it alone would fetch every preview the moment the view opens.
  *

@@ -138,9 +138,14 @@ test("compact header keeps navigation in one row and hides experiences in editor
     const bar = page.locator('[data-component="TopBar"]');
     const professor = bar.getByRole("button", { name: "Professor", exact: true });
     const trigger = bar.getByRole("button", { name: "Show all experiences" });
-    await expect(bar.locator('img[src="/logo-splash.gif"]')).toBeVisible();
+    const logo = bar.locator('img[src="/logo-splash.gif"]');
+    await expect(logo).toBeVisible();
     await expect(topBarHome(page)).toHaveAttribute("aria-pressed", "true");
     await expect(professor).toBeVisible();
+    const head = professor.locator("img");
+    await expect(head).toHaveAttribute("src", /^\/sprites\/mari\/basic\/pose-head\.webp\?/);
+    await expect(head).toHaveJSProperty("naturalWidth", 128);
+    await expect(head).toHaveCSS("width", await logo.evaluate((img) => getComputedStyle(img).width));
     await expect(page.locator('[data-component="HomeBrowserHub.Brand"]')).toHaveCount(0);
     await expect(trigger).toBeVisible();
     if (mobile) {
@@ -444,6 +449,10 @@ test("regular header keeps two apps visible at 1060px independently of compact p
   await page.goto("/");
   const row = await tabRow(page);
   await expect(row.tablist.getByRole("tab")).toHaveCount(3);
+  await expect(row.tablist.getByRole("tab", { name: "Professor", exact: true }).locator("img")).toHaveAttribute(
+    "src",
+    /^\/sprites\/mari\/basic\/pose-head\.webp\?/,
+  );
   await expect(row.trigger).toHaveCount(0);
 });
 
