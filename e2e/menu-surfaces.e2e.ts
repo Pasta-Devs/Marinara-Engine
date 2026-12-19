@@ -206,6 +206,53 @@ test.describe("menu surfaces @desktop-only", () => {
     await expect(chooser).toHaveCSS("color", "rgb(17, 17, 17)");
   });
 
+  test("all text in a menu is readable on light windows in a dark app", async ({ page }) => {
+    await openWithWindow(
+      page,
+      chatId,
+      "dark",
+      ":root { --mari-window-bg: rgb(245 245 245); --mari-window-text: #111111; }",
+    );
+    /** Text that is fainter on the window's color than the faintest menu text is in light mode (section titles, 2.6:1). */
+    const faint = (target: Locator) =>
+      target.evaluate((menu) => {
+        const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+        // Drawn, so any color syntax and any transparency comes back as the color on the light window.
+        const luminance = (color: string) => {
+          context.fillStyle = "rgb(245, 245, 245)";
+          context.fillRect(0, 0, 1, 1);
+          context.fillStyle = color;
+          context.fillRect(0, 0, 1, 1);
+          const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((value) => {
+            const channel = value / 255;
+            return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+        };
+        const paper = luminance("transparent");
+        const found = new Map<string, string>();
+        const texts = document.createTreeWalker(menu, NodeFilter.SHOW_TEXT);
+        while (texts.nextNode()) {
+          const parent = texts.currentNode.parentElement!;
+          const text = texts.currentNode.textContent!.trim();
+          if (!text || !parent.checkVisibility() || parent.closest(":disabled, [aria-disabled='true'], .sr-only"))
+            continue;
+          const contrast = (paper + 0.05) / (luminance(getComputedStyle(parent).color) + 0.05);
+          if (contrast < 2.5) found.set(text.slice(0, 30), `${contrast.toFixed(1)} ${parent.className}`);
+        }
+        return [...found];
+      });
+    await eachMenu(page, async (target) => {
+      expect.soft(await faint(target)).toEqual([]);
+    });
+    await composer(page)
+      .getByRole("button", { name: /^Model:/ })
+      .click();
+    const chooser = page.locator("[data-quick-connection-menu]");
+    await expect(chooser).toBeVisible();
+    expect(await faint(chooser)).toEqual([]);
+  });
+
   // Light windows in a dark app, and see-through menus: without blur, both must end up on an opaque background.
   for (const [look, css, paint] of [
     ["the app's colors", "", "rgba(20, 20, 20, 0.85)"],

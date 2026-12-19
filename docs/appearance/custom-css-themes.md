@@ -265,7 +265,7 @@ Right-click menus, the lists and pickers that open from a field, the menus in th
 | Variable | What it controls | Unset, it uses |
 | --- | --- | --- |
 | `--mari-menu-bg` | Menu background | `--mari-window-bg`, then `--card` |
-| `--mari-menu-text` | Menu text | `--mari-window-text`, then `--foreground` |
+| `--mari-menu-text` | Menu text; the gray text is mixed from it | `--mari-window-text`, then `--foreground` |
 | `--mari-menu-border` | Menu border color | `--mari-window-border` |
 | `--mari-menu-radius` | Menu corner rounding | `--mari-window-radius` |
 | `--mari-menu-shadow` | Menu shadow | `--mari-window-shadow` |
@@ -283,7 +283,8 @@ For example, this makes every menu clearer than the windows, with a stronger blu
 - **Model for this chat** stays solid, so a busy chat background never shows through the model names. With **Apply preset colors** on, it follows `--mari-menu-bg` and `--mari-window-bg` like the other menus.
 - With **Apply preset colors** on, the chat's menus take the chat widget style's colors when the theme sets neither variable. The `--mari-chat-*` variables paint messages and input boxes, not menus.
 - Where effects are reduced there is no blur, so a see-through menu background lies on the solid page color.
-- On a phone, menus open as a sheet from the bottom of the screen. Right-click menus keep their menu look there. The other sheets are solid and look like the app's dialogs, so the `--mari-menu-*` variables don't reach them.
+- A background set for **Menus and pop-ups** in the UI Editor replaces the whole menu background, the solid ones above included. A see-through color there makes **Model for this chat** see-through too.
+- On a phone, some menus open as a sheet from the bottom of the screen. Those sheets are solid and look like the app's dialogs, so the `--mari-menu-*` variables don't reach them. Right-click menus open as a sheet too but keep their menu look. Menus that still float, such as the `/` command list, use the variables as usual.
 
 ## Styling floating panels
 

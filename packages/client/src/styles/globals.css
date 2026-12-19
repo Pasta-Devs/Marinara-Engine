@@ -1700,6 +1700,16 @@
     --mari-menu-paint: var(--mari-menu-source);
     /* Resolved here and handed to the rows below: a --foreground that names itself would be a cycle. */
     --mari-menu-ink: var(--mari-menu-text, var(--mari-window-text, var(--foreground)));
+    /* The grays: Tailwind's text-foreground/NN reads --color-foreground, which :root has already resolved to the app's
+       text color, and --muted-foreground is made for the app's background. Both change only when a theme sets the text
+       color of its menus or windows; without one, --mari-menu-own-muted is invalid and the fallback below applies. */
+    --mari-menu-utility-ink: var(--mari-menu-text, var(--mari-window-text, var(--color-foreground)));
+    --mari-menu-app-muted: var(--muted-foreground);
+    --mari-menu-own-muted: color-mix(
+      in srgb,
+      var(--mari-menu-text, var(--mari-window-text)) 40%,
+      var(--mari-menu-app-muted)
+    );
     border: 1px solid var(--mari-menu-border, var(--mari-window-border, var(--marinara-chat-chrome-panel-border)));
     border-radius: var(--mari-menu-radius, var(--mari-window-radius, calc(var(--radius) + 0.25rem)));
     background: var(--mari-menu-paint);
@@ -1711,6 +1721,8 @@
 
   .mari-menu > * {
     --foreground: var(--mari-menu-ink);
+    --color-foreground: var(--mari-menu-utility-ink);
+    --muted-foreground: var(--mari-menu-own-muted, var(--mari-menu-app-muted));
     /* The message menus' headings, grips and pins: the chat chrome's tones, or those of a theme's own menu text. */
     --mari-menu-tone: var(--mari-menu-text, var(--mari-window-text, var(--marinara-chat-chrome-text)));
     --marinara-chat-message-action-text: color-mix(in srgb, var(--mari-menu-tone) 40%, transparent);
