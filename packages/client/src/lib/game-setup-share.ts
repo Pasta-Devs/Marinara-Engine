@@ -5,6 +5,7 @@ import {
   gameWorldSchema,
   gameRouteSetupConfigSchema,
   mergeGameSetupConfigPreservingDynamicPrompt,
+  resolveGameImageDynamicPromptEnabled,
   normalizeGameDifficulty,
   parseWorldKit,
   readWorldSnapshot,
@@ -50,9 +51,13 @@ export function reopenedGameSetupMetadata(
   hasExistingGameWorld: boolean,
 ) {
   const setup = hasExistingGameWorld ? mergeGameSetupConfigPreservingDynamicPrompt(stored, submitted) : stored;
+  const gameSetupConfig = { ...setup, gmVoice: submitted.gmVoice };
   return {
-    gameSetupConfig: { ...setup, gmVoice: submitted.gmVoice },
+    gameSetupConfig,
     gameGmVoice: submitted.gmVoice ?? null,
+    ...(hasExistingGameWorld
+      ? { gameImageDynamicPromptEnabled: resolveGameImageDynamicPromptEnabled(gameSetupConfig) }
+      : {}),
   };
 }
 

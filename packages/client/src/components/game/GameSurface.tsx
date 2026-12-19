@@ -299,7 +299,6 @@ import {
   normalizeStoryboardAgentSettings,
   normalizeRpgStatPools,
   normalizeTextForMatch,
-  resolveGameImageDynamicPromptEnabled,
   resolveGameSetupArtStylePrompt,
   scoreMusic,
   musicAreaSlug,
@@ -13359,13 +13358,7 @@ function GameSurfaceComponent({
                       connectionId: conns.gmConnectionId ?? null,
                       promptPresetId: config.promptPresetId ?? null,
                     }),
-                    updateChatMetadata.mutateAsync({
-                      id: chatId,
-                      ...setupMetadata,
-                      gameImageDynamicPromptEnabled: resolveGameImageDynamicPromptEnabled(
-                        setupMetadata.gameSetupConfig,
-                      ),
-                    }),
+                    updateChatMetadata.mutateAsync({ id: chatId, ...setupMetadata }),
                   ]);
                   if (mapPlan) {
                     await completePostSetupMapPlan(chatId);

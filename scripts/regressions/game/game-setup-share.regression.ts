@@ -327,7 +327,7 @@ assert.throws(
   const original = { id: "original", source: "tts-source:openai" };
   const picked = { id: "nova", source: "storyteller" };
   const submitted = sharedGameSetupSource.config;
-  const stored = { ...submitted, gmVoice: original, setting: "Saved world" };
+  const stored = { ...submitted, gmVoice: original, setting: "Saved world", gameImageDynamicPromptEnabled: true };
   for (const madeWorld of [false, true]) {
     const changed = reopenedGameSetupMetadata(stored, { ...submitted, gmVoice: picked }, madeWorld);
     assert.deepEqual(setupGmVoice(changed.gameGmVoice), picked);
@@ -337,6 +337,28 @@ assert.throws(
     assert.equal(reset.gameGmVoice, null);
     assert.equal(reset.gameSetupConfig.gmVoice, undefined);
     assert.equal(setupGmVoice(reset.gameGmVoice), null);
+  }
+  // The runtime Illustrator flag must reflect the very same config saved with the narrator.
+  for (const choice of [undefined, false, true]) {
+    const config = {
+      ...submitted,
+      gmVoice: picked,
+      enableSpriteGeneration: true,
+      gameImageDynamicPromptEnabled: choice,
+    };
+    const saved = reopenedGameSetupMetadata(stored, config, true);
+    assert.deepEqual(saved.gameGmVoice, picked);
+    assert.equal(saved.gameSetupConfig.gameImageDynamicPromptEnabled, choice ?? true);
+    assert.equal(saved.gameImageDynamicPromptEnabled, saved.gameSetupConfig.gameImageDynamicPromptEnabled);
+    assert.equal(
+      reopenedGameSetupMetadata(stored, { ...config, enableSpriteGeneration: false }, true)
+        .gameImageDynamicPromptEnabled,
+      false,
+    );
+    assert.equal(
+      Object.hasOwn(reopenedGameSetupMetadata(stored, config, false), "gameImageDynamicPromptEnabled"),
+      false,
+    );
   }
   assert.equal(setupGmVoice({ source: "storyteller", id: 2 }), null);
 }
