@@ -403,6 +403,11 @@ test("Combat director ruleset: the ruleset's own menu resolves the fight and wri
     // The screen plays every turn nobody holds on its own, so the menu arrives when it is Juno's.
     const axe = page.getByRole("button", { name: /Road axe/ });
     await expect(axe).toBeVisible({ timeout: 60000 });
+    const axeDetails = page.getByRole("tooltip", { name: "Road axe" });
+    await axe.focus();
+    await expect(axeDetails).toContainText("1d6");
+    await page.keyboard.press("Escape");
+    await expect(axeDetails).toHaveCount(0);
     // The ruleset's contests sit in a group of their own, and breaking free is not there while
     // nothing holds on. A phone hides the group names to leave the stage its room (71bccc1de), so the
     // group is found by its name and the heading is only looked for where it is shown.
@@ -717,7 +722,14 @@ test("Combat director ruleset on a board: the walk, the log in paces, and the sw
               build: {
                 abilities: { brawn: 3, wits: 0, heart: 0 },
                 fields: { toughness: 6 },
-                lists: { gear: [{ name: "Road axe", swing: "brawn", damage: "1d6", harm: "cut" }] },
+                lists: {
+                  gear: [{ name: "Road axe", swing: "brawn", damage: "1d6", harm: "cut" }],
+                  knacks: [
+                    { name: "Coldfire Toss", _catalog: "knacks/coldfire-toss" },
+                    { name: "Second Breath", _catalog: "knacks/second-breath" },
+                  ],
+                  tricks: [{ name: "Second Breath", uses: 1, recharge: "scene", _catalog: "knacks/second-breath" }],
+                },
               },
             },
           },
@@ -845,6 +857,38 @@ test("Combat director ruleset on a board: the walk, the log in paces, and the sw
     await showTab("Actions");
     await expect(move).toBeVisible({ timeout: 45000 });
     await expect(move).toBeEnabled();
+
+    // #11117: inspecting even an immediate self action must never submit a choice.
+    const choices: string[] = [];
+    page.on("request", (req) => {
+      if (req.url().endsWith("/api/game/combat/director/command") && req.postDataJSON()?.command?.type === "ruleset")
+        choices.push(req.postDataJSON().command.optionId);
+    });
+    const toss = page.getByRole("button", { name: /^Coldfire Toss/ });
+    const inspectAction = (name: string) =>
+      page.getByRole("listitem").filter({ hasText: name }).getByRole("button", { name: "Inspect action" });
+    if (testInfo.project.use.hasTouch) {
+      await inspectAction("Coldfire Toss").tap();
+    } else {
+      await toss.hover();
+    }
+    const details = page.getByRole("tooltip", { name: "Coldfire Toss" });
+    await expect(details).toContainText("A jar of blue fire that burns cold and spreads.");
+    await expect(details).toContainText("2d6");
+    await expect(details).toContainText("Shaken (2 rounds)");
+    await expect(toss).toHaveAccessibleDescription(/A jar of blue fire/);
+    await page.screenshot({ path: testInfo.outputPath("combat-inspection.png"), animations: "disabled" });
+    await page.keyboard.press("Escape");
+    await expect(details).toHaveCount(0);
+    const inspect = inspectAction("Second Breath");
+    if (testInfo.project.use.hasTouch) await inspect.tap();
+    else await inspect.click();
+    const breath = page.getByRole("tooltip", { name: "Second Breath" });
+    await expect(breath).toContainText("Once a scene, find one more thing to do before the moment passes.");
+    if (testInfo.project.use.hasTouch) await page.getByRole("button", { name: /^Second Breath/ }).tap();
+    else await page.keyboard.press("Escape");
+    await expect(breath).toHaveCount(0);
+    expect(choices).toEqual([]);
 
     // The board itself, one focusable square per cell, with the ruleset's own allowance beside it.
     const board = page.getByRole("group", { name: "Battlefield" });

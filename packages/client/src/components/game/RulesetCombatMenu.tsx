@@ -14,6 +14,7 @@ import { ChevronDown } from "lucide-react";
 import { RULESET_CHARGE_STEP_PREFIX, RULESET_PASS_OPTION, rulesetItemSlotPayment } from "@marinara-engine/shared";
 import type { DirectedRulesetOption, DirectedRulesetView } from "@marinara-engine/shared";
 import { ArtIcon } from "./ArtIcon";
+import { RulesetActionButton } from "./RulesetActionButton";
 import { SearchInput } from "../ui/SearchInput";
 import { useRulesetKinds } from "./RulesetKindsContext";
 import { useTranslation } from "react-i18next";
@@ -685,7 +686,11 @@ export function RulesetCombatMenu({
             {ways.map((way, index) => {
               const unaimable = rulesetOptionUnaimable(way);
               return (
-                <button
+                <RulesetActionButton
+                  option={way}
+                  budgetLabel={budgetLabel}
+                  distance={distance}
+                  strip={!pane}
                   ref={index === 0 ? first : undefined}
                   key={way.id}
                   type="button"
@@ -704,7 +709,7 @@ export function RulesetCombatMenu({
                       {rulesetOptionCostText(way, budgetLabel, t, distance)}
                     </span>
                   )}
-                </button>
+                </RulesetActionButton>
               );
             })}
           </div>
@@ -1687,7 +1692,11 @@ export function RulesetCombatMenu({
       return (
         <Fragment key={option.id}>
           <li>
-            <button
+            <RulesetActionButton
+              option={option}
+              budgetLabel={budgetLabel}
+              distance={distance}
+              variants={rulesetMenuVariantName(view.options, option, t)}
               ref={answer && index === 0 ? first : undefined}
               type="button"
               disabled={busy || unaimable}
@@ -1776,7 +1785,7 @@ export function RulesetCombatMenu({
               <span className="text-right text-[0.68rem] tabular-nums text-[var(--muted-foreground)]">
                 {open ? t("game.combat.ruleset.screen.choosing") : forecast}
               </span>
-            </button>
+            </RulesetActionButton>
           </li>
           {open && stepPanel && (
             <li className="mb-1 ml-3 rounded-md border border-[var(--border)] bg-[var(--foreground)]/[0.03]">
@@ -2021,7 +2030,12 @@ export function RulesetCombatMenu({
                 // One way of the spell that can be aimed is enough to open the pick.
                 const unaimable = ways.every((way) => rulesetOptionUnaimable(way));
                 return (
-                  <button
+                  <RulesetActionButton
+                    option={option}
+                    budgetLabel={budgetLabel}
+                    distance={distance}
+                    variants={rulesetMenuVariantName(view.options, option, t)}
+                    strip
                     key={option.id}
                     type="button"
                     disabled={busy || unaimable}
@@ -2086,7 +2100,7 @@ export function RulesetCombatMenu({
                     )}
                     {cost && <span className={`mt-0.5 block text-[0.65rem] ${ink.faint}`}>{cost}</span>}
                     {forecast && <span className={`block text-[0.65rem] ${ink.faint}`}>{forecast}</span>}
-                  </button>
+                  </RulesetActionButton>
                 );
               })}
             </div>
