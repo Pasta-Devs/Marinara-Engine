@@ -106,6 +106,7 @@ El bloque va en `items`, en el nivel superior del archivo. Este es el de Ember R
 - `lootTables` (Capability API 1.63): opcional, hasta 24. Lo que sueltan las criaturas de un combate ganado y el `[loot:]` del Game Master (consulta Botín, más abajo).
 - `gathering` (Capability API 1.870): opcional, hasta 40. Qué tabla de botín tira un punto de recolección en el mapa del mundo (consulta Recolección y recetas, más abajo).
 - `recipes` (Capability API 1.870): opcional, hasta 64. Lo que el grupo puede hacer en un campamento o un taller (consulta Recolección y recetas, más abajo).
+- `supplies` (Capability API 1.873): opcional, hasta 12. Lo que el grupo lleva y consume durante sus viajes: comida y agua, luz, tiendas de campaña, mantenimiento de un vehículo (consulta Suministros, más abajo).
 
 <a id="an-item"></a>
 
@@ -522,6 +523,45 @@ Está previsto añadir al mapa del mundo de Game Mode puntos de recolección (hi
 - Lo que hace algo recolectado o elaborado es el `use` de su propio objeto (consulta Usar objetos fuera de un combate). Una raíz cruda que enferma a quien la come y el tónico preparado con ella que da calor y cura son dos objetos: el `use` de la raíz daña o aplica un estado, el del tónico cura.
 
 El Engine rechaza una línea cuya tabla no declares, un objeto de receta que tus catálogos no tengan y dos recetas con un mismo ID. De un objeto en un catálogo tomado de otro conjunto de reglas o guardado en su propio archivo solo se comprueba su catálogo al importar, como ocurre con el equipo inicial, así que lo que elabore la receta deberá encontrar el objeto antes de cambiar las bolsas. Un paquete que incluya cualquiera de las dos claves declara Capability API 1.870.
+
+<a id="supplies"></a>
+## Suministros
+
+En algunos juegos, el grupo debe llevar la cuenta de las raciones, las antorchas y el forraje. Capability API 1.873 añade `supplies` al bloque `items`: cuáles de tus objetos consume el grupo durante sus viajes, a qué ritmo y qué ocurre cuando se agotan. Al igual que la recolección y las recetas, están destinados al mapa del mundo de Game Mode, un trabajo aparte que está previsto. Hasta que este los lea, se comprueban al importar y nada más los usa:
+
+```json
+"supplies": [
+  {
+    "id": "rations",
+    "label": "Food and water",
+    "items": ["kit/trail-ration", "kit/waterskin"],
+    "use": "day",
+    "harsh": { "habitats": ["desert"] },
+    "out": { "effects": ["no-recovery"], "puts": "exhausted", "after": 2 }
+  },
+  { "id": "tent", "items": ["kit/tent"], "use": "rest", "per": "party", "kept": true, "out": { "effects": ["half-rest"] } },
+  { "id": "light", "items": ["kit/torch"], "use": "dark", "per": "party", "every": 1, "out": { "effects": ["short-sight", "more-ambush"] } },
+  {
+    "id": "fodder",
+    "items": ["kit/fodder"],
+    "use": "distance",
+    "per": "vehicle",
+    "every": 10,
+    "vehicles": ["horse", "wagon"],
+    "out": { "effects": ["no-travel"] }
+  }
+]
+```
+
+- `items` enumera hasta ocho de tus objetos como `<catalog>/<entry>`; tener cualquiera de ellos cuenta como tener el suministro, uno por cada objeto.
+- `use` indica cuándo se consume: `day` (cada día que el grupo pasa fuera de una población o un hogar, caminando o acampado), `rest` (cada descanso fuera de esos lugares), `dark` (cada `every` horas pasadas a oscuras: una mazmorra, una cueva, un camino de noche) o `distance` (cada `every` casillas del mapa que recorre un vehículo). `every` vale 1 si se omite y no tiene efecto para `day` y `rest`.
+- `per` indica para quién se cuenta: `member` (el valor predeterminado; cada miembro del grupo), `party` o `vehicle` (cada vehículo en el que viaja el grupo). El suministro de un vehículo se consume por `distance` y nombra los medios de transporte que abastece con `vehicles`, palabras que sus nombres contienen completas (`horse`, `car`, `ship`).
+- `count` indica cuántos se consumen cada vez, 1 de forma predeterminada.
+- `harsh` acelera el consumo en algunos terrenos: se consume `times` veces más (2 de forma predeterminada) en sus `habitats`, los nombres de terrenos del mapa del mundo. Por ejemplo, comida y agua en un desierto.
+- `kept: true` es para un suministro que se conserva y nunca se consume, como una tienda de campaña: un `rest` fuera de una población o un hogar necesita `count` unidades, y un descanso sin ellas aplica `out`.
+- `out` indica qué ocurre cuando falta el suministro: `effects` de un menú fijo que el Engine sabe aplicar (`no-recovery`: los descansos fuera de una población o un hogar no restauran nada; `half-rest`: restauran la mitad; `short-sight`: el grupo ve a menor distancia a su alrededor; `more-ambush`: las emboscadas son más frecuentes; `no-travel`: el vehículo no se puede usar), y opcionalmente uno de los estados vivos de tu ficha que aplica con `puts` cuando faltan suministros durante `after` usos más (0 de forma predeterminada). Volver a tener el suministro elimina los efectos; el estado permanece hasta que algo lo quite, como un descanso.
+
+Tus recetas pueden producir suministros: una receta de campamento que cocina raciones con lo que recolectó el grupo, una de taller que fabrica antorchas. El Engine rechaza un objeto de suministro que tus catálogos no tienen, un estado que tu ficha no declara, un suministro de vehículo sin `vehicles` o que se consume de otra forma que no sea por `distance`, `vehicles` en cualquier otro suministro, `kept` en un suministro que no sea para descansos, un `out` que no hace nada y dos suministros con el mismo id. Un paquete que distribuye `supplies` declara Capability API 1.873.
 
 <a id="money"></a>
 

@@ -106,6 +106,7 @@ Le bloc va dans `items`, au premier niveau du fichier. Voici celui d'Ember Roads
 - `lootTables` (Capability API 1.63) : facultatif, jusqu'à 24. Ce que lâchent les créatures d'un combat gagné et la commande `[loot:]` du Game Master (voir Butin, ci-dessous).
 - `gathering` (Capability API 1.870) : facultatif, jusqu'à 40. Quelle table de butin lance un point de récolte sur la carte du monde (voir Récolte et recettes, ci-dessous).
 - `recipes` (Capability API 1.870) : facultatif, jusqu'à 64. Ce que l'équipe peut fabriquer dans un camp ou un atelier (voir Récolte et recettes, ci-dessous).
+- `supplies` (Capability API 1.873) : facultatif, jusqu'à 12. Ce que l'équipe transporte et consomme en pleine nature : nourriture et eau, éclairage, tentes, entretien d'un véhicule (voir Provisions, ci-dessous).
 
 <a id="an-item"></a>
 
@@ -522,6 +523,45 @@ Il est prévu d'ajouter à la carte du monde de Game Mode des points de récolte
 - Ce que fait un objet récolté ou fabriqué est le `use` propre à cet objet (voir **Utiliser des objets hors combat**). Une racine crue qui rend malade celui qui la mange et le tonique préparé à partir de cette racine qui réchauffe et soigne sont deux objets : le `use` de la racine blesse ou inflige un état, celui du tonique soigne.
 
 Le moteur refuse une ligne dont tu ne déclares pas la table, un objet de recette absent de tes catalogues et deux recettes avec le même identifiant. Pour un objet dans un catalogue emprunté à un autre ensemble de règles ou conservé dans son propre fichier, seul le catalogue est vérifié à l'importation, comme pour l'équipement de départ : ce qui réalise la recette doit donc encore trouver l'objet avant de modifier les sacs. Un package qui fournit l'une ou l'autre de ces clés déclare Capability API 1.870.
+
+<a id="supplies"></a>
+## Provisions
+
+Dans certains jeux, l'équipe doit compter ses rations, ses torches et son fourrage. Capability API 1.873 ajoute `supplies` au bloc `items` : lesquels de tes objets l'équipe consomme en pleine nature, à quel rythme et ce qui arrive quand ils manquent. Comme la récolte et les recettes, ces provisions sont destinées à la carte du monde de Game Mode, un chantier distinct prévu pour plus tard. Tant que la carte ne les lit pas, elles sont vérifiées à l'importation et rien d'autre ne les utilise :
+
+```json
+"supplies": [
+  {
+    "id": "rations",
+    "label": "Food and water",
+    "items": ["kit/trail-ration", "kit/waterskin"],
+    "use": "day",
+    "harsh": { "habitats": ["desert"] },
+    "out": { "effects": ["no-recovery"], "puts": "exhausted", "after": 2 }
+  },
+  { "id": "tent", "items": ["kit/tent"], "use": "rest", "per": "party", "kept": true, "out": { "effects": ["half-rest"] } },
+  { "id": "light", "items": ["kit/torch"], "use": "dark", "per": "party", "every": 1, "out": { "effects": ["short-sight", "more-ambush"] } },
+  {
+    "id": "fodder",
+    "items": ["kit/fodder"],
+    "use": "distance",
+    "per": "vehicle",
+    "every": 10,
+    "vehicles": ["horse", "wagon"],
+    "out": { "effects": ["no-travel"] }
+  }
+]
+```
+
+- `items` liste jusqu'à huit de tes objets sous la forme `<catalog>/<entry>` ; posséder n'importe lequel d'entre eux compte comme une unité de la provision par exemplaire.
+- `use` indique quand la provision est consommée : `day` (chaque jour que l'équipe passe loin d'une ville ou d'un foyer, en marche ou au camp), `rest` (chaque repos pris en pleine nature), `dark` (toutes les `every` heures passées dans l'obscurité : un donjon, une grotte, une route de nuit) ou `distance` (toutes les `every` cases de la carte parcourues par un véhicule). `every` vaut 1 s'il est omis et n'a aucun effet pour `day` et `rest`.
+- `per` indique pour qui elle est comptée : `member` (par défaut ; chaque membre de l'équipe), `party` ou `vehicle` (chaque véhicule dans lequel l'équipe voyage). La provision d'un véhicule est consommée selon `distance` et nomme les moyens de transport qu'elle alimente avec `vehicles`, des mots entiers présents dans leurs noms (`horse`, `car`, `ship`).
+- `count` indique combien d'unités sont consommées à chaque fois, 1 par défaut.
+- `harsh` accélère la consommation sur certains terrains : elle est multipliée par `times` (2 par défaut) dans ses `habitats`, les noms de terrains de la carte du monde. Par exemple, la nourriture et l'eau dans un désert.
+- `kept: true` sert pour une provision que l'on conserve sans jamais la consommer, comme une tente : un `rest` en pleine nature en exige `count` exemplaires, et un repos sans eux applique `out`.
+- `out` décrit les conséquences d'un manque : des `effects` parmi une liste fixe que le moteur sait appliquer (`no-recovery` : les repos en pleine nature ne restaurent rien ; `half-rest` : ils restaurent la moitié ; `short-sight` : l'équipe voit moins loin autour d'elle ; `more-ambush` : les embuscades sont plus fréquentes ; `no-travel` : le véhicule ne peut pas être utilisé), et éventuellement l'un des états courants de ta fiche, infligé par `puts` après `after` utilisations supplémentaires (0 par défaut) sans provision suffisante. Disposer à nouveau de la provision retire les effets ; l'état reste jusqu'à ce que quelque chose le supprime, un repos par exemple.
+
+Tes recettes peuvent produire des provisions : une recette de camp qui prépare des rations à partir de la récolte de l'équipe, ou une recette d'atelier qui fabrique des torches. Le moteur refuse un objet de provision absent de tes catalogues, un état que ta fiche ne déclare pas, une provision de véhicule sans `vehicles` ou consommée autrement que selon `distance`, `vehicles` sur toute autre provision, `kept` sur une provision qui n'est pas liée au repos, un `out` sans effet et deux provisions avec le même identifiant. Un package qui fournit `supplies` déclare Capability API 1.873.
 
 <a id="money"></a>
 
