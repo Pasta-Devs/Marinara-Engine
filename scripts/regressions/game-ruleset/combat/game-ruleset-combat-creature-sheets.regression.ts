@@ -42,6 +42,7 @@ import {
   raiseRulesetCasterPools,
   raiseRulesetSheetAbilities,
   createRulesetEncounter,
+  RULESET_CLAMP_MAX_ACTIONS,
   dropRulesetUninventedLists,
   fillRulesetSheetChoices,
   holdRulesetSheetHealth,
@@ -2140,23 +2141,48 @@ const spellbook = parsedOrThrow(
     assert.ok(open.adjustments.some((line) => line.includes("given a sheet for Spark Lash")));
     assert.equal(open.adjustments.filter((line) => line.includes("could not be read")).length, 1);
 
-    // An action taken outside its turn cannot replace its last ordinary strike.
+    // Actions limited to a form, a target condition or another creature's turn do not replace a strike.
+    const sighted = structuredClone(closed);
+    sighted.combat!.senses = [{ id: "blindsight", label: "Blindsight", blind: true }];
     const parry = { id: "strike", name: "Parry", budget: "reaction", reaction: { on: "aimed", cancels: true } };
+    const claws = { ...lash, id: "claws", name: "Claws" };
+    const traits = { speed: 45, immune: ["fire"], resist: ["cold"], vulnerable: ["acid"], senses: { blindsight: 15 } };
     for (const extra of [
+      { actions: [lash, { ...claws, inShape: ["creatures/wolf"] }] },
+      { actions: [lash, { ...claws, whileFlying: true }] },
+      { actions: [lash, { ...claws, dyingOnly: true }] },
+      { actions: [lash, { ...claws, targetHolds: { fromSelf: ["grappled"] } }] },
+      { actions: [lash, { id: "evade", name: "Evade", budget: "bonus", standard: { actions: ["hide"] } }] },
+      // The clamp drops a strike written after the last action the tier allows.
+      {
+        actions: [
+          lash,
+          ...Array.from({ length: RULESET_CLAMP_MAX_ACTIONS }, (_, i) => ({ ...parry, id: `parry_${i}` })),
+          claws,
+        ],
+      },
+      { actions: [lash] },
       { actions: [lash, parry] },
       { actions: [lash, { ...lash, id: "swipe", name: "Swipe", signature: { cost: 1 } }], signaturePoints: 1 },
       { actions: [lash, { ...lash, id: "quake", name: "Quake", lair: true }], lairInitiative: 20 },
     ]) {
-      const result = sheetless(closed, attacks, { ...plainNumbers, ...extra }, { tier: "cr_3" });
+      const result = sheetless(sighted, attacks, { ...plainNumbers, ...traits, ...extra }, { tier: "cr_3" });
       const mage = who(result.encounter, "mage");
       const turn = { ...result.encounter, turn: result.encounter.order.indexOf("mage") };
-      const options = priced(closed, turn, mage).map((way) => way.option.label);
+      const options = priced(sighted, turn, mage).map((way) => way.option.label);
       assert.ok(options.includes("Jab") && !options.includes(lash.name), options.join(", "));
       assert.equal(new Set(mage.actions.map((action) => action.id)).size, mage.actions.length);
-      assert.ok(
-        mage.actions.some((action) => action.label === extra.actions[1]!.name),
-        result.adjustments.join("; "),
-      );
+      const kept = extra.actions[1];
+      if (kept)
+        assert.ok(
+          mage.actions.some((action) => action.label === kept.name),
+          result.adjustments.join("; "),
+        );
+      assert.equal(mage.speed, traits.speed);
+      assert.deepEqual(mage.block?.immune, traits.immune);
+      assert.deepEqual(mage.block?.resist, traits.resist);
+      assert.deepEqual(mage.block?.vulnerable, traits.vulnerable);
+      assert.deepEqual(mage.block?.senses, traits.senses);
     }
     for (const extra of [
       { actions: [lash, parry], mountCarries: { weight: 200 } },
@@ -2166,6 +2192,16 @@ const spellbook = parsedOrThrow(
       const names = who(result.encounter, "mage").actions.map((action) => action.label);
       assert.ok(names.includes("Parry") && !names.includes("Jab"), names.join(", "));
       if (!("mountCarries" in extra)) assert.ok(names.includes("Kick"));
+    }
+    // A strike allowed in its own shape, or while flying when it can only fly, is usable already.
+    for (const extra of [
+      { actions: [lash, { ...claws, inShape: ["own", "creatures/wolf"] }] },
+      { actions: [lash, { ...claws, whileFlying: true }], speed: 0, speeds: { fly: 30 } },
+    ]) {
+      const { encounter } = sheetless(closed, attacks, { ...plainNumbers, ...extra });
+      const turn = { ...encounter, turn: encounter.order.indexOf("mage") };
+      const options = priced(closed, turn, who(encounter, "mage")).map((way) => way.option.label);
+      assert.ok(options.includes("Claws") && !options.includes("Jab"), options.join(", "));
     }
   }
 
@@ -2215,6 +2251,31 @@ const spellbook = parsedOrThrow(
       twice.adjustments.some((line) => /given a sheet for Spark Lash, Spark Lash \(Lesser\)/.test(line)),
       twice.adjustments.join("; "),
     );
+  }
+
+  // A combined placement can run out of room even when each entry fits on its own.
+  {
+    const limited = structuredClone(spellbook);
+    limited.sheet.lists.find((list) => list.id === "spells")!.maxItems = 1;
+    const attacks = [{ name: "Frost Mote", spell: true }, { name: "Ember Lance", spell: true }, { name: "Jab" }];
+    const written = { tier: "cr_1", sheet: build({ lists: { spells: [{ name: "Frost Mote" }] } }) };
+    for (const proposed of [undefined, plainNumbers, written]) {
+      const result = sheetless(limited, attacks, proposed, { boss: true });
+      const log = result.adjustments.join("; ");
+      const rows = who(result.encounter, "mage").sheet?.build.lists.spells;
+      assert.deepEqual(
+        rows?.map((row) => row.name),
+        ["Frost Mote"],
+        log,
+      );
+      assert.equal(
+        result.adjustments.filter((line) => line.includes('"Ember Lance"') && line.includes("full")).length,
+        1,
+        log,
+      );
+      assert.ok(!result.adjustments.some((line) => /given a sheet for .*Ember Lance/.test(line)), log);
+      assert.ok(!result.adjustments.some((line) => line.includes("Jab") && line.includes("full")), log);
+    }
   }
 
   // A name an open list holds as well as the closed one goes on the open list, whichever comes first.
@@ -2271,11 +2332,17 @@ const spellbook = parsedOrThrow(
     assert.deepEqual(place({ features: full }), {
       sheet: build({ lists: { features: full, talents: present } }),
       missing: [],
+      full: [],
     });
-    assert.deepEqual(place({ features: present }), { sheet: build({ lists: { features: present } }), missing: [] });
+    assert.deepEqual(place({ features: present }), {
+      sheet: build({ lists: { features: present } }),
+      missing: [],
+      full: [],
+    });
     assert.deepEqual(place({ features: full, talents: full }), {
       sheet: build({ lists: { features: full, talents: full } }),
       missing: ["Ember Gift"],
+      full: ["Ember Gift"],
     });
   }
 

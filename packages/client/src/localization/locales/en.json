@@ -5022,6 +5022,7 @@
   "game.combat.ruleset.note.leadAway": "{{name}} is not in this fight, so the player plays {{standIn}}.",
   "game.combat.ruleset.note.legendaryDropped": "{{names}} went from what its points buy: with its own turn, it would deal more in a round than the {{high}} of {{tier}}.",
   "game.combat.ruleset.note.legendaryScaled": "{{names}}, bought with its points, was scaled down so its turn and its points together stay inside the {{high}} of {{tier}}.",
+  "game.combat.ruleset.note.listsFull": "The lists for \"{{entry}}\" were full, so it was left off the sheet.",
   "game.combat.ruleset.note.metBefore": "{{name}} is the same one the party met before.",
   "game.combat.ruleset.note.namesNothing": "\"{{action}}\" named nothing this block still has, so it was dropped.",
   "game.combat.ruleset.note.noBestiary": "No bestiary of this ruleset holds \"{{creature}}\".",

@@ -123,18 +123,19 @@ function entryFor(
 /**
  * A Game Master's sheet with each of `names` on it as the catalog entry of that name (an invented cult mage given a Counterspell reaction, which this ruleset has as a spell,
  * never countered): a row naming it on the first eligible list with space, unless a row there
- * names it already. Returns the names it could not place, for the caller to say.
+ * names it already. Returns the names it could not place and which of them ran out of room on an open list.
  */
 export function rulesetProposedSheetWithEntries(
   definition: RulesetDefinition,
   proposed: RulesetSheetBuild,
   names: readonly string[],
   catalogs: RulesetCatalogEntriesById,
-): { sheet: RulesetSheetBuild; missing: string[] } {
+): { sheet: RulesetSheetBuild; missing: string[]; full: string[] } {
   const lists: Record<string, Array<Record<string, unknown>>> = Object.fromEntries(
     Object.entries(proposed.lists ?? {}).map(([id, rows]) => [id, Array.isArray(rows) ? [...rows] : []]),
   );
   const missing: string[] = [];
+  const full: string[] = [];
   // Every caller writes an invented opponent's sheet, so a list closed to one is tried last: a name an
   // open list holds as well goes there, not onto a list that drops it.
   const closed = rulesetUninventedLists(definition);
@@ -166,9 +167,12 @@ export function rulesetProposedSheetWithEntries(
       rows.push({ [nameColumn.id]: name });
       return true;
     });
-    if (!placed) missing.push(name);
+    if (!placed) {
+      missing.push(name);
+      if (fullOpen) full.push(name);
+    }
   }
-  return { sheet: { ...proposed, lists: lists as RulesetSheetBuild["lists"] }, missing };
+  return { sheet: { ...proposed, lists: lists as RulesetSheetBuild["lists"] }, missing, full };
 }
 
 /** The rows an entry writes onto OTHER lists than the one it was named or filled in on, such as the

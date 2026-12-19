@@ -110,6 +110,7 @@ export const RULESET_FIGHT_NOTES = {
   fieldDefault: "{{field}} could not hold {{value}}, so it was left at the ruleset's default.",
   setAsOne: "{{names}} set as {{entry}} sets it.",
   setAsMany: "{{names}} set as {{entry}} sets them.",
+  listsFull: 'The lists for "{{entry}}" were full, so it was left off the sheet.',
   rowsKept: "Only the first {{count}} rows of {{list}} were kept.",
   notOnSheetOne: "{{names}} is not on this ruleset's sheet, so dropped.",
   notOnSheetMany: "{{names}} are not on this ruleset's sheet, so dropped.",

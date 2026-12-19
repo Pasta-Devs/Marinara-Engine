@@ -34,6 +34,7 @@ import {
   chooseRankedCombatCandidate,
   rankCombatCandidates,
   clampRulesetStatBlock,
+  RULESET_CLAMP_MAX_ACTIONS,
   createRulesetEncounter,
   currentRulesetActor,
   deterministicRng,
@@ -1339,9 +1340,9 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         `${opponent.name}: ${labels} ${closed.length === 1 ? "is" : "are"} not open to an invented opponent in this ruleset, so dropped.`,
       );
     };
+    const fullEntries = new Set<string>();
     const strikeNames = () =>
       (opponent.attacks ?? []).filter((one) => !one.reaction && !one.kind).map((one) => one.name);
-    let offTurn: RulesetCreature["actions"] = [];
     if ((!proposed || numbersOnly) && definition.combat?.threat?.tiers?.length) {
       // A name its points buy below, lent by a creature of this ruleset, is given there ("no entry called Frightening Gaze" said beside "may spend points on ... Frightening Gaze").
       const boughtLater = (name: string) =>
@@ -1352,19 +1353,38 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         ) &&
         !!rulesetBestiaryActionNamed(definition, input.bestiary, name);
       const missing = namedEntries.filter((name) => !matches.has(name) && !closedEntries.has(entryKey(name)));
-      const given = namedEntries.filter((name) => matches.has(name));
-      const sheet = rulesetProposedSheetWithEntries(
+      const requested = namedEntries.filter((name) => matches.has(name));
+      const { sheet, missing: unplaced } = rulesetProposedSheetWithEntries(
         definition,
         empty,
-        given.map((name) => matches.get(name)!),
+        requested.map((name) => matches.get(name)!),
         input.bestiary,
-      ).sheet;
+      );
+      // Each request fit on an empty sheet. Together they can exhaust a list.
+      for (const name of requested) if (unplaced.includes(matches.get(name)!)) fullEntries.add(name);
+      const given = requested.filter((name) => !fullEntries.has(name));
       if (numbersOnly && rejected.size && !numbersOnly.mountCarries && !given.length) {
         const block = rulesetProposedStatBlock(definition, numbersOnly);
-        const remaining = block?.actions.filter((action) => !action.sequence && !action.onDeath) ?? [];
-        if (!remaining.some((action) => !action.reaction && !action.signature && !action.lair)) {
-          // Keep the reactions and special actions the ruleset can price beside the replacement strikes.
-          offTurn = numbersOnly.actions.filter((action) => remaining.some((kept) => kept.id === action.id));
+        const remaining = (block?.actions ?? [])
+          .slice(0, RULESET_CLAMP_MAX_ACTIONS)
+          .filter((action) => !action.sequence && !action.onDeath);
+        // A creature starts in its own shape. One that can only fly already counts as airborne.
+        const flies = (numbersOnly.speeds?.fly ?? 0) > 0 && (numbersOnly.speed ?? 0) <= 0;
+        const hasTurn = remaining.some(
+          (action) =>
+            !action.reaction &&
+            !action.signature &&
+            !action.lair &&
+            (!action.standard || action.damage || action.applies?.length || action.concentration) &&
+            (!action.inShape || action.inShape.includes("own")) &&
+            (!action.whileFlying || flies) &&
+            !action.dyingOnly &&
+            !action.targetHolds &&
+            !action.calls?.atCorpse,
+        );
+        if (!hasTurn) {
+          // Keep conditional actions for later, without reattaching a broken sequence to a new strike.
+          numbersOnly.actions = numbersOnly.actions.filter((action) => remaining.some((kept) => kept.id === action.id));
           proposed = null;
         }
       }
@@ -1403,7 +1423,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     // same block (a Big Grakka given 3 points had nothing to spend them on).
     // So is one whose proposed block cannot be read (a boss "given 3 points
     // but nothing priced out of them" was built from its tier further down, with nothing to buy).
-    if (!proposed?.success && (offTurn.length > 0 || (opponent.boss && (opponent.points ?? 0) > 0))) {
+    if (!proposed?.success && (numbersOnly || (opponent.boss && (opponent.points ?? 0) > 0))) {
       const built = rulesetTierStatBlock(definition, opponent.tier ?? numbersOnly?.tier, strikeNames());
       if (built) {
         if (opponent.tier && built.tier.id !== opponent.tier)
@@ -1412,18 +1432,20 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
           );
         adjustments.push(`${opponent.name} was built from the numbers of ${built.tier.label}.`);
         const { health, defense, initiativeModifier, actions } = built.block;
+        const kept = numbersOnly?.actions ?? [];
         // A written action can be called "strike", but its id cannot contain a hyphen.
-        for (const strike of actions) if (offTurn.some((one) => one.id === strike.id)) strike.id = `tier-${strike.id}`;
+        for (const strike of actions) if (kept.some((one) => one.id === strike.id)) strike.id = `tier-${strike.id}`;
         proposed = {
           success: true,
           data: {
+            ...numbersOnly,
             tier: built.tier.id,
             health,
             defense,
             initiativeModifier,
-            actions: [...actions, ...offTurn],
-            signaturePoints: offTurn.some((action) => action.signature) ? numbersOnly?.signaturePoints : undefined,
-            lairInitiative: offTurn.some((action) => action.lair) ? numbersOnly?.lairInitiative : undefined,
+            actions: [...actions, ...kept],
+            signaturePoints: kept.some((action) => action.signature) ? numbersOnly?.signaturePoints : undefined,
+            lairInitiative: kept.some((action) => action.lair) ? numbersOnly?.lairInitiative : undefined,
           },
         } as unknown as typeof proposed;
       }
@@ -1655,7 +1677,14 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       const attackNames = (opponent.attacks ?? [])
         .filter((attack) => !attack.reaction && !closedEntries.has(entryKey(attack.name)))
         .map((attack) => attack.name);
-      const armed = rulesetProposedSheetWithEntries(definition, proposed.data.sheet, attackNames, input.bestiary).sheet;
+      const { sheet: armed, full } = rulesetProposedSheetWithEntries(
+        definition,
+        proposed.data.sheet,
+        attackNames,
+        input.bestiary,
+      );
+      for (const name of full) fullEntries.add(name);
+      for (const name of fullEntries) said(`The lists for "${name}" were full, so it was left off the sheet.`);
       const placed = rulesetProposedSheetWithEntries(definition, armed, reactionNames, input.bestiary);
       const trial = readProposedRulesetSheet(definition, placed.sheet, input.bestiary).sheet;
       // Whether a fresh sheet could pay for it, at its own price or out of a bigger pool of the family.
