@@ -31,6 +31,7 @@ import {
   rulesetCombatHealth,
   rulesetCombatOptions,
   rulesetEncounterSummary,
+  rulesetTrackNamed,
   rulesetOptionTargets,
   rulesetSheetBuildSchema,
   type Combatant,
@@ -3545,6 +3546,17 @@ function drawn(...rows: string[]): TacticalGrid {
     recap(tangled, member(0, {})).find((line) => line.startsWith("Still dying: "))!,
     /10 plus their strain.*track="dying" to="N"/u,
   );
+  // Its id written so is its own, whatever an earlier track is labelled.
+  const shadowed = valueRules(
+    ["Recovery", "Wounded", "Doomed"],
+    [
+      { id: "gloom", label: "dying", min: 0, max: 5 },
+      { id: "rest", label: "Recovery", min: 0, max: 5 },
+    ],
+  );
+  const stillShadowed = recap(shadowed, member(0, {})).find((line) => line.startsWith("Still dying: "))!;
+  const written = /track="([^"]+)" to="N"/u.exec(stillShadowed)![1]!;
+  assert.equal(rulesetTrackNamed(shadowed.sheet.live.tracks, written)?.id, "dying");
   for (const [what, definition, more] of [
     ["stable", rules, { stable: true, dyingValue: { dying: 0, diesAt: 4, wounded: 2 } }],
     ["dead", rules, { dead: true, dyingValue: { dying: 4, diesAt: 4 } }],

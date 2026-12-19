@@ -1656,12 +1656,12 @@ function sameName(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
-/** The track a written name means: the first whose id or label it is. */
+/** The track a written name means: the one whose id it is, or else the first whose label it is. */
 export function rulesetTrackNamed<T extends { id: string; label: string }>(
   tracks: readonly T[],
   name: string,
 ): T | undefined {
-  return tracks.find((entry) => sameName(entry.id, name) || sameName(entry.label, name));
+  return tracks.find((entry) => sameName(entry.id, name)) ?? tracks.find((entry) => sameName(entry.label, name));
 }
 
 /** Where a track command leaves a plain track, or why it moves nothing. */
@@ -2115,9 +2115,7 @@ export function applyRulesetSheetOp(
   // Marking a wound track. Its own shape of the damage op, told apart by naming a track rather
   // than a pool, so one verb still means "this hurt" whichever shape the ruleset's health takes.
   if (op.op === "damage" && "track" in op) {
-    const resolvedTrack = resolved.tracks.find(
-      (entry) => sameName(entry.id, op.track) || sameName(entry.label, op.track),
-    );
+    const resolvedTrack = rulesetTrackNamed(resolved.tracks, op.track);
     if (!resolvedTrack) return { ok: false, reason: "unknown-track" };
     const declared = definition.sheet.live.tracks.find((entry) => entry.id === resolvedTrack.id);
     if (!declared || !resolvedTrack.wound) return { ok: false, reason: "wrong-track" };

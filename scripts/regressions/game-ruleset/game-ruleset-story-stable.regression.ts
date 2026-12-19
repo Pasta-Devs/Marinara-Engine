@@ -719,6 +719,32 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
       },
     },
     {
+      name: "a track command means the track of that id before any of that label",
+      run: () => {
+        const named = rulesOf((doc) => {
+          const tracks = doc.sheet.live.tracks;
+          tracks.find((one: any) => one.id === "dying").label = "Recovery";
+          tracks.unshift(
+            { id: "gloom", label: "dying", min: 0, max: 5 },
+            { id: "bruised", label: "harm", min: 0, max: 5 },
+            {
+              id: "harm",
+              label: "Wounds",
+              min: 0,
+              max: 1,
+              levels: [{ label: "Hurt", penalty: 0 }],
+              kinds: [{ id: "cut", label: "Cut", severity: 0 }],
+            },
+          );
+        });
+        is(play({ dying: 1 }, [dyingTo(3)], named), { ok: [true], dying: 3 }, "by its id");
+        is(play({ dying: 1 }, [dyingTo(0)], named), { ok: [true], dying: 0, stable: true }, "and by the rule");
+        is(play({ dying: 1 }, ['op="track" track="Recovery" to="2"'], named), { ok: [true], dying: 2 }, "by its label");
+        const marked = play({ hp: 9 }, ['op="damage" track="harm" kind="cut" amount="1"'], named);
+        assert.deepEqual([marked.ok, marked.why], [[true], [undefined]], "a wound track too");
+      },
+    },
+    {
       name: "a next fight reads what the story left",
       run: () => {
         const lost = play({ dying: 1 }, [dyingTo(0)]);
