@@ -15633,6 +15633,7 @@ export function createGenerationRunner(
                   }),
                 history: characterTrackerHistory,
                 gameNpcs: Array.isArray(chatMeta.gameNpcs) ? (chatMeta.gameNpcs as GameNpc[]) : [],
+                trackerNpcPortraits: chatMeta.trackerNpcPortraits,
                 settings: characterTrackerSettings,
                 fieldsOffAtStart: characterFieldsOff,
                 agentSettings: (trackerResult) => findResultAgent(trackerResult, resolvedAgents)?.settings ?? null,

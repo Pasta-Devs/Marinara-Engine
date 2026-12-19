@@ -17,6 +17,7 @@ const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
+const { avatarsRoutes } = await import("../../../packages/server/src/routes/avatars.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
 const { createConnectionsStorage } =
@@ -79,6 +80,7 @@ const app = Fastify();
 app.decorate("db", db);
 await app.register(generateRoutes, { prefix: "/api/generate" });
 await app.register(chatsRoutes, { prefix: "/api/chats" });
+await app.register(avatarsRoutes, { prefix: "/api/avatars" });
 
 /** Tracker output that changes nothing, so every value falls back to the base the trackers were shown. */
 const NO_CHANGES = {
@@ -272,6 +274,50 @@ try {
     );
     return { chat, chatApi, a1, a2, target };
   };
+
+  // Neither the current row nor recent history has a portrait when a long-absent NPC returns.
+  {
+    const { chat, chatApi, target, a1 } = await setUpEditedReply();
+    const upload = async () => {
+      const response = await app.inject({
+        method: "POST",
+        url: `/api/avatars/npc/${chat.id}`,
+        payload: { name: "Alice", avatar: "data:image/png;base64,iVBORw0KGgo=", scenePortrait: true },
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      return response.json().avatarPath as string;
+    };
+    const alice = (await chatApi.panel()).presentCharacters[0];
+    const picked = await upload();
+    await chatApi.edit(target, { presentCharacters: [{ ...alice, avatarPath: picked }] });
+    const newer = await upload();
+    await chatApi.edit({ messageId: a1.id, swipeIndex: 0 }, { presentCharacters: [{ ...alice, avatarPath: newer }] });
+    await chatApi.edit(target, { presentCharacters: [{ ...alice, avatarPath: picked, mood: "calm" }] });
+    const late = await upload();
+    assert.notEqual(late, newer, "a late upload writes another file");
+    assert.equal((await chatApi.panel()).presentCharacters[0].avatarPath, picked, "an explicit snapshot wins");
+    await chatApi.edit(target, {
+      presentCharacters: [{ ...alice, characterId: "manual-alice", avatarPath: late }],
+    });
+    for (const id of [a1.id, target.messageId]) {
+      await states.updateByMessage(id, 0, chat.id, { presentCharacters: [alice] });
+    }
+    assert.equal(
+      (await chatApi.panel()).presentCharacters[0].avatarPath,
+      newer,
+      "a missing portrait uses the last pick",
+    );
+    trackerOutputs = NO_CHANGES;
+    await chatApi.rerunTrackers(target.messageId);
+    const stored = await states.getByChatAndMessage(chat.id, target.messageId, 0);
+    assert.equal(JSON.parse(stored!.presentCharacters!)[0].avatarPath, newer, "a retry restores the pick");
+    await states.updateByMessage(target.messageId, 0, chat.id, { presentCharacters: [] });
+    await chats.createMessage({ chatId: chat.id, role: "user", content: "Alice returns." });
+    trackerOutputs = { ...NO_CHANGES, "character-tracker": { presentCharacters: [{ name: "Alice", mood: "happy" }] } };
+    await chatApi.generate();
+    const next = await states.getByChatAndMessage(chat.id, (await chatApi.lastAssistant()).id, 0);
+    assert.equal(JSON.parse(next!.presentCharacters!)[0].avatarPath, newer, "a new reply restores the pick");
+  }
 
   const EDITED = ["Right place", "mood-right", "clue-right"];
   const STALE = ["Old town", "Wrong place", "mood-wrong", "clue-wrong"];

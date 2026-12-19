@@ -29,12 +29,10 @@ import {
   preserveTrackerCharacterUiFields,
   resolveTrackerGroupUpdate,
 } from "../../../routes/generate/generate-route-utils.js";
-import { DATA_DIR } from "../../../utils/data-dir.js";
-import { dataPath } from "../../../platform/data-layout.js";
-import { pathExists } from "../../../platform/files.js";
 import { newId } from "../../../utils/id-generator.js";
 import { addNpcEntry } from "../../game/journal.service.js";
-import { npcAvatarSlug, sanitizeGameNpcAvatarUrls } from "../../game/npc-avatar-utils.js";
+import { sanitizeGameNpcAvatarUrls } from "../../game/npc-avatar-utils.js";
+import { storedTrackerPortrait } from "../../game/tracker-npc-portraits.js";
 import { createAgentsStorage } from "../../storage/agents.storage.js";
 import { updateJournal } from "../game-journal-runtime.js";
 import { applyTrackerWardrobeChanges } from "./tracker-wardrobe.js";
@@ -384,15 +382,13 @@ function fillAvatars(characters: TrackedCharacter[], cardCharacterIds: Set<strin
       character.avatarPath = matched.avatarPath;
       continue;
     }
-    const storedNpcAvatar = storedNpcAvatarByName.get(normalizeTextForMatch(name));
-    if (storedNpcAvatar) {
-      character.avatarPath = storedNpcAvatar;
-      continue;
-    }
-    const safeName = npcAvatarSlug(name);
-    if (safeName && pathExists(dataPath(DATA_DIR, "npcAvatars", deps.chatId, `${safeName}.png`))) {
-      character.avatarPath = `/api/avatars/npc/${deps.chatId}/${safeName}.png`;
-    }
+    const stored = storedTrackerPortrait(
+      deps.chatId,
+      name,
+      target.trackerNpcPortraits,
+      storedNpcAvatarByName.get(normalizeTextForMatch(name)),
+    );
+    if (stored) character.avatarPath = stored;
   }
 }
 

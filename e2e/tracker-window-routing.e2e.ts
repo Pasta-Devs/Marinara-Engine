@@ -428,17 +428,36 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     await expect.poll(savedPicture).toBe("other");
     expect(uploads).toBe(1);
 
-    // So is one whose upload was already running when the reload began.
-    const pathBefore = (await savedPortrait())?.path;
+    // The retry's last GET brings a new mood and the old portrait. An upload finishing during it must keep both edits.
     const finishUnderReload = holdNextUpload();
     await open();
     await tiles.filter({ hasText: /^Elara$/ }).click();
     await expect.poll(() => uploads).toBe(2);
-    await setReloading(true);
-    await untilUploaded(finishUnderReload);
-    await setReloading(false);
-    await expect.poll(savedPicture).toBe("elara");
-    expect((await savedPortrait())?.path).not.toBe(pathBefore);
+    await page.route("**/api/generate/retry-agents", (route) =>
+      route.fulfill({ contentType: "text/event-stream", body: 'data: {"type":"done","data":null}\n\n' }),
+    );
+    const stateUrl = `/api/chats/${chat.id}/game-state`;
+    const refreshed = await (await request.get(stateUrl)).json();
+    refreshed.presentCharacters.find((c: { name: string }) => c.name === "Elara").mood = "watchful";
+    let finishRefresh = () => {};
+    const refreshing = new Promise<void>((resolve) => (finishRefresh = resolve));
+    await page.route(
+      `**${stateUrl}`,
+      async (route) => {
+        await refreshing;
+        await route.fulfill({ json: refreshed });
+      },
+      { times: 1 },
+    );
+    const refresh = page.waitForRequest(`**${stateUrl}`);
+    await panel.getByRole("button", { name: "Re-run character tracker" }).click();
+    await refresh;
+    const uploaded = await untilUploaded(finishUnderReload);
+    finishRefresh();
+    await expect.poll(() => savedPortrait()).toEqual({ path: uploaded, picture: "elara" });
+    const avatar = panel.getByRole("button", { name: "Change Elara avatar" }).locator("img");
+    await expect(avatar).toHaveAttribute("src", uploaded);
+    await expect(panel.getByText("watchful", { exact: true })).toBeVisible();
 
     // A picture whose read never ends does not hold up the next pick.
     let stalled = false;

@@ -1233,7 +1233,9 @@ async function refreshVisibleGameStateAfterGeneration(chatId: string) {
 
   const refreshPromise = (async () => {
     try {
-      const gs = await api.get<import("@marinara-engine/shared").GameState | null>(`/chats/${chatId}/game-state`);
+      const gs = await api.get<import("@marinara-engine/shared").GameState | null>(`/chats/${chatId}/game-state`, {
+        signal: requestTimeoutSignal(15_000),
+      });
       if (useChatStore.getState().activeChatId === chatId) {
         useGameStateStore.getState().setGameState(gs ?? null);
       }
@@ -4646,6 +4648,12 @@ export function useGenerate() {
             : "Agent retry failed";
         showError(msg);
       } finally {
+        // A portrait waiting on the tracker must merge into the retry's final snapshot. Releasing it
+        // before this read finishes lets the old picture replace the edit while its PATCH is queued.
+        if (shouldRefreshGameStateAfterGeneration(qc, chatId)) {
+          const refresh = refreshVisibleGameStateAfterGeneration(chatId);
+          if (isTrackerRetry) await refresh;
+        }
         const stillOwner = useChatStore.getState().abortControllers.get(chatId) === abortController;
         setProcessingRun(agentProcessingRunId, false, chatId);
         if (stillOwner) {
@@ -4655,9 +4663,6 @@ export function useGenerate() {
         if (isTrackerRetry) useGameStateStore.getState().clearRefreshingChat(chatId);
         if (hasError && isActiveChat()) {
           void refreshMessagesAuthoritatively(qc, chatId);
-        }
-        if (shouldRefreshGameStateAfterGeneration(qc, chatId)) {
-          void refreshVisibleGameStateAfterGeneration(chatId);
         }
       }
       // A still-only picture waiting for prompt review isn't drawn yet; the review's Continue animates it.

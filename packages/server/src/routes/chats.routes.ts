@@ -129,10 +129,6 @@ import { runHtmlArtifactCommand } from "../services/generation/html-artifact.js"
 import { readChatBranchGraph } from "../services/chat-branch-graph.js";
 import { characters, gameStateSnapshots } from "../db/schema/index.js";
 import { and, eq, inArray, isNotNull } from "../db/file-query.js";
-import { pathExists } from "../platform/files.js";
-import { join } from "../platform/host-path.js";
-import { DATA_DIR } from "../utils/data-dir.js";
-import { dataPath } from "../platform/data-layout.js";
 import { singleChunk, streamExportZip } from "../utils/export-stream.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import {
@@ -145,7 +141,7 @@ import {
 } from "./generate/generate-route-utils.js";
 import { resolveLorebookScopeExclusions } from "../services/lorebook/game-lorebook-scope.js";
 import { collectCapabilityLorebookClaims } from "../services/capability-packages/capability-lorebook-claims.service.js";
-import { npcAvatarSlug } from "../services/game/npc-avatar-utils.js";
+import { storedTrackerPortrait, trackerPortraitEdits } from "../services/game/tracker-npc-portraits.js";
 import { parseLorebookWriteApprovalText } from "./generate/agent-write-approval.js";
 import { getLorebookNamingScheme, persistLorebookKeeperUpdates } from "./generate/lorebook-keeper-utils.js";
 import { clampRoleplaySummaryMaxTokens } from "../services/generation/roleplay-summary-runtime.js";
@@ -2536,7 +2532,7 @@ export async function chatsRoutes(app: FastifyInstance) {
           }
         }
       }
-      const NPC_AVATAR_DIR = dataPath(DATA_DIR, "npcAvatars");
+      const { trackerNpcPortraits } = parseChatMetadata(chat.metadata);
       for (const char of charsNeedingAvatar) {
         const name = char.name as string;
         // 1. Try matching a known character card by name
@@ -2546,11 +2542,8 @@ export async function chatsRoutes(app: FastifyInstance) {
           continue;
         }
         // 2. Try loading a stored NPC avatar from disk
-        const safeName = npcAvatarSlug(name);
-        if (safeName) {
-          const npcPath = join(NPC_AVATAR_DIR, req.params.id, `${safeName}.png`);
-          if (pathExists(npcPath)) char.avatarPath = `/api/avatars/npc/${req.params.id}/${safeName}.png`;
-        }
+        const portrait = storedTrackerPortrait(req.params.id, name, trackerNpcPortraits);
+        if (portrait) char.avatarPath = portrait;
       }
     }
 
@@ -2676,11 +2669,14 @@ export async function chatsRoutes(app: FastifyInstance) {
     // Target the same snapshot the GET endpoint returns — the one for the last
     // assistant message's active swipe — so edits persist to the row the user
     // actually sees. Falls back to updateLatest when no messages exist yet.
-    let updated: Awaited<ReturnType<typeof gameStateStore.updateLatest>> = null;
+    type Snapshot = Awaited<ReturnType<typeof gameStateStore.updateLatest>>;
+    let updated: Snapshot = null;
+    const editingCharacters = manual && Array.isArray(fields.presentCharacters);
+    let beforeEdit: Snapshot = null;
     // Live sheet state is the game's, not one telling's, so it goes to the row GET reads, whatever
     // row the screen last loaded. A screen holding an older row wrote its long rest there while the
     // newer row kept the spent slot, which came back on the next reload.
-    let liveRow: Awaited<ReturnType<typeof gameStateStore.updateLatest>> = null;
+    let liveRow: Snapshot = null;
     if (hasExplicitTarget && fields.rulesetLive !== undefined) {
       const visible = resolveVisibleGameStateAnchor(await storage.listMessages(req.params.id));
       if (visible && (visible.messageId !== targetMessageId || visible.swipeIndex !== targetSwipeIndex)) {
@@ -2698,6 +2694,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (hasExplicitTarget && (!liveRow || Object.keys(fields).length > 0)) {
       const targetMessage = await storage.getMessage(targetMessageId);
       const targetSnapshot = await gameStateStore.getByChatAndMessage(req.params.id, targetMessageId, targetSwipeIndex);
+      if (editingCharacters) beforeEdit = targetSnapshot ?? (await gameStateStore.getLatest(req.params.id));
       if (targetMessage?.chatId === req.params.id || targetSnapshot !== null) {
         updated = await gameStateStore.updateByMessage(
           targetMessageId,
@@ -2714,6 +2711,10 @@ export async function chatsRoutes(app: FastifyInstance) {
       for (let i = msgs.length - 1; i >= 0; i--) {
         if (msgs[i]!.role === "assistant") {
           const msg = msgs[i]!;
+          if (editingCharacters) {
+            beforeEdit = await gameStateStore.getByChatAndMessage(req.params.id, msg.id, msg.activeSwipeIndex);
+            beforeEdit ??= await gameStateStore.getLatest(req.params.id);
+          }
           updated = await gameStateStore.updateByMessage(
             msg.id,
             msg.activeSwipeIndex,
@@ -2727,6 +2728,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       }
     }
     if (!updated && !hasExplicitTarget) {
+      if (editingCharacters) beforeEdit = await gameStateStore.getLatest(req.params.id);
       updated = await gameStateStore.updateLatest(req.params.id, fields, manual);
     }
     // Whatever row answers, its live state is the one the sheet now reads.
@@ -2776,6 +2778,25 @@ export async function chatsRoutes(app: FastifyInstance) {
       updated = await gameStateStore.getLatest(req.params.id);
     }
     if (!updated) return notFound(reply, "No game state found");
+    if (editingCharacters) {
+      const edits = trackerPortraitEdits(
+        req.params.id,
+        parseSnapshotJson(beforeEdit?.presentCharacters, []),
+        fields.presentCharacters?.filter((row) => !isManualTrackerCharacterId(row?.characterId)),
+      );
+      if (edits.size) {
+        await storage.patchMetadata(
+          req.params.id,
+          (current) => ({
+            trackerNpcPortraits: {
+              ...(isRecord(current.trackerNpcPortraits) ? current.trackerNpcPortraits : {}),
+              ...Object.fromEntries(edits),
+            },
+          }),
+          { metadataQueueHeld: true, touchUpdatedAt: false },
+        );
+      }
+    }
     // The row stores live sheet state as JSON text; callers get the same object the GET returns.
     return projectGameSnapshotLocation(
       {
