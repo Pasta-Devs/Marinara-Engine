@@ -56,6 +56,14 @@ export * from "./sight.js";
 export * from "./mind.js";
 export * from "./budget.js";
 export * from "./deploy.js";
+export {
+  recoveryBand,
+  RULESET_RECOVERY_CHANGE,
+  rulesetDiesAt,
+  rulesetDyingLimit,
+  rulesetUndoomedLimit,
+  type RulesetRecoveryBand,
+} from "./dying-value.js";
 export { RULESET_SHAPE_REVERT_ID } from "./shape.js";
 export {
   RULESET_PICK_UP_OPTION_PREFIX,

@@ -24,6 +24,7 @@ import {
   type RulesetCatalogZone,
   type RulesetItemUse,
   type RulesetCombat,
+  type RulesetCombatDyingValue,
   type RulesetCombatAbilitySource,
   type RulesetCombatAttackSource,
   type RulesetCombatCondition,
@@ -138,6 +139,13 @@ import {
   rulesetSheetWithin,
   rulesetStartsAirborne,
 } from "./options.js";
+import {
+  rulesetDiesAt,
+  rulesetDyingFrom,
+  rulesetDyingValue,
+  rulesetTrackValue,
+  writeRulesetDeath,
+} from "./dying-value.js";
 import { rulesetCanSee, rulesetHidingTraits, rulesetLightAt, rulesetStaysHidden } from "./sight.js";
 import { RULESET_MOVE_MODES } from "./types.js";
 import type {
@@ -7439,6 +7447,42 @@ export function rulesetCatalogWhereReads(
   return Array.isArray(value) ? value.some(reads) : reads(value);
 }
 
+/** Somebody who walks in at 0 where dying is a value (1.875): as far gone as their sheet says; stable
+ *  where it has them past dying and says so; else as if just dropped. At the number that kills, they are
+ *  dead. What it changed, for the opening. */
+function walkInDying(
+  definition: RulesetDefinition,
+  combatant: RulesetCombatant,
+  dying: RulesetCombatDyingValue,
+  stable: boolean,
+): RulesetCombatEvent[] {
+  const from = rulesetTrackValue(definition, combatant, dying.track);
+  if (from <= 0 && stable) {
+    combatant.stable = true;
+    return [];
+  }
+  const diesAt = rulesetDiesAt(definition, combatant);
+  const to = from > 0 ? from : Math.min(diesAt, rulesetDyingFrom(definition, combatant, dying, false));
+  const dead = to >= diesAt;
+  if (dead) {
+    combatant.dying = false;
+    combatant.defeated = true;
+    writeRulesetDeath(definition, combatant);
+  } else if (to !== from) writeRulesetSheet(definition, combatant, { op: "track", track: dying.track, to });
+  if (to === from) return [];
+  return [
+    {
+      type: "dyingValue",
+      actorId: combatant.id,
+      cause: "down",
+      from,
+      to,
+      diesAt,
+      result: dead ? "dead" : "dying",
+    },
+  ];
+}
+
 export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEncounterState {
   const { definition, seed } = input;
   const combat = definition.combat;
@@ -7454,6 +7498,9 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
     opening: [],
   };
   if (!combat) return state;
+  const dyingValue = rulesetDyingValue(definition);
+  if (dyingValue) state.dyingIsValue = true;
+  const dyingAtStart: RulesetCombatEvent[] = [];
 
   let rolls = 0;
   const roller = input.roller ?? rulesetCombatRoller(seed, 0);
@@ -7668,7 +7715,9 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
       combatant.down = true;
       combatant.dying = !!combat.dying;
       // Stable as the story or the last fight left them, they roll no saves until hurt again (a hero stabilised in the story rolled death saves again in the next fight).
-      if (combat.dying && readStoredLive(entry.live).stable === true) combatant.stable = true;
+      const stable = readStoredLive(entry.live).stable === true;
+      if (dyingValue) dyingAtStart.push(...walkInDying(definition, combatant, dyingValue, stable));
+      else if (combat.dying && stable) combatant.stable = true;
       if (combat.dying?.condition) {
         writeRulesetSheet(definition, combatant, { op: "condition", condition: combat.dying.condition, active: true });
       }
@@ -8050,6 +8099,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
       }),
     },
     ...leveled,
+    ...dyingAtStart,
     ...refilled,
     ...crashed,
     ...(surprised.length ? ([{ type: "surprised", actorIds: surprised }] as RulesetCombatEvent[]) : []),

@@ -4,6 +4,7 @@
 // The state is a plain serialisable object on purpose: no Maps, no class instances and no
 // functions, so a later slice can persist a fight as JSON and read it back exactly.
 
+import type { RulesetRecoveryBand } from "./dying-value.js";
 import type {
   RulesetCatalogItem,
   RulesetCatalogMechanics,
@@ -2771,6 +2772,12 @@ export interface RulesetEncounterState {
   turn: number;
   /** Where in `order` a turn put in after another stands (1.320), taken out once it is over. */
   interjected?: number;
+  /** Dying is a value here (1.875), which no check brings anybody back up from: a party with nobody
+   *  standing has lost, whoever is still dying. */
+  dyingIsValue?: true;
+  /** Who dropped to 0 in the turn being taken, in order, where dying is a value (1.875): they make no
+   *  recovery check in it, and as it ends their turns move to just before it where the ruleset says so. */
+  dropped?: string[];
   order: string[];
   combatants: RulesetCombatant[];
   /** The events the fight opened with, so a caller printing a log never rebuilds them. */
@@ -4504,6 +4511,22 @@ export type RulesetCombatEvent =
       result: "success" | "failure" | "stable" | "dead" | "revived";
       /** The failures a blow while down cost, with no roll: said whether or not it kills (a death at 2 passed and 1 failed with no blow shown). */
       harmed?: number;
+    }
+  /** Dying moved, where the ruleset keeps it as a value (1.875): by dropping to 0, harm while dying, a
+   *  recovery check, being steadied, being healed, or doomed catching up with it. `to` is the number
+   *  reached and `diesAt` the one that kills as it stood then. */
+  | {
+      type: "dyingValue";
+      actorId: string;
+      cause: "down" | "harmed" | "recovery" | "stabilized" | "healed" | "doomed";
+      from: number;
+      to: number;
+      diesAt: number;
+      /** The flat check a recovery made. */
+      roll?: { kept: number; difficulty: number; band: RulesetRecoveryBand };
+      /** How wounded losing dying left them, where that changed. */
+      wounded?: { from: number; to: number };
+      result: "dying" | "stable" | "dead" | "recovered";
     }
   | { type: "down"; actorId: string; dying: boolean }
   | { type: "defeated"; actorId: string }
