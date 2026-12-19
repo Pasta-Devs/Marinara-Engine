@@ -943,7 +943,10 @@ import {
 import { handleConversationScheduleCommand } from "./conversation-schedule-command-runtime.js";
 import { handleConversationCrossPostCommand } from "./conversation-cross-post-command-runtime.js";
 import { handleHapticCommand } from "./haptic-command-runtime.js";
-import { handleConversationSelfieCommand } from "./conversation-selfie-command-runtime.js";
+import {
+  buildConversationSelfieAgentNotes,
+  handleConversationSelfieCommand,
+} from "./conversation-selfie-command-runtime.js";
 import { handleGalleryPictureCommand, loadGalleryPictureOffers } from "./gallery-picture-command.js";
 import { startConversationVideoCommand } from "./conversation-video-runtime.js";
 import { createRoleplayClipTools, resolveIllustratorVideoOffer } from "../video/roleplay-illustrator-clips.js";
@@ -17332,6 +17335,17 @@ export function createGenerationRunner(
                     (characterId ? conversationLorebookScansByResponder.get(characterId) : undefined) ??
                     lorebookPromptScanResult
                   )?.imageEntries,
+                  // From the chat's agent list, not `resolvedAgents`: a regenerate reuses the saved notes of an agent
+                  // that its Run Interval or activation keywords keep out of this run, but not of one taken out of
+                  // the chat since.
+                  agentNotes: buildConversationSelfieAgentNotes(
+                    contextInjections,
+                    new Set(
+                      enabledConfigs
+                        .map((agent) => String(agent.type))
+                        .filter((type) => perChatAgentSet.has(type) && !builtInAgentTypes.has(type)),
+                    ),
+                  ),
                 });
 
                 await handleGalleryPictureCommand({
