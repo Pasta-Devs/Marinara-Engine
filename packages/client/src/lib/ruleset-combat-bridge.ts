@@ -144,12 +144,28 @@ export function rulesetCombatRecapLines(definition: RulesetDefinition, summary: 
   lines.push(
     `Sheets: the ${definition.name} sheets were kept up to date while the fight ran, so every cost is already paid. Do not change those numbers again.`,
   );
+  // A dying kept as a number goes on once the fight is over, by checks the Game Master runs.
+  const fading = members.filter((member) => !member.dead && (member.dyingValue?.dying ?? 0) > 0);
+  if (dyingRule && fading.length > 0) {
+    const { dice, dc } = dyingRule.recovery;
+    const dying = definition.sheet.live.tracks.find((track) => track.id === dyingRule.track)?.label ?? dyingRule.track;
+    const who = fading
+      .map(
+        (member) =>
+          `${member.name} (${trackLabel(dyingRule.track)} ${member.dyingValue!.dying} of ${member.dyingValue!.diesAt})`,
+      )
+      .join("; ");
+    lines.push(
+      `Still dying: ${who}. This goes on in the story. For each recovery check, roll ${dice.count}d${dice.sides} against ${dc} plus their ${trackLabel(dyingRule.track)}: success lowers it by 1, failure raises it by 1, and 10 or more past it either way by 2. Write where it then stands as [sheet: who="Name" op="track" track="${dying}" to="N"], the one number above you do change. At 0 the Engine marks them stable${dyingRule.wounded ? ` and adds ${trackLabel(dyingRule.wounded)}` : ""} by itself.`,
+    );
+  }
   // A condition does not expire because the fighting stopped. It is still on the sheet, and the
   // thing that would end it, a spell's own terms, a night's rest, somebody's help, is a ruling
   // rather than arithmetic, so it is the Game Master's to make and they are told they have it.
   // Not the one the ruleset's own dying rule puts on somebody at zero: that comes off when they are
-  // healed or stabilised, which the rules already say, and asking the Game Master to rule on it
-  // would invite them to wake a dying character by fiat.
+  // healed (or stabilised, where dying is rolled; kept as a number, they stay down), which the rules
+  // already say, and asking the Game Master to rule on it would invite them to wake a dying character
+  // by fiat.
   const dyingCondition = combat?.dying?.condition;
   const lingeringOf = (member: RulesetEncounterSummary["party"][number]) =>
     member.conditions.filter((id) => id !== dyingCondition);

@@ -4510,7 +4510,7 @@
   "game.combat.ruleset.event.dyingValueHarmed": "{{actor}} is hurt while down: {{dying}} {{from}} to {{to}}.",
   "game.combat.ruleset.event.dyingValueRecovery": "{{actor}}'s recovery check: {{kept}} against {{difficulty}}, {{band}}. {{dying}} {{from}} to {{to}}.",
   "game.combat.ruleset.event.dyingValueRecoveryDead": "{{actor}}'s recovery check: {{kept}} against {{difficulty}}, {{band}}. {{actor}} dies.",
-  "game.combat.ruleset.event.dyingValueRecoveryStable": "{{actor}}'s recovery check: {{kept}} against {{difficulty}}, {{band}}. No longer {{dying}}, still unconscious.",
+  "game.combat.ruleset.event.dyingValueRecoveryStable": "{{actor}}'s recovery check: {{kept}} against {{difficulty}}, {{band}}. No longer {{dying}}, still down.",
   "game.combat.ruleset.event.dyingValueSteadied": "{{source}} stabilizes {{actor}}: no longer {{dying}}.",
   "game.combat.ruleset.event.dyingValueWounded": "{{label}} {{value}}.",
   "game.combat.ruleset.event.evaded": "{{target}} evades {{label}} entirely.",

@@ -3392,11 +3392,11 @@ function drawn(...rows: string[]): TacticalGrid {
         result: "stable",
       }),
     ),
-    "Brenna's recovery check: 15 against 11, success. No longer dying, still unconscious. Wounded 1.",
+    "Brenna's recovery check: 15 against 11, success. No longer dying, still down. Wounded 1.",
   );
   assert.equal(
     said(dyingValue({ cause: "recovery", from: 1, to: 0, roll: check(25, 11, "critical-success"), result: "stable" })),
-    "Brenna's recovery check: 25 against 11, critical success. No longer dying, still unconscious.",
+    "Brenna's recovery check: 25 against 11, critical success. No longer dying, still down.",
     "wounded is told only where it changed",
   );
   assert.equal(
@@ -3484,7 +3484,7 @@ function drawn(...rows: string[]): TacticalGrid {
     definition: rules,
     seed: 5,
     combatants: [
-      { ...brenna, live: { tracks: { dying: 2, wounded: 1, doomed: 0 } } },
+      { ...brenna, live: { pools: { hp: { value: 0 } }, tracks: { dying: 2, wounded: 1, doomed: 0 } } },
       { ...corwin, live: { tracks: { wounded: 2 } } },
       lurker(),
     ],
@@ -3515,8 +3515,30 @@ function drawn(...rows: string[]): TacticalGrid {
         member(1, { dead: true, dyingValue: { dying: 4, diesAt: 4, wounded: 2 } }),
       ],
     })[0],
-    "Party on 5e (SRD 5.1) rules: Brenna: 0/60 Hit points (stable; wounded 2, doomed 1); Corwin: 38/38 Hit points (dead)",
+    "Party on 5e (SRD 5.1) rules: Brenna: 0/60 Hit points (stable; wounded 2, doomed 1; Unconscious); Corwin: 38/38 Hit points (dead)",
   );
+  // Somebody left dying has checks to make in the story, and only they do.
+  const recap = (definition: RulesetDefinition, ...party: Array<(typeof summary.party)[number]>) =>
+    rulesetCombatRecapLines(definition, { ...summary, party });
+  const going = recap(rules, member(0, {}), member(1, {}));
+  const still = going.findIndex((line) => line.startsWith("Still dying: "));
+  assert.ok(going[still - 1]!.startsWith("Sheets: "), going.join("\n"));
+  assert.equal(
+    going[still],
+    'Still dying: Brenna (dying 2 of 4). This goes on in the story. For each recovery check, roll 1d20 against 10 plus their dying: success lowers it by 1, failure raises it by 1, and 10 or more past it either way by 2. Write where it then stands as [sheet: who="Name" op="track" track="Dying" to="N"], the one number above you do change. At 0 the Engine marks them stable and adds wounded by itself.',
+  );
+  const perilous = valueRules(["Peril", "Scarred", "Cursed"]);
+  assert.match(
+    recap(perilous, member(0, {})).find((line) => line.startsWith("Still dying: "))!,
+    /Brenna \(peril 2 of 4\).*10 plus their peril.*track="Peril" to="N".*adds scarred by itself/u,
+  );
+  for (const [what, definition, more] of [
+    ["stable", rules, { stable: true, dyingValue: { dying: 0, diesAt: 4, wounded: 2 } }],
+    ["dead", rules, { dead: true, dyingValue: { dying: 4, diesAt: 4 } }],
+    ["called", rules, { called: true }],
+    ["5e", fiveE, { dying: true, dyingValue: undefined }],
+  ] as const)
+    assert.ok(!recap(definition, member(0, more)).some((line) => line.startsWith("Still dying")), what);
   const fiveSummary = rulesetEncounterSummary(
     fiveE,
     createRulesetEncounter({ definition: fiveE, seed: 5, combatants: [brenna, lurker()], roller: dice(10, 8, 3) }),
@@ -3653,8 +3675,8 @@ function drawn(...rows: string[]): TacticalGrid {
   assert.deepEqual(played(valueFight, script), [
     smash,
     damage,
-    "A gains Unconscious.",
     "A goes down, dying 1 of 4.",
+    "A gains Unconscious.",
     smashDown,
     damage,
     "A is hurt while down: dying 1 to 2.",
@@ -3672,8 +3694,8 @@ function drawn(...rows: string[]): TacticalGrid {
     "A is back up on 6.",
     smash,
     damage,
-    "A gains Unconscious.",
     "A goes down, dying 3 of 4.",
+    "A gains Unconscious.",
     smashDown,
     damage,
     "A dies at dying 4.",
@@ -3714,8 +3736,8 @@ function drawn(...rows: string[]): TacticalGrid {
   assert.deepEqual(eased, [
     smash,
     damage,
-    "A gains Unconscious.",
     "A goes down, dying 1 of 4.",
+    "A gains Unconscious.",
     "B stabilizes A: no longer dying. Wounded 1.",
   ]);
 }
