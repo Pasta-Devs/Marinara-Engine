@@ -99,9 +99,9 @@ CSS 全称 Cascading Style Sheets(层叠样式表)，是决定配色、边框和
 
 | 开关 | 应用的内容 |
 | --- | --- |
-| **Apply preset font**(应用预设字体) | 组件字体，用于消息、输入框和聊天控件。 |
-| **Apply preset shape**(应用预设形状) | 边框形状，用于 Roleplay(角色扮演) 消息（经典布局和视觉小说布局）、Game 对话框、输入框和控件。Conversation 消息保留自己的形状。 |
-| **Apply preset colors**(应用预设颜色) | 这些区域的边框、背景和文字颜色，也包括 Conversation 消息。自定义颜色和渐变同样适用。引号内的对白仍保留每个角色或用户角色自己的 Dialogue Highlight Color。由 HTML 构成的消息，例如智能体生成的样式卡片，会保留它自己设置的文字颜色。 |
+| **Use widget font in chat**(在聊天中使用组件字体) | 组件字体，用于消息、输入框和聊天控件。 |
+| **Use widget shape in chat**(在聊天中使用组件形状) | 边框形状，用于 Roleplay(角色扮演) 消息（经典布局和视觉小说布局）、Game 对话框、输入框和控件。Conversation 消息保留自己的形状。 |
+| **Use widget colors in chat**(在聊天中使用组件颜色) | 这些区域的边框、背景和文字颜色，也包括 Conversation 消息。自定义颜色和渐变同样适用。引号内的对白仍保留每个角色或用户角色自己的 Dialogue Highlight Color。由 HTML 构成的消息，例如智能体生成的样式卡片，会保留它自己设置的文字颜色。 |
 
 历史按钮（**Load More**(加载更多)、**Show older**(显示更早内容)）和其他聊天控件一样遵循这些开关。在 Game Mode(游戏模式) 中，这些开关还作用于补充发言、HUD 组件、地图面板、人物卡、日志、物品栏、战斗面板和弹窗。也可以让 Professor Mari 为这些区域创建自定义主题。
 
@@ -138,7 +138,7 @@ Marinara 有两种添加自定义 CSS 的方式，两者可以同时生效。
 | `--sidebar-border` | 侧边栏边框 |
 | `--marinara-shell-edge-border` | 左右两侧的外框边缘 |
 | `--destructive` | 报错和删除 |
-| `--popover` | 下拉菜单背景 |
+| `--popover` | 少数小按钮 |
 | `--accent` | 悬停高亮 |
 
 Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。有些效果有专属变量。比如 `--marinara-theme-accent-pulse: enabled` 会请求强调色脉冲动画。
@@ -152,7 +152,8 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
 | 侧边栏，以及在它旁边打开或浮在独立窗口里的面板（Settings、Chats、Characters、Personas、Lorebooks、Presets、Connections、Agents） | `--sidebar` |
 | 编辑器页面（角色、用户角色、预设、世界书、连接和智能体编辑器） | 使用 Default 视觉风格的深色模式下是 `--sidebar`，其他情况是 `--background` |
 | 卡片、编辑器里的方框，以及聊天控件的面板和按钮 | `--card` |
-| 下拉菜单 | `--popover` |
+| 菜单：右键菜单、列表和选择器、聊天输入框和 Professor Mari 的菜单、弹出窗口、提示和帮助说明框 | `--mari-menu-bg`。未设置时，依次回退到 `--mari-window-bg`，然后是 `--card`（见[设置菜单的样式](#styling-menus)） |
+| 来电的接听和拒接按钮，以及其他一些叠在别的内容之上的小按钮 | `--popover` |
 | Chat Settings 和其他聊天窗口 | `--mari-window-bg`。未设置时，依次回退到聊天组件样式自带的颜色（Mari 和 Dottore 样式都自带一个），然后是 `--card`。使用这些样式时，只设置 `--card` 不会给窗口重新上色，需要设置 `--mari-window-bg`（见[设置聊天窗口和抽屉的样式](#styling-chat-windows-and-drawers)） |
 | 所有内容后面的页面 | `--background` |
 
@@ -265,6 +266,39 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
 }
 ```
 
+<a id="styling-menus"></a>
+
+## 设置菜单的样式
+
+右键菜单、从字段里展开的列表和选择器、聊天输入框和 Professor Mari 里的菜单、表情等弹出窗口，以及帮助说明框，都带有 `.mari-menu` 类。它们的外观和聊天窗口一致，所以设置了 `--mari-window-*` 变量的主题，菜单会自动跟着匹配。想给菜单单独的外观，请设置下面这些变量：
+
+| 变量 | 控制内容 | 未设置时使用 |
+| --- | --- | --- |
+| `--mari-menu-bg` | 菜单背景 | `--mari-window-bg`，然后是 `--card` |
+| `--mari-menu-text` | 菜单文字；灰色文字由它混合而成 | `--mari-window-text`，然后是 `--foreground` |
+| `--mari-menu-border` | 菜单边框颜色 | `--mari-window-border` |
+| `--mari-menu-radius` | 菜单圆角 | `--mari-window-radius` |
+| `--mari-menu-shadow` | 菜单阴影 | `--mari-window-shadow` |
+| `--mari-menu-backdrop-filter` | 菜单背后的模糊 | `--mari-window-backdrop-filter`，然后是 12px 模糊 |
+
+例如，下面这样可以让所有菜单比窗口更透明，模糊也更强：
+
+```css
+:root {
+  --mari-menu-bg: rgb(24 40 64 / 0.55);
+  --mari-menu-backdrop-filter: blur(20px);
+}
+```
+
+在 **Settings → Appearance** 里开启 **Tint menus with the accent color**(用强调色给菜单着色) 后，菜单背景上会盖一层薄薄的半透明强调色。想换成别的颜色，在 `:root` 上设置 `--mari-menu-tint`，例如 `--mari-menu-tint: #7cc8ff;`。它只接受一种颜色，不支持渐变，开关关闭时不起作用。你设置的颜色会原样使用，请检查其上的灰色文字是否仍然清晰可读。
+
+- **Model for this chat**(此聊天的模型) 保持不透明，这样花哨的聊天背景就不会从模型名称后面透出来。开启 **Use widget colors in chat** 时，它和其他菜单一样遵循 `--mari-menu-bg` 和 `--mari-window-bg`。
+- 开启 **Use widget colors in chat** 且主题没有设置这两个变量中的任何一个时，聊天里的菜单会采用聊天组件样式的颜色。`--mari-chat-*` 变量给消息和输入框上色，不给菜单上色。
+- 在减弱效果的环境里没有模糊，半透明的菜单背景会直接铺在页面不透明的背景色上。
+- 指针下方的那一行会淡淡地带上一层菜单文字的颜色，因此适合任何菜单背景。`--accent` 不会改变它。
+- 在 **UI Editor**(界面编辑器) 里为 **Menus and pop-ups**(菜单与弹出窗口) 设置的背景，会整个取代菜单背景，前面提到的不透明菜单的背景和那层强调色也包括在内。在那里使用半透明的颜色，会让 **Model for this chat** 也变成半透明。
+- 在手机上，许多菜单会以底部面板的形式从屏幕底部滑出。它们使用同样的变量，只是底部面板的顶部有自己的圆角。在 iPhone 和 iPad 上，大多数底部面板没有模糊，所以那里半透明的菜单背景同样铺在页面不透明的背景色上。
+
 ## 设置浮动面板的样式
 
 在电脑上，Settings、Chats、Characters、Personas、Lorebooks、Presets、Connections 和 Agents 可以浮在各自独立的窗口里（见[让面板浮在你的工作旁边](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)）。这些窗口不是聊天窗口，所以上面的类名对它们不起作用。主题可以使用下面这些：
@@ -296,7 +330,7 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
 
 ## 为消息、输入框和聊天控件设置样式
 
-三个 **Apply preset** 开关也能让自定义主题把组件设计应用到聊天的其他区域。主题可以用以下变量覆盖各部分的样式。如果不想自己写 CSS，可以让 Professor Mari 创建一套风格一致的聊天主题。
+三个 **Use widget … in chat** 开关也能让自定义主题把组件设计应用到聊天的其他区域。主题可以用以下变量覆盖各部分的样式。如果不想自己写 CSS，可以让 Professor Mari 创建一套风格一致的聊天主题。
 
 | 部分 | 类名 |
 | --- | --- |
@@ -307,7 +341,7 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
 | 无边框的 Conversation 消息文字 | `.mari-chat-style-text` |
 | 聊天控件，包括 Calls 和 Conversation 群聊控件 | `.mari-chat-style-control` |
 | 历史按钮：**Load More**、**Show older**、**Show newer**(显示更新内容)、**Latest**(最新)，以及 Game 日志的 **Older**(更早)、**All**(全部) 和 **Show more older logs**(显示更多早期记录)。它们同时也带有 `.mari-chat-style-control` | `.mari-chat-history-pager` |
-| 由 HTML 构成的消息，例如智能体生成的样式卡片。开启 **Apply preset colors** 时，会保留它内部设置的文字颜色 | `.mari-html-content` |
+| 由 HTML 构成的消息，例如智能体生成的样式卡片。开启 **Use widget colors in chat** 时，会保留它内部设置的文字颜色 | `.mari-html-content` |
 
 | 变量 | 控制内容 |
 | --- | --- |
@@ -321,7 +355,7 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
 | `--mari-chat-control-color`, `--mari-chat-control-radius` | 聊天按钮图标颜色与圆角 |
 | `--mari-chat-input-bg` | 可编辑字段内部的背景 |
 
-例如，开启 **Apply preset font** 和 **Apply preset colors** 后：
+例如，开启 **Use widget font in chat** 和 **Use widget colors in chat** 后：
 
 ```css
 :root {
@@ -332,9 +366,9 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
 }
 ```
 
-未设置的变量沿用组件设置和预设。要让这些变量通过内置样式生效，必须开启对应的开关。即使开启 **Apply preset shape**，Conversation 消息仍保留自己的形状。自定义主题也能直接选取这些类；做装饰性裁剪时，不要裁掉焦点轮廓、菜单或消息内容。
+未设置的变量沿用组件设置和预设。要让这些变量通过内置样式生效，必须开启对应的开关。即使开启 **Use widget shape in chat**，Conversation 消息仍保留自己的形状。自定义主题也能直接选取这些类；做装饰性裁剪时，不要裁掉焦点轮廓、菜单或消息内容。
 
-Conversation 气泡的默认宽度上限是 `32rem`。可以设定 `--mari-conversation-bubble-max-width` 修改上限，不受 **Apply preset** 开关的影响，例如 `:root { --mari-conversation-bubble-max-width: 100%; }`。在电脑上，开启 **Settings → Appearance → Conversation Presentation**(设置 → 外观 → 对话呈现) 里的 **Custom bubble width**(自定义气泡宽度) 时，优先使用该设置。
+Conversation 气泡的默认宽度上限是 `32rem`。可以设定 `--mari-conversation-bubble-max-width` 修改上限，不受 **Use widget … in chat** 开关的影响，例如 `:root { --mari-conversation-bubble-max-width: 100%; }`。在电脑上，开启 **Settings → Appearance → Conversation Presentation**(设置 → 外观 → 对话呈现) 里的 **Custom bubble width**(自定义气泡宽度) 时，优先使用该设置。
 
 手机上，三点菜单会展开成圆形按钮。开关按钮为 `[data-chat-tools-menu-button]`，展开的按钮列为 `[data-chat-tools-menu]`，每个列表项的 `data-chat-tools-menu-item` 都设为对应窗口的 ID。工具按钮使用 `.mari-window-bubble.mari-chat-tools-button`，`data-chat-tools-menu-tool` 也设为同一个 ID。按钮列没有窗口边框；按钮保持圆形，并沿用组件颜色和按钮大小，不受聊天其他区域的三个开关影响。
 

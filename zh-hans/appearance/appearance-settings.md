@@ -54,10 +54,12 @@
 
 有两个开关会改变强调色的表现，同一时间只能开一个。
 
-- **Accent Pulse**(强调色脉动) 会让强调色动起来。纯色会明暗交替，渐变会在自身的几种颜色之间循环。它在桌面端默认开启，在手机上默认关闭。
+- **Pulse accent colors**(强调色脉动) 会让强调色动起来。纯色会明暗交替，渐变会在自身的几种颜色之间循环。它在桌面端默认开启，在手机上默认关闭。
 - **RGB Mode**(RGB 模式) 会让强调色在彩虹色里循环。你保存的 **Accent Color** 保持不变。它默认关闭。
 
 如果设备要求减少动态效果，这两种动画都不会播放。
+
+**Tint menus with the accent color**(用强调色给菜单着色) 默认关闭，开启后会在每个菜单、列表和弹出窗口上盖一层薄薄的半透明强调色，手机上也一样。这层颜色在左上角更浓，向右下角逐渐淡去。它会跟随 **Pulse accent colors** 和 **RGB Mode** 一起变色。如果两者都没开，而你的强调色是渐变，就使用渐变的主色。特别亮的强调色在 Dark 下会被调暗一些，特别暗的强调色在 Light 下会被调亮一些，以保证文字清晰可读。浮动窗口保持自己的颜色。
 
 <a id="other-app-style-controls"></a>
 
@@ -72,7 +74,7 @@
 
 ### 聊天组件样式
 
-在 **App Style** 底部，为可移动的聊天按钮、窗口和区域选择 **Default**(默认)、**Dottore** 或 **Prof. Mari**。字体、形状和三种主要颜色都可以单独更改，三个 **Apply preset**(应用预设) 开关会把这种样式带到消息、输入框和聊天控件里。**Button size (px)**(按钮大小，px) 可以调整可移动聊天按钮及其图标的大小，而不改变 **Display Size**(显示尺寸)。输入 32 到 96 之间的值，或者留空使用默认值。每项控件的说明见[自定义 CSS 主题](custom-css-themes.md#ready-made-chat-window-styles)。
+在 **App Style** 底部，为可移动的聊天按钮、窗口和区域选择 **Default**(默认)、**Dottore** 或 **Prof. Mari**。字体、形状和三种主要颜色都可以单独更改，三个 **Use widget … in chat**(在聊天中使用组件的字体、形状和颜色) 开关会把这种样式带到消息、输入框和聊天控件里。**Button size (px)**(按钮大小，px) 可以调整可移动聊天按钮及其图标的大小，而不改变 **Display Size**(显示尺寸)。输入 32 到 96 之间的值，或者留空使用默认值。每项控件的说明见[自定义 CSS 主题](custom-css-themes.md#ready-made-chat-window-styles)。
 
 ### Display Size 和 Chat Font Size
 
@@ -101,7 +103,7 @@
 同样在 **Text & Scale** 里：
 
 - **Chat Text Color**(聊天文字颜色) 是消息正文的主色。默认值在 Dark 下是 `#d4d4d4`，在 Light 下是 `#1a1025`。
-- **Default Dialogue Color**(默认对白颜色) 决定引号内对白的颜色，前提是角色或用户角色没有自己的 Dialogue Highlight Color。卡片上的颜色优先。开启 **Apply preset colors**(应用预设颜色) 时，对白使用聊天组件样式的文字颜色。
+- **Default Dialogue Color**(默认对白颜色) 决定引号内对白的颜色，前提是角色或用户角色没有自己的 Dialogue Highlight Color。卡片上的颜色优先。开启 **Use widget colors in chat**(在聊天中使用组件颜色) 时，对白使用聊天组件样式的文字颜色。
 - **Chat Chrome Text Color**(聊天界面文字颜色) 决定聊天周围各控件的文字：追踪器小组件、文件夹标签和设置项说明。它的默认值与 **Chat Text Color** 相同。
 - **Text Outline / Stroke**(文字描边) 会加一圈描边，背景再花也能看清文字。可以设置颜色和 **Width**(宽度)，范围 0 到 5 px。默认 0.5 px，设为 0 就是关闭描边。
 
