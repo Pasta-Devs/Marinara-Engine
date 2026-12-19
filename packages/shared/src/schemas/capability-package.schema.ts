@@ -1815,7 +1815,11 @@ const capabilityPackageManifestBaseSchema = z
 //        Also 1.874: `targetsPerCostStepsEvery` on a catalog entry's mechanics adds `targetsPerCostStep` once for
 //        every this many steps of a higher cost. An older Engine refuses the key, so a ruleset that uses it
 //        declares 1.874. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 874 } as const);
+// 1.875: `combat.dying.kind: "value"`, a dying rule kept as one counter (dying 1 to 4, with wounded and doomed beside
+//        it) in place of two tracks of death saves: dropped at 0 a character carries the counter up, makes a flat
+//        check each turn that moves it, and dies on reaching its limit. Not a soft seam: an older Engine refuses the
+//        kind, so a ruleset that uses it declares 1.875. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 875 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

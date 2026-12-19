@@ -9085,6 +9085,10 @@ function capabilityPackageInstallIssueFor(
   if (!declaresApi(874) && inRulesetOrCatalogs(carriesTargetsStepsEvery874)) {
     return 'A ruleset whose entry spaces out its extra targets ("targetsPerCostStepsEvery") requires schemaVersion 2 and capabilityApi 1.874 or newer';
   }
+  // Dying kept as a value, 1.875: a new kind of `combat.dying`, which only the ruleset itself writes.
+  if (!declaresApi(875) && plainRecord(plainRecord(plainRecord(ruleset)?.combat)?.dying)?.kind === "value") {
+    return 'A ruleset whose dying is a value (combat.dying.kind "value") requires schemaVersion 2 and capabilityApi 1.875 or newer';
+  }
   if (!declaresApi(220) && carriesBorrowedCatalog215(ruleset)) {
     return "A ruleset with a catalog borrowed from another ruleset requires schemaVersion 2 and capabilityApi 1.220 or newer";
   }

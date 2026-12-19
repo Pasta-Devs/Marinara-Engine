@@ -3103,7 +3103,7 @@ function stancesOf(combatant: RulesetCombatant): DirectedRulesetCombatant["stanc
 function deathTrackOf(definition: RulesetDefinition, combatant: RulesetCombatant) {
   const dying = definition.combat?.dying;
   // Only the party rolls against death; an opponent at zero is out, sheet or no sheet.
-  if (!dying || combatant.side !== "party" || !combatant.sheet) return undefined;
+  if (dying?.kind !== "saves" || combatant.side !== "party" || !combatant.sheet) return undefined;
   const live = readRulesetLive(definition, combatant.sheet.build, combatant.sheet.live, combatant.sheet.items);
   const value = (track: string) => live.tracks.find((entry) => entry.id === track)?.value ?? 0;
   // The member's own top, since a plain track's maximum may be a value their sheet works out.

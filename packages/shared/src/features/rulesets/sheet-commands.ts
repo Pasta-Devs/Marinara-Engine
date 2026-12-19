@@ -453,7 +453,8 @@ export function applySheetCommandTags(
   // hero to 1 of 38), and a condition taken off (her Unconscious and Prone).
   // Nor are their dying saves wiped (a "Death save failures" set to 0 brought Mara
   // Thorne back dying in the next fight).
-  const failures = ctx.definition.combat?.dying?.failures;
+  const dyingRule = ctx.definition.combat?.dying;
+  const failures = dyingRule?.kind === "saves" ? dyingRule.failures : undefined;
   const failuresLabel = ctx.definition.sheet.live.tracks.find((track) => track.id === failures)?.label;
   const healthOf = ctx.definition.combat?.health;
   const healthPoolOf = healthOf && "pool" in healthOf ? healthOf.pool : undefined;
@@ -491,7 +492,7 @@ export function applySheetCommandTags(
   // is: both counts go back and they stay stable, which the next fight reads, until their health
   // comes back or they are hurt again.
   const dying = ctx.definition.combat?.dying;
-  const successes = dying?.successes;
+  const successes = dying?.kind === "saves" ? dying.successes : undefined;
   const successesLabel = ctx.definition.sheet.live.tracks.find((track) => track.id === successes)?.label;
   const namesSuccesses = (op: RulesetSheetOp) =>
     op.op === "track" &&

@@ -3580,7 +3580,7 @@ function bonusShiftActions(
 
 /** Pulling one's blows, or no longer (1.720), for nothing once a turn: `combat.dying.knockOut`. */
 function knockOutSwitchActions(combat: RulesetCombat): RulesetCombatAction[] {
-  const rule = combat.dying?.knockOut;
+  const rule = combat.dying?.kind === "saves" ? combat.dying.knockOut : undefined;
   const first = combat.economy.budgets[0]?.id;
   if (!rule || !first) return [];
   return [

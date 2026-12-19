@@ -76,6 +76,8 @@ export function RulesetCombatStatus({
     const combatant = byId.get(id);
     return combatant ? [combatant] : [];
   });
+  const dyingRule = definition.combat?.dying;
+  const dyingSaves = dyingRule?.kind === "saves" ? dyingRule : undefined;
   const budgets = definition.combat?.economy.budgets ?? [];
   const actor = view.actorId ? byId.get(view.actorId) : undefined;
   // Where attacks move initiative, the number is something a player spends, so it is shown.
@@ -257,10 +259,10 @@ export function RulesetCombatStatus({
                   {deathTrack && (
                     <span className="mt-0.5 block text-[0.65rem] tabular-nums text-[var(--muted-foreground)]">
                       {t("game.combat.ruleset.status.deathTrack", {
-                        successes: names.track(definition.combat?.dying?.successes ?? ""),
+                        successes: names.track(dyingSaves?.successes ?? ""),
                         successesValue: deathTrack.successes,
                         successesMax: deathTrack.successesMax,
-                        failures: names.track(definition.combat?.dying?.failures ?? ""),
+                        failures: names.track(dyingSaves?.failures ?? ""),
                         failuresValue: deathTrack.failures,
                         failuresMax: deathTrack.failuresMax,
                       })}

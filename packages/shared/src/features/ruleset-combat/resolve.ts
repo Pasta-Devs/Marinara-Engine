@@ -1550,7 +1550,8 @@ function afterBlow(ctx: RulesetCombatContext, target: RulesetCombatant, dealt: n
   // Massive damage (1.709): what is left past 0 at least their most kills one who would lie dying,
   // and so does as much taken while down.
   const massive =
-    ctx.combat.dying?.instantDeath === "overflow-at-least-max" &&
+    ctx.combat.dying?.kind === "saves" &&
+    ctx.combat.dying.instantDeath === "overflow-at-least-max" &&
     !rulesetDiesAtZero(target) &&
     !target.object &&
     overflow > 0 &&
@@ -1560,7 +1561,8 @@ function afterBlow(ctx: RulesetCombatContext, target: RulesetCombatant, dealt: n
     else if (massive && target.dying && !target.defeated) killedOutright(ctx, target);
     else if (target.dying && !target.defeated) {
       // Already down: a blow while down costs the rule's own number of failures.
-      const rule = critical ? ctx.combat.dying?.criticalWhileDown : ctx.combat.dying?.damageWhileDown;
+      const saves = ctx.combat.dying?.kind === "saves" ? ctx.combat.dying : undefined;
+      const rule = critical ? saves?.criticalWhileDown : saves?.damageWhileDown;
       // A stable member who is hurt is no longer stable: the count starts again with this blow.
       if (rule && rule !== "none") target.stable = false;
       if (rule === "one-failure") addDeathFailures(ctx, target, 1);
@@ -2625,7 +2627,8 @@ function fell(ctx: RulesetCombatContext, target: RulesetCombatant, held: Ruleset
  *  attack by somebody pulling their blows, where the ruleset allows it. */
 function knocksOutNow(ctx: RulesetCombatContext, target: RulesetCombatant): boolean {
   const acting = ctx.acting;
-  if (!ctx.combat.dying?.knockOut || !acting || target.object) return false;
+  const dying = ctx.combat.dying;
+  if (dying?.kind !== "saves" || !dying.knockOut || !acting || target.object) return false;
   const feller = rulesetCombatant(ctx.state, acting.actorId);
   if (!feller?.knocksOut || feller.id === target.id || !rulesetIsAttack(acting.action)) return false;
   return rulesetBlowKind(ctx.state, feller, target, acting.action) === "melee";
@@ -2634,7 +2637,8 @@ function knocksOutNow(ctx: RulesetCombatContext, target: RulesetCombatant): bool
 /** Knocked out (1.720): out of the fight, stable, alive. An opponent is beaten without dying; a
  *  character lies stable, to be healed up. */
 function knockOut(ctx: RulesetCombatContext, target: RulesetCombatant): void {
-  const dying = ctx.combat.dying!;
+  const dying = ctx.combat.dying;
+  if (dying?.kind !== "saves") return;
   target.knockedOut = true;
   target.dying = false;
   target.stable = true;
@@ -2715,7 +2719,7 @@ function trackMax(ctx: RulesetCombatContext, combatant: RulesetCombatant, track:
  *  is over once it is decided, and a stable member who is hurt again starts a fresh one. */
 function clearDyingTracks(ctx: RulesetCombatContext, target: RulesetCombatant): void {
   const dying = ctx.combat.dying;
-  if (!dying) return;
+  if (dying?.kind !== "saves") return;
   for (const track of [dying.successes, dying.failures]) {
     const declared = ctx.definition.sheet.live.tracks.find((entry) => entry.id === track);
     writeRulesetSheet(ctx.definition, target, { op: "track", track, to: declared?.default ?? declared?.min ?? 0 });
@@ -2740,7 +2744,7 @@ function revive(ctx: RulesetCombatContext, target: RulesetCombatant): void {
  *  True when they kill. */
 function addDeathFailures(ctx: RulesetCombatContext, target: RulesetCombatant, amount: number, harmed = true): boolean {
   const dying = ctx.combat.dying;
-  if (!dying) return false;
+  if (dying?.kind !== "saves") return false;
   writeRulesetSheet(ctx.definition, target, { op: "track", track: dying.failures, by: amount });
   const failures = trackValue(ctx, target, dying.failures);
   const successes = trackValue(ctx, target, dying.successes);
@@ -2785,7 +2789,7 @@ function addDeathFailures(ctx: RulesetCombatContext, target: RulesetCombatant, a
 /** The roll a character makes at the start of their turn while they are down. */
 function deathSave(ctx: RulesetCombatContext, actor: RulesetCombatant): void {
   const dying = ctx.combat.dying;
-  if (!dying) return;
+  if (dying?.kind !== "saves") return;
   // Stable in place of the roll (1.688): a Periapt of Wound Closure.
   if (
     rulesetActiveConditions(ctx.definition, ctx.combat, actor, ctx.state).some((entry) => entry.stabilizesWhenDying)
@@ -11371,7 +11375,7 @@ function releaseHeldGround(
   });
   const dying = combat.dying;
   const track = release.owing ? (release.owing.track ?? held.marks?.[0]?.track) : undefined;
-  if (dying && track) {
+  if (dying?.kind === "saves" && track) {
     const bonus = Math.trunc(release.owing?.bonus ?? 0);
     for (const target of ctx.state.combatants) {
       if (target.side === "enemy" || !target.sheet || target.defeated) continue;
@@ -17414,7 +17418,8 @@ function dieNow(ctx: RulesetCombatContext, target: RulesetCombatant): void {
   target.stable = false;
   target.diedRound = ctx.state.round;
   // Its sheet says so as three failed saves do, so it stays dead once the fight is over (a hero killed outright by massive damage was healed back to 1 after it).
-  const failures = ctx.combat.dying?.failures;
+  const dying = ctx.combat.dying;
+  const failures = dying?.kind === "saves" ? dying.failures : undefined;
   if (failures && target.sheet) {
     const most = trackMax(ctx, target, failures);
     if (most > 0) writeRulesetSheet(ctx.definition, target, { op: "track", track: failures, to: most });

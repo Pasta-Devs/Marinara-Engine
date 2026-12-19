@@ -219,7 +219,9 @@ export function rollStoryOwingWith(
   const released = turn.released;
   const track = released?.owing?.track;
   const ruleset = context?.ruleset;
-  const dying = ruleset?.definition.combat?.dying;
+  const dyingRule = ruleset?.definition.combat?.dying;
+  // Only death saves are rolled out here: a dying kept as a value has none, and is told like no dying rule.
+  const dying = dyingRule?.kind === "saves" ? dyingRule : undefined;
   if (!released || !track) return turn;
   const label = released.label ?? "Held Ground";
   if (!ruleset) {

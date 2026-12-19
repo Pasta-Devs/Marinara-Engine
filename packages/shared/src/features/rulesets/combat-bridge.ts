@@ -181,7 +181,8 @@ export function rulesetSheetDead(
   storedLive: unknown,
   items?: ReadonlyArray<RulesetSheetItem>,
 ): boolean {
-  const failures = definition.combat?.dying?.failures;
+  const dying = definition.combat?.dying;
+  const failures = dying?.kind === "saves" ? dying.failures : undefined;
   if (!failures) return false;
   const track = readRulesetLive(definition, build, storedLive, items).tracks.find((entry) => entry.id === failures);
   return !!track && track.max > 0 && track.value >= track.max;

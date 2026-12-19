@@ -375,6 +375,8 @@ function RulesetCombatantDetail({
     !combatant.concentrating &&
     !(combatant.damageModifiers?.length ?? 0) &&
     !(combatant.saveModifiers?.length ?? 0);
+  const dyingRule = definition.combat?.dying;
+  const dyingSaves = dyingRule?.kind === "saves" ? dyingRule : undefined;
   const track = combatant.dying ? combatant.deathTrack : undefined;
   return (
     <div
@@ -406,7 +408,7 @@ function RulesetCombatantDetail({
             ] as const
           ).map(([which, value, max, tone]) => (
             <Fragment key={which}>
-              <span>{names.track(definition.combat?.dying?.[which] ?? "")}</span>
+              <span>{names.track(dyingSaves?.[which] ?? "")}</span>
               <span
                 role="img"
                 aria-label={t("game.combat.ruleset.screen.ofMax", { value, max })}
