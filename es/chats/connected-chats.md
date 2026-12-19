@@ -1,6 +1,6 @@
 # Conectar una Conversation a un Roleplay o un Game
 
-Enlaza un chat de Conversation con un chat de Roleplay o de Game para que ambos compartan el contexto. Un uso común: llevas una historia en un chat y hablas de ella fuera de personaje (OOC) en una Conversation que se mantiene al tanto de la historia.
+Enlaza un chat de Conversation con un chat de Roleplay o de Game para que ambos compartan el contexto. Con un Roleplay, eliges qué es la Conversation: un lugar para hablar de la historia fuera de personaje (OOC), o tus mensajes de texto con los personajes dentro de ella.
 
 La sección **Connected Chats** (Chats conectados) de **Chat Settings** (Ajustes del chat) contiene dos funciones distintas. Un enlace de **Connected Chats** es de uno a uno y lo configuras a mano. **Cross-Chat Awareness** (Conciencia entre chats) es un interruptor que funciona por sí solo y permite que un personaje recuerde sus otros chats de Conversation.
 
@@ -20,7 +20,7 @@ Antes de empezar: ten listos los dos chats. Consulta [Gestionar tu lista de chat
 3. Haz clic en **Link to Roleplay or Game**.
 4. Busca el chat en el selector y haz clic en él.
 
-La sección ahora muestra el nombre y el modo del chat enlazado, con un pequeño botón para desenlazar.
+La sección ahora muestra el nombre y el modo del chat enlazado, con un pequeño botón para desenlazar. Si es un Roleplay, también pregunta [qué es la Conversation](#out-of-character-or-part-of-the-story).
 
 Si no funcionó: en el selector solo aparecen los chats que aún no están enlazados. Desenlaza primero el otro chat.
 
@@ -30,24 +30,42 @@ Para empezar desde un chat de Game, abre **Chat Settings → Connected Chats** e
 
 Abre **Chat Settings → Connected Chats** y haz clic en el botón de desenlazar (su etiqueta es **Disconnect**). Esto también borra las influencias pendientes y las notas guardadas ligadas al enlace. Eliminar un chat también lo desconecta.
 
-<a id="follow-roleplay-time"></a>
+<a id="out-of-character-or-part-of-the-story"></a>
 
-## Seguir el tiempo del Roleplay
+## Fuera de personaje o parte de la historia
 
-**Follow roleplay time** (Seguir el tiempo del Roleplay) es un interruptor de la sección **Connected Chats** de una Conversation enlazada con un chat de Roleplay o de Game. También lo muestra una Conversation que un personaje de Roleplay abrió con un mensaje directo, y entonces sigue a ese Roleplay. Está desactivado de forma predeterminada, así que un enlace usado para hablar fuera de personaje sigue funcionando como antes.
+Debajo del chat enlazado, **Connected Chats** pregunta qué es la Conversation (**The Conversation is**, es decir, La Conversation es). La elección es la misma en los ajustes de ambos chats, así que puedes cambiarla desde cualquiera de los dos:
+
+- **Out of character** (Fuera de personaje): hablas del roleplay desde fuera. La historia y la Conversation quedan separadas: lo que escribes allí no forma parte de la historia, y los mensajes entre tú y un personaje van a chats privados. Un enlace nuevo empieza así.
+- **Part of the story** (Parte de la historia): tú y los personajes se escriben mensajes de texto en la Conversation, dentro del roleplay. Consulta [Cuando el enlace es parte de la historia](#when-the-link-is-part-of-the-story).
+
+Puedes cambiar en cualquier momento. Lo que se dijo mientras la Conversation estaba fuera de personaje queda fuera de la historia después de cambiar.
+
+Algunos enlaces empiezan de otra forma o no tienen opción:
+
+- Al enlazar un chat privado con el Roleplay que lo abrió, sigue siendo parte de la historia, porque ya lo era.
+- Los enlaces anteriores a esta opción siguen funcionando como antes: parte de la historia si **Follow roleplay time** (Seguir el tiempo del Roleplay) o **Allow character DMs** estaba activado, fuera de personaje si no. Si un enlace así está ahora fuera de personaje, los mensajes de la historia ya no llegan a él.
+- Un enlace con un Game no tiene opción, ni tampoco una escena en curso.
+
+<a id="count-the-roleplay-as-time-together"></a>
+
+## Contar el Roleplay como tiempo juntos
+
+**Roleplay counts as time together** (El Roleplay cuenta como tiempo juntos) es un interruptor de la sección **Connected Chats** de una Conversation enlazada con un Roleplay. Con un Game se llama **Game counts as time together** (El Game cuenta como tiempo juntos). Un chat privado que abrió un Roleplay también lo muestra, y entonces cuenta ese Roleplay. Está desactivado de forma predeterminada y antes se llamaba **Follow roleplay time**.
 
 Cuando está activado, tu tiempo con los personajes del chat enlazado cuenta como tiempo con ellos en la Conversation:
 
 - Los mensajes autónomos esperan mientras juegas el chat enlazado. Un turno nuevo allí termina una serie de mensajes de seguimiento en curso, igual que lo haría una respuesta en la Conversation. Los tiempos, las esperas y el límite diario no cambian.
 - Los mensajes autónomos ya no les dicen a los personajes que has estado en silencio o ausente.
 - **Last contact** en la tarjeta de presencia cuenta los mensajes de los personajes en el chat enlazado.
-- El enlace pasa a ser parte de la historia. Consulta [Cuando el enlace es parte de la historia](#when-the-link-is-part-of-the-story).
+
+Funciona igual si la Conversation está fuera de personaje o es parte de la historia.
 
 <a id="when-the-link-is-part-of-the-story"></a>
 
 ## Cuando el enlace es parte de la historia
 
-Un enlace entre una Conversation y un Roleplay cuenta como parte de la historia cuando **Follow roleplay time** está activado en la Conversation, o **Allow character DMs** está activado en el Roleplay. Entonces la Conversation consiste en mensajes de texto entre tú y los personajes de la historia, no en un chat sobre la historia desde fuera:
+Entonces la Conversation consiste en mensajes de texto entre tú y los personajes de la historia, no en un chat sobre la historia desde fuera:
 
 - El Roleplay recibe lo que la Conversation le pasa como mensajes de texto que los personajes conocen, no como notas fuera de personaje.
 - El Roleplay ya no ofrece a sus personajes la etiqueta `<ooc>`.
@@ -116,7 +134,11 @@ Las tarjetas muestran lo que pasó de un chat al otro. Cada una tiene un botón 
 
 ### Escribir a un personaje desde la historia
 
-Para escribir a un personaje sin salir del Roleplay, abre el menú más junto al cuadro de mensaje y elige **Text a character** (Escribir a un personaje), o escribe `/dm`. Elige a quién escribes y redacta el mensaje. Con una Conversation enlazada, la lista también empieza con **Everyone in the linked chat** (Todos en el chat enlazado): el mensaje entra como uno normal y el grupo responde como de costumbre. Cuando eliges a un personaje y el chat enlazado tiene varios, el mensaje empieza con `@Name`, para que ese personaje responda. Con una Conversation enlazada, **Send to** (Enviar a) te deja elegir **Linked chat** (Chat enlazado) o **Private chat** (Chat privado). Sin enlace, o cuando ese personaje no está en el chat enlazado, el mensaje va a un chat privado con él, que Marinara crea la primera vez.
+Para escribir a un personaje sin salir del Roleplay, abre el menú más junto al cuadro de mensaje y elige **Text a character** (Escribir a un personaje), o escribe `/dm`. Elige a quién escribes y redacta el mensaje. Con una Conversation enlazada, la lista también empieza con **Everyone in the linked chat** (Todos en el chat enlazado): el mensaje entra como uno normal y el grupo responde como de costumbre. Cuando eliges a un personaje y el chat enlazado tiene varios, el mensaje empieza con `@Name`, para que ese personaje responda. **Send to** (Enviar a) te deja elegir **Linked chat** (Chat enlazado) o **Private chat** (Chat privado). Sin una Conversation enlazada, o cuando ese personaje no está en ella, el mensaje va a un chat privado con él, que Marinara crea la primera vez.
+
+Cuando la Conversation enlazada está [fuera de personaje](#out-of-character-or-part-of-the-story), los mensajes a un solo personaje van siempre al chat privado y no hay **Send to**. Un mensaje a **Everyone in the linked chat** es entonces un mensaje corriente fuera de personaje: el grupo responde allí como de costumbre, el Roleplay no muestra ninguna tarjeta y el narrador no lo lee.
+
+Para cualquier otro mensaje:
 
 - El mensaje llega como tuyo en ese chat, bajo una tarjeta **From** con el nombre del Roleplay y el punto en que está la historia.
 - El personaje responde de inmediato, aunque su horario diga que está ocupado o desconectado. La historia lleva su propio tiempo, así que la respuesta omite el horario en tiempo real del personaje y el estado que este fija. Si lo pones en **Offline** con `/status`, también responde, como si hubiera mirado su teléfono. En una Conversation grupal responde el personaje que elegiste: el `@Name` dirige al grupo hacia él. A un mensaje para **Everyone in the linked chat** responden los hablantes habituales.
@@ -131,7 +153,7 @@ Para escribir a un personaje sin salir del Roleplay, abre el menú más junto al
 /dm group Who wants to come hang out?
 ```
 
-Con `group`, el mensaje va a todos en el chat enlazado, sin elegir a ningún personaje.
+Con `group`, el mensaje va a todos en el chat enlazado, sin elegir a ningún personaje. Si ese chat está fuera de personaje, es un mensaje corriente allí y no forma parte de la historia.
 
 ### Conversation Notes
 
@@ -149,6 +171,6 @@ Para mantener el control dentro de Chat Settings, elige **Put back in Chat Setti
 
 - **Discord webhook URL**: un cuadro sin etiqueta, solo con un marcador de posición que empieza por `https://discord.com/api/webhooks/`. Pega una URL de webhook para reflejar los mensajes del chat en un canal de Discord. Tiene su propia guía.
 - **Allow Noodle references** (Permitir referencias de Noodle): permite que la línea de tiempo de Noodle extraiga mensajes recientes de este chat. Está desactivado de forma predeterminada y solo aparece cuando Noodle está instalado.
-- **Allow character DMs** (Permitir mensajes directos de personajes), en Roleplay: permite que un personaje de Roleplay abra un nuevo mensaje directo de Conversation contigo desde dentro de la historia. Está desactivado de forma predeterminada y funciona incluso sin enlace. Si el Roleplay está enlazado con una Conversation y el personaje está en ella, el mensaje llega allí en su lugar; un personaje que no está en ella te escribe en un chat privado. Encima del mensaje, una tarjeta **From** con el nombre del Roleplay muestra el mensaje del Roleplay al que responde. El personaje lee esa tarjeta como contexto de la historia, no como algo que escribiste tú en el mensaje directo. La respuesta del Roleplay muestra una tarjeta **Text from** donde se envió el mensaje directo, y el narrador lo recuerda en turnos posteriores. El narrador también puede enviar un mensaje directo a un chat privado con ese personaje en lugar del enlazado.
+- **Allow character DMs** (Permitir mensajes directos de personajes), en Roleplay: permite que un personaje de Roleplay abra un nuevo mensaje directo de Conversation contigo desde dentro de la historia. Está desactivado de forma predeterminada y funciona incluso sin enlace. Si el Roleplay está enlazado con una Conversation que es parte de la historia y el personaje está en ella, el mensaje llega allí en su lugar. Todos los demás te escriben en un chat privado. Encima del mensaje, una tarjeta **From** con el nombre del Roleplay muestra el mensaje del Roleplay al que responde. El personaje lee esa tarjeta como contexto de la historia, no como algo que escribiste tú en el mensaje directo. La respuesta del Roleplay muestra una tarjeta **Text from** donde se envió el mensaje directo, y el narrador lo recuerda en turnos posteriores. El narrador también puede enviar un mensaje directo a un chat privado con ese personaje en lugar del enlazado.
 
 Mientras respondes al mensaje directo de un personaje, a la Conversation se le dice que se trata de mensajes de texto y que encontrarse en persona con ese personaje continúa en el Roleplay. Pasa lo que resulta de esos mensajes de texto con `[influence]` cuando ese comando está activado, en lugar de iniciar una escena con `[scene]`. Los planes con otros personajes del mismo chat todavía pueden iniciar una escena.
