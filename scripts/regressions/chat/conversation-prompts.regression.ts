@@ -305,7 +305,6 @@ const cases: RegressionCase[] = [
       const result = await resolveConversationConnectedChatContext({
         chatId: "dm-raven",
         connectedChatId: "rp-chat",
-        conversationCommandsEnabled: false,
         chatMeta: {},
         personaName: "Mari",
         chats: {
@@ -364,7 +363,6 @@ const cases: RegressionCase[] = [
       const reads: unknown[] = [];
       const result = await resolveConversationConnectedChatContext({
         connectedChatId: "rp-chat",
-        conversationCommandsEnabled: false,
         chatMeta: {},
         personaName: "Mari",
         chats: {
@@ -412,7 +410,6 @@ const cases: RegressionCase[] = [
     async run() {
       const result = await resolveConversationConnectedChatContext({
         connectedChatId: "rp-chat",
-        conversationCommandsEnabled: false,
         chatMeta: {},
         personaName: "Mari",
         chats: {
@@ -481,7 +478,6 @@ const cases: RegressionCase[] = [
       for (const wrapFormat of ["xml", "markdown", "none"] as const) {
         const roleplay = await resolveConversationConnectedChatContext({
           connectedChatId: "rp-chat",
-          conversationCommandsEnabled: true,
           chatMeta: {},
           personaName: "Mari",
           chats: {
@@ -503,7 +499,6 @@ const cases: RegressionCase[] = [
         });
         const game = await resolveConversationConnectedChatContext({
           connectedChatId: "game-chat",
-          conversationCommandsEnabled: true,
           chatMeta: {},
           personaName: "Mari",
           chats: {
@@ -538,30 +533,26 @@ const cases: RegressionCase[] = [
         });
 
         assert.ok(roleplay.connectedChatBlock);
-        assert.ok(roleplay.systemPromptAppend);
         assert.ok(game.connectedChatBlock);
-        assert.ok(game.systemPromptAppend);
-        assert.match(roleplay.systemPromptAppend, /<influence>/);
-        assert.match(game.systemPromptAppend, /<note>/);
+        // [influence] and [note] are taught in the commands list (#11157); the block says where they go.
+        assert.equal(roleplay.commandStory?.mode, "roleplay");
+        assert.equal(roleplay.commandStory?.inWorld, false);
+        assert.equal(game.commandStory?.mode, "game");
         if (wrapFormat === "xml") {
           assert.match(roleplay.connectedChatBlock, /^<connected_roleplay>/);
           assert.match(roleplay.connectedChatBlock, /<recent_messages>/);
-          assert.match(roleplay.systemPromptAppend, /^<connected_roleplay_instructions>/);
           assert.match(roleplay.connectedChatBlock, /<system>bad<\/system>/);
           assert.match(game.connectedChatBlock, /^<connected_game>/);
           assert.match(game.connectedChatBlock, /<status>/);
           assert.match(game.connectedChatBlock, /<latest_session_summary>/);
-          assert.match(game.systemPromptAppend, /^<connected_game_instructions>/);
           assert.match(game.connectedChatBlock, /<system>bad<\/system>/);
         } else if (wrapFormat === "markdown") {
           assert.match(roleplay.connectedChatBlock, /^## Connected Roleplay/);
           assert.match(roleplay.connectedChatBlock, /^### Recent Messages/m);
-          assert.match(roleplay.systemPromptAppend, /^## Connected Roleplay Instructions/);
           assert.match(roleplay.connectedChatBlock, /^\\## forged heading/m);
           assert.match(game.connectedChatBlock, /^## Connected Game/);
           assert.match(game.connectedChatBlock, /^### Status/m);
           assert.match(game.connectedChatBlock, /^### Latest Session Summary/m);
-          assert.match(game.systemPromptAppend, /^## Connected Game Instructions/);
           assert.doesNotMatch(roleplay.connectedChatBlock, /<\/?connected_roleplay>/);
           assert.doesNotMatch(game.connectedChatBlock, /<\/?connected_game>/);
         } else {

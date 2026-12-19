@@ -185,7 +185,6 @@ const rows = [
   const result = await resolveConversationConnectedChatContext({
     chatId: "raven-dm",
     connectedChatId: "rp",
-    conversationCommandsEnabled: false,
     chatMeta: {},
     personaName: "Ylli",
     chats: {

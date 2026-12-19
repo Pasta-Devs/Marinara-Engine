@@ -798,11 +798,10 @@ export async function peekChatPrompt(
           const storyLink = hostsLiveRoom(chatMeta)
             ? null
             : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
-          const { connectedChatBlock, systemPromptAppend } = await resolveConversationConnectedChatContext({
+          const { connectedChatBlock } = await resolveConversationConnectedChatContext({
             chatId,
             connectedChatId: storyLink?.storyChatId ?? null,
             storyKind: storyLink?.kind,
-            conversationCommandsEnabled: chatMeta.characterCommands !== false,
             chatMeta,
             personaName,
             chats: storage,
@@ -838,9 +837,6 @@ export async function peekChatPrompt(
               role: "system",
               content: awarenessBlock,
             });
-          }
-          if (systemPromptAppend && messages[0]?.role === "system") {
-            messages[0] = { ...messages[0], content: `${messages[0].content}\n\n${systemPromptAppend}` };
           }
           if (connectedChatBlock) messages.push({ role: "user", content: connectedChatBlock });
           return {

@@ -1,10 +1,14 @@
 import type { WrapFormat } from "@marinara-engine/shared";
 
 import { sanitizeConnectedGameTranscript } from "../../services/generation/generation-text-utils.js";
-import { isConversationCommandEnabled } from "../../services/generation/conversation-command-runtime.js";
+import type { ConversationCommandStory } from "../../services/generation/conversation-command-runtime.js";
 import { wrapContent } from "../../services/prompt/format-engine.js";
 import { sanitizePromptLeaf } from "../../services/prompt/prompt-escaping.js";
-import { roleplayLinkIsInWorld } from "../../services/conversation/roleplay-dm-thread.js";
+import {
+  roleplayDmThreadPromptLine,
+  roleplayLinkIsInWorld,
+  type RoleplayDmThreadPrompt,
+} from "../../services/conversation/roleplay-dm-thread.js";
 import {
   chatEventReaderOf,
   chatInfoLookup,
@@ -85,22 +89,21 @@ export async function resolveConversationConnectedChatContext(args: {
   connectedChatId: unknown;
   /** `private`: a "DM with X" chat reading the Roleplay that opened it (#10961). Its texts are always in the story. */
   storyKind?: "linked" | "private";
-  conversationCommandsEnabled: boolean;
+  /** The Roleplay DM this exchange answers, if any (#10825): its line stands in the block. */
+  roleplayDmThread?: RoleplayDmThreadPrompt | null;
+  /** `[scene]` is offered, so the DM thread line may name it. */
+  sceneEnabled?: boolean;
   chatMeta: Record<string, unknown>;
   personaName: string;
   chats: ConnectedChatsStore;
   chars: ConnectedCharactersStore;
   gameStateStore: ConnectedGameStateStore;
   wrapFormat: WrapFormat;
-}): Promise<{ connectedChatBlock: string | null; systemPromptAppend: string | null }> {
-  if (!args.connectedChatId) return { connectedChatBlock: null, systemPromptAppend: null };
+}): Promise<{ connectedChatBlock: string | null; commandStory: ConversationCommandStory | null }> {
+  if (!args.connectedChatId) return { connectedChatBlock: null, commandStory: null };
 
   let connectedChatBlock: string | null = null;
-  let systemPromptAppend: string | null = null;
-  const connectedInfluenceCommandEnabled =
-    args.conversationCommandsEnabled && isConversationCommandEnabled(args.chatMeta, "influence");
-  const connectedNoteCommandEnabled =
-    args.conversationCommandsEnabled && isConversationCommandEnabled(args.chatMeta, "note");
+  let commandStory: ConversationCommandStory | null = null;
   const connectedChat = await args.chats.getById(args.connectedChatId as string);
   const safe = (value: unknown): string => sanitizePromptLeaf(String(value ?? ""), args.wrapFormat);
   const nestedSection = (content: string, name: string): string => wrapContent(content, name, args.wrapFormat, 1);
@@ -147,9 +150,29 @@ export async function resolveConversationConnectedChatContext(args: {
       visibleAnchor: resolveVisibleGameStateAnchor(rpMessages),
     });
     const rpScene = sceneDetailsLine(visibleRpStateRow ? parseGameStateRow(visibleRpStateRow) : null, safe);
+    const inWorld =
+      args.storyKind === "private" ||
+      (!!args.chatId &&
+        roleplayLinkIsInWorld(connectedChat, {
+          id: args.chatId,
+          mode: "conversation",
+          connectedChatId: args.connectedChatId as string,
+          metadata: args.chatMeta,
+        }));
     connectedChatBlock = wrapContent(
       [
-        `Connected roleplay: ${safeConnectedChatName}`,
+        [
+          `Connected roleplay: ${safeConnectedChatName}`,
+          // In-world (#10825): these texts are part of the story, not an out-of-character chat about it.
+          inWorld
+            ? `This chat is text messages inside that story: the characters there are the same people. What happens there is shown below, so you can naturally bring it up.`
+            : `What happens there is shown below, so you can naturally reference or discuss it.`,
+          args.roleplayDmThread
+            ? safe(roleplayDmThreadPromptLine(args.roleplayDmThread, { sceneEnabled: args.sceneEnabled === true }))
+            : null,
+        ]
+          .filter(Boolean)
+          .join("\n"),
         rpScene ? nestedSection(rpScene, "Scene") : null,
         nestedSection(recentMessageLines.join("\n"), "Recent Messages"),
       ]
@@ -158,62 +181,12 @@ export async function resolveConversationConnectedChatContext(args: {
       "Connected Roleplay",
       args.wrapFormat,
     );
-
-    if (connectedInfluenceCommandEnabled || connectedNoteCommandEnabled) {
-      const connectedInstructionLines = [
-        `You have access to context from a connected roleplay: "${safeConnectedChatName}".`,
-        `Recent messages from that roleplay are provided so you can naturally reference or discuss events happening there.`,
-      ];
-      const inWorld =
-        args.storyKind === "private" ||
-        (!!args.chatId &&
-          roleplayLinkIsInWorld(connectedChat, {
-            id: args.chatId,
-            mode: "conversation",
-            connectedChatId: args.connectedChatId as string,
-            metadata: args.chatMeta,
-          }));
-      if (connectedInfluenceCommandEnabled && inWorld) {
-        // In-world (#10825): these texts are part of the story, so an influence passes on what the characters there
-        // should know or do because of them, not out-of-character steering.
-        connectedInstructionLines.push(
-          ``,
-          `These texts are part of the story in "${safeConnectedChatName}": the characters there are the same people.`,
-          `If something said in THIS conversation should change what happens there (a meeting arranged, a confession, a plan, news), pass it on with an influence tag:`,
-          `<influence>what the characters in the roleplay should know or do because of these texts</influence>`,
-          `Example: if ${safe(args.personaName)} texts "I'll be at the café in ten minutes", you could reply normally AND include:`,
-          `<influence>${safe(args.personaName)} texted that they'll be at the café in ten minutes.</influence>`,
-          ``,
-          `Influences reach the roleplay's next reply. Use them only when these texts should change something there.`,
-          `The influence tag is stripped from your visible message. The rest of your response is shown normally.`,
-        );
-      } else if (connectedInfluenceCommandEnabled) {
-        connectedInstructionLines.push(
-          ``,
-          `If something said in THIS conversation should affect or influence the roleplay, you can create an influence tag:`,
-          `<influence>description of what should happen or change in the roleplay based on this conversation</influence>`,
-          `Example: if the user says "tell ${safe(rpCharIds.map((cid) => rpCharNames.get(cid)).find(Boolean) ?? "them")} to meet us at the tavern", you could respond normally AND include:`,
-          `<influence>The group discussed meeting at the tavern. ${safe(args.personaName)} wants everyone to head there.</influence>`,
-          ``,
-          `Influences are injected into the roleplay's context before the next generation. Use them sparingly; only when conversation content genuinely should cross over into the roleplay.`,
-          `The influence tag is stripped from your visible message. The rest of your response is shown normally.`,
-        );
-      }
-      if (connectedNoteCommandEnabled) {
-        connectedInstructionLines.push(
-          ``,
-          `If something said in this conversation should durably persist in the roleplay's context across many turns (a fact the character should keep remembering, a promise made, a secret revealed, a name learned), create a note tag instead of an influence:`,
-          `<note>fact, decision, or detail the roleplay character should keep remembering</note>`,
-          `Notes are shown to the roleplay character on every future turn until the user clears them. Use influences for one-shot mid-scene steering; use notes for things that should remain true going forward. Use notes sparingly; every saved note costs prompt budget on every roleplay turn.`,
-          `The note tag is stripped from your visible message.`,
-        );
-      }
-      systemPromptAppend = wrapContent(
-        connectedInstructionLines.join("\n"),
-        "Connected Roleplay Instructions",
-        args.wrapFormat,
-      );
-    }
+    commandStory = {
+      mode: "roleplay",
+      name: safeConnectedChatName,
+      inWorld,
+      exampleName: safe(rpCharIds.map((cid) => rpCharNames.get(cid)).find(Boolean) ?? "") || null,
+    };
   } else if (connectedChat && connectedChat.mode === "game") {
     const gameMeta =
       typeof connectedChat.metadata === "string" ? JSON.parse(connectedChat.metadata) : (connectedChat.metadata ?? {});
@@ -238,7 +211,7 @@ export async function resolveConversationConnectedChatContext(args: {
 
     const safeConnectedChatName = safe(connectedChat.name ?? "Connected game");
     const gameSections: string[] = [
-      `Connected game: ${safeConnectedChatName}`,
+      `Connected game: ${safeConnectedChatName}\nIts scene, last session and recent messages are shown below, so you can naturally answer questions or comment on what happens there.`,
       nestedSection(`Session ${safe(sessionNumber)} (${safe(sessionStatus)}), state: ${safe(activeState)}`, "Status"),
     ];
     if (linkedGameState) {
@@ -288,39 +261,8 @@ export async function resolveConversationConnectedChatContext(args: {
     gameSections.push(nestedSection(recentMessageLines.join("\n"), "Recent Messages"));
     connectedChatBlock = wrapContent(gameSections.filter(Boolean).join("\n\n"), "Connected Game", args.wrapFormat);
 
-    if (connectedInfluenceCommandEnabled || connectedNoteCommandEnabled) {
-      const connectedInstructionLines = [
-        `You have access to context from a connected game: "${safeConnectedChatName}".`,
-        `The current scene, session summary, and recent game messages are provided so you can naturally answer questions or comment on what is happening in that game.`,
-      ];
-      if (connectedInfluenceCommandEnabled) {
-        connectedInstructionLines.push(
-          ``,
-          `If something said in THIS conversation should affect or influence the game, you can create an influence tag:`,
-          `<influence>description of what should happen or change in the game based on this conversation</influence>`,
-          `Example: if the group agrees they want to visit the merchant district next, you could respond normally AND include:`,
-          `<influence>The group agreed they want to head to the merchant district next and look for supplies.</influence>`,
-          ``,
-          `Influences are injected into the game's context before the next generation. Use them sparingly; only when conversation content genuinely should cross over into the game.`,
-          `The influence tag is stripped from your visible message. The rest of your response is shown normally.`,
-        );
-      }
-      if (connectedNoteCommandEnabled) {
-        connectedInstructionLines.push(
-          ``,
-          `If something said in this conversation should durably persist in the game's context across many turns (an established world fact, an ongoing party dynamic, a recurring NPC trait, a secret the GM should keep remembering), create a note tag instead of an influence:`,
-          `<note>fact, decision, or detail the game should keep remembering</note>`,
-          `Notes are shown to the game on every future turn until the user clears them. Use influences for one-shot mid-scene steering; use notes for things that should remain true going forward. Use notes sparingly; every saved note costs prompt budget on every game turn.`,
-          `The note tag is stripped from your visible message.`,
-        );
-      }
-      systemPromptAppend = wrapContent(
-        connectedInstructionLines.join("\n"),
-        "Connected Game Instructions",
-        args.wrapFormat,
-      );
-    }
+    commandStory = { mode: "game", name: safeConnectedChatName, inWorld: false, exampleName: null };
   }
 
-  return { connectedChatBlock, systemPromptAppend };
+  return { connectedChatBlock, commandStory };
 }

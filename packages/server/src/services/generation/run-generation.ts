@@ -772,11 +772,7 @@ import { appendConversationCustomAssetAdvertisements } from "../../routes/genera
 import { injectConnectedConversationPromptBlocks } from "../../routes/generate/connected-conversation-injections.js";
 import { resolveConversationConnectedChatContext } from "../../routes/generate/conversation-connected-context.js";
 import { storyChatIdOf, storyLinkOf } from "../conversation/story-link.js";
-import {
-  characterNameLookup,
-  describeRoleplayDmThread,
-  roleplayDmThreadPromptLine,
-} from "../conversation/roleplay-dm-thread.js";
+import { characterNameLookup, describeRoleplayDmThread } from "../conversation/roleplay-dm-thread.js";
 import {
   buildConversationCurrentContextBlock,
   replaceConversationContextBlockForTarget,
@@ -4756,22 +4752,25 @@ export function createGenerationRunner(
                 getChat: (id) => chats.getById(id),
                 characterName: characterNameLookup(chars),
               });
-          const roleplayDmThreadOptions = {
-            influenceEnabled: conversationCommandsEnabled && isConversationCommandEnabled(chatMeta, "influence"),
+          // The story this chat belongs to: its link, or for a private Roleplay DM thread the Roleplay it came from.
+          const storyLink = roomPolicy ? null : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
+          const { connectedChatBlock, commandStory } = await resolveConversationConnectedChatContext({
+            chatId: input.chatId,
+            connectedChatId: storyLink?.storyChatId ?? null,
+            storyKind: storyLink?.kind,
+            roleplayDmThread,
             sceneEnabled: conversationCommandsEnabled && isConversationCommandEnabled(chatMeta, "scene"),
-          };
-          if (roleplayDmThread) {
-            conversationSystemPrompt +=
-              "\n\n" +
-              wrapContent(
-                roleplayDmThreadPromptLine(roleplayDmThread, roleplayDmThreadOptions),
-                "Roleplay DM Thread",
-                wrapFormat,
-              );
-          }
+            chatMeta,
+            personaName,
+            chats,
+            chars,
+            gameStateStore,
+            wrapFormat,
+          });
 
           conversationCommandsReminder = await buildConversationCommandsReminder({
             roleplayDmThread,
+            story: commandStory,
             enabled: conversationCommandsEnabled,
             chatMode,
             chatMeta,
@@ -4892,25 +4891,6 @@ export function createGenerationRunner(
               promptTimeZone,
               wrapFormat,
             );
-          }
-
-          // The story this chat belongs to: its link, or for a private Roleplay DM thread the Roleplay it came from.
-          const storyLink = roomPolicy ? null : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
-          const { connectedChatBlock, systemPromptAppend: connectedChatSystemPrompt } =
-            await resolveConversationConnectedChatContext({
-              chatId: input.chatId,
-              connectedChatId: storyLink?.storyChatId ?? null,
-              storyKind: storyLink?.kind,
-              conversationCommandsEnabled,
-              chatMeta,
-              personaName,
-              chats,
-              chars,
-              gameStateStore,
-              wrapFormat,
-            });
-          if (connectedChatSystemPrompt) {
-            conversationSystemPrompt += "\n\n" + connectedChatSystemPrompt;
           }
 
           conversationImportantMemoryBlock = preparedHistory.importantMemoryBlock;

@@ -58,8 +58,6 @@ export type RoleplayDmThreadPrompt = {
   /** The player sent the first text, from the Roleplay (/dm). */
   fromUser?: boolean;
   roleplayName: string;
-  /** The thread can pass things on with <influence>: the Roleplay is its linked chat, or the one a private chat came from. */
-  linked: boolean;
 };
 
 /**
@@ -87,8 +85,6 @@ export async function describeRoleplayDmThread(args: {
   return {
     characterName: thread.characterId ? await args.characterName(thread.characterId) : null,
     roleplayName: roleplay.name?.trim() || "the roleplay",
-    // A private DM chat passes things on to the Roleplay that opened it too (#10961).
-    linked: roleplay === linked || !linkedId,
     ...(thread.fromUser ? { fromUser: true } : {}),
   };
 }
@@ -96,22 +92,15 @@ export async function describeRoleplayDmThread(args: {
 /**
  * Tells the Conversation that a reply thread to a Roleplay DM is texting, and that meeting in person continues in the
  * Roleplay. It names the sender so other characters' plans in the chat (a shopping trip, an invitation) keep [scene].
- * Never suggests a command that is switched off.
+ * What to pass on is the influence command's own line, next to the other commands. Never names [scene] when it is off.
  */
-export function roleplayDmThreadPromptLine(
-  thread: RoleplayDmThreadPrompt,
-  options: { influenceEnabled: boolean; sceneEnabled: boolean },
-): string {
+export function roleplayDmThreadPromptLine(thread: RoleplayDmThreadPrompt, options: { sceneEnabled: boolean }): string {
   const who = thread.characterName ?? "the character";
-  const handoff =
-    thread.linked && options.influenceEnabled
-      ? "pass that on with <influence> so it continues there"
-      : "leave meeting in person to that roleplay";
   return [
     thread.fromUser
-      ? `This exchange started with a text the user sent ${thread.characterName ?? "a character"} from the roleplay "${thread.roleplayName}". It is texting: being together in person happens in that roleplay.`
-      : `This exchange answers a text ${thread.characterName ?? "a character"} sent in the roleplay "${thread.roleplayName}". It is texting: being together in person happens in that roleplay.`,
-    `If it leads to meeting ${who}, ${handoff}${options.sceneEnabled ? " instead of starting a [scene]" : ""}. Other plans in this chat are not affected.`,
+      ? `This exchange started with a text the user sent ${thread.characterName ?? "a character"} from that roleplay. It is texting.`
+      : `This exchange answers a text ${thread.characterName ?? "a character"} sent in that roleplay. It is texting.`,
+    `Being together with ${who} in person happens in the roleplay${options.sceneEnabled ? ", not in a [scene] here" : ""}. Other plans in this chat are not affected.`,
   ].join(" ");
 }
 

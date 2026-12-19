@@ -1335,12 +1335,10 @@ export async function prepareDryRun(
     const storyLink = hostsLiveRoom(chatMeta)
       ? null
       : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
-    const conversationCommandsEnabled = chatMeta.characterCommands !== false;
-    const { connectedChatBlock, systemPromptAppend } = await resolveConversationConnectedChatContext({
+    const { connectedChatBlock } = await resolveConversationConnectedChatContext({
       chatId,
       connectedChatId: storyLink?.storyChatId ?? null,
       storyKind: storyLink?.kind,
-      conversationCommandsEnabled,
       chatMeta,
       personaName,
       chats,
@@ -1371,11 +1369,10 @@ export async function prepareDryRun(
     finalMessages = [
       {
         role: "system" as const,
-        content:
-          formatConversationInstructionsForWrap(
-            `${renderedConversationPrompt}\n${CONVERSATION_NO_REPEAT_INSTRUCTION}`,
-            wrapFormat,
-          ) + (systemPromptAppend ? `\n\n${systemPromptAppend}` : ""),
+        content: formatConversationInstructionsForWrap(
+          `${renderedConversationPrompt}\n${CONVERSATION_NO_REPEAT_INSTRUCTION}`,
+          wrapFormat,
+        ),
       },
       ...finalMessages,
       ...(connectedChatBlock ? [{ role: "user" as const, content: connectedChatBlock }] : []),
