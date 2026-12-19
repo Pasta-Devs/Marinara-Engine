@@ -1,6 +1,6 @@
 # Connecter un chat Conversation à un chat Roleplay ou Game
 
-Relie un chat Conversation à un chat Roleplay ou Game pour que les deux partagent le contexte. Avec un Roleplay, tu choisis ce qu'est la Conversation : un endroit pour parler de l'histoire hors personnage (OOC), ou tes messages texte avec les personnages à l'intérieur de celle-ci.
+Relie un chat Conversation à un chat Roleplay ou Game pour que les deux partagent le contexte. Avec un Roleplay, tu choisis ce qu'est la Conversation : un endroit pour parler de l'histoire hors personnage (OOC), ou tes messages texte avec les personnages à l'intérieur de l'histoire.
 
 La section **Connected Chats** (chats connectés) de **Chat Settings** (réglages du chat) regroupe deux fonctionnalités différentes. Un lien **Connected Chats** est un à un, et tu le crées à la main. **Cross-Chat Awareness** (conscience entre chats) est un interrupteur qui fonctionne tout seul et permet à un personnage de se souvenir de ses autres chats Conversation.
 
@@ -34,10 +34,10 @@ Ouvre **Chat Settings → Connected Chats** et clique sur le bouton de déliaiso
 
 ## Hors personnage ou partie de l'histoire
 
-Sous le chat lié, **Connected Chats** demande ce qu'est la Conversation (**The Conversation is**, c'est-à-dire la Conversation est). Le choix est le même dans les réglages des deux chats, tu peux donc le changer depuis l'un ou l'autre :
+Sous le chat lié, **Connected Chats** affiche l'option **The Conversation is** (la Conversation est). Le choix est le même dans les réglages des deux chats, tu peux donc le changer depuis l'un ou l'autre :
 
-- **Out of character** (hors personnage) : tu parles du roleplay de l'extérieur. L'histoire et la Conversation restent séparées : ce que tu écris là-bas ne fait pas partie de l'histoire, et les messages entre toi et un personnage vont dans des chats privés. Un nouveau lien commence ainsi.
-- **Part of the story** (partie de l'histoire) : toi et les personnages vous écrivez des messages texte dans la Conversation, à l'intérieur du roleplay. Voir [Quand le lien fait partie de l'histoire](#when-the-link-is-part-of-the-story).
+- **Out of character** (hors personnage) : tu parles du roleplay de l'extérieur. L'histoire et la Conversation restent séparées : ce que tu y écris ne fait pas partie de l'histoire, et les messages entre toi et un personnage vont dans des chats privés. Un nouveau lien commence ainsi.
+- **Part of the story** (partie de l'histoire) : toi et les personnages, vous vous envoyez des messages texte dans la Conversation, à l'intérieur du roleplay. Voir [Quand le lien fait partie de l'histoire](#when-the-link-is-part-of-the-story).
 
 Tu peux changer à tout moment. Ce qui a été dit pendant que la Conversation était hors personnage reste en dehors de l'histoire après le changement.
 
@@ -51,7 +51,7 @@ Certains liens démarrent autrement ou n'offrent pas de choix :
 
 ## Compter le Roleplay comme du temps passé ensemble
 
-**Roleplay counts as time together** (le Roleplay compte comme du temps ensemble) est un interrupteur de la section **Connected Chats** d'une Conversation liée à un Roleplay. Avec un Game, il s'appelle **Game counts as time together** (le Game compte comme du temps ensemble). Un chat privé qu'un Roleplay a ouvert l'affiche aussi, et compte alors ce Roleplay. Il est désactivé par défaut et s'appelait avant **Follow roleplay time**.
+**Roleplay counts as time together** (le Roleplay compte comme du temps passé ensemble) est un interrupteur de la section **Connected Chats** d'une Conversation liée à un Roleplay. Avec un Game, il s'appelle **Game counts as time together** (le Game compte comme du temps passé ensemble). Un chat privé qu'un Roleplay a ouvert l'affiche aussi, et compte alors ce Roleplay. Il est désactivé par défaut et s'appelait auparavant **Follow roleplay time**.
 
 Quand il est activé, ton temps passé avec les personnages du chat lié compte comme du temps passé avec eux dans la Conversation :
 
@@ -59,13 +59,13 @@ Quand il est activé, ton temps passé avec les personnages du chat lié compte 
 - Les messages autonomes ne disent plus aux personnages que tu es resté silencieux ou absent.
 - **Last contact** sur la carte de présence compte les messages des personnages dans le chat lié.
 
-Il fonctionne de la même façon, que la Conversation soit hors personnage ou partie de l'histoire.
+Il fonctionne de la même façon, que la Conversation soit hors personnage ou qu'elle fasse partie de l'histoire.
 
 <a id="when-the-link-is-part-of-the-story"></a>
 
 ## Quand le lien fait partie de l'histoire
 
-La Conversation devient alors un échange de messages texte entre toi et les personnages de l'histoire, et non un chat sur l'histoire vu de l'extérieur :
+La Conversation devient alors un échange de messages texte entre toi et les personnages de l'histoire, et non une discussion sur l'histoire menée de l'extérieur :
 
 - Le Roleplay reçoit ce que la Conversation lui transmet sous forme de messages texte que les personnages connaissent, et non de notes hors personnage.
 - Le Roleplay ne propose plus la balise `<ooc>` à ses personnages.
@@ -153,7 +153,7 @@ Pour tout autre message :
 /dm group Who wants to come hang out?
 ```
 
-Avec `group`, le message va à tout le monde dans le chat lié, sans qu'aucun personnage soit choisi. Quand ce chat est hors personnage, c'est un message ordinaire là-bas et il ne fait pas partie de l'histoire.
+Avec `group`, le message va à tout le monde dans le chat lié, sans qu'aucun personnage soit choisi. Quand ce chat est hors personnage, le message y est un message ordinaire et ne fait pas partie de l'histoire.
 
 ### Conversation Notes
 
@@ -171,6 +171,6 @@ Pour garder la commande dans Chat Settings, choisis **Put back in Chat Settings*
 
 - **Discord webhook URL** : un champ sans étiquette, avec seulement un texte indicatif qui commence par `https://discord.com/api/webhooks/`. Colle l'URL d'un webhook pour recopier les messages du chat dans un salon Discord. Cette fonctionnalité a son propre guide.
 - **Allow Noodle references** (autoriser les références Noodle) : permet à la timeline Noodle de récupérer les messages récents de ce chat. Désactivé par défaut, ce réglage n'apparaît que si Noodle est installé.
-- **Allow character DMs** (autoriser les messages privés des personnages), côté Roleplay : permet à un personnage Roleplay de t'ouvrir un nouveau message privé en mode Conversation depuis l'histoire. Désactivé par défaut, ce réglage fonctionne même sans lien. Si le Roleplay est lié à une Conversation qui fait partie de l'histoire et que le personnage en fait partie, le message arrive là-bas à la place. Les autres t'écrivent dans un chat privé. Au-dessus du message, une carte **From** avec le nom du Roleplay montre le message du Roleplay auquel il répond. Le personnage lit cette carte comme un contexte venu de l'histoire, et non comme quelque chose que tu aurais écrit dans le message privé. La réponse du Roleplay affiche une carte **Text from** à l'endroit où le message privé a été envoyé, et le narrateur s'en souvient aux tours suivants. Le narrateur peut aussi envoyer un message privé à un chat privé avec ce personnage plutôt qu'au chat lié.
+- **Allow character DMs** (autoriser les messages privés des personnages), côté Roleplay : permet à un personnage Roleplay de t'ouvrir un nouveau message privé en mode Conversation depuis l'histoire. Désactivé par défaut, ce réglage fonctionne même sans lien. Si le Roleplay est lié à une Conversation qui fait partie de l'histoire et que le personnage est dans cette Conversation, le message arrive là-bas à la place. Tous les autres personnages t'écrivent dans un chat privé. Au-dessus du message, une carte **From** avec le nom du Roleplay montre le message du Roleplay auquel il répond. Le personnage lit cette carte comme un contexte venu de l'histoire, et non comme quelque chose que tu aurais écrit dans le message privé. La réponse du Roleplay affiche une carte **Text from** à l'endroit où le message privé a été envoyé, et le narrateur s'en souvient aux tours suivants. Le narrateur peut aussi envoyer un message privé à un chat privé avec ce personnage plutôt qu'au chat lié.
 
 Pendant que tu réponds au message privé d'un personnage, la Conversation apprend qu'il s'agit d'échanger des messages texte et que rencontrer ce personnage en personne se poursuit dans le Roleplay. Elle transmet ce qui découle de ces messages texte avec `[influence]` quand cette commande est activée, au lieu de lancer une scène avec `[scene]`. Les projets avec d'autres personnages du même chat peuvent encore lancer une scène.
