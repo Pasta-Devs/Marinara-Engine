@@ -2182,7 +2182,7 @@ function moveTrack(
   ) {
     slay(ctx, target, actor.id, declared.label);
   }
-  dyingTrackMoved(ctx, target, track, from, to);
+  dyingTrackMoved(ctx, target, track, from, to, actor.id);
 }
 
 /** A track dying as a value is kept on, moved by somebody's action or by what a condition does (1.875):
@@ -2194,6 +2194,7 @@ function dyingTrackMoved(
   track: string,
   from: number,
   to: number,
+  sourceId?: string,
 ): void {
   const dying = rulesetDyingValue(ctx.definition);
   if (!dying || !target.sheet || target.defeated) return;
@@ -2201,7 +2202,7 @@ function dyingTrackMoved(
   else if (track === dying.track && target.down && target.dying) {
     if (to >= rulesetDiesAt(ctx.definition, target)) moveDying(ctx, target, "harmed", from, to);
     else if (to > 0) target.stable = false;
-    else if (!target.stable) loseDying(ctx, target, "stabilized", from);
+    else if (!target.stable) loseDying(ctx, target, "stabilized", from, undefined, sourceId);
   }
 }
 
@@ -2792,9 +2793,10 @@ function clearDyingTracks(
   ctx: RulesetCombatContext,
   target: RulesetCombatant,
   cause: "stabilized" | "healed" = "stabilized",
+  sourceId?: string,
 ): void {
   const dying = ctx.combat.dying;
-  if (dying?.kind === "value") loseDying(ctx, target, cause, trackValue(ctx, target, dying.track));
+  if (dying?.kind === "value") loseDying(ctx, target, cause, trackValue(ctx, target, dying.track), undefined, sourceId);
   if (dying?.kind !== "saves") return;
   for (const track of [dying.successes, dying.failures]) {
     const declared = ctx.definition.sheet.live.tracks.find((entry) => entry.id === track);
@@ -2804,11 +2806,16 @@ function clearDyingTracks(
 
 /** Dropped to 0 where dying is a value (1.875), or hurt while stable there, which is the same: dying at
  *  the number a blow or a critical one puts it at, wounded on top. */
-function startDying(ctx: RulesetCombatContext, target: RulesetCombatant, critical: boolean): void {
+function startDying(
+  ctx: RulesetCombatContext,
+  target: RulesetCombatant,
+  critical: boolean,
+  cause: "down" | "harmed" = "down",
+): void {
   const dying = rulesetDyingValue(ctx.definition);
   if (!dying) return;
   if (!ctx.state.droppedThisTurn?.includes(target.id)) (ctx.state.droppedThisTurn ??= []).push(target.id);
-  moveDying(ctx, target, "down", 0, rulesetDyingFrom(ctx.definition, target, dying, critical));
+  moveDying(ctx, target, cause, 0, rulesetDyingFrom(ctx.definition, target, dying, critical));
 }
 
 /** Harm to somebody already down: further gone, or dying afresh where they were stable (1.875). */
@@ -2816,7 +2823,8 @@ function harmedWhileDown(ctx: RulesetCombatContext, target: RulesetCombatant, cr
   const dying = rulesetDyingValue(ctx.definition);
   if (!dying) return;
   if (target.stable) {
-    startDying(ctx, target, critical);
+    // Already down: hurt there, and dying again from nothing.
+    startDying(ctx, target, critical, "harmed");
     return;
   }
   const from = trackValue(ctx, target, dying.track);
@@ -2861,6 +2869,7 @@ function loseDying(
   cause: "recovery" | "stabilized" | "healed",
   from: number,
   roll?: Extract<RulesetCombatEvent, { type: "dyingValue" }>["roll"],
+  sourceId?: string,
 ): void {
   const dying = rulesetDyingValue(ctx.definition);
   if (!dying) return;
@@ -2873,6 +2882,7 @@ function loseDying(
     type: "dyingValue",
     actorId: target.id,
     cause,
+    ...(sourceId ? { sourceId } : {}),
     from,
     to: 0,
     diesAt: rulesetDiesAt(ctx.definition, target),
@@ -11034,7 +11044,7 @@ function resolveContest(
   // Treated in time (1.193): the DC 10 Medicine check that keeps the dying from dying.
   if (result.stabilizes && target.dying && !target.stable && !target.defeated) {
     target.stable = true;
-    clearDyingTracks(ctx, target);
+    clearDyingTracks(ctx, target, "stabilized", actor.id);
     ctx.events.push({ type: "stabilized", targetId: target.id, sourceId: actor.id });
   }
   // Whom it hurt, for the moment that asks about it.
@@ -11108,7 +11118,7 @@ function fellByBlow(
   const rule = action.onFell!;
   if (rule.stabilizes && target.dying && !target.stable) {
     target.stable = true;
-    clearDyingTracks(ctx, target);
+    clearDyingTracks(ctx, target, "stabilized", actor.id);
     ctx.events.push({ type: "stabilized", targetId: target.id, sourceId: actor.id });
   }
   for (const applies of parentsFirst(ctx, rule.applies ?? [])) {
@@ -20054,7 +20064,7 @@ function resolveActionBodyIn(
     }
     if (action.stabilizes && target.dying && !target.stable && !target.defeated) {
       target.stable = true;
-      clearDyingTracks(ctx, target);
+      clearDyingTracks(ctx, target, "stabilized", actor.id);
       ctx.events.push({ type: "stabilized", targetId: target.id, sourceId: actor.id });
     }
     // One cure of several (1.204): unpicked, the first this target has something for.

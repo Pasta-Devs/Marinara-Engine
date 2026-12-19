@@ -33,7 +33,11 @@ export function RulesetDyingValue({
           <span>{names.dyingValue?.dying}</span>
           <span
             role="img"
-            aria-label={t("game.combat.ruleset.screen.ofMax", { value: dying, max })}
+            aria-label={t("game.combat.ruleset.status.dyingValueLabel", {
+              label: names.dyingValue?.dying,
+              value: dying,
+              max,
+            })}
             className="flex gap-1"
           >
             {Array.from({ length: max }, (_, index) => (
@@ -41,8 +45,11 @@ export function RulesetDyingValue({
                 key={index}
                 data-pip={index < dying ? "on" : "off"}
                 className={cn(
-                  "h-2.5 w-2.5 rounded-full",
-                  index < dying ? "bg-red-500" : "ring-[1.5px] ring-inset ring-[var(--border)]",
+                  // A real border on each, and system colours where the page's own are overridden.
+                  "h-2.5 w-2.5 rounded-full border-[1.5px]",
+                  index < dying
+                    ? "border-red-500 bg-red-500 forced-colors:border-[CanvasText] forced-colors:bg-[CanvasText] forced-colors:[forced-color-adjust:none]"
+                    : "border-[var(--border)] forced-colors:border-[CanvasText]",
                 )}
               />
             ))}

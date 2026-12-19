@@ -584,7 +584,7 @@ test("healed while stable: wounded is not added a second time", () => {
 test("stable at 0, wounded 1, hit: dying 2", () => {
   const step = hit(fight({ a: down({ wounded: 1, stable: true }) }));
   assert.deepEqual(tracksOf(step.state, "a"), [2, 1, 0]);
-  assert.deepEqual([dyingOf(step.events)[0]!.cause, dyingOf(step.events)[0]!.from], ["down", 0]);
+  assert.deepEqual([dyingOf(step.events)[0]!.cause, dyingOf(step.events)[0]!.from], ["harmed", 0]);
   assert.ok(!who(step.state, "a").stable && who(step.state, "a").dying);
   assert.ok(holds(step.state, "a"));
 });

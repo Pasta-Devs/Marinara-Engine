@@ -40,7 +40,7 @@ export interface RulesetCombatNames {
   /** The label of a live track: one of the two the ruleset's dying rule counts on, or one a level reads. */
   track: (id: string) => string;
   /** The labels of the tracks a dying rule kept as a value counts on. Absent under any other dying rule. */
-  dyingValue?: { dying: string; wounded?: string; doomed?: string };
+  dyingValue?: { track: string; dying: string; wounded?: string; doomed?: string };
   /** The label of a derived value a level reads. */
   derived: (id: string) => string;
   tier: (id: string) => string;
@@ -122,6 +122,7 @@ export function rulesetCombatNames(
     ...(valued
       ? {
           dyingValue: {
+            track: valued.track,
             dying: trackLabel(valued.track),
             ...(valued.wounded ? { wounded: trackLabel(valued.wounded) } : {}),
             ...(valued.doomed ? { doomed: trackLabel(valued.doomed) } : {}),
@@ -2004,6 +2005,9 @@ export function rulesetCombatEventLine(
       }
       if (event.cause === "recovery" && roll)
         return key("dyingValueRecoveryStable", { actor, ...roll, dying }) + wounded;
+      // Steadied by somebody: who, and what it did, in the one line.
+      if (event.sourceId)
+        return key("dyingValueSteadied", { actor, source: names.combatant(event.sourceId), dying }) + wounded;
       return key("dyingValueEnded", { actor, dying }) + wounded;
     }
     case "down":
@@ -2013,6 +2017,8 @@ export function rulesetCombatEventLine(
     case "defeated":
       return key("defeated", { target: names.combatant(event.actorId) });
     case "stabilized":
+      // Where dying is a value, the line for the change says who steadied them.
+      if (names.dyingValue) return null;
       return key("stabilized", { actor: names.combatant(event.sourceId), target: names.combatant(event.targetId) });
     case "track":
       return key(event.to < event.from ? "trackDown" : "trackUp", {
@@ -2218,9 +2224,19 @@ export function rulesetCombatLogLines(
 ): Array<{ seq: number; text: string }> {
   const lines: Array<{ seq: number; text: string }> = [];
   const quiet = rulesetQuietEvents(events);
-  for (const entry of events) {
+  for (const [at, entry] of events.entries()) {
     if (entry.seq <= afterSeq) continue;
     if (quiet(entry)) continue;
+    // A dying track eased to nothing by somebody is told once, by the line that says they are no longer dying.
+    const next = events[at + 1]?.event;
+    if (
+      entry.event.type === "track" &&
+      entry.event.track === names.dyingValue?.track &&
+      next?.type === "dyingValue" &&
+      next.sourceId &&
+      next.actorId === entry.event.targetId
+    )
+      continue;
     // What is left of a budget is a number the status panel already shows, and the resolver reports
     // it BEFORE the action it paid for, so in a log it read as "0 Action left" and then the blow.
     if (entry.event.type === "budget") continue;

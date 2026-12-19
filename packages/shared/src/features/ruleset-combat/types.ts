@@ -4519,6 +4519,8 @@ export type RulesetCombatEvent =
       type: "dyingValue";
       actorId: string;
       cause: "down" | "harmed" | "recovery" | "stabilized" | "healed" | "doomed";
+      /** Who did it, where somebody did: the one who steadied them. */
+      sourceId?: string;
       from: number;
       to: number;
       diesAt: number;

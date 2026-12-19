@@ -21,11 +21,13 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  advanceRulesetTurn,
   applyRulesetCombatChoice,
   createRulesetEncounter,
   parseRulesetDefinition,
   rowsFromCatalogEntry,
   rulesetAimCells,
+  rulesetCombatant,
   rulesetCombatHealth,
   rulesetCombatOptions,
   rulesetEncounterSummary,
@@ -3464,7 +3466,7 @@ function drawn(...rows: string[]): TacticalGrid {
       createElement(RulesetDyingValue, { track, names: rulesetCombatNames(definition, viewOf(state), t), t }),
     );
   const shown = pips({ dying: 2, diesAt: 4, wounded: 1, doomed: 2 });
-  assert.match(shown, /aria-label="2 of 4"/u);
+  assert.match(shown, /aria-label="Dying 2 of 4"/u);
   assert.equal((shown.match(/data-pip="on"/gu) ?? []).length, 2);
   assert.equal((shown.match(/data-pip="off"/gu) ?? []).length, 2);
   assert.match(shown, />Dying</u);
@@ -3520,6 +3522,202 @@ function drawn(...rows: string[]): TacticalGrid {
     createRulesetEncounter({ definition: fiveE, seed: 5, combatants: [brenna, lurker()], roller: dice(10, 8, 3) }),
   );
   assert.equal("dyingValue" in fiveSummary.party[0]!, false, "a 5e summary is as it was");
+}
+
+// ── A real fight through the log: every line, so a repeat or a gap shows ──
+{
+  const valueFight = parsed(fiveEText, (doc) => {
+    doc.sheet.live.tracks.push(
+      { id: "dying", label: "Dying", min: 0, max: 5 },
+      { id: "wounded", label: "Wounded", min: 0, max: 3 },
+      { id: "doomed", label: "Doomed", min: 0, max: 3 },
+    );
+    doc.combat.dying = {
+      kind: "value",
+      track: "dying",
+      wounded: "wounded",
+      doomed: "doomed",
+      diesAt: 4,
+      down: { normal: 1, critical: 2 },
+      recovery: { dice: { count: 1, sides: 20 }, dc: 10 },
+      damageWhileDown: { normal: 1, critical: 2 },
+      condition: "unconscious",
+      movesInitiative: true,
+    };
+  });
+  const spellOf = (id: string, mechanics: Record<string, unknown>) =>
+    ({
+      id,
+      label: id,
+      rows: [{ list: "spells", values: { name: id, level: 1, prepared: true } }],
+      mechanics: { kind: "utility", targets: "ally", range: 60, ...mechanics },
+    }) as unknown as RulesetCatalogEntry;
+  const spells = [spellOf("steady", { stabilizes: true }), spellOf("ease", { tracks: [{ track: "dying", by: -1 }] })];
+  const strike = { toHit: 10, damage: { count: 1, sides: 6, flat: 47 } };
+  const foeBlock = {
+    health: 500,
+    defense: 12,
+    initiativeModifier: 0,
+    speed: 30,
+    actions: [
+      { id: "smash", name: "smash", budget: "action", reach: 60, ...strike },
+      { id: "mend", name: "mend", budget: "action", reach: 60, targets: "any", heal: { count: 0, sides: 0, flat: 6 } },
+    ],
+  } as unknown as RulesetStatBlock;
+  const faced = (...faces: number[]) => {
+    const left = [...faces];
+    return (sides: number) => (sides === 20 ? (left.shift() ?? 10) : 3);
+  };
+  /** A fight played from the foe's turns and the party's, and what its log says, line by line. */
+  const played = (definition: RulesetDefinition, play: (turn: Turn) => void) => {
+    const member = (id: string) => ({
+      id,
+      name: id.toUpperCase(),
+      side: "party" as const,
+      build: build({
+        abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+        fields: { level: 5, ac: 10, speed: 30, hp_max: 20, spellcasting_ability: "wis", slots_max_1: 4 },
+        lists: { spells: spells.flatMap((entry) => rowsFromCatalogEntry("spells", entry).map((row) => row.row)) },
+      }),
+      live: { pools: { hp: { value: 20 } } },
+      catalogs: { spells },
+    });
+    let state = createRulesetEncounter({
+      definition,
+      seed: 1,
+      roller: () => 10,
+      bestiary: { spells },
+      combatants: [member("a"), member("b"), { id: "foe", name: "Foe", side: "enemy", block: foeBlock }],
+      board: {
+        grid: { width: 30, height: 9, tiles: Array.from({ length: 9 }, () => Array(30).fill("plains")) },
+        placements: { a: { x: 2, y: 4 }, b: { x: 8, y: 4 }, foe: { x: 11, y: 8 } },
+      },
+    });
+    state.order = ["a", "b", "foe"];
+    state.turn = 2;
+    const events: DirectedRulesetEvent[] = [];
+    const turn: Turn = {
+      act: (id, label, target, ...faces) => {
+        state.turn = state.order.indexOf(id);
+        rulesetCombatant(state, id)!.budgets.action = 1;
+        const option = rulesetCombatOptions(definition, state, id).find((one) => one.label === label);
+        assert.ok(option, `${id} has no ${label}`);
+        const step = applyRulesetCombatChoice(
+          definition,
+          state,
+          { actorId: id, optionId: option.id, targetIds: [target] },
+          faced(...faces),
+        );
+        state = step.state;
+        events.push(...step.events);
+      },
+      next: (...faces) => {
+        const step = advanceRulesetTurn(definition, state, faced(...faces));
+        state = step.state;
+        events.push(...step.events);
+      },
+      to: (id) => {
+        state.turn = state.order.indexOf(id);
+      },
+    };
+    play(turn);
+    const view = viewOf(state);
+    return rulesetCombatLogLines(
+      events.map((event, index) => ({ seq: index + 1, event })),
+      rulesetCombatNames(definition, view, t),
+      t,
+    ).map((entry) => entry.text);
+  };
+  interface Turn {
+    act: (id: string, label: string, target: string, ...faces: number[]) => void;
+    next: (...faces: number[]) => void;
+    to: (id: string) => void;
+  }
+  const hit = (turn: Turn) => turn.act("foe", "smash", "a", 12);
+  const script = (turn: Turn) => {
+    hit(turn); // a drops
+    hit(turn); // hit while down
+    turn.to("foe");
+    turn.next(); // b's turn
+    turn.next(15); // a's turn: a recovery check
+    turn.act("b", "steady", "a");
+    hit(turn); // hit while stable
+    turn.act("foe", "mend", "a"); // healed
+    hit(turn); // down again
+    hit(turn); // and dies
+  };
+  const smash = "Foe attacks A with smash: 12 + 10 = 22 against Armor Class 10, a hit.";
+  const smashDown = `${smash.slice(0, -1).replace("12 + 10", "12 (rolled 12, 10, with advantage) + 10")}. Advantage: Unconscious.`;
+  const damage = "A takes 50 damage, and is on 0 of 20.";
+
+  assert.deepEqual(played(valueFight, script), [
+    smash,
+    damage,
+    "A gains Unconscious.",
+    "A goes down, dying 1 of 4.",
+    smashDown,
+    damage,
+    "A is hurt while down: dying 1 to 2.",
+    "Round 2.",
+    "B takes their turn.",
+    "A takes their turn.",
+    "A's recovery check: 15 against 12, success. Dying 2 to 1.",
+    "B stabilizes A: no longer dying. Wounded 1.",
+    smashDown,
+    damage,
+    "A is hurt while down: dying 0 to 2.",
+    "A recovers 6 from Foe’s mend, and is on 6 of 20.",
+    "A is no longer dying. Wounded 2.",
+    "Unconscious ends on A, who is back up.",
+    "A is back up on 6.",
+    smash,
+    damage,
+    "A gains Unconscious.",
+    "A goes down, dying 3 of 4.",
+    smashDown,
+    damage,
+    "A dies at dying 4.",
+  ]);
+  // The same script where dying is rolled, as it read before dying could be a value.
+  assert.deepEqual(played(fiveE, script), [
+    smash,
+    damage,
+    "A gains Unconscious.",
+    "A goes down and is fighting to hold on.",
+    smashDown,
+    damage,
+    "A is hurt while down, which counts as 1 failed roll against death. 0 passed, 1 failed.",
+    "Round 2.",
+    "A takes their turn.",
+    "A passes a roll against death: 10 against 10. 1 passed, 1 failed.",
+    "B takes their turn.",
+    "B stabilizes A.",
+    smashDown,
+    damage,
+    "A is hurt while down, which counts as 1 failed roll against death. 0 passed, 1 failed.",
+    "A recovers 6 from Foe’s mend, and is on 6 of 20.",
+    "Unconscious ends on A, who is back up.",
+    "A is back up on 6.",
+    smash,
+    damage,
+    "A gains Unconscious.",
+    "A goes down and is fighting to hold on.",
+    smashDown,
+    damage,
+    "A is hurt while down, which counts as 1 failed roll against death. 0 passed, 1 failed.",
+  ]);
+  // An action that eases dying to nothing is told once, by the line that says who and what it did.
+  const eased = played(valueFight, (turn) => {
+    hit(turn);
+    turn.act("b", "ease", "a");
+  });
+  assert.deepEqual(eased, [
+    smash,
+    damage,
+    "A gains Unconscious.",
+    "A goes down, dying 1 of 4.",
+    "B stabilizes A: no longer dying. Wounded 1.",
+  ]);
 }
 
 console.log("ruleset-combat-screen-client regression passed");
