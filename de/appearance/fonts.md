@@ -12,7 +12,7 @@ Am einfachsten kommst du über [Google Fonts](#downloading-from-google-fonts) an
 
 Deine Schriftwahl wird zwischen Geräten synchronisiert. Jeder Browser, der mit demselben Marinara-Server verbunden ist, stellt auf sie um. Siehe [Überblick über die Einstellungen](../settings/settings-overview.md).
 
-Chat-Widgets haben unter **Chat widget style** (Chat-Widget-Stil) eine eigene Auswahl **Font**. Schaltest du dort **Apply preset font** (Preset-Schrift anwenden) ein, gilt sie auch für Nachrichten, Eingabefelder und Chat-Bedienelemente. Siehe [Fertige Stile für Chat-Fenster](custom-css-themes.md#ready-made-chat-window-styles).
+Chat-Widgets haben unter **Chat widget style** (Chat-Widget-Stil) eine eigene Auswahl **Font**. Schaltest du dort **Use widget font in chat** (Widget-Schrift im Chat nutzen) ein, gilt sie auch für Nachrichten, Eingabefelder und Chat-Bedienelemente. Siehe [Fertige Stile für Chat-Fenster](custom-css-themes.md#ready-made-chat-window-styles).
 
 ## Eigene Schriftarten hinzufügen
 
