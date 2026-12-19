@@ -1269,6 +1269,10 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       continue;
     }
     let proposed = opponent.proposed === undefined ? null : rulesetProposedCreatureSchema.safeParse(opponent.proposed);
+    if (proposed && !proposed.success) {
+      adjustments.push(`The proposed stat block for ${opponent.name} could not be read, so its tier was used.`);
+      proposed = null;
+    }
     // One written with no sheet and spells or features by name beside its attacks ("Cure Wounds",
     // "Wild Shape (Bear)") is given a sheet of those entries, and built as an invented caster is: the
     // class that pays for them, its tier's numbers, its attacks as written (a Cult Healer, Druid and Enchanter built from a tier's numbers alone cast nothing). What this
@@ -1281,7 +1285,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     // strike from a tier's numbers carries one of those names either.
     const closed: string[] = [];
     const plainName = (name: string) => name.replace(/\s*\([^)]*\)\s*$/, "").trim();
-    const entryKey = (name: string) => (plainName(name) || name.trim()).toLowerCase();
+    const entryKey = (name: string) => name.trim().toLowerCase();
     const denied = new Set<string>();
     const strikeNames = () =>
       (opponent.attacks ?? [])
@@ -1306,28 +1310,42 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         const plain = plainName(name);
         const tries = plain && plain !== name ? [name, plain] : [name];
         const found = tries
-          .map((one) => rulesetProposedSheetWithEntries(definition, sheet, [one], input.bestiary))
+          .map((one) => ({ name: one, ...rulesetProposedSheetWithEntries(definition, sheet, [one], input.bestiary) }))
           .find((one) => one.missing.length === 0);
         if (!found) missing.push(name);
         else {
           // Closed only when the drop took rows and left none new: a name that lands on an entry
           // already given adds no row on any ruleset.
           const open = dropRulesetUninventedLists(definition, found.sheet).sheet;
-          if (rowCount(found.sheet) > rowCount(open) && rowCount(open) <= rowCount(sheet)) closed.push(name);
-          else sheet = open;
+          if (rowCount(found.sheet) > rowCount(open) && rowCount(open) <= rowCount(sheet)) {
+            closed.push(name);
+            denied.add(entryKey(name));
+            denied.add(entryKey(found.name));
+          } else sheet = open;
         }
       }
       if (closed.length > 0) {
-        for (const name of closed) denied.add(entryKey(name));
         const rejected = closed.map((name) => `"${name}"`).join(", ");
         adjustments.push(
           `${opponent.name}: ${rejected} ${closed.length === 1 ? "is" : "are"} not open to an invented opponent in this ruleset, so dropped.`,
         );
         if (numbersOnly) {
-          // blockFromCreature prunes missing sequence steps and their dependent hits. With no
-          // standalone action left, use the tier fallback. Clamping always drops raw spellcasting.
-          numbersOnly.actions = numbersOnly.actions.filter((action) => !denied.has(entryKey(action.name)));
-          if (!numbersOnly.actions.some((action) => !action.sequence) && !numbersOnly.mountCarries) proposed = null;
+          numbersOnly.actions = numbersOnly.actions.filter(({ name }) => {
+            if (denied.has(entryKey(name))) return false;
+            if (!denied.has(entryKey(plainName(name)))) return true;
+            // A declared weapon or an exact catalog entry takes precedence over a rank suffix.
+            if (
+              opponent.attacks?.some(
+                (one) => !one.reaction && !one.kind && !one.spell && entryKey(one.name) === entryKey(name),
+              )
+            )
+              return true;
+            return !rulesetProposedSheetWithEntries(definition, sheet, [name], input.bestiary).missing.length;
+          });
+          // Conversion drops unknown budgets and broken sequences. Clamping also drops raw spellcasting.
+          const block = rulesetProposedStatBlock(definition, numbersOnly);
+          if (!block?.actions.some((action) => !action.sequence && !action.onDeath) && !numbersOnly.mountCarries)
+            proposed = null;
         }
       }
       if (Object.values(sheet.lists ?? {}).some((rows) => rows.length > 0)) {
@@ -1345,10 +1363,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
           // A spell also written among its numbers is cast from its entry, with that entry's save and
           // area, not thrown as the attack written beside it (an Archlich's
           // Cone of Cold rolled to hit).
-          const cast = new Set(given.flatMap((name) => [name.trim().toLowerCase(), entryKey(name)]));
-          const kept = numbersOnly.actions.filter(
-            (action) => action.signature || !cast.has(action.name.trim().toLowerCase()),
-          );
+          const cast = new Set(given.flatMap((name) => [entryKey(name), entryKey(plainName(name))]));
+          const kept = numbersOnly.actions.filter((action) => action.signature || !cast.has(entryKey(action.name)));
           const actions = kept.length > 0 ? kept : numbersOnly.actions;
           proposed = { success: true, data: { ...numbersOnly, actions, sheet } } as unknown as typeof proposed;
         }
@@ -1369,8 +1385,6 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     // So is one whose proposed block cannot be read (a boss "given 3 points
     // but nothing priced out of them" was built from its tier further down, with nothing to buy).
     if (!proposed?.success && opponent.boss && (opponent.points ?? 0) > 0) {
-      if (proposed)
-        adjustments.push(`The proposed stat block for ${opponent.name} could not be read, so its tier was used.`);
       const built = rulesetTierStatBlock(definition, opponent.tier, strikeNames());
       if (built) {
         if (opponent.tier && built.tier.id !== opponent.tier)
@@ -1403,7 +1417,9 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     // bestiary's legendary actions are (a legendary Archmage's Ray of Frost
     // and Chill Touch at a cost of 1 were never cast): its spells as a lich's Cantrip, at the least any of
     // them was priced, and a strike as itself. Never a spell of a slot between turns (a CR 4 boss cast Finger of Death and upcast Fireballs as legendary actions).
-    const pricedOut = (opponent.attacks ?? []).filter((one) => !one.reaction && (one.legendary ?? 0) > 0);
+    const pricedOut = (opponent.attacks ?? []).filter(
+      (one) => !one.reaction && (one.legendary ?? 0) > 0 && !denied.has(entryKey(one.name)),
+    );
     if (proposed?.success && opponent.boss && (opponent.points ?? 0) > 0 && pricedOut.length > 0) {
       const points = Math.min(20, opponent.points!);
       const data = proposed.data;
@@ -1757,9 +1773,6 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         });
         continue;
       }
-    }
-    if (proposed && !proposed.success) {
-      adjustments.push(`The proposed stat block for ${opponent.name} could not be read, so its tier was used.`);
     }
     const built = rulesetTierStatBlock(definition, opponent.tier, strikeNames());
     if (!built) {

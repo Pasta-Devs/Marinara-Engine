@@ -2011,6 +2011,48 @@ const spellbook = parsedOrThrow(
     }
   }
 
+  // A suffix can be part of a name in its own right. Only the fire spell is closed.
+  {
+    const bolts = structuredClone(closed);
+    const fire = bolts
+      .catalogs!.find((catalog) => catalog.id === "spells")!
+      .entries!.find((entry) => entry.id === "spark-lash")!;
+    fire.label = "Bolt (Fire)";
+    fire.rows![0]!.values.name = fire.label;
+    const crossbow = { ...plainNumbers.actions[0], name: "Bolt (Crossbow)" };
+    const attacks = [{ name: crossbow.name }, { name: fire.label, spell: true }];
+    for (const proposed of [
+      undefined,
+      { ...plainNumbers, actions: [crossbow, { ...crossbow, id: "fire", name: fire.label }] },
+    ]) {
+      const result = sheetless(bolts, attacks, proposed);
+      const names = who(result.encounter, "mage").actions.map((action) => action.label);
+      assert.ok(names.includes(crossbow.name) && !names.includes(fire.label), names.join(", "));
+    }
+  }
+
+  // A failed parse and an action removed by budget validation both need a usable tier strike.
+  {
+    const lash = { ...plainNumbers.actions[0], id: "lash", name: "Spark Lash" };
+    const attacks = [{ name: "Jab" }, { name: lash.name, spell: true }];
+    for (const proposed of [
+      {},
+      { ...plainNumbers, actions: [lash, { ...plainNumbers.actions[0], budget: "unknown" }] },
+    ]) {
+      const result = sheetless(closed, attacks, proposed);
+      const names = who(result.encounter, "mage").actions.map((action) => action.label);
+      assert.ok(names.includes("Jab") && !names.includes(lash.name), names.join(", "));
+      assert.ok(result.adjustments.some((line) => line.includes('"Spark Lash" is not open')));
+      assert.equal(
+        result.adjustments.filter((line) => line.includes("could not be read")).length,
+        "actions" in proposed ? 0 : 1,
+      );
+    }
+    const open = sheetless(spellbook, attacks, {});
+    assert.ok(open.adjustments.some((line) => line.includes("given a sheet for Spark Lash")));
+    assert.equal(open.adjustments.filter((line) => line.includes("could not be read")).length, 1);
+  }
+
   // A spell named beside its attacks gives it no sheet when the list it lands on is closed: the drop
   // is said, and nothing says it was given a sheet for what it lost.
   for (const proposed of [plainNumbers, undefined]) {
