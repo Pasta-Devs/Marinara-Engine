@@ -22174,18 +22174,28 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
       for (const [key, id] of named) {
         if (!tracks.has(id)) issue(at("dying", key), `Unknown track "${id}"`);
         else if (woundTracks.has(id)) issue(at("dying", key), `"${id}" is a wound track, not a counter`);
-        else if (sheet.live.tracks.find((entry) => entry.id === id)!.hideWhen) {
-          issue(at("dying", key), `"${id}" is counted by the dying rule, so it cannot be hidden`);
+        else {
+          const track = sheet.live.tracks.find((entry) => entry.id === id)!;
+          if (track.hideWhen) issue(at("dying", key), `"${id}" is counted by the dying rule, so it cannot be hidden`);
+          // Nothing dying, wounded or doomed is 0, and a death or a recovery puts the count back there.
+          if (track.min !== 0 || (track.default ?? 0) !== 0 || track.startFrom) {
+            issue(at("dying", key), `"${id}" is counted by the dying rule, so its min is 0 and it starts at 0`);
+          }
         }
         if (seen.has(id)) issue(at("dying", key), "Dying, wounded and doomed are counted on different tracks");
         seen.add(id);
       }
-      if (typeof dying.diesAt === "number") {
+      if (typeof dying.diesAt !== "number") checkRef(dying.diesAt, at("dying", "diesAt"), derivedIds);
+      // A constant written as a reference is the number it says.
+      const limit = typeof dying.diesAt === "number" ? dying.diesAt : dying.diesAt.const;
+      if (limit !== undefined) {
         const max = sheet.live.tracks.find((entry) => entry.id === dying.track)?.max;
-        if (typeof max === "number" && dying.diesAt > max) {
-          issue(at("dying", "diesAt"), `"${dying.track}" tops out at ${max}, short of ${dying.diesAt}`);
+        if (!Number.isInteger(limit) || limit < 1 || limit > 20) {
+          issue(at("dying", "diesAt"), `Dying kills at a whole number from 1 to 20, not ${limit}`);
+        } else if (typeof max === "number" && limit > max) {
+          issue(at("dying", "diesAt"), `"${dying.track}" tops out at ${max}, short of ${limit}`);
         }
-      } else checkRef(dying.diesAt, at("dying", "diesAt"), derivedIds);
+      }
       if (dying.condition !== undefined && !conditions.has(dying.condition)) {
         issue(at("dying", "condition"), `Unknown condition "${dying.condition}"`);
       }

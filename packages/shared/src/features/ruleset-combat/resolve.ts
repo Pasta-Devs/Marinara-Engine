@@ -1111,6 +1111,8 @@ interface RulesetDamageInput {
   unblockable?: true;
   /** It never takes the target below this much health (1.235): Harm's 1. */
   leavesAtLeast?: number;
+  /** The target critically failed the save against it (1.875), which counts where it deals something. */
+  savedBadly?: true;
 }
 
 /**
@@ -2576,6 +2578,16 @@ function dropToZero(
     endZones(ctx, target);
     unconjureAll(ctx, target);
   }
+  const dying = ctx.combat.dying;
+  // Dying as a value begins before anything that going down sets off, so a fall out of the air or what
+  // their concentration held off them is harm to somebody dying already.
+  const value = dying?.kind === "value" && !slain && !rulesetDiesAtZero(target);
+  if (value) {
+    target.dying = true;
+    target.stable = false;
+    ctx.events.push({ type: "down", actorId: target.id, dying: true });
+    startDying(ctx, target, !!blow?.critical || savedBadly);
+  }
   endConcentration(ctx, target, "down");
   endConditionsFromSource(ctx, target);
   if (rulesetDiesAtZero(target)) {
@@ -2584,13 +2596,13 @@ function dropToZero(
     dies(ctx, target);
     return;
   }
-  const dying = ctx.combat.dying;
-  target.dying = !!dying;
-  target.stable = false;
+  if (!value) {
+    target.dying = !!dying;
+    target.stable = false;
+  }
   if (dying?.condition)
     applyConditionId(ctx, target, dying.condition, { condition: dying.condition, duration: "instant" });
-  ctx.events.push({ type: "down", actorId: target.id, dying: !!dying });
-  if (dying?.kind === "value" && !slain) startDying(ctx, target, !!blow?.critical || savedBadly);
+  if (!value) ctx.events.push({ type: "down", actorId: target.id, dying: !!dying });
 }
 
 /** Whoever holds an aura that feeds (1.331) and reaches somebody now falling regains what it says:
@@ -19254,8 +19266,11 @@ function resolveActionBodyIn(
     let saved = false;
     // The band the target's save landed in, where the fight reads the outcome bands (1.855).
     let saveBand: RulesetOutcomeBand | undefined;
-    // Whether they critically failed the action's save, or that of a clause that landed (1.875).
+    // Whether they critically failed the action's save, and whether they did so against damage that
+    // landed (1.875). What has a save of its own goes by that one.
     let savedBadly = false;
+    let hurtBadly = false;
+    const badly = (failed: boolean) => (failed ? { savedBadly: true as const } : {});
     const putOn = (putting: readonly RulesetCombatApplies[]) =>
       applyActionConditions(ctx, actor, action, target, putting, against, payWith, steps);
     // What goes on somebody who made the save (1.860), whatever else of it they are spared.
@@ -19522,6 +19537,7 @@ function resolveActionBodyIn(
         damageSaves,
       );
       dealt += partDealt;
+      if (part.savedBadly && partDealt > 0) hurtBadly = true;
       if (saps) sappedDealt += partDealt;
       if (part.drains) drained += partDealt;
       const drain = action.drain;
@@ -19581,6 +19597,7 @@ function resolveActionBodyIn(
         flat: 0,
         amount: saveShareOf(thrown.total, share),
         ...(halved ? { saved: true } : {}),
+        ...badly(savedBadly),
         pool: thrown.pool,
       });
     } else if (pooled && action.damage) {
@@ -19599,6 +19616,7 @@ function resolveActionBodyIn(
         amount: saveShareOf(firstTotal, share),
         ...(firstTotal > first.total ? { floor: firstTotal } : {}),
         ...(halved ? { saved: true } : {}),
+        ...badly(savedBadly),
         pool: first.pool,
       });
       (action.damage.plus ?? []).forEach((clause) => {
@@ -19618,7 +19636,6 @@ function resolveActionBodyIn(
             )
           : { saved: false, band: undefined };
         if (own && clause.save?.onSuccess === "none") return;
-        if (criticallyFailed({ saved: own, band })) savedBadly = true;
         spendShot(actor, action, clause);
         const clauseShare = clauseSaveShare(clause.save, own, band, share);
         const type = clause.type ?? action.damage?.type;
@@ -19631,6 +19648,7 @@ function resolveActionBodyIn(
           flat: thrown.flat,
           amount: saveShareOf(thrown.total, clauseShare),
           ...(clauseShare === 0.5 ? { saved: true } : {}),
+          ...badly(clause.save ? criticallyFailed({ saved: own, band }) : savedBadly),
           pool: thrown.pool,
           ...(clause.tempHp ? { drains: true as const } : {}),
         });
@@ -19667,6 +19685,7 @@ function resolveActionBodyIn(
         amount: saveShareOf(total, share),
         ...(total > thrown ? { floor: total } : {}),
         ...(halved ? { saved: true } : {}),
+        ...badly(savedBadly),
         ...(critical ? { critical: true } : {}),
       });
       (action.damage.plus ?? []).forEach((clause, index) => {
@@ -19688,7 +19707,6 @@ function resolveActionBodyIn(
             )
           : { saved: false, band: undefined };
         if (own && clause.save?.onSuccess === "none") return;
-        if (criticallyFailed({ saved: own, band })) savedBadly = true;
         spendShot(actor, action, clause);
         // Cut by its own save when it has one, and by the action's save when it does not.
         const clauseShare = clauseSaveShare(clause.save, own, band, share);
@@ -19709,6 +19727,7 @@ function resolveActionBodyIn(
           flat: rolledClause.flat + clauseBonus.flat,
           amount: saveShareOf(clauseTotal, clauseShare),
           ...(clauseShare === 0.5 ? { saved: true } : {}),
+          ...badly(clause.save ? criticallyFailed({ saved: own, band }) : savedBadly),
           ...(critical ? { critical: true } : {}),
           ...(clause.tempHp ? { drains: true as const } : {}),
         });
@@ -19736,6 +19755,7 @@ function resolveActionBodyIn(
         flat: rolled.flat + bonus.flat,
         amount: saveShareOf(total, share),
         ...(halved ? { saved: true } : {}),
+        ...badly(savedBadly),
         ...(critical ? { critical: true } : {}),
         ...(rolled.pool ? { pool: rolled.pool } : {}),
       });
@@ -19748,10 +19768,11 @@ function resolveActionBodyIn(
     for (const add of adds) {
       // Only its conditions (1.534), or kept off by a made save of its own: Drain Life's.
       if (!add.damage) continue;
+      let addBadly = savedBadly;
       if (add.save) {
         const kept = rollSaveBanded(ctx, target, add.save.save, add.save.difficulty, actor.id, undefined, against);
         if (kept.saved) continue;
-        if (criticallyFailed(kept)) savedBadly = true;
+        addBadly = criticallyFailed(kept);
       }
       const addDamage = add.damage;
       const amounts = [
@@ -19778,7 +19799,6 @@ function resolveActionBodyIn(
           ? rollSaveBanded(ctx, target, clauseSave.save, clauseSave.difficulty, actor.id, saveFromFor(target), against)
           : { saved: false, band: undefined };
         if (own && clauseSave?.onSuccess === "none") continue;
-        if (criticallyFailed({ saved: own, band })) savedBadly = true;
         const oneShare = clauseSaveShare(clauseSave, own, band, share);
         const extraOf = "extra" in one ? one.extra : undefined;
         const rolled: { rolls: number[]; flat: number; total: number; pool?: RulesetDamageInput["pool"] } = pooled
@@ -19796,6 +19816,7 @@ function resolveActionBodyIn(
           flat: rolled.flat + bonus.flat,
           amount: saveShareOf(total, oneShare),
           ...(oneShare === 0.5 ? { saved: true } : {}),
+          ...badly(clauseSave ? criticallyFailed({ saved: own, band }) : addBadly),
           ...(critical ? { critical: true } : {}),
           ...(rolled.pool ? { pool: rolled.pool } : {}),
           ...(add.drain ? { drainsBack: add.drain } : {}),
@@ -19887,6 +19908,7 @@ function resolveActionBodyIn(
             rolls: [...rolled.rolls, ...bonus.rolls].map((face) => sign * face),
             flat,
             amount: addition,
+            ...badly(savedBadly),
             ...(critical ? { critical: true } : {}),
           });
       }
@@ -19916,7 +19938,7 @@ function resolveActionBodyIn(
         if (event.type === "damage" && event.targetId === target.id) event.health = remaining;
       }
     }
-    if (before) afterBlow(ctx, target, dealt, critical, savedBadly);
+    if (before) afterBlow(ctx, target, dealt, critical, hurtBadly);
     // Dust at 0 (1.787): whoever its damage leaves at 0 dies outright, never dying. One that hung on
     // at 1 is not down; a thing is broken as it was.
     if (action.fellsKill && dealt > 0 && target.down && !target.defeated && !target.object)
