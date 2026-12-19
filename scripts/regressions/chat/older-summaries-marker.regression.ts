@@ -389,10 +389,8 @@ try {
     assert(text.indexOf("The dragon sleeps") < text.indexOf("S6."), `${label}: and before Recent History\n${text}`);
     assertRange(text, label);
   };
-  // Peek's own preview runs no retrieval, so it shows every summary in Chat Summary; a saved request is exact.
-  const preview = await peek(withMarker);
-  assert.match(preview, /The dragon sleeps[^]*The ship left port[^]*S1\./u);
-  assertRange(preview, "peek preview");
+  // Peek previews through the send's own dry run, so its preview places them like a send; a saved request is exact.
+  assertPlaced(await peek(withMarker), "peek preview");
   assertPlaced(await dryRun(withMarker), "dry run");
   assertPlaced(await reply(withMarker), "reply");
   assertPlaced(await peek(withMarker), "peek of the saved request");

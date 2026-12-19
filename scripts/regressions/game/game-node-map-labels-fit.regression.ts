@@ -33,7 +33,11 @@ const html: string = renderToStaticMarkup(React.createElement(GameNodeMap, { map
 
 for (const id of ["a", "b", "c"]) {
   assert.match(html, new RegExp(`<text[^>]*>Place ${id}</text>`, "u"), `place ${id} shows its name under the node`);
-  assert.match(html, new RegExp(`role="img" aria-label="Place ${id}"`, "u"), `place ${id} is named for screen readers`);
+  assert.match(
+    html,
+    new RegExp(`role="button"[^>]*aria-label="Place ${id}"`, "u"),
+    `place ${id} is named for screen readers`,
+  );
 }
 assert.doesNotMatch(html, /<text[^>]*>Place d<\/text>/u, "an undiscovered place keeps its name hidden");
 

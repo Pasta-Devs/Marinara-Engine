@@ -107,7 +107,8 @@ interface ChatGalleryProps {
 }
 
 /** The root font size in pixels, so the gallery grid scales with the UI font. */
-const floatRemPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+const floatRemPx = () =>
+  typeof document === "undefined" ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 const EMPTY_SCENE_VIDEOS: GeneratedSceneVideo[] = [];
 type GalleryTab = "images" | "videos";
 
