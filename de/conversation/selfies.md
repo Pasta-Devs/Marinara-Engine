@@ -79,6 +79,8 @@ Wenn es nicht geklappt hat: Kann das erzeugte Bild nicht gepostet werden, bleibt
 
 Ein Charakter entscheidet selbst, wann er ein Selfie sendet. Du musst nichts tippen. Marinara erzeugt das Bild und stellt es ein, und spätere Antworten sehen eine kurze Notiz darüber, was es zeigte.
 
+Hat der Chat [eigene Agenten](../agents/custom-agents.md), die vor der Antwort laufen und Text dafür beisteuern, liest das Modell, das die Bildbeschreibung schreibt, auch das, was sie für diese Antwort geschrieben haben. Gemeint sind Agenten mit **Pre-Generation** (vor der Generierung) und **Context Injection**. Ein Agent, der festhält, wo der Charakter ist und was er trägt oder in der Hand hält, prägt also auch das Bild. Widersprechen sich beide, gilt die eigene Beschreibung des Selfies. Ein Selfie, das du von Hand anforderst, liest diese Notizen nicht.
+
 Ist **Character Exchanges** (Charakteraustausch) im Gruppen-Chat unter **Chat Settings → Autonomous Messaging** an, kann ein Charakter auch ein Selfie mit anderen Charakteren des Chats machen. Das Tag nennt sie, und alle sind auf dem Bild zu sehen. Ist **Character Exchanges** aus oder nennt das Tag jemanden, der nicht zum Chat gehört, zeigt das Selfie nur den Absender. Das gilt auch für die eigene Bitte eines Charakters um ein „group selfie with everyone“. Wenn du selbst so fragst, ist weiterhin der ganze Chat gemeint.
 
 Wenn es nicht funktioniert hat: Siehst du den Text `[selfie...]` wörtlich in einer Nachricht, prüfe, ob der Chat in Conversation Mode ist, **Commands** und **Selfies** an sind, **Generated Selfies** an ist und **Selfie model** oder dein Standard-Bildmodell gesetzt ist. Beginnt die Generierung und schlägt dann fehl, lies die Fehlermeldung zum Bild-Konto.
