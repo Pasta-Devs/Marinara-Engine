@@ -1782,6 +1782,8 @@
           color-mix(in srgb, var(--mari-menu-tint-color) 12%, transparent)
         ),
         var(--mari-menu-tint-end,);
+      /* Text fields let the tint through, with the faint fill of a list's search box (PickerParts). */
+      --marinara-chat-chrome-input-bg: color-mix(in srgb, currentColor 4%, transparent);
     }
   }
 

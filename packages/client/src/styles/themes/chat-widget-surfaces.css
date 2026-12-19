@@ -433,6 +433,13 @@
   caret-color: var(--mari-chat-resolved-text);
 }
 
+/* On a tinted menu a field shows the menu through (globals.css 4a3), so its text lies on the widget's color anyway. */
+:root[data-menu-tint="true"][data-chat-widget-apply-colors="true"]
+  .mari-menu.mari-chat-style-surface
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), textarea) {
+  background: transparent;
+}
+
 :root[data-chat-widget-apply-colors="true"] .mari-chat-style-surface :is(input, textarea)::placeholder {
   color: color-mix(in srgb, var(--mari-chat-resolved-text) 60%, transparent);
   -webkit-text-fill-color: currentColor;

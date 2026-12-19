@@ -5,6 +5,7 @@ import { createChat, openChat } from "./chat-fixture.js";
 import { openChatSettings } from "./chat-settings-tools.js";
 import { settled } from "./settle.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
+import { prepareApp } from "./ui-state-fixture.js";
 
 const WINDOW_THEME = `:root {
   --mari-window-bg: linear-gradient(165deg, rgb(38 58 84 / 0.8), rgb(13 22 36 / 0.88));
@@ -352,8 +353,10 @@ test.describe("menu surfaces", () => {
       });
     });
 
-    test("the switch in Settings tints menus, and it is off at first", async ({ page }) => {
-      await openChat(page, chatId, { theme: "dark", appAccentPulseMode: false, chatSettingsMoveTipDismissed: true });
+    test("the switch in Settings tints menus, is off at first, and stays on after a reload", async ({ page }) => {
+      const ui = { theme: "dark", appAccentPulseMode: false, chatSettingsMoveTipDismissed: true } as const;
+      await prepareApp(page, { chatId, ui, mode: "if-missing" });
+      await page.goto("/");
       await expect(message(page)).toBeVisible();
       const plain = await menuLook(page);
       expect(plain.image).toBe("none");
@@ -367,6 +370,10 @@ test.describe("menu surfaces", () => {
       const tinted = await menuLook(page);
       expect(tinted).toEqual({ ...plain, image: tinted.image });
       expect(tinted.image).toContain("linear-gradient(135deg");
+
+      await page.reload();
+      await expect(message(page)).toBeVisible();
+      await expect.poll(() => menuLook(page)).toEqual(tinted);
     });
 
     for (const paint of ["a theme's windows", "the chat's widget colors", "a theme and the widget colors"] as const) {
@@ -391,6 +398,8 @@ test.describe("menu surfaces", () => {
       await openChat(page, chatId, { theme: "dark", appAccentPulseMode: false, chatSettingsMoveTipDismissed: true });
       await expect(message(page)).toBeVisible();
       const plain = await menuLook(page);
+      // The color holds still while a text field has focus.
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       await tintMenus(page, { appAccentRgbMode: true });
       const first = (await menuLook(page)).image;
       await expect.poll(async () => (await menuLook(page)).image).not.toBe(first);
@@ -464,6 +473,26 @@ test.describe("menu surfaces", () => {
       expect(image).toContain("rgba(245, 245, 245, 0.8)");
       await expect(chooser).toHaveCSS("color", "rgb(17, 17, 17)");
     });
+
+    for (const widgetColors of [false, true]) {
+      test(`a tinted menu shows through its search field, widget colors ${widgetColors ? "on" : "off"}`, async ({
+        page,
+      }) => {
+        await openWithWindow(page, chatId, "dark");
+        await useWidgetColors(page, widgetColors);
+        await tintMenus(page);
+        await composer(page)
+          .getByRole("button", { name: /^Model:/ })
+          .click();
+        const search = page.locator("[data-quick-connection-menu] [data-switcher-search]");
+        await expect(search).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+        // Its frame has the faint fill of a list's search box.
+        await expect(page.locator("[data-quick-connection-menu] .mari-chrome-field")).toHaveCSS(
+          "background-color",
+          /\/ 0\.0[34]\d*\)$/u,
+        );
+      });
+    }
 
     test("all text in a menu is readable on light windows in a dark app", async ({ page }) => {
       await openWithWindow(

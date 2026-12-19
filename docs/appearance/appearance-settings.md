@@ -52,7 +52,7 @@ Two switches change how the accent behaves. Only one can be on at a time.
 
 If your device asks for reduced motion, both animations are skipped.
 
-**Tint menus with the accent color** (off by default) lays a see-through wash of your accent over every menu, list and pop-up, on phones too. The wash is stronger at the top left and fades toward the bottom right. It changes color along with **Pulse accent colors** and **RGB Mode**, and with a gradient accent it uses the gradient's main color. Very bright accents are toned down in Dark, and very dark ones in Light, so the text stays readable. The floating windows keep their own color.
+**Tint menus with the accent color** (off by default) lays a see-through wash of your accent over every menu, list and pop-up, on phones too. The wash is stronger at the top left and fades toward the bottom right. It changes color along with **Pulse accent colors** and **RGB Mode**. If neither is on and your accent is a gradient, the wash uses the gradient's main color. Very bright accents are toned down in Dark, and very dark ones in Light, so the text stays readable. The floating windows keep their own color.
 
 ### Other App Style controls
 
