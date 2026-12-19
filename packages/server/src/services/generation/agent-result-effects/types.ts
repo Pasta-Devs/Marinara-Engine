@@ -168,6 +168,7 @@ export interface CharacterTrackerTarget {
   history: Array<Record<string, unknown>>;
   /** The chat's stored NPCs (their portraits are reused as avatars). */
   gameNpcs: GameNpc[];
+  trackerNpcPortraits?: unknown;
   /** The Character Tracker agent's settings (auto-generate avatars, image connection, outfit). */
   settings: Record<string, unknown> | null;
   /** Fields disabled when the run started, so mid-run re-enables still preserve omitted values on custom-only runs (#10266). */

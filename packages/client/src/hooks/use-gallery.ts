@@ -57,6 +57,8 @@ export const galleryKeys = {
   all: ["gallery"] as const,
   chat: (chatId: string) => ["gallery", chatId] as const,
   assets: (chatId: string) => ["gallery", "assets", chatId] as const,
+  assetSearch: (chatId: string, search: string, browse: boolean) =>
+    [...galleryKeys.assets(chatId), search, browse] as const,
   sceneVideos: (chatId: string) => ["gallery", "scene-videos", chatId] as const,
 };
 
@@ -69,20 +71,28 @@ export function useGalleryImages(chatId: string | undefined) {
   });
 }
 
-/** The gallery's image search over the chat's, its people's and their sprites' pictures, a page at a time. */
-export function useChatAssetSearch(chatId: string | undefined, search: string) {
+/**
+ * The gallery's image search over the chat's, its people's and their sprites' pictures, a page at a time. With
+ * `browse`, an empty search lists them all, read again on each opening: a picture made since is not in the cache.
+ */
+export function useChatAssetSearch(
+  chatId: string | undefined,
+  search: string,
+  { browse = false }: { browse?: boolean } = {},
+) {
   return useInfiniteQuery({
-    queryKey: [...galleryKeys.assets(chatId!), search],
+    // Its own key: a typed search must not show the whole list while it waits to run.
+    queryKey: galleryKeys.assetSearch(chatId!, search, browse),
     initialPageParam: 0,
     queryFn: ({ pageParam, signal }) => {
       const params = new URLSearchParams({ search, limit: String(LIBRARY_PAGE_SIZE), offset: String(pageParam) });
       return api.get<ChatAssetSearchPage>(`/gallery/assets/${chatId}?${params.toString()}`, { signal });
     },
     getNextPageParam: getNextPageOffset,
-    enabled: !!chatId && !!search,
+    enabled: !!chatId && (browse || !!search),
     // The last results stay up while the next search loads, but never another chat's.
     placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === chatId ? previous : undefined),
-    staleTime: 5 * 60_000,
+    staleTime: browse ? 0 : 5 * 60_000,
   });
 }
 

@@ -1749,7 +1749,7 @@ function normalizedScenePortraitOrNull(row: Record<string, unknown> | null): str
 }
 
 /**
- * Carries over concurrent `scenePortraitPath` and framing changes landed between the baseline read
+ * Carries over tracker pictures and framing changes made between the baseline read
  * and the save after async avatar lookups (#9734).
  */
 export function mergeLiveTrackerPortraitChanges(
@@ -1763,6 +1763,9 @@ export function mergeLiveTrackerPortraitChanges(
     const liveRow = findLive(character);
     if (!liveRow) continue;
     const preRow = findInitial(character);
+    if (isNpcTrackerAvatarPath(liveRow.avatarPath) && liveRow.avatarPath !== preRow?.avatarPath) {
+      character.avatarPath = liveRow.avatarPath.trim();
+    }
     const preScene = normalizedScenePortraitOrNull(preRow);
     const liveScene = normalizedScenePortraitOrNull(liveRow);
     const sceneChanged = liveScene !== preScene;
