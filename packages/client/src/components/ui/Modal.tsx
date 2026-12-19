@@ -22,6 +22,7 @@ import {
   NEUTRAL_PANEL_SCROLL_AREA,
   NEUTRAL_PANEL_SHELL,
   NEUTRAL_PANEL_TITLE,
+  NEUTRAL_SURFACE_VARIABLES,
 } from "./neutral-surface-styles";
 import { InsideModalContext } from "./modal-context";
 import { useDialogFocusScope } from "../../hooks/use-dialog-focus-scope";
@@ -531,7 +532,7 @@ export function Modal({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`mari-modal-panel ${menu ? "mari-menu" : NEUTRAL_PANEL_SHELL} relative flex w-full flex-col ${dragThrough || modeless ? "pointer-events-auto" : ""} ${modeless ? "max-h-[calc(var(--mari-visual-viewport-height,100dvh)-5rem)]!" : ""} ${width} max-h-[calc(var(--mari-visual-viewport-height,100dvh)-1.5rem)] sm:max-h-[min(calc(var(--mari-visual-viewport-height,100dvh)*0.9),52rem)]${
+        className={`mari-modal-panel ${menu ? `mari-menu ${NEUTRAL_SURFACE_VARIABLES}` : NEUTRAL_PANEL_SHELL} relative flex w-full flex-col ${dragThrough || modeless ? "pointer-events-auto" : ""} ${modeless ? "max-h-[calc(var(--mari-visual-viewport-height,100dvh)-5rem)]!" : ""} ${width} max-h-[calc(var(--mari-visual-viewport-height,100dvh)-1.5rem)] sm:max-h-[min(calc(var(--mari-visual-viewport-height,100dvh)*0.9),52rem)]${
           mobileFullscreen
             ? " max-sm:h-full max-sm:max-h-none max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:pt-[env(safe-area-inset-top)] max-sm:pb-[var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom))]"
             : ""

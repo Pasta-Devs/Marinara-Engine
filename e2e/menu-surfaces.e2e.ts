@@ -236,6 +236,21 @@ test.describe("menu surfaces", () => {
           // With the chat's widget colors on, and no widget color set, the theme paints the sheet as it paints a menu.
           if (!ios && (name !== "Quick Switcher" || look.startsWith("a theme")))
             await expect.poll(() => surface(sheet)).toMatchObject({ color, image, blur });
+          // Buttons and fields in the sheet wear the chat panels' neutral tones, as in the popover, not the app's own.
+          const tones = await sheet.evaluate((element) => {
+            const probe = element.appendChild(document.createElement("i"));
+            const read = (value: string) => {
+              probe.style.backgroundColor = value;
+              return getComputedStyle(probe).backgroundColor;
+            };
+            const result = {
+              button: read("var(--secondary)"),
+              panel: read("var(--marinara-chat-chrome-highlight-bg)"),
+            };
+            probe.remove();
+            return result;
+          });
+          expect(tones.button).toBe(tones.panel);
           // Edge to edge on the screen's bottom.
           await expect(sheet).toHaveCSS("border-bottom-left-radius", "0px");
         });
