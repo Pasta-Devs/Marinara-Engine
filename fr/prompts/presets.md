@@ -108,7 +108,7 @@ Le preset fournit le texte du prompt, mais aucun paramètre de génération, si 
 L'onglet **Sections** est l'endroit où tu construis le prompt. Les sections s'assemblent de haut en bas.
 
 1. Clique sur **Add Section** (ajouter une section).
-2. Choisis **Prompt Block** (bloc de prompt) ou un marqueur.
+2. Choisis **Prompt Block** (bloc de prompt), un marqueur ou une section d'agent. La liste est regroupée selon ce qu'une section insère, et le champ de recherche en trouve une par son nom ou sa description. **In preset** (dans le preset) montre ce que le preset contient déjà.
 
 Un **Prompt Block** est un texte que tu écris : instructions système, règles de ton, tout ce que tu veux voir dans chaque prompt. Un marqueur n'a pas de texte propre. Marinara le remplit avec le contenu réel du chat au moment d'envoyer le prompt.
 
@@ -119,6 +119,7 @@ Un **Prompt Block** est un texte que tu écris : instructions système, règles 
 | **Chat History** | Les messages du chat. |
 | **Recent History** (historique récent) | Les messages les plus récents du chat, tirés de **Chat History**. Voir [Scinder l'historique avec Recent History](#split-the-history-with-recent-history). |
 | **Chat Summary** | Le résumé compilé du chat. |
+| **Older Summaries** (résumés plus anciens) | Les résumés plus anciens que **Semantic retrieval** rappelle pour une réponse, tirés de **Chat Summary**. Voir [Déplacer les résumés rappelés avec Older Summaries](#move-recalled-summaries-with-older-summaries). |
 | **Dialogue Examples** | Les exemples de dialogue du personnage. |
 | **Lorebook Marker (All)** | Toutes les entrées de lorebook actives. |
 | **Lorebook Marker (Before)** | Les entrées de lorebook réglées pour s'insérer avant. |
@@ -214,6 +215,8 @@ La mise en cache des prompts permet à un service de réutiliser le début d'un 
 
 Pour choisir leur emplacement, ajoute un marqueur **Memory Recall** au preset. Fais-le glisser sous **Historique du chat**, ou règle sa **Position** sur **Profondeur (depuis la fin du chat)** pour le placer dans l'historique. Les souvenirs lus avant l'histoire orientent davantage les réponses vers leur contenu : leur emplacement par défaut reste donc avant l'historique.
 
+Les résumés que **Semantic retrieval** rappelle changent de la même façon. Un marqueur **Older Summaries** les déplace sous l'historique. Voir [Déplacer les résumés rappelés avec Older Summaries](#move-recalled-summaries-with-older-summaries).
+
 <a id="split-the-history-with-recent-history"></a>
 
 ## Scinder l'historique avec Recent History
@@ -233,6 +236,32 @@ Cela aide de deux façons. Le modèle lit les détails qui changent près des me
 - Sans **Chat History**, **Recent History** envoie tout l'historique. Un marqueur **Recent History** au-dessus de **Chat History**, ou un deuxième marqueur de ce type, n'envoie rien. La ligne affiche un avertissement dans chaque cas.
 - Avec **XML**, les anciens messages sont encapsulés dans `<chat_history>`, les plus récents dans `<recent_history>`, et le dernier message dans `<last_message>`.
 - Les anciennes versions de Marinara ne connaissent pas **Recent History** et peuvent refuser un preset qui en contient un lors de l'import.
+
+<a id="move-recalled-summaries-with-older-summaries"></a>
+
+## Déplacer les résumés rappelés avec Older Summaries
+
+Dans un long chat Roleplay avec **Semantic retrieval** activé, une réponse reçoit les résumés les plus récents, ainsi que des résumés plus anciens qui correspondent à ce qui se passe maintenant. Sans ce marqueur, **Chat Summary** contient les deux. Avec lui, **Chat Summary** garde les résumés récents et **Older Summaries** envoie les résumés rappelés à l'endroit où il se trouve. Voir [Semantic retrieval](../agents/memory.md#semantic-retrieval).
+
+Cet ordre donne à chaque partie sa propre place :
+
+1. **Chat Summary** : les résumés récents, juste avant les messages auxquels ils mènent.
+2. **Chat History** : les anciens messages.
+3. **Older Summaries** : ce à quoi l'histoire fait écho maintenant.
+4. Les marqueurs de lorebook et les autres sections qui changent.
+5. **Recent History** : les messages les plus récents.
+
+Les résumés rappelés peuvent changer à chaque message. Sous **Chat History**, ils n'empêchent plus de mettre l'historique en cache.
+
+Pour l'ajouter, clique sur **Add Section**, puis sur **Older Summaries**. Le marqueur est placé juste avant **Recent History**. Sans **Recent History**, il se place juste après **Chat Summary**, et tu peux le faire glisser plus bas.
+
+- Le nombre de résumés récents et rappelés vient des curseurs sous **Semantic retrieval** dans le panneau **Chat Summary** du chat.
+- Avec **Semantic retrieval** désactivé, ou sans source d'embeddings, tous les résumés restent dans **Chat Summary** et le marqueur n'envoie rien.
+- Avec le marqueur masqué, les résumés rappelés retournent dans **Chat Summary**.
+- Avec Advanced Memory activé, le marqueur n'envoie rien, car Advanced Memory place lui-même les résumés.
+- Seul le premier marqueur **Older Summaries** d'un preset est utilisé.
+- **Peek Prompt** montre où est allé chaque résumé, avec le badge **Exact Text Model Request**. Son **Live Preview** ne rappelle rien : tous les résumés y sont donc dans **Chat Summary**.
+- Les anciennes versions de Marinara ne connaissent pas **Older Summaries** et peuvent refuser un preset qui en contient un lors de l'import.
 
 <a id="decision-blocks-and-prompt-caching"></a>
 

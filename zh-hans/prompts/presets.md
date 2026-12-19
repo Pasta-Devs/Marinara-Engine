@@ -108,7 +108,7 @@
 **Sections** 选项卡就是搭建提示词的地方。小节自上而下依次拼接。
 
 1. 点击 **Add Section**(添加小节)。
-2. 选 **Prompt Block**(提示词块) 或某个标记。
+2. 选 **Prompt Block**(提示词块)、某个标记或某个智能体小节。列表按小节插入的内容分组，搜索框可以按名称或描述查找小节。**In preset**(预设内) 会显示预设里已有的小节。
 
 **Prompt Block** 是你自己写的文字：系统指令、语气规则，或者任何希望每次提示词里都带上的内容。标记本身没有文字。Marinara 发送提示词时会用聊天里的实时内容把它填上。
 
@@ -119,6 +119,7 @@
 | **Chat History** | 聊天消息。 |
 | **Recent History**(近期历史) | 从 **Chat History** 中取出的最新聊天消息。见[用 Recent History 拆分历史](#split-the-history-with-recent-history)。 |
 | **Chat Summary** | 编好的聊天摘要。 |
+| **Older Summaries**(较早摘要) | **Semantic retrieval** 为一条回复回忆出的较早摘要，从 **Chat Summary** 中取出。见[用 Older Summaries 移动回忆出的摘要](#move-recalled-summaries-with-older-summaries)。 |
 | **Dialogue Examples** | 角色的对话示例。 |
 | **Lorebook Marker (All)** | 全部生效的世界书条目。 |
 | **Lorebook Marker (Before)** | 设为放在前面的世界书条目。 |
@@ -213,6 +214,8 @@ Game 聊天还提供更多控件。**Story style**、**Violence**、**Content bo
 
 要自行安排记忆的位置，在预设中添加 **Memory Recall** 标记。把它拖到 **Chat History** 下方，或把 **Position** 设为 **Depth (from end of chat)**，将它放进历史中。在故事之前读到记忆，回复会更贴近这些记忆，所以默认位置仍在历史之前。
 
+**Semantic retrieval** 回忆出的摘要也会这样变化。**Older Summaries** 标记可以把它们移到历史下方。见[用 Older Summaries 移动回忆出的摘要](#move-recalled-summaries-with-older-summaries)。
+
 <a id="split-the-history-with-recent-history"></a>
 
 ## 用 Recent History 拆分历史
@@ -233,6 +236,32 @@ Game 聊天还提供更多控件。**Story style**、**Violence**、**Content bo
 - 使用 **XML** 时，较早的消息用 `<chat_history>` 包住，较新的消息用 `<recent_history>` 包住，最新的一条消息用 `<last_message>` 包住。
 - 旧版 Marinara 不认识 **Recent History**，导入时可能会拒绝包含它的预设。
 
+<a id="move-recalled-summaries-with-older-summaries"></a>
+
+## 用 Older Summaries 移动回忆出的摘要
+
+在开启 **Semantic retrieval** 的长 Roleplay 聊天里，一条回复会拿到最新的摘要，加上与当前情况相符的较早摘要。没有这个标记时，**Chat Summary** 同时包含两者。有了它，**Chat Summary** 保留近期摘要，**Older Summaries** 则在它所在的位置发送回忆出的摘要。见 [Semantic retrieval](../agents/memory.md#semantic-retrieval)。
+
+这样的顺序让各部分各得其所：
+
+1. **Chat Summary**：近期摘要，紧挨在它们所铺垫的消息前面。
+2. **Chat History**：较早的消息。
+3. **Older Summaries**：故事此刻回顾的内容。
+4. 世界书标记和其他会变化的小节。
+5. **Recent History**：最新的消息。
+
+回忆出的摘要可能随每条消息变化。放在 **Chat History** 下方时，它们不再让历史无法使用提示词缓存。
+
+添加时，点击 **Add Section**，再点 **Older Summaries**。它会紧挨着放在 **Recent History** 前面。没有 **Recent History** 时，它会紧接着放在 **Chat Summary** 之后，你也可以把它往下拖。
+
+- 近期摘要和回忆摘要的数量，来自聊天 **Chat Summary** 面板里 **Semantic retrieval** 下的滑块。
+- **Semantic retrieval** 关闭，或没有嵌入来源时，所有摘要都留在 **Chat Summary** 里，标记不发送任何内容。
+- 隐藏标记后，回忆出的摘要会回到 **Chat Summary** 里。
+- 开启 Advanced Memory 时，标记不发送任何内容，因为 Advanced Memory 会自己安排摘要的位置。
+- 预设里只有第一个 **Older Summaries** 会起作用。
+- **Peek Prompt**(查看提示词) 会在 **Exact Text Model Request** 角标下显示每条摘要放到了哪里。它的 **Live Preview** 不回忆任何摘要，所以那里所有摘要都在 **Chat Summary** 里。
+- 旧版 Marinara 不认识 **Older Summaries**，导入时可能会拒绝包含它的预设。
+
 <a id="decision-blocks-and-prompt-caching"></a>
 
 ## 判定块与提示词缓存
@@ -245,7 +274,7 @@ Game 聊天还提供更多控件。**Story style**、**Violence**、**Content bo
 
 ## 确认 AI 实际收到了什么
 
-**Peek Prompt**(查看提示词) 会显示某条消息完整组装后的提示词。排查奇怪的回复时，这是最快的办法。见 [Peek Prompt：查看 AI 收到的内容](../chats/peek-prompt.md)。
+**Peek Prompt** 会显示某条消息完整组装后的提示词。排查奇怪的回复时，这是最快的办法。见 [Peek Prompt：查看 AI 收到的内容](../chats/peek-prompt.md)。
 
 ## 相关指南
 

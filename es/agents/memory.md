@@ -142,7 +142,7 @@ Como las opciones de visualización de abajo, se aplican a todos los chats de Ro
 
 ### Opciones de visualización
 
-- **Summary headers & present range**: etiqueta cada entrada del prompt de respuesta con sus mensajes, período y título, por ejemplo `Messages #40–#55 · Day 3 — The harbor`, e indica qué mensajes envía completos el prompt. Desactivado de forma predeterminada. Se aplica a todos los chats de Roleplay salvo que lo cambies en un chat. Entonces **Save as default** convierte la elección de ese chat en la predeterminada, y **Reset** vuelve a ella.
+- **Summary headers & present range**: etiqueta cada entrada del prompt de respuesta con sus mensajes, período y título, por ejemplo `Messages #40–#55 · Day 3 — The harbor`, e indica qué mensajes envía completos el prompt. Esa línea va en el bloque `<context>`, justo antes del mensaje más nuevo, junto con los datos de tracker, porque cambia con cada mensaje. Desactivado de forma predeterminada. Se aplica a todos los chats de Roleplay salvo que lo cambies en un chat. Entonces **Save as default** convierte la elección de ese chat en la predeterminada, y **Reset** vuelve a ella.
 - **Private notes**: permite que los resúmenes conserven hechos que solo conocen algunos personajes. Desactivado de forma predeterminada, con **Save as default** y **Reset** como arriba. Consulta [Notas privadas](#private-notes).
 - **Hide summarised messages**: oculta los mensajes originales una vez que un resumen los cubre. Desactivado de forma predeterminada.
 - **Recent message tail**: mantiene visible esta cantidad de los mensajes más nuevos incluso cuando la ocultación está activada. El valor predeterminado es 10. Sirve cualquier número entero desde 0. Poner 0 oculta todo el lote resumido. Los valores más altos hacen los prompts más grandes y más costosos.
@@ -176,6 +176,8 @@ Los chats largos acumulan muchos resúmenes. Con **Semantic retrieval** activado
 - **Older summaries** define cuántos de los más antiguos puede recuperar una respuesta.
 - **Relevance threshold** excluye los resúmenes recuperados que encajan demasiado poco.
 
+Una respuesta recibe los dos tipos en la sección **Chat Summary** del preset, con los recuperados primero. Para enviar los recuperados a otro lugar, por ejemplo después del historial del chat, agrega un marcador **Older Summaries** al preset. Consulta [Mover los resúmenes recuperados con Older Summaries](../prompts/presets.md#move-recalled-summaries-with-older-summaries).
+
 Para comparar los resúmenes con la conversación, Marinara convierte cada uno en un vector (un embedding) y lo guarda con el chat. Mientras Semantic retrieval está activado, cada resumen recibe su vector poco después de guardarse o editarse, ya lo hayas escrito tú, lo haya creado Automatic Summaries o lo haya generado un backfill o un combine. Debajo de los controles deslizantes, Chat Summary muestra cuántos resúmenes tienen uno, por ejemplo `12/15 summaries vectorized`, y qué modelo de embeddings los crea:
 
 - **Vectorize N missing** crea ahora los vectores que faltan. Úsalo después de activar Semantic retrieval en un chat que ya tiene resúmenes.
@@ -191,7 +193,7 @@ Para comparar los resúmenes con la conversación, Marinara convierte cada uno e
 - **RECENT** (Reciente): uno de los resúmenes más recientes, que Semantic retrieval conserva siempre.
 - **ALWAYS** (Siempre): se envió porque Semantic retrieval está desactivado, o está activado pero no pudo elegir (por ejemplo, sin una fuente de embeddings).
 
-Primero van los resúmenes recuperados y después los recientes, como en el prompt. Cada fila muestra los mensajes que cubre, como `#12–#40`, y una línea `Known only to …` por cada grupo de personajes que nombran sus notas privadas. Selecciona una fila para leer su texto y sus notas. **Open** (Abrir) lleva a esa entrada en el panel Chat Summary.
+Primero van los resúmenes recuperados y después los recientes. Cada fila muestra los mensajes que cubre, como `#12–#40`, y una línea `Known only to …` por cada grupo de personajes que nombran sus notas privadas. Selecciona una fila para leer su texto y sus notas. **Open** (Abrir) lleva a esa entrada en el panel Chat Summary.
 
 Una respuesta escrita por una versión anterior de Marinara no tiene ese registro. Hasta la siguiente respuesta, Active Context muestra los resúmenes que recibe toda respuesta y marca la lista como una estimación; los resúmenes recuperados aparecen después de esa respuesta. Con Advanced Memory activado, Active Context muestra una sola línea en vez de filas, porque Advanced Memory decide qué recibe cada respuesta.
 
