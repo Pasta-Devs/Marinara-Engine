@@ -18,6 +18,8 @@ export type GameStatePatchField =
   | "personaPools"
   | "fieldLocks"
   | "hiddenTrackerFields"
+  /** NPC portraits picked in this edit, name to avatar path. Only sent, never part of the shown state. */
+  | "npcPortraitPicks"
   /** Whole live ruleset sheet state for the game, keyed by normalized card name. */
   | "rulesetLive";
 
@@ -48,6 +50,7 @@ const inFlightPatches = new Map<string, InFlightGameStatePatch>();
 let beforeUnloadListeners = 0;
 let restoredStoredPatches = false;
 let nextPatchRevision = 1;
+let editCount = 0;
 
 function createEmptyPlayerStats(): PlayerStats {
   return {
@@ -176,15 +179,21 @@ function restorePendingPatchesFromStorage() {
   persistPendingPatches();
 }
 
+/** Later fields win; portrait picks merge by name, so a pick of one NPC does not drop another's. */
+function mergePatchFields(earlier: GameStatePatch, later: GameStatePatch): GameStatePatch {
+  const merged = { ...earlier, ...later };
+  if (isJsonRecord(earlier.npcPortraitPicks) && isJsonRecord(later.npcPortraitPicks)) {
+    merged.npcPortraitPicks = { ...earlier.npcPortraitPicks, ...later.npcPortraitPicks };
+  }
+  return merged;
+}
+
 function requeuePatch(key: string, queued: QueuedGameStatePatch) {
   const existing = pendingPatches.get(key);
   const next = {
     chatId: queued.chatId,
     target: queued.target,
-    fields: {
-      ...queued.fields,
-      ...(existing?.fields ?? {}),
-    },
+    fields: mergePatchFields(queued.fields, existing?.fields ?? {}),
     revision: getNextPatchRevision(),
   };
   pendingPatches.set(key, next);
@@ -200,11 +209,19 @@ function buildPayload(queued: QueuedGameStatePatch) {
   if (queued.target.swipeIndex !== undefined) {
     payload.swipeIndex = queued.target.swipeIndex;
   }
+  // Pairs, as the server refuses a whole request with a key such as "__proto__", and names can be anything.
+  if (isJsonRecord(payload.npcPortraitPicks)) payload.npcPortraitPicks = Object.entries(payload.npcPortraitPicks);
 
   return payload;
 }
 
+/** Goes up with every tracker edit, so a read can tell that one was made while it was under way. */
+export function trackerEditCount() {
+  return editCount;
+}
+
 function queuePatch(chatId: string, field: GameStatePatchField, value: unknown) {
+  editCount += 1;
   const target = getPatchTarget(getCurrentGameStateForChat(chatId));
   const key = getPatchKey(chatId, target);
   const existingDurable = durablePatches.get(key);
@@ -214,7 +231,7 @@ function queuePatch(chatId: string, field: GameStatePatchField, value: unknown) 
     fields: { ...(existingDurable?.fields ?? {}) },
     revision: getNextPatchRevision(),
   };
-  queued.fields[field] = value;
+  queued.fields = mergePatchFields(queued.fields, { [field]: value });
   queued.revision = getNextPatchRevision();
   pendingPatches.set(key, queued);
   durablePatches.set(key, cloneQueuedPatch(queued));
@@ -253,7 +270,6 @@ export async function flushGameStatePatch(chatId?: string) {
     durablePatches.set(key, cloneQueuedPatch(queuedSnapshot));
     persistPendingPatches();
 
-    const payload = buildPayload(queuedSnapshot);
     const previousInFlight = inFlightPatches.get(key);
     if (previousInFlight) {
       try {
@@ -276,7 +292,11 @@ export async function flushGameStatePatch(chatId?: string) {
       canceled: false,
     };
     const request: Promise<void> = api
-      .patch(`/chats/${queuedSnapshot.chatId}/game-state`, { ...payload, manual: true }, { signal: controller.signal })
+      .patch(
+        `/chats/${queuedSnapshot.chatId}/game-state`,
+        { ...buildPayload(queuedSnapshot), manual: true },
+        { signal: controller.signal },
+      )
       .then(() => undefined)
       .catch((error) => {
         const staleExplicitTarget =
@@ -420,6 +440,15 @@ export function patchGameStateField(chatId: string, field: GameStatePatchField, 
   const nextState = { ...(prev ?? createEmptyGameState(chatId)), [field]: value } as GameState;
   store.setGameState(nextState);
   queuePatch(chatId, field, value);
+}
+
+/**
+ * Saves a picked NPC portrait, and tells the server it is a pick, so the chat can give it back when they return.
+ */
+export function patchNpcPortrait(chatId: string, presentCharacters: unknown, name: string, avatarPath: string) {
+  if (useGameStateStore.getState().isRefreshing) return;
+  patchGameStateField(chatId, "presentCharacters", presentCharacters);
+  queuePatch(chatId, "npcPortraitPicks", { [name]: avatarPath });
 }
 
 export function patchPlayerStatsField(chatId: string, field: keyof PlayerStats, value: unknown) {

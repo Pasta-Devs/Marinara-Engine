@@ -26,6 +26,7 @@ import { buildInventoryTrackerEditPatch } from "../lib/inventory-tracker-edit";
 import { TRACKER_SECTION_AGENT_TYPES, TRACKER_SECTION_RERUN_TITLES } from "../lib/tracker-panel.constants";
 import type { TrackerPanelSection, TrackerSpriteLookup } from "../tracker-panel.types";
 import { SectionIconButton } from "./controls/SectionControls";
+import { TrackerPicturePicker } from "./TrackerPicturePicker";
 import { CharacterTrackerPanel } from "./sections/CharacterTrackerPanel";
 import { CustomTrackerPanel } from "./sections/CustomTrackerPanel";
 import { PersonaInventoryPanel } from "./sections/PersonaInventoryPanel";
@@ -150,10 +151,9 @@ export function TrackerSectionList({
     addCharacter,
     addPersonaStat,
     addQuest,
-    avatarFileInputRef,
     generateAvatar,
-    handleAvatarFileInputChange,
-    openAvatarUpload,
+    openPicturePicker,
+    picturePicker,
     removeCharacter,
     removeQuest,
     revertScenePortrait,
@@ -292,7 +292,7 @@ export function TrackerSectionList({
             onUpdateCharacter={updateCharacter}
             onRemoveCharacter={removeCharacter}
             onAddCharacter={addCharacter}
-            onUploadAvatar={openAvatarUpload}
+            onUploadAvatar={openPicturePicker}
             onGeneratePortrait={canGeneratePortraits ? generateAvatar : undefined}
             onRevertScenePortrait={revertScenePortrait}
             isCardLookupPending={(character) => {
@@ -360,13 +360,7 @@ export function TrackerSectionList({
 
   return (
     <>
-      <input
-        ref={avatarFileInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handleAvatarFileInputChange}
-      />
+      {picturePicker && <TrackerPicturePicker {...picturePicker} />}
       {orderedTrackerSections.map((section) => (
         <div key={section} className="contents">
           {section === "custom" ? beforeCustomSections : null}

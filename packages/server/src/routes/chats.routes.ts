@@ -134,10 +134,6 @@ import { runHtmlArtifactCommand } from "../services/generation/html-artifact.js"
 import { readChatBranchGraph } from "../services/chat-branch-graph.js";
 import { characters, gameStateSnapshots } from "../db/schema/index.js";
 import { and, eq, inArray, isNotNull } from "../db/file-query.js";
-import { pathExists } from "../platform/files.js";
-import { join } from "../platform/host-path.js";
-import { DATA_DIR } from "../utils/data-dir.js";
-import { dataPath } from "../platform/data-layout.js";
 import { singleChunk, streamExportZip } from "../utils/export-stream.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import {
@@ -150,7 +146,7 @@ import {
 } from "./generate/generate-route-utils.js";
 import { resolveLorebookScopeExclusions } from "../services/lorebook/game-lorebook-scope.js";
 import { collectCapabilityLorebookClaims } from "../services/capability-packages/capability-lorebook-claims.service.js";
-import { npcAvatarSlug } from "../services/game/npc-avatar-utils.js";
+import { mergeTrackerPortraitPicks, storedTrackerPortrait } from "../services/game/tracker-npc-portraits.js";
 import { parseLorebookWriteApprovalText } from "./generate/agent-write-approval.js";
 import { getLorebookNamingScheme, persistLorebookKeeperUpdates } from "./generate/lorebook-keeper-utils.js";
 import { clampRoleplaySummaryMaxTokens } from "../services/generation/roleplay-summary-runtime.js";
@@ -2549,7 +2545,7 @@ export async function chatsRoutes(app: FastifyInstance) {
           }
         }
       }
-      const NPC_AVATAR_DIR = dataPath(DATA_DIR, "npcAvatars");
+      const { trackerNpcPortraits } = parseChatMetadata(chat.metadata);
       for (const char of charsNeedingAvatar) {
         const name = char.name as string;
         // 1. Try matching a known character card by name
@@ -2559,11 +2555,8 @@ export async function chatsRoutes(app: FastifyInstance) {
           continue;
         }
         // 2. Try loading a stored NPC avatar from disk
-        const safeName = npcAvatarSlug(name);
-        if (safeName) {
-          const npcPath = join(NPC_AVATAR_DIR, req.params.id, `${safeName}.png`);
-          if (pathExists(npcPath)) char.avatarPath = `/api/avatars/npc/${req.params.id}/${safeName}.png`;
-        }
+        const portrait = storedTrackerPortrait(req.params.id, name, trackerNpcPortraits);
+        if (portrait) char.avatarPath = portrait;
       }
     }
 
@@ -2789,6 +2782,16 @@ export async function chatsRoutes(app: FastifyInstance) {
       updated = await gameStateStore.getLatest(req.params.id);
     }
     if (!updated) return notFound(reply, "No game state found");
+    const portraitPicks = manual ? body.npcPortraitPicks : null;
+    if (Array.isArray(portraitPicks)) {
+      await storage.patchMetadata(
+        req.params.id,
+        (current) => ({
+          trackerNpcPortraits: mergeTrackerPortraitPicks(req.params.id, current.trackerNpcPortraits, portraitPicks),
+        }),
+        { metadataQueueHeld: true, touchUpdatedAt: false },
+      );
+    }
     // The row stores live sheet state as JSON text; callers get the same object the GET returns.
     return projectGameSnapshotLocation(
       {
