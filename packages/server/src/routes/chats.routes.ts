@@ -118,7 +118,10 @@ import { clearChatActivity, recordUserReaction } from "../services/conversation/
 import { storyChatIdOf } from "../services/conversation/story-link.js";
 import { startStoryTexts } from "../services/conversation/story-texts.js";
 import { storyLinkOf } from "../services/conversation/story-link.js";
-import { LINKED_ROLEPLAY_IN_STORY_KEY } from "../services/conversation/roleplay-dm-thread.js";
+import {
+  LINKED_ROLEPLAY_IN_STORY_KEY,
+  isRoleplayConversationLink,
+} from "../services/conversation/roleplay-dm-thread.js";
 import {
   assertRoomRepliesRemovable,
   assertSoloGameSettled,
@@ -1499,7 +1502,8 @@ export async function chatsRoutes(app: FastifyInstance) {
     }
     const conversation = [chat, target].find((row) => row.mode === "conversation");
     const roleplay = [chat, target].find((row) => row.mode === "roleplay");
-    if (conversation && roleplay) {
+    // Connecting two chats that are already linked changes nothing, so their choice stays.
+    if (conversation && roleplay && !isRoleplayConversationLink(roleplay, conversation)) {
       // A new link starts out of character (#11192). A private chat this Roleplay opened was part of its story before,
       // so linking the two keeps it there.
       const link = storyLinkOf(conversation);
@@ -1586,8 +1590,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         private: body.private === true,
       });
     } catch (error) {
-      if (error instanceof PersonaDmError)
-        return reply.status(400).send({ error: error.message, ...(error.code ? { code: error.code } : {}) });
+      if (error instanceof PersonaDmError) return reply.status(400).send({ error: error.message });
       throw error;
     }
   });

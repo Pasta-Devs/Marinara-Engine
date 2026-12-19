@@ -189,12 +189,27 @@ test("Text a character sends a text from the story", async ({ page, request }, i
     expect(connected.ok(), await connected.text()).toBeTruthy();
     await addMessage(request, roleplay.id, buzz, {});
 
-    // A new link is out of character: the text goes to a private chat, so the form has no place to choose (#11192).
+    // A new link is out of character: a text to Raven goes to a private chat, so the form has no place to choose, and a
+    // text to everyone is an ordinary message in the linked chat that leaves nothing in the story (#11192).
     await openChat(page, roleplay.id, "dark");
     await page.getByRole("button", { name: "Attach and more", exact: true }).click();
     await page.getByRole("menuitem", { name: /Text a character/ }).click();
-    await expect(page.getByRole("dialog", { name: "Text a character", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Linked chat", exact: true })).toHaveCount(0);
+    const oocForm = page.getByRole("dialog", { name: "Text a character", exact: true });
+    await expect(oocForm).toBeVisible();
+    await expect(oocForm.getByRole("button", { name: "Linked chat", exact: true })).toHaveCount(0);
+    const everyone = oocForm.getByRole("button", { name: /Everyone in the linked chat/ });
+    await expect(everyone).toContainText("Out of character: it isn't part of the story");
+    await everyone.click();
+    await oocForm.getByLabel("Text", { exact: true }).fill("This story is great, by the way.");
+    await page.screenshot({ path: info.outputPath("text-everyone-out-of-character.png"), animations: "disabled" });
+    await oocForm.getByRole("button", { name: "Send text", exact: true }).click();
+    await expect(page.getByText("Sent to the linked chat, out of character.")).toBeVisible();
+    await expect(page.locator('[data-linked-chat-card="you-texted"]')).toHaveCount(0);
+    const oocRows = (await (await request.get(`/api/chats/${conversation.id}/messages`)).json()) as Array<{
+      role: string;
+      content: string;
+    }>;
+    expect(oocRows.map((row) => [row.role, row.content])).toEqual([["user", "This story is great, by the way."]]);
     const inStory = await request.patch(`/api/chats/${conversation.id}/metadata`, {
       data: { linkedRoleplayInStory: true },
     });

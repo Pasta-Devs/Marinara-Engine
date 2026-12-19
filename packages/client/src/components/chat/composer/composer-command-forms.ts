@@ -73,8 +73,10 @@ export interface ComposerFormContext {
   requiresGuideTarget?: boolean;
   /** The chat's impersonate prompt, if it has its own: what the Impersonate prompt form starts with. */
   impersonatePrompt?: string;
-  /** A Roleplay whose linked Conversation is part of the story: Text a character asks where the text goes. */
+  /** A Roleplay with a linked Conversation: Text a character can text everyone in it. */
   hasLinkedChat?: boolean;
+  /** That Conversation is out of character: texts to one character are always private (#11192). */
+  linkedChatOutOfCharacter?: boolean;
 }
 
 /** A starter text a form offers: one tap puts it in the text field. */
@@ -99,7 +101,7 @@ export interface ComposerFormSpec {
     /** Adds the "Anyone" row only in a chat with a linked chat, without picking it first (Text a character: everyone). */
     anyoneWithLinkedChat?: boolean;
     /** What the "Anyone" row says, when it means something else (Hide: everyone). */
-    anyoneKeys?: { label: string; hint: string };
+    anyoneKeys?: { label: string; hint: string; outOfCharacterHint?: string };
     /** Picks any number of people (and optionally "Me"), none by default, instead of one. */
     multi?: boolean;
     /** A multi-pick whose first pick leads (sends the selfie): the picks keep the order they were made in. */
@@ -311,7 +313,11 @@ const FORMS: Record<ComposerMenuMode, Partial<Record<ComposerFormCommand, Compos
       who: {
         labelKey: `${KEY}.dm.who`,
         anyoneWithLinkedChat: true,
-        anyoneKeys: { label: `${KEY}.dm.everyone`, hint: `${KEY}.dm.everyoneHint` },
+        anyoneKeys: {
+          label: `${KEY}.dm.everyone`,
+          hint: `${KEY}.dm.everyoneHint`,
+          outOfCharacterHint: `${KEY}.dm.everyoneOutOfCharacterHint`,
+        },
       },
       where: true,
       text: {
@@ -357,7 +363,7 @@ export function composerFormFields(spec: ComposerFormSpec, context: ComposerForm
     // A multi-pick with no one to pick (no characters, no persona to be "Me") has nothing to show.
     if (!spec.who.multi || context.characters.length > 0 || meIsNamable(spec, context)) fields.push("who");
   }
-  if (spec.where && context.hasLinkedChat) fields.push("where");
+  if (spec.where && context.hasLinkedChat && !context.linkedChatOutOfCharacter) fields.push("where");
   if (spec.dice) fields.push("dice");
   if (spec.text) fields.push("text");
   return fields;

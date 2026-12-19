@@ -703,10 +703,12 @@ export const ChatInput = memo(function ChatInput({
       ...(mode === "roleplay"
         ? {
             sendPersonaDm: async (input: { characterId?: string; message: string; private: boolean }) => {
-              const sent = await api.post<{ chatId: string; created: boolean; replyFor: string | null }>(
-                `/chats/${activeChatId}/persona-dm`,
-                input,
-              );
+              const sent = await api.post<{
+                chatId: string;
+                created: boolean;
+                replyFor: string | null;
+                outOfCharacter: boolean;
+              }>(`/chats/${activeChatId}/persona-dm`, input);
               for (const chatId of [activeChatId, sent.chatId]) {
                 void qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
                 void qc.invalidateQueries({ queryKey: chatKeys.messageCount(chatId) });
@@ -736,9 +738,9 @@ export const ChatInput = memo(function ChatInput({
                 await generate({
                   chatId: sent.chatId,
                   connectionId: null,
-                  skipPresenceDelay: true,
-                  // A text from the story is answered on the story's time, not the real-time schedule (#10980).
-                  presenceBypass: "story",
+                  // A text from the story is answered on the story's time, not the real-time schedule (#10980). Talk
+                  // in an out-of-character chat is answered like any message there.
+                  ...(sent.outOfCharacter ? {} : { skipPresenceDelay: true, presenceBypass: "story" as const }),
                   ...(sent.replyFor ? { forCharacterId: sent.replyFor } : {}),
                 });
               };
@@ -2237,7 +2239,8 @@ export const ChatInput = memo(function ChatInput({
         characters={activeChatCharacters}
         persona={personaName ? { name: personaName } : null}
         requiresGuideTarget={requiresManualGuideTarget}
-        hasLinkedChat={linkedRoleplayChoice(activeChat, linkedConversation) === "inStory"}
+        hasLinkedChat={mode === "roleplay" && typeof activeChat?.connectedChatId === "string"}
+        linkedChatOutOfCharacter={linkedRoleplayChoice(activeChat, linkedConversation) === "outOfCharacter"}
         impersonatePrompt={
           typeof chatMetadata.impersonatePrompt === "string" ? chatMetadata.impersonatePrompt : undefined
         }

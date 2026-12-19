@@ -266,24 +266,19 @@ async function findOrCreateRoleplayDmChat(
   return { chat, created: true };
 }
 
-/** `code` is for a refusal the player can do something about, so the composer can say what. */
-export class PersonaDmError extends Error {
-  constructor(
-    message: string,
-    readonly code?: "linked_chat_out_of_character",
-  ) {
-    super(message);
-  }
-}
+export class PersonaDmError extends Error {}
 
 /** The longest text a player can send with /dm; longer is refused rather than cut. */
 export const PERSONA_DM_MAX_LENGTH = 4000;
 
 /**
  * The player texts a character from a Roleplay (/dm, #10937). The text goes to the linked Conversation when that link is
- * part of the story, or with `private`, no linked chat or an out-of-character one to a 1:1 chat with the character, after a "From <roleplay>" card with the latest
- * narrator reply. The Roleplay gets a row with the text in the narrator's bracket form; nothing is generated here,
- * the client asks for the character's reply.
+ * part of the story, or with `private`, no linked chat or an out-of-character one to a 1:1 chat with the character,
+ * after a "From <roleplay>" card with the latest narrator reply. The Roleplay gets a row with the text in the narrator's
+ * bracket form; nothing is generated here, the client asks for the character's reply.
+ *
+ * Texting everyone in an out-of-character chat is the exception: that is talk about the story, so it is an ordinary
+ * message there (#11192). Nothing marks it as a text, so no card, loop or story prompt can pick it up.
  */
 export async function sendPersonaRoleplayDm(args: {
   chats: ChatsStore;
@@ -313,9 +308,28 @@ export async function sendPersonaRoleplayDm(args: {
   // No character: the text goes to the linked chat for everyone, never to a private chat.
   if (characterId === null) {
     if (!link) throw new PersonaDmError("This Roleplay has no linked chat");
-    if (!link.takesTexts)
-      throw new PersonaDmError("The linked chat is out of character", "linked_chat_out_of_character");
     if (args.private) throw new PersonaDmError("A private text needs a character");
+    if (!link.takesTexts) {
+      const sent = await args.chats.createMessage({
+        chatId: link.chat.id,
+        role: "user",
+        characterId: null,
+        content: text,
+        extra: args.personaSnapshot ? { personaSnapshot: args.personaSnapshot } : {},
+      });
+      if (typeof sent?.id !== "string") throw new Error("Failed to save the message");
+      recordUserActivity(link.chat.id);
+      return {
+        chatId: link.chat.id,
+        chatName: link.chat.name ?? args.characterName,
+        created: false,
+        linked: true,
+        outOfCharacter: true,
+        replyFor: null,
+        messageId: sent.id,
+        storyMessageId: null,
+      };
+    }
   }
   const linkedCast = linkedRow ? parseChatCharacterIdsForDm(linkedRow.characterIds) : [];
   const inLinkedCast = !!linkedRow && (characterId === null || linkedCast.includes(characterId));
@@ -468,6 +482,7 @@ export async function sendPersonaRoleplayDm(args: {
     chatName: targetChat.name ?? `DM with ${args.characterName}`,
     created,
     linked: !isPrivate,
+    outOfCharacter: false,
     replyFor: characterId === null || (severalInChat && !individual) ? null : characterId,
     messageId: sent.id,
     storyMessageId: storyRow.id,

@@ -34,7 +34,7 @@ Open **Chat Settings → Connected Chats** and click the unlink button (labeled 
 
 Under the linked chat, **Connected Chats** asks what **The Conversation is**. The choice is the same in both chats' settings, so you can change it from either one:
 
-- **Out of character**: you talk about the roleplay from outside it. The story and the Conversation keep apart: what you write there is not part of the story, and texts from the story go to private chats. A new link starts this way.
+- **Out of character**: you talk about the roleplay from outside it. The story and the Conversation keep apart: what you write there is not part of the story, and texts between you and a character go to private chats. A new link starts this way.
 - **Part of the story**: you and the characters text each other in the Conversation, inside the roleplay. See [When the link is part of the story](#when-the-link-is-part-of-the-story).
 
 You can switch at any time. What was said while the Conversation was out of character stays out of the story after you switch.
@@ -120,7 +120,11 @@ Cards show what went from one chat to the other. Each has an **Open chat** butto
 
 ### Text a character from the story
 
-To text a character without leaving the Roleplay, open the plus menu next to the message box and choose **Text a character**, or type `/dm`. Pick who you text and write the text. The list also starts with **Everyone in the linked chat**: the text goes in like a normal message and the group answers as usual. When you pick one character and the linked chat has several, the text starts with `@Name`, so that character answers. **Send to** lets you choose **Linked chat** or **Private chat**. All of this needs a linked Conversation that is [part of the story](#out-of-character-or-part-of-the-story). Without one, or when that character isn't in the linked chat, the text goes to a private chat with them, which Marinara creates the first time.
+To text a character without leaving the Roleplay, open the plus menu next to the message box and choose **Text a character**, or type `/dm`. Pick who you text and write the text. With a linked Conversation, the list also starts with **Everyone in the linked chat**: the text goes in like a normal message and the group answers as usual. When you pick one character and the linked chat has several, the text starts with `@Name`, so that character answers. **Send to** lets you choose **Linked chat** or **Private chat**. Without a linked Conversation, or when that character isn't in it, the text goes to a private chat with them, which Marinara creates the first time.
+
+When the linked Conversation is [out of character](#out-of-character-or-part-of-the-story), texts to one character always go to the private chat, and there is no **Send to**. A text to **Everyone in the linked chat** is then an ordinary out-of-character message: the group answers there as usual, the Roleplay shows no card and the narrator doesn't read it.
+
+For every other text:
 
 - The text arrives as your message in that chat, under a **From** card with the Roleplay's name and where the story stands.
 - The character answers right away, even if their schedule says they are busy or offline. The story keeps its own time, so the reply leaves out the character's real-time schedule and the status it sets. If you set them **Offline** with `/status`, they answer too, as if they checked their phone. In a group Conversation, the character you picked answers: the `@Name` points the group at them. A text to **Everyone in the linked chat** gets the usual speakers.
@@ -135,7 +139,7 @@ To text a character without leaving the Roleplay, open the plus menu next to the
 /dm group Who wants to come hang out?
 ```
 
-With `group`, the text goes to everyone in the linked chat, with no character picked. When that chat is out of character, `/dm group` sends nothing and says so.
+With `group`, the text goes to everyone in the linked chat, with no character picked. When that chat is out of character, it is an ordinary message there and not part of the story.
 
 ### Conversation Notes
 

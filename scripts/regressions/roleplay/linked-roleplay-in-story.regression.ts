@@ -89,6 +89,10 @@ try {
   assert.equal(await choice(alone.id), false);
   await connect(plain.story, dms.conversation);
   assert.equal(await choice(dms.conversation), false);
+  // Connecting the same two again keeps what was picked.
+  await chats.patchMetadata(dms.conversation, { linkedRoleplayInStory: true });
+  await connect(dms.conversation, plain.story);
+  assert.equal(await choice(dms.conversation), true);
   // A Game link has no choice to save.
   await connect(game.story, game.conversation);
   assert.equal(await choice(game.conversation), undefined);
