@@ -176,6 +176,7 @@ console.log("roleplay-dm-command-forms: ok");
       mode: "conversation",
       connectedChatId: "rp",
       characterIds: ["raven"],
+      metadata: { linkedRoleplayInStory: true },
     },
   };
   const rows: Row[] = [];

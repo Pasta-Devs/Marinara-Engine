@@ -321,9 +321,6 @@ export async function startStoryTexts(args: {
   if (isStory(args.before) || !isStory(args.after)) return;
   const [roleplay, conversation] =
     args.after[0].mode === "roleplay" ? args.after : ([args.after[1], args.after[0]] as const);
-  // Already a private chat of this story: its texts were part of it before, so none of them are left out.
-  const link = storyLinkOf(args.before.find((chat) => chat.id === conversation.id));
-  if (link?.kind === "private" && link.storyChatId === roleplay.id) return;
   const last = (await args.chats.listMessages(conversation.id)).at(-1);
   if (!last) return;
   await args.chats.patchMetadata(

@@ -203,7 +203,7 @@ try {
     assert.match(block(true), /Ylli's status: idle/, "a reply you asked for keeps your status");
   }
 
-  // ── The Roleplay side: a following Conversation is in-world DMs, so no out-of-character instruction ──
+  // ── The Roleplay side: following its time leaves the link out of character; only the link's choice ends that ──
   {
     const { injectConnectedConversationPromptBlocks } =
       await import("../../../packages/server/src/routes/generate/connected-conversation-injections.js");
@@ -233,15 +233,20 @@ try {
       return finalMessages.map((m) => m.content).join("\n");
     };
     assert.match(await roleplayPrompt("{}"), /<ooc_instruction>/, "a plain link keeps the out-of-character channel");
-    assert.doesNotMatch(
+    assert.match(
       await roleplayPrompt(JSON.stringify({ conversationFollowRoleplayTime: true })),
       /<ooc_instruction>/,
-      "a Conversation following this Roleplay's time gets no out-of-character instruction",
+      "counting the Roleplay as time together says nothing about the link (#11192)",
+    );
+    assert.doesNotMatch(
+      await roleplayPrompt(JSON.stringify({ linkedRoleplayInStory: true })),
+      /<ooc_instruction>/,
+      "a link that is part of the story gets no out-of-character instruction",
     );
     assert.match(
-      await roleplayPrompt(JSON.stringify({ conversationFollowRoleplayTime: true }), "other-rp"),
+      await roleplayPrompt(JSON.stringify({ linkedRoleplayInStory: true }), "other-rp"),
       /<ooc_instruction>/,
-      "a Conversation that now follows another Roleplay leaves this one's instruction in place",
+      "a Conversation now linked to another Roleplay leaves this one's instruction in place",
     );
   }
 

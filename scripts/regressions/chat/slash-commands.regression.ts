@@ -224,6 +224,11 @@ assert.doesNotMatch(macros.feedback ?? "", /^\{\{prompt\}\} - /m);
   const failing = { ...ctx, sendPersonaDm: async () => Promise.reject(new Error("offline")) } as SlashCommandContext;
   const failMatch = matchSlashCommand("/dm Raven hi", { mode: "roleplay" })!;
   await assert.rejects(failMatch.command.execute(failMatch.args, failing), /chat\.slash\.dm\.failed/);
+  // Sent into an out-of-character chat, it leaves no card in the Roleplay, so the command says where it went (#11192).
+  const outOfCharacter = { ...ctx, sendPersonaDm: async () => ({ outOfCharacter: true }) } as SlashCommandContext;
+  const everyone = matchSlashCommand("/dm group hi all", { mode: "roleplay" })!;
+  const result = await everyone.command.execute(everyone.args, outOfCharacter);
+  assert.equal(result.feedback, "chat.slash.dm.outOfCharacter");
 }
 
 // /hide and /unhide also refresh the Roleplays whose "Text from" cards the server rewrote with the reply.

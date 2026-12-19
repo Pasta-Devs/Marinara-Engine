@@ -64,6 +64,7 @@ function store(
                 name: "Texts",
                 mode: "conversation",
                 connectedChatId: "rp",
+                metadata: { linkedRoleplayInStory: true },
                 characterIds: options.linkedCast ?? ["raven"],
               }
             : null) as never,
