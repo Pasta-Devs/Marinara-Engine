@@ -68,6 +68,21 @@ try {
   assert.equal((await row(dms.conversation)).updatedAt, updatedAt, "the chat list keeps its order");
   assert.deepEqual(await saveLinkedRoleplayChoices(db), { saved: 0, failed: 0 });
 
+  // A choice made while the pass runs (the app is in use after an import) is kept.
+  const racing = await link("Racing", {});
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const picked = chats.patchMetadata(racing.conversation, async () => {
+    await held;
+    return { linkedRoleplayInStory: true };
+  });
+  const pass = saveLinkedRoleplayChoices(db);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  release();
+  await picked;
+  assert.deepEqual(await pass, { saved: 0, failed: 0 });
+  assert.equal(await choice(racing.conversation), true);
+
   // From here on the switches only do what their names say, also after the next start.
   await chats.patchMetadata(dms.story, { roleplayDmCommandsEnabled: false });
   await chats.patchMetadata(plain.story, { roleplayDmCommandsEnabled: true });

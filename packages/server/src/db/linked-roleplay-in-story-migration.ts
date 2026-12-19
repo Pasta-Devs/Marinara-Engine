@@ -31,12 +31,17 @@ export async function saveLinkedRoleplayChoices(db: DB) {
     if (typeof parseJsonRecord(conversation.metadata)[LINKED_ROLEPLAY_IN_STORY_KEY] === "boolean") continue;
     const inStory = oldSwitchesMakeLinkInWorld(roleplay, conversation);
     try {
+      let filledIn = false;
       await storage.patchMetadata(
         conversation.id,
-        { [LINKED_ROLEPLAY_IN_STORY_KEY]: inStory },
+        (current) => {
+          // After an import the app is in use, so a choice may have been made since the rows were read.
+          filledIn = typeof current[LINKED_ROLEPLAY_IN_STORY_KEY] !== "boolean";
+          return filledIn ? { [LINKED_ROLEPLAY_IN_STORY_KEY]: inStory } : {};
+        },
         { touchUpdatedAt: false },
       );
-      saved += 1;
+      if (filledIn) saved += 1;
     } catch (error) {
       failed += 1;
       logger.warn(

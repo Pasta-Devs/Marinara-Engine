@@ -79,7 +79,8 @@ export function ConnectedChatsSection({
   slurp2Installed,
 }: ConnectedChatsSectionProps) {
   const { t: localizeUi } = useUiTranslation();
-  const updateMeta = useUpdateChatMetadata();
+  // Queued, so the last of two quick clicks is the one that stays.
+  const updateMeta = useUpdateChatMetadata({ serialize: true });
   const connectChat = useConnectChat();
   const disconnectChat = useDisconnectChat();
   // Closing hands focus back to the button, as every shared picker does.
