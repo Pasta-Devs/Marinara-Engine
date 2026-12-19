@@ -47,6 +47,7 @@ A link between a Conversation and a Roleplay counts as part of the story when **
 
 - The Roleplay gets what the Conversation passes on as text messages the characters know about, not as out-of-character notes.
 - The Roleplay no longer offers its characters the `<ooc>` tag.
+- The characters there go by the story's time: the time and date on the Roleplay's World State tracker, or what its recent messages show. The real clock and the characters' schedules for today stay out of that prompt. Message times in the chat, presence and autonomous messages stay on real time.
 - New texts in the Conversation join the Roleplay's history at your next turn there, as a **Texts with** card. See [Texts join the story](#texts-join-the-story).
 - The Conversation's characters are told their texts are part of the story, and are encouraged to pass on what matters there with `[influence]`.
 
@@ -76,7 +77,7 @@ Characters write these commands inside their messages, and Marinara removes them
 
 When the link is part of the story, and in every private chat a Roleplay opened, what you and the characters text each other happened in that story. Your next turn in the Roleplay adds the new texts to its history first:
 
-- Each chat gets one card, above your message: **Texts with Raven**, or **Texts in** and the chat's name for a group. The narrator reads the texts word for word, and summaries and memories include them like the rest of the story. This needs no extra model request.
+- Each chat gets one card, above your message: **Texts with Raven**, **Private texts with Raven** for a private chat, or **Texts in** and the chat's name for a group. Texts waiting in several chats all arrive at once. The narrator reads the texts word for word, and summaries and memories include them like the rest of the story. This needs no extra model request.
 - A card holds the newest 20 messages since the last turn and says how many earlier ones it left out. Long messages are shortened.
 - The first time, only texts newer than the Roleplay's last reply are added, so an old chat does not fill the story.
 - Texts the story already shows are not added again: a direct message the narrator sent, a text you sent with `/dm`, and its **Text from** reply. Messages hidden from the AI, or from one of the Roleplay's characters, stay out.
@@ -89,11 +90,11 @@ An out-of-character link adds no texts to the story.
 
 Cards show what went from one chat to the other. Each has an **Open chat** button to the other chat, and long text has **Show all**. When the other chat is deleted, the card stays as a record without the button.
 
-- **Text from Raven**, in a Roleplay reply: a direct message the narrator sent, with Raven's picture, shown where it was written in the story.
+- **Text from Raven**, in a Roleplay reply: a direct message the narrator sent, with Raven's picture, shown where it was written in the story. It names the chat when that is a group (**Text from Raven in GalChat**) and reads **Private text from Raven** when it went to a private chat.
 - **From** and the Roleplay's name, above a DM in the Conversation: the Roleplay message the DM answers.
 - **Passed to** and the Roleplay's name, under a Conversation reply: what that reply passed on with `[influence]`.
 - **You texted Raven**, in the Roleplay where you sent it: a text you sent from the story with **Text a character** or `/dm`. It says **privately** for a private chat, or names the chat it went to.
-- **Text from Raven**, in the Roleplay after your text: Raven's first reply to it. Regenerating that reply updates the card.
+- **Text from Raven**, in the Roleplay after your text: Raven's first reply to it, titled the same way. Regenerating that reply updates the card.
 - **Texted from** and the Roleplay's name, above that text in the Conversation: where you sent it from, with **Open chat** to go back.
 - **From your texts with Raven**, in the Roleplay right after the narrator's last reply: what the Conversation passed on. A Merged group chat is named instead of the character who replied. It appears as soon as it is sent. Your next Roleplay reply uses it.
 - **Texts with Raven**, in the Roleplay above your message: the new texts from that chat. See [Texts join the story](#texts-join-the-story).

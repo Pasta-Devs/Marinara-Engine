@@ -228,14 +228,19 @@ test("Text a character sends a text from the story", async ({ page, request }, i
   }
 });
 
-// What was texted since the last turn joins the story (#11157): the player texts with Raven, writes in the Roleplay, and
-// the card appears above their message without a reload.
+// What was texted since the last turn joins the story (#11157): Raven texts privately and Kitty
+// in the group, the player answers both and writes in the Roleplay. One card per chat appears above their message
+// without a reload, and every card says which chat it is from.
 test("New texts join the story at the next turn", async ({ page, request }, info) => {
   const raven = (await (
     await request.post("/api/characters", { data: { data: { name: "Raven", first_mes: "" } } })
   ).json()) as { id: string };
+  const kitty = (await (
+    await request.post("/api/characters", { data: { data: { name: "Kitty", first_mes: "" } } })
+  ).json()) as { id: string };
   const roleplay = await createChat(request, "Night Market", "roleplay", [raven.id]);
-  const conversation = await createChat(request, "Texts with Raven", "conversation", [raven.id]);
+  const group = await createChat(request, "GalChat", "conversation", [raven.id, kitty.id]);
+  const conversation = await createChat(request, "DM with Raven", "conversation", [raven.id]);
   // The narrator's model.
   const reply =
     '*The door is open a crack. Raven looks up from the couch.* "Ten minutes, huh. You\'re dripping on my floor."';
@@ -267,14 +272,35 @@ test("New texts join the story at the next turn", async ({ page, request }, info
     const patched = await request.patch(`/api/chats/${roleplay.id}`, { data: { connectionId: connection.id } });
     expect(patched.ok(), await patched.text()).toBeTruthy();
     const connected = await request.post(`/api/chats/${roleplay.id}/connect`, {
-      data: { targetChatId: conversation.id },
+      data: { targetChatId: group.id },
     });
     expect(connected.ok(), await connected.text()).toBeTruthy();
     const allowed = await request.patch(`/api/chats/${roleplay.id}/metadata`, {
       data: { roleplayDmCommandsEnabled: true },
     });
     expect(allowed.ok(), await allowed.text()).toBeTruthy();
-    await addMessage(request, roleplay.id, buzz, {});
+    const opened = await request.patch(`/api/chats/${conversation.id}/metadata`, {
+      data: { dmOriginChatId: roleplay.id, dmTargetCharacterId: raven.id, roleplayDmThread: true },
+    });
+    expect(opened.ok(), await opened.text()).toBeTruthy();
+    // The narrator's two texts, one to each chat.
+    const origin = { roleplayDmOrigin: { sourceChatId: roleplay.id, sourceMessageId: null } };
+    const texts = [
+      { chat: conversation, from: raven, name: "Raven", message: "you left your scarf here" },
+      { chat: group, from: kitty, name: "Kitty", message: "movie night, yes or yes" },
+    ];
+    const activity = [];
+    for (const { chat, from, name, message } of texts) {
+      const messageId = await addMessage(request, chat.id, message, origin, "assistant", from.id);
+      activity.push({
+        command: { type: "dm", character: name, message },
+        raw: `[dm: character="${name}" message="${message}"]`,
+        contentOffset: buzz.length,
+        contentAnchor: buzz,
+        dm: { chatId: chat.id, messageId, characterName: name, characterId: from.id },
+      });
+    }
+    await addMessage(request, roleplay.id, buzz, { roleplayCommandActivity: activity });
     await addMessage(request, conversation.id, "did you get home okay?", {}, "user");
     await addMessage(
       request,
@@ -285,16 +311,23 @@ test("New texts join the story at the next turn", async ({ page, request }, info
       raven.id,
     );
     await addMessage(request, conversation.id, "give me ten minutes", {}, "user");
+    await addMessage(request, group.id, "yes. no musicals", {}, "user");
 
     await openChat(page, roleplay.id, "dark");
     await expect(page.getByText("Raven sits in the dim café corner", { exact: false }).first()).toBeVisible();
     await expect(page.locator('[data-linked-chat-card="chat-texts"]')).toHaveCount(0);
+    const direct = page.locator('[data-linked-chat-card="dm"]');
+    await expect(direct.first()).toContainText("Private text from Raven");
+    await expect(direct.last()).toContainText("Text from Kitty in GalChat");
     await page.screenshot({ path: info.outputPath("texts-before.png"), animations: "disabled" });
     const box = page.locator("textarea").last();
     await box.fill("*I run through the rain to her door and knock.*");
     await box.press("Control+Enter");
-    const card = page.locator('[data-linked-chat-card="chat-texts"]');
-    await expect(card).toContainText("Texts with Raven");
+    const card = page.locator('[data-linked-chat-card="chat-texts"]').filter({ hasText: "Private texts with Raven" });
+    const groupCard = page.locator('[data-linked-chat-card="chat-texts"]').filter({ hasText: "Texts in GalChat" });
+    await expect(card).toBeVisible();
+    await expect(groupCard).toContainText("yes. no musicals");
+    await expect(groupCard).not.toContainText("movie night");
     await expect(card).not.toContainText("[Text messages");
     const turn = page.getByText("I run through the rain", { exact: false }).first();
     await expect(turn).toBeVisible();
@@ -317,9 +350,11 @@ test("New texts join the story at the next turn", async ({ page, request }, info
   } finally {
     await request.delete(`/api/chats/${roleplay.id}`);
     await request.delete(`/api/chats/${conversation.id}`);
+    await request.delete(`/api/chats/${group.id}`);
     await request.delete(`/api/connections/${connection.id}`);
     provider.closeAllConnections();
     provider.close();
     await request.delete(`/api/characters/${raven.id}`);
+    await request.delete(`/api/characters/${kitty.id}`);
   }
 });

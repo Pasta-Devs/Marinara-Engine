@@ -4788,7 +4788,7 @@ export function createGenerationRunner(
               });
           // The story this chat belongs to: its link, or for a private Roleplay DM thread the Roleplay it came from.
           const storyLink = roomPolicy ? null : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
-          const { connectedChatBlock, commandStory } = await resolveConversationConnectedChatContext({
+          const { connectedChatBlock, commandStory, storyTime } = await resolveConversationConnectedChatContext({
             chatId: input.chatId,
             connectedChatId: storyLink?.storyChatId ?? null,
             storyKind: storyLink?.kind,
@@ -4875,6 +4875,7 @@ export function createGenerationRunner(
             autonomousIntentKey: input.autonomousIntentKey,
             followsStoryTime,
             presenceBypass: input.presenceBypass,
+            storyTime,
             respondingCharacterIds: presenceRuntime.respondingCharacterIds,
             wrapFormat,
           });
@@ -4896,6 +4897,7 @@ export function createGenerationRunner(
                   autonomousIntentKey: input.autonomousIntentKey,
                   followsStoryTime,
                   presenceBypass: input.presenceBypass,
+                  storyTime,
                   respondingCharacterIds: presenceRuntime.respondingCharacterIds,
                   primaryCharacterId: character.charId,
                   wrapFormat,

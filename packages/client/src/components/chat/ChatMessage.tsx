@@ -27,6 +27,7 @@ import {
   escapeXmlAttribute,
 } from "@marinara-engine/shared";
 import { applyInlineMarkdown, renderMarkdownBlocks, applyInlineMarkdownHTML } from "../../lib/markdown";
+import { textFromTitle } from "../../lib/linked-chat-title";
 import { SystemMessage } from "./SystemMessage";
 import { createSpeakerPartSplitter, protectMarkdownCode } from "../../lib/markdown-code";
 import { MessageReplyPreview, ReplyToMessageButton } from "./MessageReplyPreview";
@@ -4667,7 +4668,8 @@ export const ChatMessage = memo(function ChatMessage({
   if (personaDm) {
     const targetChatName = dmTargetChat?.name?.trim();
     const personaDmTitle = dmReply
-      ? localizeUi("roleplay.linkedChat.textFrom", { name: dmReply.characterName })
+      ? // A reply from the whole group already goes by the chat's name.
+        textFromTitle(localizeUi, dmReply.characterName, dmReply.characterId === null ? null : dmTargetChat)
       : personaDm.private
         ? localizeUi("roleplay.linkedChat.youTextedPrivate", { name: personaDm.characterName })
         : personaDm.characterId === null
@@ -4718,7 +4720,9 @@ export const ChatMessage = memo(function ChatMessage({
         characterId: chatTexts.characterId,
         characterName: chatTexts.characterName,
         title: chatTexts.characterName
-          ? localizeUi("roleplay.linkedChat.textsWith", { name: chatTexts.characterName })
+          ? localizeUi(chatTexts.private ? "roleplay.linkedChat.textsWithPrivate" : "roleplay.linkedChat.textsWith", {
+              name: chatTexts.characterName,
+            })
           : chatTexts.chatName
             ? localizeUi("roleplay.linkedChat.textsIn", { name: chatTexts.chatName })
             : localizeUi("roleplay.linkedChat.textsInLinkedChat"),

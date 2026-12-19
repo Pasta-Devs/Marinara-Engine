@@ -18,6 +18,9 @@ import {
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { parseGameStateRow, resolveVisibleGameStateAnchor } from "./generate-route-utils.js";
 
+/** The clock of an in-world story: the time and date its tracker shows, or null when it shows neither. */
+export type StoryTime = { now: string | null };
+
 /** How many of the Roleplay's latest events the Conversation reads. */
 const CONNECTED_ROLEPLAY_EVENTS = 20;
 
@@ -99,11 +102,16 @@ export async function resolveConversationConnectedChatContext(args: {
   chars: ConnectedCharactersStore;
   gameStateStore: ConnectedGameStateStore;
   wrapFormat: WrapFormat;
-}): Promise<{ connectedChatBlock: string | null; commandStory: ConversationCommandStory | null }> {
-  if (!args.connectedChatId) return { connectedChatBlock: null, commandStory: null };
+}): Promise<{
+  connectedChatBlock: string | null;
+  commandStory: ConversationCommandStory | null;
+  storyTime: StoryTime | null;
+}> {
+  if (!args.connectedChatId) return { connectedChatBlock: null, commandStory: null, storyTime: null };
 
   let connectedChatBlock: string | null = null;
   let commandStory: ConversationCommandStory | null = null;
+  let storyTime: StoryTime | null = null;
   const connectedChat = await args.chats.getById(args.connectedChatId as string);
   const safe = (value: unknown): string => sanitizePromptLeaf(String(value ?? ""), args.wrapFormat);
   const nestedSection = (content: string, name: string): string => wrapContent(content, name, args.wrapFormat, 1);
@@ -149,7 +157,8 @@ export async function resolveConversationConnectedChatContext(args: {
       preferLatestVisible: true,
       visibleAnchor: resolveVisibleGameStateAnchor(rpMessages),
     });
-    const rpScene = sceneDetailsLine(visibleRpStateRow ? parseGameStateRow(visibleRpStateRow) : null, safe);
+    const rpState = visibleRpStateRow ? parseGameStateRow(visibleRpStateRow) : null;
+    const rpScene = sceneDetailsLine(rpState, safe);
     const inWorld =
       args.storyKind === "private" ||
       (!!args.chatId &&
@@ -181,6 +190,10 @@ export async function resolveConversationConnectedChatContext(args: {
       "Connected Roleplay",
       args.wrapFormat,
     );
+    if (inWorld) {
+      const now = [rpState?.time, rpState?.date].filter(Boolean).map(safe).join(", ");
+      storyTime = { now: now || null };
+    }
     commandStory = {
       mode: "roleplay",
       name: safeConnectedChatName,
@@ -264,5 +277,5 @@ export async function resolveConversationConnectedChatContext(args: {
     commandStory = { mode: "game", name: safeConnectedChatName, inWorld: false, exampleName: null };
   }
 
-  return { connectedChatBlock, commandStory };
+  return { connectedChatBlock, commandStory, storyTime };
 }

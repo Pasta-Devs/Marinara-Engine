@@ -765,6 +765,23 @@ const cases: RegressionCase[] = [
           "The current time and date: 15:58, Tuesday 21.07.2026.",
         ].join("\n"),
       );
+      // Texts in a story go by the story's clock, not the real one or a real day's schedule (#11157).
+      const inStory = (now: string | null) =>
+        buildConversationCurrentContextBlock({
+          nowInstant: new Date("2026-07-21T23:54:00.000Z"),
+          promptTimeZone: "Europe/Warsaw",
+          convoCharInfo: [{ name: "Dottore", status: "online", activity: "", todaySchedule: "00:00: sleep" }],
+          finalMessages: [{ role: "user" }],
+          personaName: "Mari",
+          userStatus: "active",
+          storyTime: { now },
+          wrapFormat: "none",
+        });
+      assert.match(inStory("6:02 AM, 14 May"), /It is now 6:02 AM, 14 May in the roleplay/u);
+      assert.match(inStory(null), /The time now is the time in the roleplay/u);
+      for (const block of [inStory("6:02 AM, 14 May"), inStory(null)]) {
+        assert.doesNotMatch(block, /01:54|current time and date|schedule today/u);
+      }
     },
   },
   {

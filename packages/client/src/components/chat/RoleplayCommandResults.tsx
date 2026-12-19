@@ -19,10 +19,11 @@ import {
   type RoleplayCommandActivity,
   type RoleplayCommandNoticeDisplay,
 } from "@marinara-engine/shared";
-import { useUpdateMessageExtra } from "../../hooks/use-chats";
+import { useChat, useUpdateMessageExtra } from "../../hooks/use-chats";
 import { useRestoreRoleplayInterrupt, useRoleplayHtmlArtifactRunning } from "../../hooks/use-roleplay-commands";
 import { useChatStore } from "../../stores/chat.store";
 import { showConfirmDialog } from "../../lib/app-dialogs";
+import { textFromTitle } from "../../lib/linked-chat-title";
 import { ExpandedTextarea } from "../ui/ExpandedTextarea";
 import { RoleplayDocument } from "./RoleplayDocument";
 import { LinkedChatCard } from "./LinkedChatCard";
@@ -49,11 +50,12 @@ export function RoleplayDirectMessage({
   avatar?: ReactNode;
 }) {
   const { t } = useTranslation();
+  const { data: chat } = useChat(chatId);
   return (
     <LinkedChatCard
       kind="dm"
       icon={avatar ?? <MessageSquare size="0.875rem" className="shrink-0" aria-hidden />}
-      title={t("roleplay.linkedChat.textFrom", { name: characterName })}
+      title={textFromTitle(t, characterName, chat)}
       text={text}
       chatId={chatId}
     />

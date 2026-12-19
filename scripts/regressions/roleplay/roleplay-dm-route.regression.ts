@@ -188,10 +188,12 @@ try {
   assert.ok(conversationPrompt.includes("never as XML or HTML tags"), "the Conversation commands block asks too");
   // Answering Raven's DM is texting: meeting her in person goes back to the Roleplay, not into a [scene] (#10825).
   assert.ok(
-    conversationPrompt.includes('This exchange answers a text Raven sent in the roleplay \\"Story clock test RP\\"'),
+    conversationPrompt.includes("This exchange answers a text Raven sent in that roleplay."),
     conversationPrompt,
   );
-  assert.ok(conversationPrompt.includes("These texts are part of the story in"), "in-world: DMs are on");
+  assert.ok(conversationPrompt.includes("These texts happen in that story"), "in-world: DMs are on");
+  assert.ok(conversationPrompt.includes("The time now is the time in the roleplay"), conversationPrompt);
+  assert.doesNotMatch(conversationPrompt, /The current time and date/, "the real clock stays out of the story's texts");
   assert.ok(
     conversationPrompt.includes("Except: Raven's texts here answer a text from the roleplay"),
     "the [scene] lines carry the exception",
