@@ -285,11 +285,11 @@ try {
   // Neither the current row nor recent history has a portrait when a long-absent NPC returns.
   {
     const { chat, chatApi, target, a1 } = await setUpEditedReply();
-    const upload = async () => {
+    const upload = async (name = "Alice") => {
       const response = await app.inject({
         method: "POST",
         url: `/api/avatars/npc/${chat.id}`,
-        payload: { name: "Alice", avatar: "data:image/png;base64,iVBORw0KGgo=", scenePortrait: true },
+        payload: { name, avatar: "data:image/png;base64,iVBORw0KGgo=", scenePortrait: true },
       });
       assert.equal(response.statusCode, 200, response.body);
       return response.json().avatarPath as string;
@@ -364,11 +364,8 @@ try {
     assert.deepEqual(await lastPick(), recorded, "the last pick sent again keeps its time");
     await pick({ messageId: a1.id, swipeIndex: 0 }, newer, 60_000);
     assert.deepEqual(await lastPick(), recorded, "an older edit sent again does not replace a newer pick");
-    await chatApi.edit(nextTarget, {
-      npcPortraitPicks: {
-        [alice.name]: { path: newer.replace("scene-alice", "scene-bob"), ageMs: 0 },
-      },
-    });
+    const bobs = await upload("Bob");
+    await chatApi.edit(nextTarget, { npcPortraitPicks: { [alice.name]: { path: bobs, ageMs: 0 } } });
     assert.equal((await lastPick()).file, fileOf(newest), "a picture that is not this NPC's is ignored");
 
     // A picture picked on another message while a retry runs reaches a row that has none.
