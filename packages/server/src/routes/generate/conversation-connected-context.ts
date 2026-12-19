@@ -163,7 +163,6 @@ export async function resolveConversationConnectedChatContext(args: {
       visibleAnchor: resolveVisibleGameStateAnchor(rpMessages),
     });
     const rpState = visibleRpStateRow ? parseGameStateRow(visibleRpStateRow) : null;
-    const rpScene = sceneDetailsLine(rpState, safe);
     const inWorld =
       args.storyKind === "private" ||
       (!!args.chatId &&
@@ -173,6 +172,12 @@ export async function resolveConversationConnectedChatContext(args: {
           connectedChatId: args.connectedChatId as string,
           metadata: args.chatMeta,
         }));
+    const sceneDetails = sceneDetailsLine(rpState, safe);
+    // The tracker follows the player: without a name, whoever answers takes the place for their own (#11182).
+    const rpScene =
+      inWorld && sceneDetails && rpState?.location
+        ? `Where ${safe(args.personaName)} is now in the roleplay. The others may be somewhere else.\n${sceneDetails}`
+        : sceneDetails;
     connectedChatBlock = wrapContent(
       [
         [

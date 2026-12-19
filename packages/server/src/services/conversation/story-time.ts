@@ -13,19 +13,41 @@ export function storyClockNow(state: { time?: string | null; date?: string | nul
   return [state?.time, state?.date].filter(Boolean).join(", ") || null;
 }
 
+type ChatsStore = ReturnType<typeof createChatsStorage>;
+type ChatRow = NonNullable<Awaited<ReturnType<ChatsStore["getById"]>>>;
+
+/** The Roleplay whose story a Conversation's texts are part of, or null. */
+async function storyRoleplayOf(chat: ChatRow, chatMeta: Record<string, unknown>, chats: ChatsStore) {
+  const link = hostsLiveRoom(chatMeta) ? null : storyLinkOf(chat);
+  const roleplay = link && (await chats.getById(link.storyChatId));
+  if (roleplay?.mode !== "roleplay") return null;
+  return link!.kind === "private" || roleplayLinkIsInWorld(roleplay, chat) ? roleplay : null;
+}
+
+/** Whether the last of these messages is answered on the Roleplay's time, as the reply's prompt has it. */
+export async function isAnsweredOnStoryTime(args: {
+  chat: ChatRow;
+  chatMeta: Record<string, unknown>;
+  messages: Parameters<typeof readStoryLoop>[0]["messages"];
+  chats: ChatsStore;
+}): Promise<boolean> {
+  const { messages, chats } = args;
+  const roleplay = await storyRoleplayOf(args.chat, args.chatMeta, chats);
+  if (!roleplay || !readStoryLoop({ messages, roleplayChatId: roleplay.id, roleplayMessages: [] }).open) return false;
+  const roleplayMessages = await chats.listMessages(roleplay.id);
+  return readStoryLoop({ messages, roleplayChatId: roleplay.id, roleplayMessages }).open;
+}
+
 /** Whether a Conversation's next message is on its Roleplay's time, for how long, and what time that is; null if not. */
 export async function readConversationStoryTime(args: {
-  chat: NonNullable<Awaited<ReturnType<ReturnType<typeof createChatsStorage>["getById"]>>>;
+  chat: ChatRow;
   chatMeta: Record<string, unknown>;
-  chats: ReturnType<typeof createChatsStorage>;
+  chats: ChatsStore;
   gameStates: ReturnType<typeof createGameStateStorage>;
 }): Promise<ConversationStoryTime | null> {
-  const { chat, chatMeta, chats } = args;
-  const link = hostsLiveRoom(chatMeta) ? null : storyLinkOf(chat);
-  if (!link) return null;
-  const roleplay = await chats.getById(link.storyChatId);
-  if (roleplay?.mode !== "roleplay") return null;
-  if (link.kind === "linked" && !roleplayLinkIsInWorld(roleplay, chat)) return null;
+  const { chat, chats } = args;
+  const roleplay = await storyRoleplayOf(chat, args.chatMeta, chats);
+  if (!roleplay) return null;
   const messages = await chats.listMessages(chat.id);
   // This answers a poll: the Roleplay's messages can only end the loop sooner, so read them only while there is one.
   if (readStoryLoop({ messages, roleplayChatId: roleplay.id, roleplayMessages: [] }).roundsLeft === 0) return null;

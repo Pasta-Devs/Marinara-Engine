@@ -14,6 +14,7 @@ import {
 import type { GenerationPromptMessage } from "../../services/generation/prompt-message-scope.js";
 import { getActiveTurnGame } from "../../services/turn-games/turn-game-runner.service.js";
 import { resolveSceneBusyCharacterIds } from "../../services/generation/scene-context-runtime.js";
+import { withoutRealSchedule } from "./conversation-context-block.js";
 import { isMessageHiddenFromAI, parseExtra } from "./generate-route-utils.js";
 
 export type ConversationPromptCharacterInfo = {
@@ -95,6 +96,8 @@ export async function resolveConversationPresenceRuntime(args: {
   turnUserMessageId?: string | null;
   /** Get reply now and texts from a Roleplay: offline characters answer too, without the wait (#10980). */
   presenceBypass?: "reply-now" | "story" | null;
+  /** The chat is on its Roleplay's time: the real schedule neither delays a reply nor holds it back (#11182). */
+  onStoryTime?: boolean;
   /** Reply now and Reply all end this generation's wait early (#10413). */
   presenceSkips?: ConversationPresenceSkips;
   deferPresenceDelayToResponders?: boolean;
@@ -129,7 +132,7 @@ export async function resolveConversationPresenceRuntime(args: {
   const presence = await args.chats.resolveConversationPresenceState(args.chatId);
   const schedules = presence.schedules;
   const statusOverrides = presence.statusOverrides;
-  const convoCharInfo = await resolveConversationPromptCharacters({
+  const scheduledCharInfo = await resolveConversationPromptCharacters({
     characterIds: args.characterIds,
     chars: args.chars,
     schedules,
@@ -138,7 +141,8 @@ export async function resolveConversationPresenceRuntime(args: {
     promptNow: args.promptNow,
   });
 
-  persistConversationPresenceState(args.chats, args.chatId, convoCharInfo);
+  persistConversationPresenceState(args.chats, args.chatId, scheduledCharInfo);
+  const convoCharInfo = args.onStoryTime ? scheduledCharInfo.map(withoutRealSchedule) : scheduledCharInfo;
 
   const convoCharNames = convoCharInfo.map((character) => character.displayName);
   const charNameList = convoCharNames.length ? convoCharNames.join(", ") : "the character";
