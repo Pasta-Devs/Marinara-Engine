@@ -939,3 +939,10 @@ Terms in `chats/connected-chats.md`:
 - Card titles (**Texts with Raven**, **Private texts with Raven**, **Texts in**, **Private text from Raven**) stay unglossed, like **Text from Raven**.
 
 These are translation choices, not a new native-reader review.
+
+## Styling menus and the renamed switches (#11166)
+
+Terms in `appearance/custom-css-themes.md` and `appearance/appearance-settings.md`:
+
+- **Pulse accent colors**(강조 효과) keeps the shipped gloss (`settings.controls.accentPulse.label`, §5 rule 1). The **Use widget font / shape / colors in chat** glosses (채팅에서 위젯 폰트 / 모양 / 색상 사용) are coined, because `ui/ko.json` still translates the old names (프리셋 … 적용); **Tint menus with the accent color**(강조 색상으로 메뉴 색 입히기) has no value there yet. Recheck them when the UI pack is updated.
+- A *wash* of color is **얇고 반투명한 막**; a phone *sheet* is **화면 아래에서 올라오는 시트**, as in `chats/sending-and-streaming.md`. The *answer buttons* of an incoming call are both buttons: **받기 버튼과 거절 버튼**.

@@ -99,9 +99,9 @@ CSS는 Cascading Style Sheets의 줄임말로, 색, 테두리, 여백을 정하�
 
 | 스위치 | 적용하는 내용 |
 | --- | --- |
-| **Apply preset font**(프리셋 폰트 적용) | 위젯 글꼴. 메시지, 입력란, 채팅 컨트롤에 적용됩니다. |
-| **Apply preset shape**(프리셋 모양 적용) | 프레임 모양. Roleplay 메시지(클래식 및 비주얼 노벨), Game 대화 상자, 입력란, 컨트롤에 적용됩니다. Conversation 메시지는 원래 모양을 유지합니다. |
-| **Apply preset colors**(프리셋 색상 적용) | 해당 영역의 테두리, 배경, 글자 색상. Conversation 메시지도 포함합니다. 사용자 지정 색상과 그라데이션도 적용됩니다. 따옴표 안의 대사는 각 캐릭터나 페르소나에 지정된 Dialogue Highlight Color를 그대로 유지합니다. 에이전트의 스타일 카드처럼 HTML로 된 메시지는 자체적으로 지정한 글자 색상을 유지합니다. |
+| **Use widget font in chat**(채팅에서 위젯 폰트 사용) | 위젯 글꼴. 메시지, 입력란, 채팅 컨트롤에 적용됩니다. |
+| **Use widget shape in chat**(채팅에서 위젯 모양 사용) | 프레임 모양. Roleplay 메시지(클래식 및 비주얼 노벨), Game 대화 상자, 입력란, 컨트롤에 적용됩니다. Conversation 메시지는 원래 모양을 유지합니다. |
+| **Use widget colors in chat**(채팅에서 위젯 색상 사용) | 해당 영역의 테두리, 배경, 글자 색상. Conversation 메시지도 포함합니다. 사용자 지정 색상과 그라데이션도 적용됩니다. 따옴표 안의 대사는 각 캐릭터나 페르소나에 지정된 Dialogue Highlight Color를 그대로 유지합니다. 에이전트의 스타일 카드처럼 HTML로 된 메시지는 자체적으로 지정한 글자 색상을 유지합니다. |
 
 기록 버튼인 **Load More**(더 불러오기)와 **Show older**(이전 보기)도 다른 채팅 컨트롤처럼 이 스위치를 따릅니다. Game Mode에서는 스위치가 부가 발언, HUD 위젯, 지도 패널, 캐릭터 시트, 로그, 인벤토리, 전투 패널과 팝업 창에도 적용됩니다. Professor Mari가 이 영역의 사용자 지정 테마를 만들어 줄 수도 있습니다.
 
@@ -138,7 +138,7 @@ Marinara에는 사용자 지정 CSS를 넣는 방법이 두 가지 있으며, �
 | `--sidebar-border` | 사이드바 테두리 |
 | `--marinara-shell-edge-border` | 화면 좌우 가장자리 |
 | `--destructive` | 오류와 삭제 |
-| `--popover` | 드롭다운 배경 |
+| `--popover` | 일부 작은 버튼 |
 | `--accent` | 마우스를 올렸을 때의 강조 |
 
 테마는 이 목록뿐 아니라 Marinara가 쓰는 CSS 변수라면 무엇이든 정할 수 있습니다. 일부 효과에는 전용 변수가 있습니다. 예를 들어 `--marinara-theme-accent-pulse: enabled`는 강조색이 맥동하는 애니메이션을 요청합니다.
@@ -152,7 +152,8 @@ Marinara에는 사용자 지정 CSS를 넣는 방법이 두 가지 있으며, �
 | 사이드바, 그리고 그 옆에 열렸거나 별도 창으로 띄운 패널(Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents) | `--sidebar` |
 | 편집기 페이지(캐릭터, 페르소나, 프리셋, 로어북, 연결, 에이전트 편집기) | Default 비주얼 스타일의 다크 모드에서는 `--sidebar`, 그 외에는 `--background` |
 | 카드, 편집기 안의 상자, 채팅 컨트롤의 패널과 버튼 | `--card` |
-| 드롭다운 메뉴 | `--popover` |
+| 메뉴: 오른쪽 클릭 메뉴, 목록과 선택기, 채팅 입력란과 Professor Mari의 메뉴, 팝업, 힌트와 도움말 풍선 | `--mari-menu-bg`. 지정하지 않으면 `--mari-window-bg`, 그다음 `--card` 순으로 적용됩니다([메뉴 꾸미기](#styling-menus) 참고) |
+| 수신 전화의 받기 버튼과 거절 버튼, 그리고 다른 요소 위에 놓이는 일부 작은 버튼 | `--popover` |
 | Chat Settings와 그 밖의 채팅 창 | `--mari-window-bg`. 지정하지 않으면 채팅 위젯 스타일 자체의 색(Mari 스타일과 Dottore 스타일은 색이 있습니다), 그다음 `--card` 순으로 적용됩니다. 이 스타일에서는 `--card`만으로는 창 색이 바뀌지 않으므로 `--mari-window-bg`를 지정하세요([채팅 창과 드로어 꾸미기](#styling-chat-windows-and-drawers) 참고) |
 | 모든 것의 뒤에 있는 페이지 | `--background` |
 
@@ -265,6 +266,39 @@ Game controls, Session, Volume, Game Assets, 연결된 채팅과 패키지 컨�
 }
 ```
 
+<a id="styling-menus"></a>
+
+## 메뉴 꾸미기
+
+오른쪽 클릭 메뉴, 필드에서 열리는 목록과 선택기, 채팅 입력란과 Professor Mari의 메뉴, 이모지 등의 팝업, 도움말 풍선에는 모두 `.mari-menu` 클래스가 붙습니다. 모양이 채팅 창과 같으므로 `--mari-window-*` 변수를 정한 테마는 메뉴도 자동으로 거기에 맞춰집니다. 메뉴만 따로 꾸미려면 다음 변수를 정하세요.
+
+| 변수 | 바뀌는 요소 | 지정하지 않으면 쓰는 값 |
+| --- | --- | --- |
+| `--mari-menu-bg` | 메뉴 배경 | `--mari-window-bg`, 그다음 `--card` |
+| `--mari-menu-text` | 메뉴 글자 색상. 회색 글자는 이 색을 섞어 만듭니다 | `--mari-window-text`, 그다음 `--foreground` |
+| `--mari-menu-border` | 메뉴 테두리 색상 | `--mari-window-border` |
+| `--mari-menu-radius` | 메뉴 모서리 둥글기 | `--mari-window-radius` |
+| `--mari-menu-shadow` | 메뉴 그림자 | `--mari-window-shadow` |
+| `--mari-menu-backdrop-filter` | 메뉴 뒤의 흐림 효과 | `--mari-window-backdrop-filter`, 그다음 12px 흐림 효과 |
+
+예를 들어 다음과 같이 하면 모든 메뉴가 창보다 더 투명해지고 흐림 효과도 강해집니다.
+
+```css
+:root {
+  --mari-menu-bg: rgb(24 40 64 / 0.55);
+  --mari-menu-backdrop-filter: blur(20px);
+}
+```
+
+**Settings → Appearance**의 **Tint menus with the accent color**(강조 색상으로 메뉴 색 입히기)를 켜면 메뉴 배경 위에 강조 색상의 얇고 반투명한 막이 깔립니다. 다른 색을 쓰려면 `:root`에 `--mari-menu-tint`를 정하세요. 예: `--mari-menu-tint: #7cc8ff;`. 그라데이션이 아닌 색 하나만 받으며, 스위치가 꺼져 있으면 아무 효과가 없습니다. 지정한 색이 그대로 쓰이므로 그 위의 회색 글자가 여전히 읽히는지 확인하세요.
+
+- **Model for this chat**(이 채팅의 모델)은 불투명하게 유지되어, 복잡한 채팅 배경이 모델 이름 뒤로 비치지 않습니다. **Use widget colors in chat**이 켜져 있으면 다른 메뉴처럼 `--mari-menu-bg`와 `--mari-window-bg`를 따릅니다.
+- **Use widget colors in chat**이 켜져 있고 테마가 두 변수 중 어느 것도 정하지 않으면, 채팅의 메뉴는 채팅 위젯 스타일의 색상을 씁니다. `--mari-chat-*` 변수는 메시지와 입력란을 칠하며 메뉴는 칠하지 않습니다.
+- 효과를 줄인 환경에서는 흐림 효과가 없으므로, 투명한 메뉴 배경이 불투명한 페이지 색상 위에 놓입니다.
+- 포인터 아래의 행에는 메뉴 글자 색상의 옅은 색조가 입혀지므로 어떤 메뉴 배경에도 어울립니다. `--accent`는 이 색을 바꾸지 않습니다.
+- **UI Editor**(UI 편집기)에서 **Menus and pop-ups**(메뉴와 팝업)에 정한 배경은 메뉴 배경 전체를 대체합니다. 앞서 말한 불투명한 메뉴의 배경과 강조 색상 막도 포함됩니다. 여기에 투명한 색을 쓰면 **Model for this chat**도 투명해집니다.
+- 휴대폰에서는 많은 메뉴가 화면 아래에서 올라오는 시트로 열립니다. 같은 변수를 쓰지만 시트는 위쪽 모서리의 둥글기가 따로 있습니다. iPhone과 iPad에서는 대부분의 시트에 흐림 효과가 없으므로, 거기서도 투명한 메뉴 배경이 불투명한 페이지 색상 위에 놓입니다.
+
 ## 플로팅 패널 꾸미기
 
 컴퓨터에서는 Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents를 별도 창으로 띄울 수 있습니다([작업 옆에 패널 띄워 두기](../settings/settings-overview.md#float-a-panel-beside-your-work-computer) 참고). 이 창들은 채팅 창이 아니므로 위의 클래스가 적용되지 않습니다. 테마에서는 다음을 사용할 수 있습니다.
@@ -296,7 +330,7 @@ Game controls, Session, Volume, Game Assets, 연결된 채팅과 패키지 컨�
 
 ## 메시지, 입력란과 채팅 컨트롤 꾸미기
 
-세 가지 **Apply preset** 스위치를 사용하면 사용자 지정 테마에서도 채팅의 나머지 영역에 위젯 디자인을 적용할 수 있습니다. 아래 변수로 각 부분을 덮어쓸 수 있습니다. 직접 CSS를 작성하고 싶지 않다면 Professor Mari에게 어울리는 채팅 테마를 요청하세요.
+세 가지 **Use widget … in chat** 스위치를 사용하면 사용자 지정 테마에서도 채팅의 나머지 영역에 위젯 디자인을 적용할 수 있습니다. 아래 변수로 각 부분을 덮어쓸 수 있습니다. 직접 CSS를 작성하고 싶지 않다면 Professor Mari에게 어울리는 채팅 테마를 요청하세요.
 
 | 부분 | 클래스 |
 | --- | --- |
@@ -307,7 +341,7 @@ Game controls, Session, Volume, Game Assets, 연결된 채팅과 패키지 컨�
 | 상자 없는 Conversation 메시지 텍스트 | `.mari-chat-style-text` |
 | Calls와 Conversation 그룹 컨트롤을 포함한 채팅 컨트롤 | `.mari-chat-style-control` |
 | 기록 버튼: **Load More**, **Show older**, **Show newer**(최신 보기), **Latest**(최신), Game 로그의 **Older**, **All**(전체), **Show more older logs**. `.mari-chat-style-control`도 함께 붙습니다 | `.mari-chat-history-pager` |
-| 에이전트의 스타일 카드처럼 HTML로 된 메시지. **Apply preset colors**를 켜도 그 안에서 지정한 글자 색상은 유지됩니다 | `.mari-html-content` |
+| 에이전트의 스타일 카드처럼 HTML로 된 메시지. **Use widget colors in chat**을 켜도 그 안에서 지정한 글자 색상은 유지됩니다 | `.mari-html-content` |
 
 | 변수 | 제어 대상 |
 | --- | --- |
@@ -321,7 +355,7 @@ Game controls, Session, Volume, Game Assets, 연결된 채팅과 패키지 컨�
 | `--mari-chat-control-color`, `--mari-chat-control-radius` | 채팅 버튼 아이콘 색상과 모서리 둥글기 |
 | `--mari-chat-input-bg` | 편집 필드 안쪽 배경 |
 
-예를 들어 **Apply preset font**와 **Apply preset colors**를 켠 상태에서는 다음과 같이 설정할 수 있습니다.
+예를 들어 **Use widget font in chat**과 **Use widget colors in chat**을 켠 상태에서는 다음과 같이 설정할 수 있습니다.
 
 ```css
 :root {
@@ -332,9 +366,9 @@ Game controls, Session, Volume, Game Assets, 연결된 채팅과 패키지 컨�
 }
 ```
 
-설정하지 않은 변수는 위젯 설정과 프리셋을 따릅니다. 내장 스타일을 통해 이 변수를 적용하려면 해당 스위치가 켜져 있어야 합니다. **Apply preset shape**가 켜져 있어도 Conversation 메시지는 원래 모양을 유지합니다. 사용자 지정 테마에서 클래스를 직접 지정할 수도 있습니다. 장식 때문에 영역을 잘라 내더라도 포커스 윤곽선, 메뉴와 메시지 내용은 잘리지 않게 하세요.
+설정하지 않은 변수는 위젯 설정과 프리셋을 따릅니다. 내장 스타일을 통해 이 변수를 적용하려면 해당 스위치가 켜져 있어야 합니다. **Use widget shape in chat**이 켜져 있어도 Conversation 메시지는 원래 모양을 유지합니다. 사용자 지정 테마에서 클래스를 직접 지정할 수도 있습니다. 장식 때문에 영역을 잘라 내더라도 포커스 윤곽선, 메뉴와 메시지 내용은 잘리지 않게 하세요.
 
-Conversation 말풍선의 기본 최대 너비는 `32rem`입니다. **Apply preset** 스위치와 관계없이 `--mari-conversation-bubble-max-width`로 바꿀 수 있습니다. 예: `:root { --mari-conversation-bubble-max-width: 100%; }`. 컴퓨터에서는 **Settings → Appearance → Conversation Presentation**의 **Custom bubble width**가 켜져 있을 때 해당 설정이 우선합니다.
+Conversation 말풍선의 기본 최대 너비는 `32rem`입니다. **Use widget … in chat** 스위치와 관계없이 `--mari-conversation-bubble-max-width`로 바꿀 수 있습니다. 예: `:root { --mari-conversation-bubble-max-width: 100%; }`. 컴퓨터에서는 **Settings → Appearance → Conversation Presentation**의 **Custom bubble width**가 켜져 있을 때 해당 설정이 우선합니다.
 
 휴대폰에서 점 세 개 메뉴를 열면 둥근 버튼들이 펼쳐집니다. 여닫는 버튼은 `[data-chat-tools-menu-button]`, 펼쳐진 버튼 열은 `[data-chat-tools-menu]`이며, 각 목록 항목의 `data-chat-tools-menu-item`에는 해당 창 ID가 설정됩니다. 도구 버튼은 `.mari-window-bubble.mari-chat-tools-button`을 사용하며 `data-chat-tools-menu-tool`에도 같은 ID가 설정됩니다. 버튼 열에는 창 프레임이 없습니다. 버튼은 둥근 모양을 유지하면서 위젯 색상과 버튼 크기를 따르며, 채팅의 나머지 영역에 적용하는 세 스위치와는 독립적으로 동작합니다.
 
