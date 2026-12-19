@@ -34,7 +34,7 @@ Willst du in einem Game-Chat starten, öffne dort **Chat Settings → Connected 
 
 ## Außerhalb der Rolle oder Teil der Story
 
-Unter dem verknüpften Chat fragt **Connected Chats**, was die Conversation ist (**The Conversation is**, also „Die Conversation ist“). Die Wahl ist in den Einstellungen beider Chats dieselbe, du kannst sie also in jedem von beiden ändern:
+Unter dem verknüpften Chat steht in **Connected Chats** die Auswahl **The Conversation is** (die Conversation ist). Die Wahl ist in den Einstellungen beider Chats dieselbe, du kannst sie also in jedem von beiden ändern:
 
 - **Out of character** (außerhalb der Rolle): Du sprichst von außen über das Roleplay. Story und Conversation bleiben getrennt: Was du dort schreibst, ist nicht Teil der Story, und Textnachrichten zwischen dir und einem Charakter gehen in private Chats. Eine neue Verknüpfung beginnt so.
 - **Part of the story** (Teil der Story): Du und die Charaktere schreibt euch in der Conversation Textnachrichten, innerhalb des Roleplays. Siehe [Wenn die Verknüpfung Teil der Story ist](#when-the-link-is-part-of-the-story).
@@ -59,7 +59,7 @@ Ist er an, zählt deine Zeit mit den Charakteren im verknüpften Chat in der Con
 - Autonome Nachrichten sagen den Charakteren nicht mehr, dass du still oder abwesend warst.
 - **Last contact** auf der Anwesenheitskarte zählt die Nachrichten der Charaktere im verknüpften Chat mit.
 
-Er funktioniert gleich, ob die Conversation außerhalb der Rolle oder Teil der Story ist.
+Er funktioniert immer gleich, egal ob die Conversation außerhalb der Rolle oder Teil der Story ist.
 
 <a id="when-the-link-is-part-of-the-story"></a>
 
@@ -136,7 +136,7 @@ Karten zeigen, was von einem Chat in den anderen gegangen ist. Jede hat eine Sch
 
 Um einem Charakter zu schreiben, ohne das Roleplay zu verlassen, öffne das Plus-Menü neben dem Nachrichtenfeld und wähle **Text a character** (Charakter anschreiben), oder tippe `/dm`. Such aus, wen du anschreibst, und schreib den Text. Bei einer verknüpften Conversation beginnt die Liste außerdem mit **Everyone in the linked chat** (alle im verknüpften Chat): Der Text geht wie eine normale Nachricht hinein, und die Gruppe antwortet wie gewohnt. Wählst du einen Charakter und der verknüpfte Chat hat mehrere, beginnt der Text mit `@Name`, damit dieser Charakter antwortet. **Send to** (senden an) lässt dich **Linked chat** (verknüpfter Chat) oder **Private chat** (privater Chat) wählen. Ohne verknüpfte Conversation, oder wenn der Charakter nicht in ihr ist, geht der Text in einen privaten Chat mit ihm, den Marinara beim ersten Mal anlegt.
 
-Ist die verknüpfte Conversation [außerhalb der Rolle](#out-of-character-or-part-of-the-story), gehen Texte an einen einzelnen Charakter immer in den privaten Chat, und es gibt kein **Send to**. Ein Text an **Everyone in the linked chat** ist dann eine gewöhnliche Nachricht außerhalb der Rolle: Die Gruppe antwortet dort wie gewohnt, das Roleplay zeigt keine Karte, und der Erzähler liest sie nicht.
+Ist die verknüpfte Conversation [außerhalb der Rolle](#out-of-character-or-part-of-the-story), gehen Texte an einen einzelnen Charakter immer in den privaten Chat, und es gibt kein **Send to**. Ein Text an **Everyone in the linked chat** ist dann eine gewöhnliche Nachricht außerhalb der Rolle: Die Gruppe antwortet dort wie gewohnt, das Roleplay zeigt keine Karte, und der Erzähler liest die Nachricht nicht.
 
 Für jeden anderen Text:
 
