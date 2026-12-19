@@ -1,6 +1,6 @@
 # Conversation을 Roleplay나 Game에 연결하기
 
-이 가이드에서는 Conversation(대화) 채팅을 Roleplay(롤플레이)나 Game 채팅에 연결해 두 채팅이 컨텍스트를 공유하게 하는 방법을 설명합니다. 흔히 이렇게 씁니다. 한 채팅에서 이야기를 진행하고, 그 이야기를 계속 알고 있는 Conversation에서 이야기에 대해 캐릭터 밖(OOC) 대화를 나눕니다.
+이 가이드에서는 Conversation(대화) 채팅을 Roleplay(롤플레이)나 Game 채팅에 연결해 두 채팅이 컨텍스트를 공유하게 하는 방법을 설명합니다. Roleplay와 연결할 때는 Conversation이 무엇인지 고를 수 있습니다. 이야기에 대해 캐릭터 밖(OOC)에서 이야기하는 곳으로 쓰거나, 이야기 안에서 캐릭터와 주고받는 문자 메시지로 쓸 수 있습니다.
 
 **Chat Settings**(채팅 설정)의 **Connected Chats**(연결된 채팅) 섹션에는 서로 다른 기능 두 가지가 있습니다. **Connected Chats** 연결은 일대일이며 직접 설정합니다. **Cross-Chat Awareness**(채팅방 인지)는 따로 동작하는 토글로, 캐릭터가 자신이 등장하는 다른 Conversation 채팅을 기억하게 합니다.
 
@@ -20,7 +20,7 @@
 3. **Link to Roleplay or Game**(롤플레이 또는 게임에 연결)을 클릭하세요.
 4. 선택 창에서 채팅을 검색한 다음 클릭하세요.
 
-이제 섹션에 연결된 채팅의 이름과 모드가 작은 연결 해제 버튼과 함께 표시됩니다.
+이제 섹션에 연결된 채팅의 이름과 모드가 작은 연결 해제 버튼과 함께 표시됩니다. Roleplay라면 [Conversation이 무엇인지](#out-of-character-or-part-of-the-story)도 함께 묻습니다.
 
 작동하지 않는 경우: 선택 창에는 아직 연결되지 않은 채팅만 나타납니다. 먼저 다른 채팅의 연결을 해제하세요.
 
@@ -30,24 +30,42 @@ Game 채팅에서 시작하려면 그 채팅의 **Chat Settings → Connected Ch
 
 **Chat Settings → Connected Chats**를 열고 **Disconnect**(연결 해제)라는 라벨이 붙은 연결 해제 버튼을 클릭하세요. 그러면 그 연결에 딸린 대기 중인 영향 지시와 저장된 노트도 함께 지워집니다. 채팅을 삭제해도 연결이 해제됩니다.
 
-<a id="follow-roleplay-time"></a>
+<a id="out-of-character-or-part-of-the-story"></a>
 
-## Follow roleplay time
+## 캐릭터 밖인지, 이야기의 일부인지
 
-**Follow roleplay time**은 Roleplay나 Game 채팅에 연결된 Conversation의 **Connected Chats** 섹션에 있는 토글입니다. Roleplay 캐릭터가 DM으로 열어 준 Conversation에도 나타나며, 이 경우 그 Roleplay를 따라갑니다. 기본값은 꺼짐이므로, 캐릭터 밖(OOC) 대화에 쓰던 연결은 이전처럼 동작합니다.
+연결된 채팅 아래에서 **Connected Chats**는 **The Conversation is**(Conversation의 역할)를 묻습니다. 이 선택은 두 채팅의 설정에서 같게 보이므로 어느 쪽에서든 바꿀 수 있습니다.
+
+- **Out of character**(캐릭터 밖): roleplay에 대해 이야기 바깥에서 대화합니다. 이야기와 Conversation은 서로 분리되어, 거기에 쓴 내용은 이야기의 일부가 되지 않고, 나와 캐릭터 사이의 문자는 비공개 채팅으로 갑니다. 새 연결은 이 상태로 시작합니다.
+- **Part of the story**(이야기의 일부): 나와 캐릭터가 roleplay 안에서 Conversation으로 문자를 주고받습니다. [연결이 이야기의 일부일 때](#when-the-link-is-part-of-the-story)를 참고하세요.
+
+언제든 바꿀 수 있습니다. Conversation이 캐릭터 밖이던 동안 오간 내용은 바꾼 뒤에도 이야기에 들어가지 않습니다.
+
+시작 상태가 다르거나 선택할 수 없는 연결도 있습니다.
+
+- 비공개 채팅을 그 채팅을 연 Roleplay에 연결하면, 원래 이야기의 일부였으므로 계속 이야기의 일부로 남습니다.
+- 이 선택이 생기기 전의 연결은 이전처럼 동작합니다. **Follow roleplay time**이나 **Allow character DMs**가 켜져 있었으면 이야기의 일부이고, 아니면 캐릭터 밖입니다. 그런 연결이 지금 캐릭터 밖이라면, 이야기에서 보낸 문자는 더 이상 그곳에 도착하지 않습니다.
+- Game에 대한 연결에는 선택이 없고, 진행 중인 장면에도 없습니다.
+
+<a id="count-the-roleplay-as-time-together"></a>
+
+## Roleplay를 함께 보낸 시간으로 계산하기
+
+**Roleplay counts as time together**(Roleplay를 함께 보낸 시간으로 계산)는 Roleplay에 연결된 Conversation의 **Connected Chats** 섹션에 있는 토글입니다. Game의 경우에는 이름이 **Game counts as time together**(Game을 함께 보낸 시간으로 계산)입니다. Roleplay가 연 비공개 채팅에도 나타나며, 이 경우 그 Roleplay를 계산합니다. 기본값은 꺼짐이고, 예전에는 **Follow roleplay time**이라는 이름이었습니다.
 
 켜 두면 연결된 채팅에서 캐릭터와 보낸 시간이 Conversation에서도 그 캐릭터와 보낸 시간으로 계산됩니다.
 
 - 연결된 채팅을 플레이하는 동안 자율 메시지는 기다립니다. 거기서 새 턴이 진행되면, 이어지던 후속 메시지는 Conversation에서 답변했을 때처럼 끝납니다. 타이밍, 쿨다운, 하루 상한은 그대로입니다.
 - 자율 메시지는 더 이상 캐릭터에게 내가 조용했거나 자리를 비웠다고 알려 주지 않습니다.
 - 프레즌스 카드의 **Last contact**는 연결된 채팅에 있는 캐릭터의 메시지도 셉니다.
-- 연결이 이야기의 일부가 됩니다. [연결이 이야기의 일부일 때](#when-the-link-is-part-of-the-story)를 참고하세요.
+
+Conversation이 캐릭터 밖이든 이야기의 일부이든 똑같이 동작합니다.
 
 <a id="when-the-link-is-part-of-the-story"></a>
 
 ## 연결이 이야기의 일부일 때
 
-Conversation과 Roleplay 사이의 연결은 Conversation에서 **Follow roleplay time**이 켜져 있거나 Roleplay에서 **Allow character DMs**가 켜져 있으면 이야기의 일부로 취급됩니다. 그러면 Conversation은 이야기 바깥에서 이야기에 대해 나누는 채팅이 아니라, 나와 이야기 속 캐릭터가 주고받는 문자 메시지가 됩니다.
+이때 Conversation은 이야기 바깥에서 이야기에 대해 나누는 채팅이 아니라, 나와 이야기 속 캐릭터가 주고받는 문자 메시지가 됩니다.
 
 - Roleplay는 Conversation이 전달하는 내용을 캐릭터 밖 OOC 노트가 아니라, 캐릭터들이 알고 있는 문자 메시지로 받습니다.
 - Roleplay는 더 이상 캐릭터에게 `<ooc>` 태그를 제공하지 않습니다.
@@ -116,7 +134,11 @@ Roleplay가 연 비공개 채팅([이야기에서 캐릭터에게 문자 보내�
 
 ### 이야기에서 캐릭터에게 문자 보내기
 
-Roleplay를 떠나지 않고 캐릭터에게 문자를 보내려면 메시지 상자 옆의 더하기 메뉴를 열어 **Text a character**를 고르거나 `/dm`을 입력하세요. 문자를 받을 사람을 고르고 내용을 쓰세요. Conversation이 연결되어 있으면 목록 맨 앞에 **Everyone in the linked chat**도 있습니다. 이를 고르면 문자가 일반 메시지처럼 들어가고 그룹이 평소처럼 답변합니다. 연결된 채팅에 캐릭터가 여럿인데 한 명을 고르면 문자가 `@Name`으로 시작해서, 그 캐릭터가 답변합니다. Conversation이 연결되어 있으면 **Send to**에서 **Linked chat**과 **Private chat** 중 고를 수 있습니다. 연결이 없거나 그 캐릭터가 연결된 채팅에 없으면 문자는 그 캐릭터와의 비공개 채팅으로 가며, 처음에는 Marinara가 이 채팅을 만듭니다.
+Roleplay를 떠나지 않고 캐릭터에게 문자를 보내려면 메시지 상자 옆의 더하기 메뉴를 열어 **Text a character**를 고르거나 `/dm`을 입력하세요. 문자를 받을 사람을 고르고 내용을 쓰세요. Conversation이 연결되어 있으면 목록 맨 앞에 **Everyone in the linked chat**도 있습니다. 이를 고르면 문자가 일반 메시지처럼 들어가고 그룹이 평소처럼 답변합니다. 연결된 채팅에 캐릭터가 여럿인데 한 명을 고르면 문자가 `@Name`으로 시작해서, 그 캐릭터가 답변합니다. **Send to**에서 **Linked chat**과 **Private chat** 중 고를 수 있습니다. 연결된 Conversation이 없거나 그 캐릭터가 그곳에 없으면 문자는 그 캐릭터와의 비공개 채팅으로 가며, 처음에는 Marinara가 이 채팅을 만듭니다.
+
+연결된 Conversation이 [캐릭터 밖](#out-of-character-or-part-of-the-story)일 때는 캐릭터 한 명에게 보내는 문자가 항상 비공개 채팅으로 가고, **Send to**는 나타나지 않습니다. **Everyone in the linked chat**으로 보낸 문자는 그곳에서 캐릭터 밖의 일반 메시지가 됩니다. 그룹은 평소처럼 답변하고, Roleplay에는 카드가 나타나지 않으며, 내레이터도 읽지 않습니다.
+
+그 밖의 모든 문자는 다음과 같습니다.
 
 - 문자는 그 채팅에 내 메시지로 도착하며, 위에는 Roleplay 이름과 이야기의 현재 상황이 담긴 **From** 카드가 붙습니다.
 - 캐릭터는 스케줄상 바쁘거나 오프라인이어도 곧바로 답변합니다. 이야기는 자체 시간으로 흐르므로, 답변에는 캐릭터의 실시간 스케줄과 그로 인한 상태가 반영되지 않습니다. `/status`로 **Offline**으로 해 두어도 휴대폰을 확인한 것처럼 답변합니다. 그룹 Conversation에서는 내가 고른 캐릭터가 답변합니다. `@Name`이 그룹에서 그 캐릭터를 지정해 줍니다. **Everyone in the linked chat**으로 보낸 문자에는 평소의 발언자들이 답변합니다.
@@ -131,7 +153,7 @@ Roleplay를 떠나지 않고 캐릭터에게 문자를 보내려면 메시지 �
 /dm group Who wants to come hang out?
 ```
 
-`group`을 쓰면 캐릭터를 고르지 않고 연결된 채팅의 모두에게 문자가 갑니다.
+`group`을 쓰면 캐릭터를 고르지 않고 연결된 채팅의 모두에게 문자가 갑니다. 그 채팅이 캐릭터 밖이면 그곳의 일반 메시지가 되며 이야기의 일부는 아닙니다.
 
 ### Conversation Notes
 
@@ -149,6 +171,6 @@ Roleplay를 떠나지 않고 캐릭터에게 문자를 보내려면 메시지 �
 
 - **Discord webhook URL**: 라벨 없이 `https://discord.com/api/webhooks/`로 시작하는 플레이스홀더만 있는 입력란입니다. 웹훅 URL을 붙여 넣으면 채팅의 메시지가 Discord 채널로 미러링됩니다. 이 기능에는 별도의 가이드가 있습니다.
 - **Allow Noodle references**(Noodle 참조 허용): Noodle 타임라인이 이 채팅의 최근 메시지를 가져올 수 있게 합니다. 기본값은 꺼짐이며 Noodle이 설치되어 있을 때만 나타납니다.
-- Roleplay의 **Allow character DMs**(캐릭터 DM 허용): Roleplay 캐릭터가 이야기 안에서 나와의 새 Conversation DM을 열 수 있게 합니다. 기본값은 꺼짐이며 연결이 없어도 동작합니다. Roleplay가 Conversation에 연결되어 있고 그 캐릭터가 그 Conversation에 있으면 메시지는 새 DM 대신 그곳에 도착하며, 그곳에 없는 캐릭터는 비공개 채팅으로 문자를 보냅니다. 메시지 위에는 Roleplay 이름이 적힌 **From** 카드가 있어, 그 메시지가 답하는 Roleplay 메시지를 보여 줍니다. 캐릭터는 그 카드를 이야기에서 온 맥락으로 읽으며, DM에 내가 쓴 내용으로는 읽지 않습니다. Roleplay 답변에는 DM이 전송된 위치에 **Text from** 카드가 나타나고, 내레이터는 이후 턴에서도 이를 기억합니다. 내레이터는 연결된 채팅 대신 그 캐릭터와의 비공개 채팅으로 DM을 보낼 수도 있습니다.
+- Roleplay의 **Allow character DMs**(캐릭터 DM 허용): Roleplay 캐릭터가 이야기 안에서 나와의 새 Conversation DM을 열 수 있게 합니다. 기본값은 꺼짐이며 연결이 없어도 동작합니다. Roleplay가 이야기의 일부인 Conversation에 연결되어 있고 그 캐릭터가 그 Conversation에 있으면 메시지는 새 DM 대신 그곳에 도착합니다. 그 밖의 캐릭터는 비공개 채팅으로 문자를 보냅니다. 메시지 위에는 Roleplay 이름이 적힌 **From** 카드가 있어, 그 메시지가 답하는 Roleplay 메시지를 보여 줍니다. 캐릭터는 그 카드를 이야기에서 온 맥락으로 읽으며, DM에 내가 쓴 내용으로는 읽지 않습니다. Roleplay 답변에는 DM이 전송된 위치에 **Text from** 카드가 나타나고, 내레이터는 이후 턴에서도 이를 기억합니다. 내레이터는 연결된 채팅 대신 그 캐릭터와의 비공개 채팅으로 DM을 보낼 수도 있습니다.
 
 캐릭터의 DM에 답하는 동안 Conversation은 이것이 문자 대화이며, 그 캐릭터를 직접 만나는 일은 Roleplay에서 이어진다는 안내를 받습니다. `[influence]`가 켜져 있으면 `[scene]`으로 장면을 시작하는 대신 문자에서 비롯된 내용을 `[influence]`로 전달합니다. 같은 채팅의 다른 캐릭터와 한 약속은 여전히 장면을 시작할 수 있습니다.
