@@ -521,6 +521,25 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     const carried = await untilUploaded(finishUnderReply);
     await expect.poll(() => savedPortrait()).toEqual({ path: carried, picture: "group" });
 
+    // Another swipe of that reply is another scene, so the picture is left out of it.
+    const finishUnderSwipe = holdNextUpload();
+    await open();
+    await tiles.filter({ hasText: "Zed" }).click();
+    await expect.poll(() => uploads).toBe(4);
+    await page.evaluate(async (chatId) => {
+      const { useGameStateStore } = await import("/src/stores/game-state.store.ts" as string);
+      const store = useGameStateStore.getState();
+      store.setGameState({ ...store.current, chatId, messageId: "a-later-reply", swipeIndex: 1 });
+    }, chat.id);
+    const leftOut = await untilUploaded(finishUnderSwipe);
+    await waitForPageFetchesToSettle(page);
+    await expect(avatar).not.toHaveAttribute("src", leftOut);
+    await page.evaluate(async (messageId) => {
+      const { useGameStateStore } = await import("/src/stores/game-state.store.ts" as string);
+      const store = useGameStateStore.getState();
+      store.setGameState({ ...store.current, messageId, swipeIndex: 0 });
+    }, replyId);
+
     if (!isMobile) {
       // A read left over from the last reply ends during a retry. An empty answer must not clear the tracker.
       const held = () => {
@@ -584,7 +603,7 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     );
     await expect(picker).toHaveCount(0);
     await expect.poll(savedPicture).toBe("upload");
-    expect(uploads).toBe(4);
+    expect(uploads).toBe(5);
 
     // A picture that cannot be read leaves the old one and says so.
     await page.route("**/api/lorebooks/entry-images/**", (route) => route.abort());

@@ -43,8 +43,8 @@ export function trackerPortraitPickedSince(chatId: string, name: string, picksAt
 /**
  * The chat's picks with those of a tracker edit added (`npcPortraitPicks`: name to avatar path and time). An edit can
  * be sent again long after it was made, so one older than the chat's pick changes nothing.
- * ponytail: the time is the browser's. A device whose clock is behind loses to a newer-looking pick until it catches
- * up; a server-issued sequence would fix that.
+ * ponytail: the time is the browser's, kept as sent so a repeat stays the same pick. Between two devices the one with
+ * the faster clock wins; a server-issued sequence would fix that.
  */
 export function mergeTrackerPortraitPicks(chatId: string, picks: unknown, sent: Record<string, unknown>) {
   const prefix = `/api/avatars/npc/${chatId}/`;
@@ -54,9 +54,8 @@ export function mergeTrackerPortraitPicks(chatId: string, picks: unknown, sent: 
     if (typeof pick.pickedAt !== "number" || !Number.isFinite(pick.pickedAt)) continue;
     const file = pick.path.slice(prefix.length).split("?")[0];
     if (!savedFile(chatId, npcAvatarSlug(name), file)) continue;
-    const pickedAt = Math.min(pick.pickedAt, Date.now());
-    if (Number(pickFor(name, picks)?.pickedAt ?? 0) > pickedAt) continue;
-    merged.set(normalizeTextForMatch(name), { file, pickedAt });
+    if (Number(pickFor(name, picks)?.pickedAt ?? 0) > pick.pickedAt) continue;
+    merged.set(normalizeTextForMatch(name), { file, pickedAt: pick.pickedAt });
   }
   return Object.fromEntries(merged) as Record<string, { file: string; pickedAt: number }>;
 }

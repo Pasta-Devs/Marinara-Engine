@@ -359,12 +359,21 @@ try {
     assert.equal(await lastPick(), fileOf(newest), "an edit sent again records its pick though the row has it");
     await pick({ messageId: a1.id, swipeIndex: 0 }, newer, newestAt - 1);
     assert.equal(await lastPick(), fileOf(newest), "an older edit sent again does not replace a newer pick");
+    // Also from a browser whose clock is ahead: sending a pick again must not make it newer.
+    await pick(nextTarget, newer, Date.now() + 60_000);
+    await pick(nextTarget, newest, Date.now() + 120_000);
+    await pick(nextTarget, newer, Date.now() + 60_000);
+    assert.equal(await lastPick(), fileOf(newest), "a fast clock keeps the order of its picks");
     await chatApi.edit(nextTarget, {
       npcPortraitPicks: {
-        [alice.name]: { path: newer.replace("scene-alice", "scene-bob"), pickedAt: Date.now() },
+        [alice.name]: { path: newer.replace("scene-alice", "scene-bob"), pickedAt: Date.now() + 180_000 },
       },
     });
     assert.equal(await lastPick(), fileOf(newest), "a picture that is not this NPC's is ignored");
+
+    await chats.patchMetadata(chat.id, {
+      trackerNpcPortraits: { alice: { file: fileOf(newest)!, pickedAt: newestAt } },
+    });
 
     // A picture picked on another message while a retry runs reaches a row that has none.
     for (const id of [a1.id, target.messageId, nextTarget.messageId]) {
