@@ -130,9 +130,22 @@ Les agents mettent à jour les valeurs de tes champs personnalisés. Ils ne supp
 
 ### Créer un nouveau portrait
 
-La grande carte d'un personnage peut créer un nouveau portrait dès que Character Tracker dispose d'une connexion d'images. Sur une carte compacte, clique sur **Feature character card** (mettre en avant la carte du personnage) pour ouvrir la grande carte. La fenêtre Trackers affiche toujours de grandes cartes. Survole le portrait et clique sur le bouton en forme d'œil pour en créer un à partir de **Look**, ou sur le bouton en forme de chemise pour **Look** et **Outfit**. Le bouton en forme de chemise n'apparaît que si le personnage a une tenue. Tu peux aussi téléverser une image avec le bouton de téléversement, dans le coin inférieur droit du portrait. Pour les fiches de personnage, cela enregistre un portrait propre à la scène sans remplacer l'avatar de la fiche, et tu peux cliquer sur **Revert to card portrait** (revenir au portrait de la fiche), dans le coin supérieur droit, pour revenir au portrait de la fiche. L'ancien portrait reste en place jusqu'à ce que le nouveau soit prêt ; si la création échoue, tu gardes l'ancien. Les personnages actuellement affichés avec un sprite d'expression masquent ces boutons jusqu'à ce que tu désactives **Use expression sprites for tracker portraits** (utiliser les sprites d'expression pour les portraits des trackers) ou qu'aucun sprite correspondant n'existe.
+La grande carte d'un personnage peut créer un nouveau portrait dès que Character Tracker dispose d'une connexion d'images. Sur une carte compacte, clique sur **Feature character card** (mettre en avant la carte du personnage) pour ouvrir la grande carte. La fenêtre Trackers affiche toujours de grandes cartes. Survole le portrait et clique sur le bouton en forme d'œil pour en créer un à partir de **Look**, ou sur le bouton en forme de chemise pour **Look** et **Outfit**. Le bouton en forme de chemise n'apparaît que si le personnage a une tenue. Pour les fiches de personnage, cela enregistre un portrait propre à la scène sans remplacer l'avatar de la fiche, et tu peux cliquer sur **Revert to card portrait** (revenir au portrait de la fiche), dans le coin supérieur droit, pour revenir au portrait de la fiche. L'ancien portrait reste en place jusqu'à ce que le nouveau soit prêt ; si la création échoue, tu gardes l'ancien. Les personnages actuellement affichés avec un sprite d'expression masquent ces boutons jusqu'à ce que tu désactives **Use expression sprites for tracker portraits** (utiliser les sprites d'expression pour les portraits des trackers) ou qu'aucun sprite correspondant n'existe.
 
 Active **Rewrite portrait prompts with AI** (réécrire les prompts de portrait avec l'IA) dans les réglages de l'agent Character Tracker pour que le modèle de l'Illustrator combine **Look**, **Mood** et la partie de **Outfit** qui couvre le haut du corps en un seul prompt de portrait, avec un champ de prompt modifiable si tu veux ajuster ses instructions.
+
+### Choisir une image toi-même
+
+C'est utile quand tu as déjà une image du personnage, par exemple sur son entrée de lorebook.
+
+1. Clique sur l'image ronde du personnage sur une carte compacte, ou sur le bouton de téléversement dans le coin inférieur droit du portrait d'une grande carte.
+2. Choisis d'où vient l'image :
+   - **Lorebook** montre les images des entrées des lorebooks que ce chat utilise. Les entrées qui portent le nom du personnage viennent en premier.
+   - **Gallery** (galerie) montre les images du chat lui-même, ainsi que les galeries et les sprites de ses personnages et de son persona.
+   - **Upload from this device** (téléverser depuis cet appareil) ouvre tes fichiers.
+3. Clique sur une image. Elle remplace celle du personnage dans le tracker.
+
+Marinara enregistre une copie, tu peux donc supprimer l'original plus tard. Pour les fiches de personnage, l'image est aussi un portrait propre à la scène, et **Revert to card portrait** ramène celui de la fiche.
 
 ### Réglages du Tracker Panel
 

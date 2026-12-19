@@ -130,9 +130,22 @@ Agenten aktualisieren die Werte deiner eigenen Felder. Ein Feld, das du angelegt
 
 ### Ein neues Porträt erstellen
 
-Sobald der Character Tracker eine Bildverbindung hat, kann die große Karte eines Charakters ein neues Porträt erstellen. Bei einer kompakten Karte klickst du auf **Feature character card** (Charakterkarte hervorheben), um die große zu öffnen. Das Trackers-Fenster zeigt immer große Karten. Fahr mit der Maus über das Porträt und klick auf die Schaltfläche mit dem Auge, um eines aus **Look** zu erstellen, oder auf die Schaltfläche mit dem Hemd für **Look** und **Outfit**. Die Schaltfläche mit dem Hemd erscheint nur, wenn der Charakter ein Outfit hat. Du kannst auch mit der Upload-Schaltfläche unten rechts am Porträt ein Bild hochladen. Bei Charakterkarten speichert das ein Porträt für die Szene, ohne den eigenen Avatar der Karte zu ersetzen, und mit **Revert to card portrait** (zum Kartenporträt zurückkehren) oben rechts wechselst du wieder zum Porträt der Karte. Das alte Porträt bleibt, bis das neue fertig ist; schlägt das Erstellen fehl, behältst du das alte. Charaktere, die gerade mit einem Ausdrucks-Sprite angezeigt werden, blenden diese Schaltflächen aus, bis **Use expression sprites for tracker portraits** ausgeschaltet ist oder kein passendes Sprite existiert.
+Sobald der Character Tracker eine Bildverbindung hat, kann die große Karte eines Charakters ein neues Porträt erstellen. Bei einer kompakten Karte klickst du auf **Feature character card** (Charakterkarte hervorheben), um die große zu öffnen. Das Trackers-Fenster zeigt immer große Karten. Fahr mit der Maus über das Porträt und klick auf die Schaltfläche mit dem Auge, um eines aus **Look** zu erstellen, oder auf die Schaltfläche mit dem Hemd für **Look** und **Outfit**. Die Schaltfläche mit dem Hemd erscheint nur, wenn der Charakter ein Outfit hat. Bei Charakterkarten speichert das ein Porträt für die Szene, ohne den eigenen Avatar der Karte zu ersetzen, und mit **Revert to card portrait** (zum Kartenporträt zurückkehren) oben rechts wechselst du wieder zum Porträt der Karte. Das alte Porträt bleibt, bis das neue fertig ist; schlägt das Erstellen fehl, behältst du das alte. Charaktere, die gerade mit einem Ausdrucks-Sprite angezeigt werden, blenden diese Schaltflächen aus, bis **Use expression sprites for tracker portraits** ausgeschaltet ist oder kein passendes Sprite existiert.
 
 Schalte in den Einstellungen des Agenten Character Tracker **Rewrite portrait prompts with AI** (Porträt-Prompts mit KI umschreiben) ein, damit das Modell des Illustrator **Look**, **Mood** und das **Outfit** des Oberkörpers zu einem einzigen Porträt-Prompt verbindet. Über ein bearbeitbares Prompt-Feld kannst du seine Anweisungen anpassen, wenn du willst.
+
+### Selbst ein Bild auswählen
+
+Das ist praktisch, wenn du schon ein Bild des Charakters hast, zum Beispiel an seinem Lorebook-Eintrag.
+
+1. Klick auf das runde Bild des Charakters auf einer kompakten Karte oder auf die Upload-Schaltfläche unten rechts am Porträt einer großen Karte.
+2. Wähle aus, woher das Bild kommt:
+   - **Lorebook** zeigt die Bilder an Einträgen der Lorebooks, die dieser Chat verwendet. Einträge, die nach dem Charakter benannt sind, stehen zuerst.
+   - **Gallery** (Galerie) zeigt die eigenen Bilder des Chats sowie die Galerien und Sprites seiner Charaktere und seiner Persona.
+   - **Upload from this device** (von diesem Gerät hochladen) öffnet deine Dateien.
+3. Klick auf ein Bild. Es ersetzt das Bild des Charakters im Tracker.
+
+Marinara speichert eine Kopie, du kannst das Original also später löschen. Bei Charakterkarten ist auch dieses Bild ein Porträt für die Szene, und **Revert to card portrait** bringt das Porträt der Karte zurück.
 
 ### Einstellungen des Tracker Panels
 

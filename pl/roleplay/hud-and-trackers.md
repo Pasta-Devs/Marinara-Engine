@@ -130,9 +130,22 @@ Agenci aktualizują wartości twoich własnych pól. Nigdy nie usuwają utworzon
 
 ### Utwórz nowy portret
 
-Na dużej karcie postaci da się utworzyć nowy portret, gdy agent Character Tracker ma połączenie do obrazów. Na kompaktowej karcie kliknij **Feature character card** (wyróżnienie karty postaci), żeby otworzyć dużą kartę. Okno Trackers zawsze pokazuje duże karty. Najedź na portret i kliknij przycisk z ikoną oka, żeby utworzyć portret na podstawie pola **Look**, albo przycisk z ikoną koszuli, żeby utworzyć go na podstawie pól **Look** i **Outfit**. Przycisk z ikoną koszuli pojawia się tylko wtedy, gdy postać ma strój. Możesz też wgrać obraz przyciskiem wgrywania w prawym dolnym rogu portretu. W przypadku kart postaci zapisuje to portret dla danej sceny bez zastępowania awatara samej karty, a żeby wrócić do portretu z karty, kliknij **Revert to card portrait** (powrót do portretu z karty) w prawym górnym rogu. Stary portret zostaje, dopóki nowy nie będzie gotowy; jeśli tworzenie się nie powiedzie, zostaje stary portret. Postacie pokazywane w danej chwili ze sprite'em wyrazu twarzy ukrywają te przyciski, dopóki ustawienie **Use expression sprites for tracker portraits** jest włączone i istnieje pasujący sprite.
+Na dużej karcie postaci da się utworzyć nowy portret, gdy agent Character Tracker ma połączenie do obrazów. Na kompaktowej karcie kliknij **Feature character card** (wyróżnienie karty postaci), żeby otworzyć dużą kartę. Okno Trackers zawsze pokazuje duże karty. Najedź na portret i kliknij przycisk z ikoną oka, żeby utworzyć portret na podstawie pola **Look**, albo przycisk z ikoną koszuli, żeby utworzyć go na podstawie pól **Look** i **Outfit**. Przycisk z ikoną koszuli pojawia się tylko wtedy, gdy postać ma strój. W przypadku kart postaci zapisuje to portret dla danej sceny bez zastępowania awatara samej karty, a żeby wrócić do portretu z karty, kliknij **Revert to card portrait** (powrót do portretu z karty) w prawym górnym rogu. Stary portret zostaje, dopóki nowy nie będzie gotowy; jeśli tworzenie się nie powiedzie, zostaje stary portret. Postacie pokazywane w danej chwili ze sprite'em wyrazu twarzy ukrywają te przyciski, dopóki ustawienie **Use expression sprites for tracker portraits** jest włączone i istnieje pasujący sprite.
 
 Włącz **Rewrite portrait prompts with AI** (przepisywanie promptów portretów przez AI) w ustawieniach agenta Character Tracker, żeby model agenta Illustrator łączył pola **Look** i **Mood** oraz górną część stroju z pola **Outfit** w jeden prompt portretu. Jeśli chcesz dostosować instrukcje tego przepisywania, możesz edytować pole promptu.
+
+### Wybierz obraz samodzielnie
+
+Przydaje się to, gdy masz już obraz postaci, na przykład przy jej wpisie w lorebooku.
+
+1. Kliknij okrągły obraz postaci na kompaktowej karcie albo przycisk wgrywania w prawym dolnym rogu portretu na dużej karcie.
+2. Wybierz, skąd ma pochodzić obraz:
+   - **Lorebook** pokazuje obrazy przy wpisach w lorebookach, których używa ten czat. Wpisy nazwane tak jak postać są na początku.
+   - **Gallery** (galeria) pokazuje własne obrazy czatu oraz galerie i sprite'y jego postaci i persony.
+   - **Upload from this device** (wgrywanie z tego urządzenia) otwiera twoje pliki.
+3. Kliknij obraz. Zastąpi on obraz postaci w trackerze.
+
+Marinara zapisuje kopię, więc oryginał można później usunąć. W przypadku kart postaci ten obraz też jest portretem dla danej sceny, a **Revert to card portrait** przywraca portret z karty.
 
 ### Ustawienia Tracker Panel
 

@@ -130,9 +130,22 @@ Os agentes atualizam os valores dos seus campos personalizados. Eles nunca exclu
 
 ### Criar um retrato novo
 
-O cartão grande de um personagem pode criar um retrato novo assim que o Character Tracker tiver uma conexão de imagem. Em um cartão compacto, clique em **Feature character card** (destacar o cartão do personagem) para abrir o grande. A janela Trackers sempre mostra cartões grandes. Passe o mouse sobre o retrato e clique no botão de olho para criar um a partir do **Look** (aparência), ou no botão de camisa para usar o **Look** e o **Outfit** (roupa). O botão de camisa só aparece quando o personagem tem uma roupa. Você também pode enviar uma imagem pelo botão de upload no canto inferior direito do retrato. Nos cards de personagem, isso salva um retrato para a cena sem substituir o avatar do próprio card, e você pode clicar em **Revert to card portrait** (voltar ao retrato do card), no canto superior direito, para voltar ao retrato do card. O retrato antigo continua até o novo ficar pronto; se a criação falhar, você fica com o antigo. Os personagens exibidos no momento com um sprite de expressão escondem esses botões até que **Use expression sprites for tracker portraits** seja desativado ou até que não exista um sprite correspondente.
+O cartão grande de um personagem pode criar um retrato novo assim que o Character Tracker tiver uma conexão de imagem. Em um cartão compacto, clique em **Feature character card** (destacar o cartão do personagem) para abrir o grande. A janela Trackers sempre mostra cartões grandes. Passe o mouse sobre o retrato e clique no botão de olho para criar um a partir do **Look** (aparência), ou no botão de camisa para usar o **Look** e o **Outfit** (roupa). O botão de camisa só aparece quando o personagem tem uma roupa. Nos cards de personagem, isso salva um retrato para a cena sem substituir o avatar do próprio card, e você pode clicar em **Revert to card portrait** (voltar ao retrato do card), no canto superior direito, para voltar ao retrato do card. O retrato antigo continua até o novo ficar pronto; se a criação falhar, você fica com o antigo. Os personagens exibidos no momento com um sprite de expressão escondem esses botões até que **Use expression sprites for tracker portraits** seja desativado ou até que não exista um sprite correspondente.
 
 Ative **Rewrite portrait prompts with AI** (reescrever os prompts de retrato com IA) nas configurações do agente Character Tracker para que o modelo do Illustrator junte **Look**, **Mood** e a parte de cima do **Outfit** em um único prompt de retrato, com um campo de prompt editável caso você queira ajustar as instruções dele.
+
+### Escolher uma imagem você mesmo
+
+Use isto quando você já tem uma imagem do personagem, por exemplo na entrada de lorebook dele.
+
+1. Clique na imagem redonda do personagem em um cartão compacto, ou no botão de upload no canto inferior direito do retrato em um cartão grande.
+2. Escolha de onde vem a imagem:
+   - **Lorebook** mostra as imagens das entradas dos lorebooks que este chat usa. As entradas com o nome do personagem aparecem primeiro.
+   - **Gallery** (galeria) mostra as imagens do próprio chat e as galerias e os sprites dos personagens e da persona dele.
+   - **Upload from this device** (enviar deste dispositivo) abre os seus arquivos.
+3. Clique em uma imagem. Ela substitui a imagem do personagem no tracker.
+
+O Marinara salva uma cópia, então você pode excluir o original depois. Nos cards de personagem, a imagem também é um retrato para a cena, e **Revert to card portrait** traz de volta o retrato do card.
 
 ### Configurações do Tracker Panel
 
