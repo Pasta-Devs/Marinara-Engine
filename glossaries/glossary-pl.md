@@ -1614,3 +1614,12 @@ These are translation choices, not a new native-reader review.
 ## Menus in the theme guide (#11166)
 
 - `appearance/custom-css-themes.md`: *see-through* is **półprzezroczysty** and *solid* (not see-through) **nieprzezroczysty**; a phone *sheet* is **panel wysuwany od dołu ekranu**, then **taki panel**. An accent *toned down* for readability is **łagodzony**, not **przygaszany**: in `appearance/appearance-settings.md` **przygasać** is a color getting darker, and a very dark accent gets lighter. The three **Use widget … in chat** switches (were **Apply preset …**) are glossed *(użycie czcionki / kształtu / kolorów widgetu w czacie)*.
+
+## The linked chat choice (#11192)
+
+Terms in `chats/connected-chats.md`:
+
+- Glosses: **The Conversation is** (czat Conversation jest), **Out of character** (poza fabułą), **Part of the story** (część fabuły), **Roleplay counts as time together** (Roleplay liczy się jako wspólny czas), **Game counts as time together** (Game liczy się jako wspólny czas).
+- *Out of character* (OOC) is **poza fabułą** everywhere in this file, also in the gloss of the label.
+
+These are translation choices, not a new native-reader review.
