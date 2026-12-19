@@ -62,6 +62,14 @@ const MENUS: Menu[] = [
     },
   },
   {
+    name: "a message's bookmark box",
+    open: async (page) => {
+      await message(page).hover();
+      await message(page).getByRole("button", { name: "Bookmark, pin or note", exact: true }).click();
+      return page.getByRole("dialog", { name: "Bookmark, pin or note", exact: true });
+    },
+  },
+  {
     name: "the emoji picker",
     open: async (page) => {
       await composer(page).getByRole("button", { name: "Emoji", exact: true }).click();
@@ -216,14 +224,17 @@ test.describe("menu surfaces", () => {
           await expect(sheet).toBeVisible();
           await settled(sheet);
           const actual = await surface(sheet);
-          if (name === "Quick Switcher") {
-            // Solid like the model chooser on a wide screen (#8833), in the same paint.
+          // iOS draws no blur inside a Modal, so every sheet is solid there.
+          const ios = await page.evaluate(() => document.documentElement.hasAttribute("data-mari-ios-webkit"));
+          if (ios || name === "Quick Switcher") {
+            // Quick Switcher is solid like the model chooser on a wide screen (#8833). Same paint, on the opaque page.
             expect(actual.color, "the bottom layer is opaque").toMatch(/^rgb\(/u);
             expect(actual.image).toContain(image === "none" ? color : image);
-            await useWidgetColors(page);
+            if (ios) expect(actual.blur).toBe("none");
+            else await useWidgetColors(page);
           }
           // With the chat's widget colors on, and no widget color set, the theme paints the sheet as it paints a menu.
-          if (name !== "Quick Switcher" || look.startsWith("a theme"))
+          if (!ios && (name !== "Quick Switcher" || look.startsWith("a theme")))
             await expect.poll(() => surface(sheet)).toMatchObject({ color, image, blur });
           // Edge to edge on the screen's bottom.
           await expect(sheet).toHaveCSS("border-bottom-left-radius", "0px");
@@ -356,6 +367,17 @@ test.describe("menu surfaces", () => {
       await eachMenu(page, async (target) => {
         expect.soft(await faint(target)).toEqual([]);
       });
+      // Menus elsewhere (a lorebook entry's, an editor's, the schedule's) name these colors for their text.
+      await page.evaluate(() => {
+        const names = ["popover-foreground", "editor-text", "editor-muted", "chrome-panel-text", "chrome-panel-muted"];
+        const texts = names.map((name) => {
+          const token = name.startsWith("editor") ? `marinara-${name}` : name.replace("chrome", "marinara-chat-chrome");
+          return `<p style="color: var(--${token})">${name}</p>`;
+        });
+        document.body.insertAdjacentHTML("beforeend", `<div id="bare-menu" class="mari-menu">${texts.join("")}</div>`);
+      });
+      expect(await faint(page.locator("#bare-menu"))).toEqual([]);
+      await page.evaluate(() => document.getElementById("bare-menu")!.remove());
       await composer(page)
         .getByRole("button", { name: /^Model:/ })
         .click();

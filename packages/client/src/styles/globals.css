@@ -1702,15 +1702,15 @@
     --mari-menu-ink: var(--mari-menu-text, var(--mari-window-text, var(--foreground)));
     /* The grays: Tailwind's utilities read --color-foreground and --color-muted-foreground, which :root has already
        resolved to the app's colors, and --muted-foreground is made for the app's background. They change only when a
-       theme sets the text color of its menus or windows; without one, --mari-menu-own-muted is invalid and the fallback
-       below applies. */
+       theme sets the text color of its menus or windows; without one, the two --mari-menu-own-* are invalid and the
+       fallbacks below apply. */
     --mari-menu-utility-ink: var(--mari-menu-text, var(--mari-window-text, var(--color-foreground)));
     --mari-menu-app-muted: var(--muted-foreground);
-    --mari-menu-own-muted: color-mix(
-      in srgb,
-      var(--mari-menu-text, var(--mari-window-text)) 40%,
-      var(--mari-menu-app-muted)
-    );
+    --mari-menu-own-ink: var(--mari-menu-text, var(--mari-window-text));
+    --mari-menu-own-muted: color-mix(in srgb, var(--mari-menu-own-ink) 40%, var(--mari-menu-app-muted));
+    --mari-menu-chrome-title: var(--marinara-chat-chrome-panel-title);
+    --mari-menu-chrome-text: var(--marinara-chat-chrome-panel-text);
+    --mari-menu-chrome-muted: var(--marinara-chat-chrome-panel-muted);
     border: 1px solid var(--mari-menu-border, var(--mari-window-border, var(--marinara-chat-chrome-panel-border)));
     border-radius: var(--mari-menu-radius, var(--mari-window-radius, calc(var(--radius) + 0.25rem)));
     background: var(--mari-menu-paint);
@@ -1725,24 +1725,25 @@
     --color-foreground: var(--mari-menu-utility-ink);
     --muted-foreground: var(--mari-menu-own-muted, var(--mari-menu-app-muted));
     --color-muted-foreground: var(--mari-menu-own-muted, var(--mari-menu-app-muted));
+    --popover-foreground: var(--mari-menu-ink);
+    --color-popover-foreground: var(--mari-menu-utility-ink);
+    /* The tones of chat panels and editors, for a menu made of their parts, such as a phone sheet's header. */
+    --marinara-chat-chrome-panel-title: var(--mari-menu-own-ink, var(--mari-menu-chrome-title));
+    --marinara-chat-chrome-panel-text: var(--mari-menu-own-ink, var(--mari-menu-chrome-text));
+    --marinara-chat-chrome-panel-muted: var(--mari-menu-own-muted, var(--mari-menu-chrome-muted));
+    --marinara-editor-text: var(--marinara-chat-chrome-panel-text);
+    --marinara-editor-muted: var(--marinara-chat-chrome-panel-muted);
     /* The message menus' headings, grips and pins: the chat chrome's tones, or those of a theme's own menu text. */
     --mari-menu-tone: var(--mari-menu-text, var(--mari-window-text, var(--marinara-chat-chrome-text)));
     --marinara-chat-message-action-text: color-mix(in srgb, var(--mari-menu-tone) 40%, transparent);
     --marinara-chat-message-action-text-hover: color-mix(in srgb, var(--mari-menu-tone) 70%, transparent);
   }
 
-  /* A menu that opens as a phone sheet (Modal's `menu`) has the Modal's header, which reads the chat chrome's panel tones. */
-  .mari-modal-panel.mari-menu > * {
-    --marinara-chat-chrome-panel-title: var(--mari-menu-ink);
-    --marinara-chat-chrome-panel-text: var(--mari-menu-ink);
-    --marinara-chat-chrome-panel-muted: color-mix(in srgb, var(--mari-menu-ink) 60%, transparent);
-  }
-
   /* Without blur, whatever lies under a see-through menu stays readable through it. So a menu that skips the blur, or
-     loses it to reduced effects or to iOS (its sheets, see data-mari-ios-webkit below), lays its paint on the opaque page. A theme's paint may be a color or a gradient: each
-     registered property below takes the one it can hold and stays transparent for the other. Menus marked
-     .mari-chat-solid-surface (the model chooser) are solid too, unless Use widget colors in chat is on: then
-     chat-widget-surfaces.css paints them. */
+     loses it to reduced effects or to iOS (its sheets, see data-mari-ios-webkit below), lays its paint on the opaque
+     page. A theme's paint may be a color or a gradient: each registered property below takes the one it can hold and
+     stays transparent for the other. Menus marked .mari-chat-solid-surface (the model chooser) are solid too, unless Use
+     widget colors in chat is on: then chat-widget-surfaces.css paints them. */
   .mari-menu--solid,
   html:not([data-chat-widget-apply-colors="true"]) .mari-menu.mari-chat-solid-surface,
   html[data-mari-ios-webkit] .mari-modal-panel.mari-menu,
