@@ -7135,6 +7135,48 @@ export function rulesetCatalogMatches(catalogs: RulesetCatalogEntriesById, from:
   return [...refs];
 }
 
+/** A fight's bestiary takes precedence over the same ids in the ruleset's inline catalogs. */
+function callableCatalogs(
+  definition: RulesetDefinition,
+  bestiary?: RulesetCatalogEntriesById,
+): RulesetCatalogEntriesById {
+  const all: RulesetCatalogEntriesById = {};
+  for (const catalog of definition.catalogs ?? []) all[catalog.id] = catalog.entries ?? [];
+  for (const [catalogId, entries] of Object.entries(bestiary ?? {})) {
+    all[catalogId] = [...entries, ...(all[catalogId] ?? [])];
+  }
+  return all;
+}
+
+function calledCreature(definition: RulesetDefinition, catalogs: RulesetCatalogEntriesById, ref: string) {
+  const [catalogId, entryId] = ref.split("/");
+  if (!catalogId || !entryId) return null;
+  const creature = { catalogId, entryId };
+  const entry = findRulesetCreatureEntry(catalogs, creature);
+  const block = rulesetCreatureBlock(definition, entry);
+  return entry && block ? { block, name: entry.label, creature } : null;
+}
+
+/** Check the same creatures and catalog choices that the encounter turns into playable calls. */
+export function rulesetCanCallCreature(
+  definition: RulesetDefinition,
+  bestiary: RulesetCatalogEntriesById,
+  calls: NonNullable<RulesetStatBlockAction["calls"]>,
+  allowed: (where?: RulesetCallWhere) => boolean,
+): boolean {
+  const catalogs = callableCatalogs(definition, bestiary);
+  if (!calls.options)
+    return (
+      !!calls.creature &&
+      !!calls.count &&
+      allowed(calls.onlyWhere) &&
+      !!calledCreature(definition, catalogs, calls.creature)
+    );
+  const action: Partial<RulesetCombatAction> = { callsOf: { options: calls.options } };
+  fillCatalogCallsAsWritten(definition, action, catalogs);
+  return !!action.modes?.some((mode) => mode.call && allowed(mode.call.onlyWhere));
+}
+
 function fillCatalogCalls(
   definition: RulesetDefinition,
   action: RulesetCombatAction,
@@ -7163,7 +7205,7 @@ function fillCatalogCalls(
 
 function fillCatalogCallsAsWritten(
   definition: RulesetDefinition,
-  action: RulesetCombatAction,
+  action: Partial<RulesetCombatAction>,
   catalogs: RulesetCatalogEntriesById,
 ): void {
   const calls = action.callsOf!;
@@ -7174,15 +7216,11 @@ function fillCatalogCallsAsWritten(
     /** More for each step paid, and the steps it needs (1.537). */
     stepped: { perStep?: number; fromStep?: number } = {},
   ): NonNullable<RulesetCombatAction["calls"]> | null => {
-    const [catalogId, entryId] = ref.split("/");
-    const entry = catalogId && entryId ? findRulesetCreatureEntry(catalogs, { catalogId, entryId }) : null;
-    const block = rulesetCreatureBlock(definition, entry);
+    const creature = calledCreature(definition, catalogs, ref);
     const count = amountOf(written);
-    if (!entry || !block || !count) return null;
+    if (!creature || !count) return null;
     return {
-      block,
-      name: entry.label,
-      creature: { catalogId: catalogId!, entryId: entryId! },
+      ...creature,
       count,
       ...(calls.initiative === "after" ? { after: true as const } : {}),
       ...(calls.initiative === "none" ? { turnless: true as const } : {}),
@@ -7686,14 +7724,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
   }
   // Who a creature's action calls (1.325), found now in the ruleset's catalogs or the fight's
   // bestiary: one nobody can find calls nobody.
-  const callable = (): RulesetCatalogEntriesById => {
-    const all: RulesetCatalogEntriesById = {};
-    for (const catalog of definition.catalogs ?? []) all[catalog.id] = [...(catalog.entries ?? [])];
-    for (const [catalogId, entries] of Object.entries(input.bestiary ?? {})) {
-      all[catalogId] = [...entries, ...(all[catalogId] ?? [])];
-    }
-    return all;
-  };
+  const callable = () => callableCatalogs(definition, input.bestiary);
   for (const combatant of state.combatants) {
     combatant.block?.actions.forEach((source, index) => {
       if (!source.calls) return;
@@ -7733,15 +7764,10 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
         return;
       }
       if (!source.calls.creature || !source.calls.count) return;
-      const [catalogId, entryId] = source.calls.creature.split("/");
-      const catalogs = callable();
-      const entry = catalogId && entryId ? findRulesetCreatureEntry(catalogs, { catalogId, entryId }) : null;
-      const block = rulesetCreatureBlock(definition, entry);
-      if (!action || !entry || !block) return;
+      const creature = calledCreature(definition, callable(), source.calls.creature);
+      if (!action || !creature) return;
       action.calls = {
-        block,
-        name: entry.label,
-        creature: { catalogId: catalogId!, entryId: entryId! },
+        ...creature,
         count: { ...source.calls.count },
         ...(source.calls.initiative === "after" ? { after: true as const } : {}),
         ...(source.calls.initiative === "none" ? { turnless: true as const } : {}),

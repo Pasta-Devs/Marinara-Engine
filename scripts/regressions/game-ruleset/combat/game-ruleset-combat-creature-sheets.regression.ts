@@ -2124,6 +2124,14 @@ const spellbook = parsedOrThrow(
       const names = who(result.encounter, "mage").actions.map((action) => action.label);
       assert.ok(names.includes(crossbow.name) && !names.includes(fire.label), names.join(", "));
     }
+    fire.label = "Bolt";
+    fire.rows![0]!.values.name = fire.label;
+    const numeric = { ...plainNumbers, actions: [crossbow] };
+    const hinted = sheetless(bolts, [{ name: crossbow.name }], numeric);
+    assert.ok(who(hinted.encounter, "mage").actions.some((action) => action.label === crossbow.name));
+    const ambiguous = sheetless(bolts, undefined, numeric);
+    assert.ok(!who(ambiguous.encounter, "mage").actions.some((action) => action.label === crossbow.name));
+    assert.ok(ambiguous.adjustments.some((line) => line.includes('"Bolt (Crossbow)" is not open')));
   }
 
   // A failed parse and an action removed by budget validation both need a usable tier strike.
@@ -2269,6 +2277,35 @@ const spellbook = parsedOrThrow(
         );
         assert.equal(options.includes("Jab"), !available, options.join(", "));
       }
+    }
+
+    // A missing creature cannot be called. At least one real choice must also fit the location.
+    const missing = { creature: "creatures/nobody", count: { flat: 1 } };
+    const outdoors = { ...hound, onlyWhere: { outdoors: true } };
+    const indoors = { ...hound, onlyWhere: indoor };
+    for (const [calls, available] of [
+      [missing, false],
+      [{ options: [missing, indoors] }, false],
+      [{ options: [missing, indoors, outdoors] }, true],
+      [{ options: [missing, hound] }, true],
+      [{ options: [{ from: { catalog: "absent" }, count: { flat: 1 } }] }, false],
+      [{ options: [{ from: { catalog: "creatures" }, count: { flat: 1 } }] }, true],
+    ] as const) {
+      const summon = { id: "call", name: "Call Hounds", budget: "action", calls };
+      const { encounter, adjustments } = sheetless(closed, attacks, { ...plainNumbers, actions: [lash, summon] });
+      assert.ok(!adjustments.some((line) => line.includes("could not be read")), adjustments.join("; "));
+      const turn = { ...encounter, turn: encounter.order.indexOf("mage") };
+      const options = priced(closed, turn, who(encounter, "mage")).map((way) => way.option);
+      assert.equal(
+        options.some((one) => one.label === "Jab"),
+        !available,
+        JSON.stringify(calls),
+      );
+      if ("options" in calls)
+        assert.equal(
+          options.some((one) => one.label === summon.name),
+          available,
+        );
     }
 
     // An empty action cannot suppress a strike. Its other effects can survive the clamp.

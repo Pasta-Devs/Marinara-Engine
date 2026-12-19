@@ -17,6 +17,7 @@ import { rulesetEntryIcons } from "../rulesets/art-icons.js";
 import {
   rulesetAppliedValueRef,
   type RulesetCallWhere,
+  type RulesetCatalogEntriesById,
   type RulesetCombat,
   type RulesetConditionAttaches,
   type RulesetDefinition,
@@ -136,6 +137,7 @@ import {
   rulesetWithPurchasedMovement,
   rulesetModeRuleHolds,
   RULESET_INDOOR_PLACES,
+  rulesetCanCallCreature,
   rulesetCallWhereHolds,
   rulesetConditionLeft,
   rulesetIgnoredByCreature,
@@ -506,10 +508,13 @@ function hasBlockEffect(action: RulesetStatBlockAction, hasBoard: boolean): bool
 
 /** Can a clamped, newly invented opponent take a standalone turn action without first changing form or moving? */
 export function rulesetHasOpeningAction(
-  combat: RulesetCombat,
+  definition: RulesetDefinition,
   block: RulesetStatBlock,
+  bestiary: RulesetCatalogEntriesById,
   place?: Pick<RulesetCombatBoard, "environment" | "light">,
 ): boolean {
+  const combat = definition.combat;
+  if (!combat) return false;
   const hasBoard = !!place;
   const indoors = !!place?.environment && RULESET_INDOOR_PLACES.includes(place.environment);
   const canCall = (where?: RulesetCallWhere) =>
@@ -520,9 +525,7 @@ export function rulesetHasOpeningAction(
     if (action.onDeath || action.sequence || action.reaction || action.signature || action.lair) return false;
     if (!actionDoesSomething(action) || !hasBlockEffect(action, hasBoard)) return false;
     if (action.dyingOnly || action.targetHolds || action.calls?.atCorpse) return false;
-    if (action.calls?.options) {
-      if (!action.calls.options.some((option) => canCall(option.onlyWhere))) return false;
-    } else if (!canCall(action.calls?.onlyWhere)) return false;
+    if (action.calls && !rulesetCanCallCreature(definition, bestiary, action.calls, canCall)) return false;
     if (action.inShape && !action.inShape.includes("own")) return false;
     if (action.whileFlying && !rulesetStartsAirborne(block)) return false;
     if (action.teleport && !hasBoard && !action.teleport.leaves && !rulesetDoesMoreThanTeleport(action)) return false;

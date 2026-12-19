@@ -1295,7 +1295,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     const matches = new Map<string, string>();
     const closedEntries = new Map<string, string>();
     const names = new Set(namedEntries);
-    // A numeric action can repeat a spell without a separate hint. A declared weapon is its own strike.
+    // A suffix can be a spell rank. Only an explicit weapon hint distinguishes a strike from
+    // a closed spell of the same base name when the full name has no catalog entry.
     if (uninvented.size && proposed?.success) {
       for (const action of proposed.data.actions) if (!weaponNames.has(entryKey(action.name))) names.add(action.name);
       // A hinted weapon may add an open catalog row to a sheet. Never add a closed spell in its place.
@@ -1368,7 +1369,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         const block = rulesetProposedStatBlock(definition, numbersOnly);
         const clamped = block && clampRulesetStatBlock(definition, block, opponent.tier ?? numbersOnly.tier).block;
         const place = input.positioned && combat.distance ? rulesetBoardPlace(input) : undefined;
-        if (!clamped || !rulesetHasOpeningAction(combat, clamped, place)) {
+        if (!clamped || !rulesetHasOpeningAction(definition, clamped, input.bestiary, place)) {
           // Keep conditional actions for later, without reattaching a broken sequence to a new strike.
           const kept = new Set(clamped?.actions.filter((one) => !one.sequence && !one.onDeath).map((one) => one.id));
           numbersOnly.actions = numbersOnly.actions.filter((action) => kept.has(action.id));
