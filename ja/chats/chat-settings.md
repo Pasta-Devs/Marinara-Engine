@@ -190,6 +190,6 @@ Tracker Panelを表示していない場合、コンピューターのトラッ�
 
 - プリセットの下の**Font**(フォント)、**Shape**(形)、3つのカラーピッカーで外観を組み合わせられます。Marinaraにインストールしたフォントも、フォントの一覧に表示されます。プリセットを選び直すと、フォント、形、独自の色がリセットされます。
 - **Button size (px)**(ボタンのサイズ、px)は、移動できるチャットボタンのサイズを32から96までの範囲で設定します。欄を空にすると、デフォルトのままになります。
-- **Apply preset font**(プリセットのフォントを適用)、**Apply preset shape**(プリセットの形を適用)、**Apply preset colors**(プリセットの色を適用)は、スタイルをメッセージ、入力欄、チャットの操作部品にも広げます。それぞれ独立して動作し、最初はすべてオフです。Conversationのメッセージにはフォントと色が適用されますが、形は元のままです。**Apply preset colors**をオンにしても、引用符で囲まれたセリフはキャラクターやペルソナごとのDialogue Highlight Colorを保ちます。
+- **Use widget font in chat**(チャットでウィジェットのフォントを使う)、**Use widget shape in chat**(チャットでウィジェットの形を使う)、**Use widget colors in chat**(チャットでウィジェットの色を使う)は、スタイルをメッセージ、入力欄、チャットの操作部品にも広げます。それぞれ独立して動作し、最初はすべてオフです。Conversationのメッセージにはフォントと色が適用されますが、形は元のままです。**Use widget colors in chat**をオンにしても、引用符で囲まれたセリフはキャラクターやペルソナごとのDialogue Highlight Colorを保ちます。
 
 これらの選択でウィンドウが動くことはありません。アプリの設定と一緒に保存され、同じサーバーに接続したブラウザー間で同期されます。[カスタムCSSテーマ](../appearance/custom-css-themes.md#ready-made-chat-window-styles)を参照してください。

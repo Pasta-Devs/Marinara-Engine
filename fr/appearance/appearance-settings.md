@@ -54,10 +54,12 @@ Une valeur comme `#050312` est un code couleur hexadécimal, une façon courte d
 
 Deux interrupteurs changent le comportement de l'accentuation. Un seul peut être activé à la fois.
 
-- **Accent Pulse** anime ta couleur d'accentuation. Les couleurs unies s'éclaircissent puis s'assombrissent, et les dégradés défilent entre leurs couleurs. Il est activé par défaut sur ordinateur et désactivé sur téléphone.
+- **Pulse accent colors** anime ta couleur d'accentuation. Les couleurs unies s'éclaircissent puis s'assombrissent, et les dégradés défilent entre leurs couleurs. Il est activé par défaut sur ordinateur et désactivé sur téléphone.
 - **RGB Mode** fait défiler l'accentuation dans une palette arc-en-ciel. La couleur enregistrée dans **Accent Color** ne change pas. Il est désactivé par défaut.
 
 Si ton appareil demande de réduire les animations, les deux effets sont ignorés.
+
+**Tint menus with the accent color** (teinter les menus avec la couleur d'accentuation ; désactivé par défaut) pose un voile translucide de ton accentuation sur tous les menus, listes et fenêtres contextuelles, y compris sur téléphone. Le voile est plus marqué en haut à gauche et s'estompe vers le bas à droite. Il change de couleur avec **Pulse accent colors** et **RGB Mode**. Si aucun des deux n'est activé et que ton accentuation est un dégradé, le voile prend la couleur principale du dégradé. Les accentuations très claires sont atténuées en Dark, et les très sombres en Light, pour que le texte reste lisible. Les fenêtres flottantes gardent leur propre couleur.
 
 ### Les autres contrôles de la section App Style
 
@@ -70,7 +72,7 @@ Si ton appareil demande de réduire les animations, les deux effets sont ignoré
 
 ### Chat widget style
 
-En bas de **App Style**, choisis **Default**, **Dottore** ou **Prof. Mari** pour les boutons, les fenêtres et les sections déplaçables du chat. Tu peux changer séparément la police, la forme et les trois couleurs principales, et les trois interrupteurs **Apply preset** (appliquer le preset) étendent le style aux messages, aux champs de saisie et aux contrôles du chat. **Button size (px)** (taille du bouton en pixels) change la taille des boutons déplaçables du chat et de leurs icônes sans modifier **Display Size** (taille d'affichage). Saisis une valeur de 32 à 96, ou laisse le champ vide pour la valeur par défaut. Pour le détail de chaque contrôle, voir [Thèmes CSS personnalisés](custom-css-themes.md#ready-made-chat-window-styles).
+En bas de **App Style**, choisis **Default**, **Dottore** ou **Prof. Mari** pour les boutons, les fenêtres et les sections déplaçables du chat. Tu peux changer séparément la police, la forme et les trois couleurs principales, et les trois interrupteurs **Use widget … in chat** (utiliser … du widget dans le chat) étendent le style aux messages, aux champs de saisie et aux contrôles du chat. **Button size (px)** (taille du bouton en pixels) change la taille des boutons déplaçables du chat et de leurs icônes sans modifier **Display Size** (taille d'affichage). Saisis une valeur de 32 à 96, ou laisse le champ vide pour la valeur par défaut. Pour le détail de chaque contrôle, voir [Thèmes CSS personnalisés](custom-css-themes.md#ready-made-chat-window-styles).
 
 ### Display Size et Chat Font Size
 
@@ -99,7 +101,7 @@ Le menu déroulant **Font** (police) se trouve dans la même section. Voir [Poli
 Toujours dans **Text & Scale** :
 
 - **Chat Text Color** (couleur du texte du chat) est la couleur principale du texte des messages. Par défaut : `#d4d4d4` en Dark et `#1a1025` en Light.
-- **Default Dialogue Color** (couleur par défaut des dialogues) colore les dialogues entre guillemets quand un personnage ou un persona n'a pas sa propre Dialogue Highlight Color. Les couleurs des fiches ont la priorité. Tant que l'interrupteur **Apply preset colors** (appliquer les couleurs du preset) est activé, les dialogues prennent la couleur de texte du style de chat.
+- **Default Dialogue Color** (couleur par défaut des dialogues) colore les dialogues entre guillemets quand un personnage ou un persona n'a pas sa propre Dialogue Highlight Color. Les couleurs des fiches ont la priorité. Tant que l'interrupteur **Use widget colors in chat** (utiliser les couleurs du widget dans le chat) est activé, les dialogues prennent la couleur de texte du style de chat.
 - **Chat Chrome Text Color** définit le texte des contrôles autour du chat : les widgets de tracker, les libellés de dossier et les descriptions de réglages. Mêmes valeurs par défaut que **Chat Text Color**.
 - **Text Outline / Stroke** ajoute un contour pour que le texte reste lisible sur les arrière-plans chargés. Règle la couleur et une largeur (**Width**) de 0 à 5 px. Par défaut : 0,5 px, et 0 supprime le contour.
 

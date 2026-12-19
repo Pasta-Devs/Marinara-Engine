@@ -12,7 +12,7 @@
 
 字体选择会跨设备同步。连到同一台 Marinara 服务器的每个浏览器都会切换到这款字体。见[设置总览](../settings/settings-overview.md)。
 
-聊天组件另有单独的 **Font** 选项，位于 **Chat widget style**(聊天组件样式) 下。在那里开启 **Apply preset font**(应用预设字体)，消息、输入框和聊天控件也会使用这款字体。见[现成的聊天窗口样式](custom-css-themes.md#ready-made-chat-window-styles)。
+聊天组件另有单独的 **Font** 选项，位于 **Chat widget style**(聊天组件样式) 下。在那里开启 **Use widget font in chat**(在聊天中使用组件字体)，消息、输入框和聊天控件也会使用这款字体。见[现成的聊天窗口样式](custom-css-themes.md#ready-made-chat-window-styles)。
 
 ## 添加自己的字体
 

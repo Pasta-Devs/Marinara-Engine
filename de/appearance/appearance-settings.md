@@ -54,10 +54,12 @@ Ein Wert wie `#050312` ist ein Hex-Farbcode, eine Kurzschreibweise für eine Far
 
 Zwei Schalter verändern das Verhalten des Akzents. Es kann immer nur einer davon an sein.
 
-- **Accent Pulse** animiert deinen Akzent. Einfarbige Töne werden heller und dunkler, Farbverläufe wandern durch ihre Farben. Am Desktop ist die Option standardmäßig an, auf dem Handy aus.
+- **Pulse accent colors** animiert deinen Akzent. Einfarbige Töne werden heller und dunkler, Farbverläufe wandern durch ihre Farben. Am Desktop ist die Option standardmäßig an, auf dem Handy aus.
 - **RGB Mode** schickt den Akzent durch einen Regenbogen. Deine gespeicherte **Accent Color** bleibt unverändert. Standardmäßig ist die Option aus.
 
 Fordert dein Gerät reduzierte Bewegung an, entfallen beide Animationen.
+
+**Tint menus with the accent color** (Menüs mit der Akzentfarbe tönen; standardmäßig aus) legt einen durchscheinenden Farbschleier deines Akzents über jedes Menü, jede Liste und jedes Pop-up, auch auf dem Handy. Der Schleier ist links oben stärker und läuft nach rechts unten aus. Er wechselt die Farbe zusammen mit **Pulse accent colors** und **RGB Mode**. Ist keines von beiden an und dein Akzent ein Farbverlauf, nimmt der Schleier die Hauptfarbe des Verlaufs. Sehr helle Akzente werden in Dark abgemildert und sehr dunkle in Light, damit der Text lesbar bleibt. Die schwebenden Fenster behalten ihre eigene Farbe.
 
 ### Weitere Bedienelemente in App Style
 
@@ -70,7 +72,7 @@ Fordert dein Gerät reduzierte Bewegung an, entfallen beide Animationen.
 
 ### Chat widget style
 
-Unten in **App Style** wählst du **Default** (Standard), **Dottore** oder **Prof. Mari** für verschiebbare Chat-Schaltflächen, Fenster und Abschnitte. Schrift, Form und die drei Hauptfarben kannst du einzeln ändern, und die drei **Apply preset**-Schalter übertragen den Stil auf Nachrichten, Eingabefelder und Chat-Bedienelemente. **Button size (px)** ändert die Größe verschiebbarer Chat-Schaltflächen und ihrer Symbole, ohne **Display Size** (Anzeigegröße) zu ändern. Gib 32 bis 96 ein oder lass das Feld für den Standard leer. Alle Bedienelemente beschreibt [Eigene CSS-Themes](custom-css-themes.md#ready-made-chat-window-styles).
+Unten in **App Style** wählst du **Default** (Standard), **Dottore** oder **Prof. Mari** für verschiebbare Chat-Schaltflächen, Fenster und Abschnitte. Schrift, Form und die drei Hauptfarben kannst du einzeln ändern, und die drei **Use widget … in chat**-Schalter übertragen den Stil auf Nachrichten, Eingabefelder und Chat-Bedienelemente. **Button size (px)** ändert die Größe verschiebbarer Chat-Schaltflächen und ihrer Symbole, ohne **Display Size** (Anzeigegröße) zu ändern. Gib 32 bis 96 ein oder lass das Feld für den Standard leer. Alle Bedienelemente beschreibt [Eigene CSS-Themes](custom-css-themes.md#ready-made-chat-window-styles).
 
 ### Display Size und Chat Font Size
 
@@ -99,7 +101,7 @@ Im selben Abschnitt sitzt das Dropdown-Menü **Font** (Schriftart). Siehe [Eigen
 Ebenfalls in **Text & Scale**:
 
 - **Chat Text Color** (Chat-Textfarbe) ist die Hauptfarbe des Nachrichtentexts. Der Standard ist `#d4d4d4` in Dark und `#1a1025` in Light.
-- **Default Dialogue Color** färbt wörtliche Rede, wenn ein Charakter oder eine Persona keine eigene Dialogue Highlight Color hat. Die Farben der Karte haben Vorrang. Solange **Apply preset colors** (Preset-Farben anwenden) an ist, nutzt wörtliche Rede die Textfarbe des Chat-Stils.
+- **Default Dialogue Color** färbt wörtliche Rede, wenn ein Charakter oder eine Persona keine eigene Dialogue Highlight Color hat. Die Farben der Karte haben Vorrang. Solange **Use widget colors in chat** (Widget-Farben im Chat nutzen) an ist, nutzt wörtliche Rede die Textfarbe des Chat-Stils.
 - **Chat Chrome Text Color** legt den Text der Bedienelemente rund um den Chat fest: Tracker-Widgets, Ordnerbeschriftungen und Beschreibungen in den Einstellungen. Es gelten dieselben Standardwerte wie bei **Chat Text Color**.
 - **Text Outline / Stroke** legt eine Kontur um den Text, damit er vor unruhigen Hintergründen lesbar bleibt. Stell die Farbe und eine **Width** (Breite) von 0 bis 5 px ein. Der Standard ist 0,5 px, und 0 schaltet die Kontur aus.
 

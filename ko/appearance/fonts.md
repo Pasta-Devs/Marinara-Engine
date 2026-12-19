@@ -12,7 +12,7 @@
 
 선택한 폰트는 기기 사이에 동기화됩니다. 같은 Marinara 서버에 연결된 모든 브라우저가 그 폰트로 바뀝니다. [설정 개요](../settings/settings-overview.md)를 참고하세요.
 
-채팅 위젯에는 **Chat widget style**(채팅 위젯 스타일) 아래에 별도의 **Font** 선택이 있습니다. 그곳에서 **Apply preset font**(프리셋 폰트 적용)를 켜면 메시지, 입력란과 채팅 컨트롤에도 그 폰트를 사용합니다. [바로 쓸 수 있는 채팅 창 스타일](custom-css-themes.md#ready-made-chat-window-styles)을 참고하세요.
+채팅 위젯에는 **Chat widget style**(채팅 위젯 스타일) 아래에 별도의 **Font** 선택이 있습니다. 그곳에서 **Use widget font in chat**(채팅에서 위젯 폰트 사용)을 켜면 메시지, 입력란과 채팅 컨트롤에도 그 폰트를 사용합니다. [바로 쓸 수 있는 채팅 창 스타일](custom-css-themes.md#ready-made-chat-window-styles)을 참고하세요.
 
 ## 폰트 직접 추가하기
 

@@ -99,9 +99,9 @@ Tres interruptores debajo de los selectores de color extienden el estilo. Cada u
 
 | Interruptor | Qué aplica |
 | --- | --- |
-| **Apply preset font** (Aplicar fuente del preset) | La fuente de los widgets, para los mensajes, los campos de entrada y los controles del chat. |
-| **Apply preset shape** (Aplicar forma del preset) | La forma del marco, para los mensajes de Roleplay (clásico y novela visual), el cuadro de diálogo de Game, los campos de entrada y los controles. Los mensajes de Conversation conservan su propia forma. |
-| **Apply preset colors** (Aplicar colores del preset) | Los colores del borde, el fondo y el texto en esas áreas, incluidos los mensajes de Conversation. También se aplican tus colores y degradados personalizados. El diálogo entrecomillado conserva el Dialogue Highlight Color propio de cada personaje o persona. Un mensaje hecho de HTML, como la tarjeta con estilo de un agente, conserva los colores de texto que fija por sí mismo. |
+| **Use widget font in chat** (Usar la fuente del widget en el chat) | La fuente de los widgets, para los mensajes, los campos de entrada y los controles del chat. |
+| **Use widget shape in chat** (Usar la forma del widget en el chat) | La forma del marco, para los mensajes de Roleplay (clásico y novela visual), el cuadro de diálogo de Game, los campos de entrada y los controles. Los mensajes de Conversation conservan su propia forma. |
+| **Use widget colors in chat** (Usar los colores del widget en el chat) | Los colores del borde, el fondo y el texto en esas áreas, incluidos los mensajes de Conversation. También se aplican tus colores y degradados personalizados. El diálogo entrecomillado conserva el Dialogue Highlight Color propio de cada personaje o persona. Un mensaje hecho de HTML, como la tarjeta con estilo de un agente, conserva los colores de texto que fija por sí mismo. |
 
 Los botones del historial —**Load More** (Cargar más), **Show older** (Mostrar anteriores)— siguen los interruptores igual que los demás controles del chat. En Game Mode también se aplican a los comentarios al margen, los widgets del HUD, el panel del mapa, las fichas de personaje, los registros, el inventario, los paneles de combate y los cuadros de diálogo. Professor Mari también puede crear temas personalizados para estas áreas.
 
@@ -138,7 +138,7 @@ El editor de temas tiene una sección plegable **CSS Variable Reference**. Haz c
 | `--sidebar-border` | Borde de la barra lateral |
 | `--marinara-shell-edge-border` | Borde del margen izquierdo y derecho |
 | `--destructive` | Error y eliminación |
-| `--popover` | Fondo del menú desplegable |
+| `--popover` | Algunos botones pequeños |
 | `--accent` | Resaltados al pasar el cursor |
 
 Un tema puede definir cualquier variable de CSS que use Marinara, no solo estas. Algunos efectos tienen sus propias variables. Por ejemplo, `--marinara-theme-accent-pulse: enabled` solicita la animación de pulso del acento.
@@ -152,7 +152,8 @@ Algunas variables pintan más de lo que sugiere su nombre en la tabla, y en Sett
 | La barra lateral, y un panel abierto junto a ella o flotando en su propia ventana (Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents) | `--sidebar` |
 | Páginas de editor (editores de personajes, personas, presets, lorebooks, conexiones y agentes) | `--sidebar` en Dark con el estilo visual **Default (Marinara)**, y `--background` en los demás casos |
 | Tarjetas, los cuadros dentro de los editores, y los paneles y botones de los controles del chat | `--card` |
-| Menús desplegables | `--popover` |
+| Menús: menús contextuales, listas y selectores, los menús del cuadro de chat y de Professor Mari, ventanas emergentes, tooltips y burbujas de ayuda | `--mari-menu-bg`. Si no está definida, recurre a `--mari-window-bg` y después a `--card` (consulta [Dar estilo a los menús](#styling-menus)) |
+| Los botones para contestar o rechazar una llamada entrante y algunos otros botones pequeños que quedan sobre otra cosa | `--popover` |
 | Chat Settings y las demás ventanas del chat | `--mari-window-bg`. Si no está definida, recurre al color propio del estilo de widgets del chat (los estilos **Prof. Mari** y **Dottore** definen uno) y después a `--card`. Con esos estilos, `--card` por sí sola no repinta las ventanas; define `--mari-window-bg` (consulta [Dar estilo a ventanas y secciones del chat](#styling-chat-windows-and-drawers)) |
 | La página detrás de todo | `--background` |
 
@@ -265,6 +266,39 @@ Define una variable en `:root` para cambiar todas las ventanas, o en un selector
 }
 ```
 
+<a id="styling-menus"></a>
+
+## Dar estilo a los menús
+
+Los menús contextuales, las listas y selectores que se abren desde un campo, los menús del cuadro de chat y de Professor Mari, las ventanas emergentes de emojis y otras, y las burbujas de ayuda tienen todos la clase `.mari-menu`. Se ven como las ventanas del chat, así que un tema que define las variables `--mari-window-*` obtiene menús a juego. Para darles un aspecto propio, define estas:
+
+| Variable | Qué controla | Si no la defines, usa |
+| --- | --- | --- |
+| `--mari-menu-bg` | Fondo del menú | `--mari-window-bg`, luego `--card` |
+| `--mari-menu-text` | Texto del menú; el texto gris se mezcla a partir de él | `--mari-window-text`, luego `--foreground` |
+| `--mari-menu-border` | Color del borde del menú | `--mari-window-border` |
+| `--mari-menu-radius` | Redondeo de las esquinas del menú | `--mari-window-radius` |
+| `--mari-menu-shadow` | Sombra del menú | `--mari-window-shadow` |
+| `--mari-menu-backdrop-filter` | Desenfoque detrás del menú | `--mari-window-backdrop-filter`, luego un desenfoque de 12 px |
+
+Por ejemplo, esto hace que todos los menús sean más transparentes que las ventanas, con un desenfoque más fuerte:
+
+```css
+:root {
+  --mari-menu-bg: rgb(24 40 64 / 0.55);
+  --mari-menu-backdrop-filter: blur(20px);
+}
+```
+
+Cuando **Tint menus with the accent color** (teñir los menús con el color de acento) está activado en **Settings → Appearance**, una capa translúcida del acento cubre el fondo de tus menús. Para usar otro color, define `--mari-menu-tint` en `:root`, por ejemplo `--mari-menu-tint: #7cc8ff;`. Admite un solo color, no un degradado, y no hace nada mientras el interruptor esté desactivado. Tu color se usa tal como lo escribes, así que comprueba que el texto gris sobre él siga siendo legible.
+
+- **Model for this chat** (Modelo para este chat) se mantiene opaco, para que un fondo de chat recargado nunca se vea a través de los nombres de los modelos. Con **Use widget colors in chat** activado, sigue a `--mari-menu-bg` y `--mari-window-bg` como los demás menús.
+- Con **Use widget colors in chat** activado, los menús del chat toman los colores del estilo de widgets del chat cuando el tema no define ninguna de las dos variables. Las variables `--mari-chat-*` pintan mensajes y campos de entrada, no menús.
+- Donde los efectos están reducidos no hay desenfoque, así que un fondo de menú translúcido queda sobre el color opaco de la página.
+- La fila bajo el puntero recibe un tono tenue del color del texto del menú, así que combina con cualquier fondo de menú. `--accent` no la cambia.
+- Un fondo definido para **Menus and pop-ups** (menús y ventanas emergentes) en **UI Editor** (editor de interfaz) sustituye todo el fondo del menú, incluido el tinte del acento, también en los menús opacos mencionados arriba. Un color translúcido ahí hace que **Model for this chat** también sea translúcido.
+- En el teléfono, muchos menús se abren como un panel que sube desde la parte inferior de la pantalla. Usan las mismas variables, salvo que el panel tiene su propio redondeo arriba. En iPhone y iPad, la mayoría de estos paneles no tienen desenfoque, así que un fondo de menú translúcido queda también sobre el color opaco de la página.
+
 ## Dar estilo a los paneles flotantes
 
 En una computadora, Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections y Agents pueden flotar en su propia ventana (consulta [Hacer flotar un panel junto a tu trabajo (computadora)](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)). Estas ventanas no son ventanas del chat, así que las clases anteriores no las alcanzan. Un tema puede usar estas:
@@ -294,7 +328,7 @@ Da estilo solo a estas ventanas. Nunca las uses para ocultar, tapar o mover un c
 
 ## Dar estilo a mensajes, campos de entrada y controles del chat
 
-Los tres interruptores **Apply preset** también permiten que un tema personalizado use el diseño de los widgets en el resto del chat. Un tema puede sustituir cada parte con las variables siguientes. Pide a Professor Mari un tema de chat a juego si prefieres no escribir el CSS tú mismo.
+Los tres interruptores **Use widget … in chat** también permiten que un tema personalizado use el diseño de los widgets en el resto del chat. Un tema puede sustituir cada parte con las variables siguientes. Pide a Professor Mari un tema de chat a juego si prefieres no escribir el CSS tú mismo.
 
 | Parte | Clase |
 | --- | --- |
@@ -305,7 +339,7 @@ Los tres interruptores **Apply preset** también permiten que un tema personaliz
 | Texto de mensajes de Conversation sin recuadro | `.mari-chat-style-text` |
 | Controles del chat, incluidos Calls y los controles de grupo de Conversation | `.mari-chat-style-control` |
 | Botones del historial: **Load More**, **Show older**, **Show newer**, **Latest** y, en los registros de Game, **Older**, **All** y **Show more older logs**. También tienen `.mari-chat-style-control` | `.mari-chat-history-pager` |
-| Un mensaje hecho de HTML, como la tarjeta con estilo de un agente. Los colores de texto fijados dentro de él se conservan cuando **Apply preset colors** está activado | `.mari-html-content` |
+| Un mensaje hecho de HTML, como la tarjeta con estilo de un agente. Los colores de texto fijados dentro de él se conservan cuando **Use widget colors in chat** está activado | `.mari-html-content` |
 
 | Variable | Qué controla |
 | --- | --- |
@@ -319,7 +353,7 @@ Los tres interruptores **Apply preset** también permiten que un tema personaliz
 | `--mari-chat-control-color`, `--mari-chat-control-radius` | Color de los iconos y redondeado de los botones del chat |
 | `--mari-chat-input-bg` | Fondo dentro de los campos editables |
 
-Por ejemplo, con **Apply preset font** y **Apply preset colors** activados:
+Por ejemplo, con **Use widget font in chat** y **Use widget colors in chat** activados:
 
 ```css
 :root {
@@ -330,9 +364,9 @@ Por ejemplo, con **Apply preset font** y **Apply preset colors** activados:
 }
 ```
 
-Las variables sin definir siguen los ajustes y el preset de los widgets. El interruptor correspondiente debe estar activado para que estas variables se apliquen mediante el estilo integrado. Los mensajes de Conversation conservan su propia forma incluso con **Apply preset shape** activado. Los temas personalizados también pueden apuntar directamente a las clases; mantén los contornos de foco, los menús y el contenido de los mensajes fuera de cualquier recorte decorativo.
+Las variables sin definir siguen los ajustes y el preset de los widgets. El interruptor correspondiente debe estar activado para que estas variables se apliquen mediante el estilo integrado. Los mensajes de Conversation conservan su propia forma incluso con **Use widget shape in chat** activado. Los temas personalizados también pueden apuntar directamente a las clases; mantén los contornos de foco, los menús y el contenido de los mensajes fuera de cualquier recorte decorativo.
 
-De forma predeterminada, las burbujas de Conversation tienen un ancho máximo de `32rem`. Define `--mari-conversation-bubble-max-width` para cambiarlo con los interruptores **Apply preset** activados o desactivados, por ejemplo `:root { --mari-conversation-bubble-max-width: 100%; }`. En una computadora, el ajuste **Custom bubble width** (Ancho personalizado de burbuja) en **Settings → Appearance → Conversation Presentation** tiene prioridad mientras está activado.
+De forma predeterminada, las burbujas de Conversation tienen un ancho máximo de `32rem`. Define `--mari-conversation-bubble-max-width` para cambiarlo con los interruptores **Use widget … in chat** activados o desactivados, por ejemplo `:root { --mari-conversation-bubble-max-width: 100%; }`. En una computadora, el ajuste **Custom bubble width** (Ancho personalizado de burbuja) en **Settings → Appearance → Conversation Presentation** tiene prioridad mientras está activado.
 
 En los teléfonos, el menú de tres puntos se despliega en botones redondos. Su activador es `[data-chat-tools-menu-button]`, la columna abierta es `[data-chat-tools-menu]` y cada elemento de la lista tiene `data-chat-tools-menu-item` con el ID de su ventana. Los botones de herramientas usan `.mari-window-bubble.mari-chat-tools-button` y `data-chat-tools-menu-tool` con ese mismo ID. La columna no tiene marco de ventana; sus botones siguen los colores de los widgets y el tamaño de los botones, independientemente de los tres interruptores para el resto del chat, y conservan su forma redonda.
 

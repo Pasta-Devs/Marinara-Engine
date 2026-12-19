@@ -54,10 +54,12 @@ Un valor como `#050312` es un código de color hexadecimal, una forma corta de e
 
 Dos interruptores cambian el comportamiento del acento. Solo uno puede estar activado a la vez.
 
-- **Accent Pulse** (pulso del acento) anima tu acento. Los colores planos se aclaran y se oscurecen, y los degradados recorren sus colores. Está activado de forma predeterminada en el escritorio y desactivado en los teléfonos.
+- **Pulse accent colors** (pulso del acento) anima tu acento. Los colores planos se aclaran y se oscurecen, y los degradados recorren sus colores. Está activado de forma predeterminada en el escritorio y desactivado en los teléfonos.
 - **RGB Mode** (modo RGB) hace que el acento recorra un arcoíris. Tu **Accent Color** guardado no cambia. Está desactivado de forma predeterminada.
 
 Si tu dispositivo pide reducir el movimiento, ambas animaciones se omiten.
+
+**Tint menus with the accent color** (teñir los menús con el color de acento; desactivado de forma predeterminada) coloca una capa translúcida de tu acento sobre todos los menús, listas y ventanas emergentes, también en el teléfono. La capa es más intensa arriba a la izquierda y se desvanece hacia abajo a la derecha. Cambia de color junto con **Pulse accent colors** y **RGB Mode**. Si ninguno está activado y tu acento es un degradado, la capa usa el color principal del degradado. Los acentos muy claros se atenúan en Dark, y los muy oscuros en Light, para que el texto siga siendo legible. Las ventanas flotantes conservan su propio color.
 
 ### Otros controles de App Style
 
@@ -71,7 +73,7 @@ Si tu dispositivo pide reducir el movimiento, ambas animaciones se omiten.
 
 ### Chat widget style
 
-Al final de **App Style**, elige **Default**, **Dottore** o **Prof. Mari** para los botones, las ventanas y las secciones móviles del chat. Puedes cambiar por separado la fuente, la forma y los tres colores principales, y los tres interruptores **Apply preset** (aplicar el preset) llevan el estilo a los mensajes, los campos de entrada y los controles del chat. **Button size (px)** (tamaño del botón en píxeles) cambia el tamaño de los botones móviles del chat y de sus iconos sin cambiar **Display Size** (tamaño de visualización). Introduce un valor de 32 a 96, o deja el campo vacío para usar el predeterminado. Consulta [Temas de CSS personalizado](custom-css-themes.md#ready-made-chat-window-styles) para ver todos los controles.
+Al final de **App Style**, elige **Default**, **Dottore** o **Prof. Mari** para los botones, las ventanas y las secciones móviles del chat. Puedes cambiar por separado la fuente, la forma y los tres colores principales, y los tres interruptores **Use widget … in chat** (usar … del widget en el chat) llevan el estilo a los mensajes, los campos de entrada y los controles del chat. **Button size (px)** (tamaño del botón en píxeles) cambia el tamaño de los botones móviles del chat y de sus iconos sin cambiar **Display Size** (tamaño de visualización). Introduce un valor de 32 a 96, o deja el campo vacío para usar el predeterminado. Consulta [Temas de CSS personalizado](custom-css-themes.md#ready-made-chat-window-styles) para ver todos los controles.
 
 ### Display Size y Chat Font Size
 
@@ -100,7 +102,7 @@ El menú desplegable **Font** (fuente) está en la misma sección. Consulta [Fue
 También en **Text & Scale**:
 
 - **Chat Text Color** (color del texto del chat) es el color principal del texto de los mensajes. El predeterminado es `#d4d4d4` en Dark y `#1a1025` en Light.
-- **Default Dialogue Color** (color de diálogo predeterminado) da color al diálogo entrecomillado cuando un personaje o una persona no tiene su propio Dialogue Highlight Color. Los colores de la tarjeta tienen prioridad. Mientras **Apply preset colors** (aplicar colores del preset) está activado, el diálogo usa el color del texto del estilo del chat.
+- **Default Dialogue Color** (color de diálogo predeterminado) da color al diálogo entrecomillado cuando un personaje o una persona no tiene su propio Dialogue Highlight Color. Los colores de la tarjeta tienen prioridad. Mientras **Use widget colors in chat** (usar los colores del widget en el chat) está activado, el diálogo usa el color del texto del estilo del chat.
 - **Chat Chrome Text Color** (color del texto de la interfaz del chat) fija el texto de los controles alrededor del chat: los widgets del tracker, las etiquetas de las carpetas y las descripciones de la configuración. Tiene los mismos valores predeterminados que **Chat Text Color**.
 - **Text Outline / Stroke** (contorno del texto) añade un contorno para que el texto siga siendo legible sobre fondos recargados. Fija el color y un **Width** (ancho) de 0 a 5 px. El predeterminado es 0,5 px, y 0 lo desactiva.
 

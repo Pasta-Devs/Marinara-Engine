@@ -1,6 +1,6 @@
 {
   "language": "es",
-  "sourceCommit": "32f9d02a219c009aa93452489cabb0acac65451f",
+  "sourceCommit": "7ab6108d63307b8b56357e9138df3362406ca2da",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -84,8 +84,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "5fc578eb0cc2566036ac2d2b866980e65e1773e3c02eac1da51d06c2494c14fd",
-      "bytes": 16741
+      "sha256": "4a2b89710d2c5b0169257a0690f25234dd5027e473fe1a9cb5c359ef02ef2e08",
+      "bytes": 17444
     },
     {
       "path": "appearance/card-css-theming.md",
@@ -99,13 +99,13 @@
     },
     {
       "path": "appearance/custom-css-themes.md",
-      "sha256": "5cc5f2fe6719a2be304d397e47ab861995edd0a34438f44de6bf838b352f98dd",
-      "bytes": 30661
+      "sha256": "f41b49e131f8dbdd0683a43aec3c762d313a9a83e2c00fcf931c14307cde9c95",
+      "bytes": 34447
     },
     {
       "path": "appearance/fonts.md",
-      "sha256": "0f755917c8f55c19cb5f6bb0480baa7b3eb5e97098f0224408181dcc12219f02",
-      "bytes": 4455
+      "sha256": "aea60eae10d509f66f3714bee7e05298924f6a6d4be2817f8c5eb5d54d126e64",
+      "bytes": 4472
     },
     {
       "path": "characters/bot-browser.md",
@@ -119,8 +119,8 @@
     },
     {
       "path": "characters/colors-and-stats.md",
-      "sha256": "c53ddd37b94fa108fd224e8356537e58ba7ed01a4c983eb98797324ba327ac8f",
-      "bytes": 15357
+      "sha256": "2e3ba1f896bfa8b72156aa8f5f06f3755922a9194f8ba59a532d53c8b3f9ad20",
+      "bytes": 15375
     },
     {
       "path": "characters/creating-and-editing-characters.md",
@@ -164,8 +164,8 @@
     },
     {
       "path": "chats/chat-settings.md",
-      "sha256": "ee453504227999e35be743969fbe71804c8261c48afd524f09873022a7a5a6d0",
-      "bytes": 22783
+      "sha256": "540db7807b417eb07494dfb51b9f65bab99860604da02607d30b381522738063",
+      "bytes": 22841
     },
     {
       "path": "chats/connected-chats.md",

@@ -54,10 +54,12 @@ Um valor como `#050312` é um código de cor hexadecimal, uma forma curta de esc
 
 Dois botões liga/desliga mudam o comportamento da cor de destaque. Só um pode ficar ativado por vez.
 
-- **Accent Pulse** anima a cor de destaque. Cores sólidas clareiam e escurecem, e os gradientes alternam entre as próprias cores. Vem ativado por padrão no computador e desativado no celular.
+- **Pulse accent colors** anima a cor de destaque. Cores sólidas clareiam e escurecem, e os gradientes alternam entre as próprias cores. Vem ativado por padrão no computador e desativado no celular.
 - **RGB Mode** faz a cor de destaque percorrer um arco-íris. A **Accent Color** salva continua igual. Vem desativado por padrão.
 
 Se o dispositivo pedir movimento reduzido, as duas animações são puladas.
+
+**Tint menus with the accent color** (tingir os menus com a cor de destaque; desligado por padrão) coloca uma película translúcida do seu destaque sobre todos os menus, listas e pop-ups, também no celular. A película é mais forte no canto superior esquerdo e vai sumindo em direção ao canto inferior direito. Ela muda de cor junto com **Pulse accent colors** e **RGB Mode**. Se nenhum dos dois estiver ligado e o destaque for um gradiente, a película usa a cor principal do gradiente. Destaques muito claros são suavizados no Dark, e os muito escuros no Light, para o texto continuar legível. As janelas flutuantes mantêm a própria cor.
 
 ### Outros controles de App Style
 
@@ -70,7 +72,7 @@ Se o dispositivo pedir movimento reduzido, as duas animações são puladas.
 
 ### Chat widget style
 
-No fim de **App Style**, escolha **Default**, **Dottore** ou **Prof. Mari** para os botões, as janelas e as seções móveis do chat. Você pode mudar separadamente a fonte, a forma e as três cores principais, e os três botões liga/desliga **Apply preset** levam o estilo para as mensagens, os campos de entrada e os controles do chat. **Button size (px)** (tamanho do botão em pixels) redimensiona os botões móveis do chat e os ícones deles sem mudar o **Display Size** (tamanho da exibição). Digite de 32 a 96, ou deixe vazio para usar o padrão. Veja todos os controles em [Temas de CSS personalizados](custom-css-themes.md#ready-made-chat-window-styles).
+No fim de **App Style**, escolha **Default**, **Dottore** ou **Prof. Mari** para os botões, as janelas e as seções móveis do chat. Você pode mudar separadamente a fonte, a forma e as três cores principais, e os três botões liga/desliga **Use widget … in chat** levam o estilo para as mensagens, os campos de entrada e os controles do chat. **Button size (px)** (tamanho do botão em pixels) redimensiona os botões móveis do chat e os ícones deles sem mudar o **Display Size** (tamanho da exibição). Digite de 32 a 96, ou deixe vazio para usar o padrão. Veja todos os controles em [Temas de CSS personalizados](custom-css-themes.md#ready-made-chat-window-styles).
 
 ### Display Size e Chat Font Size
 
@@ -99,7 +101,7 @@ O menu suspenso **Font** fica na mesma seção. Veja [Fontes personalizadas e Go
 Também em **Text & Scale**:
 
 - **Chat Text Color** (cor do texto do chat) é a cor principal do texto das mensagens. O padrão é `#d4d4d4` no Dark e `#1a1025` no Light.
-- **Default Dialogue Color** (cor padrão do diálogo) colore as falas entre aspas quando um personagem ou uma persona não tem uma Dialogue Highlight Color própria. As cores do card têm prioridade. Com **Apply preset colors** (aplicar cores do preset) ativado, as falas usam a cor de texto do estilo do chat.
+- **Default Dialogue Color** (cor padrão do diálogo) colore as falas entre aspas quando um personagem ou uma persona não tem uma Dialogue Highlight Color própria. As cores do card têm prioridade. Com **Use widget colors in chat** (usar as cores do widget no chat) ativado, as falas usam a cor de texto do estilo do chat.
 - **Chat Chrome Text Color** define o texto dos controles ao redor do chat: widgets de tracker, nomes das pastas e descrições das configurações. Tem os mesmos padrões da **Chat Text Color**.
 - **Text Outline / Stroke** (contorno do texto) acrescenta um contorno para o texto continuar legível sobre planos de fundo carregados. Defina a cor e a espessura em **Width**, de 0 a 5 px. O padrão é 0.5 px, e 0 desativa o contorno.
 
