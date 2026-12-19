@@ -763,3 +763,7 @@ Terms in `chats/connected-chats.md`:
 - Card titles (**Texts with Raven**, **Private texts with Raven**, **Texts in**, **Private text from Raven**) stay unglossed, like **Text from Raven**.
 
 These are translation choices, not a new native-reader review.
+
+## Menus in the theme guide (#11166)
+
+- `appearance/custom-css-themes.md`: *see-through* is **translucide** and *solid* (not see-through) **opaque**; a phone *sheet* is **le panneau**, kept apart from the floating panels by **ce panneau** / **ces panneaux**. The three **Use widget … in chat** switches (were **Apply preset …**) are glossed *(utiliser la police / la forme / les couleurs du widget dans le chat)*.

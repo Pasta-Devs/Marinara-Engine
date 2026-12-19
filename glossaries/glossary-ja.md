@@ -912,3 +912,10 @@ Terms in `chats/connected-chats.md`:
 - Card titles (**Texts with Raven**, **Private texts with Raven**, **Texts in**, **Private text from Raven**) stay unglossed, like **Text from Raven**.
 
 These are translation choices, not a new native-reader review.
+
+## Styling menus and the renamed switches (#11166)
+
+Terms in `appearance/custom-css-themes.md` and `appearance/appearance-settings.md`:
+
+- A *wash* of color is **薄い半透明の膜**; a *see-through* color or background stays **透ける**, as in the file's paragraph on see-through themes, not 透けた. The *chat box* is **チャット入力欄**; a settings *field* is **欄**, because 入力欄 alone is the message box in this file.
+- The *answer buttons* of an incoming call are both buttons: **応答ボタンと拒否ボタン**.

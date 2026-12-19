@@ -12,7 +12,7 @@ Le moyen le plus simple d'obtenir une nouvelle police, c'est [Google Fonts](#dow
 
 Ton choix de police se synchronise entre les appareils. Tous les navigateurs connectés au même serveur Marinara l'adoptent. Voir [Vue d'ensemble des paramètres](../settings/settings-overview.md).
 
-Les widgets du chat ont leur propre réglage **Font**, sous **Chat widget style** (style des widgets du chat). Active **Apply preset font** (appliquer la police du preset) au même endroit pour l'utiliser aussi dans les messages, les champs de saisie et les contrôles du chat. Voir [Styles de fenêtres de chat prêts à utiliser](custom-css-themes.md#ready-made-chat-window-styles).
+Les widgets du chat ont leur propre réglage **Font**, sous **Chat widget style** (style des widgets du chat). Active **Use widget font in chat** (utiliser la police du widget dans le chat) au même endroit pour l'utiliser aussi dans les messages, les champs de saisie et les contrôles du chat. Voir [Styles de fenêtres de chat prêts à utiliser](custom-css-themes.md#ready-made-chat-window-styles).
 
 ## Ajouter tes propres polices
 

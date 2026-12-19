@@ -54,10 +54,12 @@ Wartość taka jak `#050312` to szesnastkowy kod koloru, czyli krótki zapis bar
 
 Zachowaniem akcentu sterują dwa przełączniki. Naraz może być włączony tylko jeden.
 
-- **Accent Pulse** animuje kolor akcentu. Kolory jednolite rozjaśniają się i przygasają, a gradienty przechodzą po kolei przez swoje barwy. Domyślnie jest włączony na komputerze i wyłączony na telefonie.
+- **Pulse accent colors** animuje kolor akcentu. Kolory jednolite rozjaśniają się i przygasają, a gradienty przechodzą po kolei przez swoje barwy. Domyślnie jest włączony na komputerze i wyłączony na telefonie.
 - **RGB Mode** przeprowadza akcent przez tęczową paletę. Zapisany kolor **Accent Color** pozostaje bez zmian. Domyślnie jest wyłączony.
 
 Jeśli urządzenie prosi o ograniczenie ruchu, obie animacje są pomijane.
+
+**Tint menus with the accent color** (podbarwianie menu kolorem akcentu; domyślnie wyłączone) kładzie półprzezroczystą warstwę koloru akcentu na każde menu, każdą listę i każde okno wyskakujące, także na telefonach. Warstwa jest mocniejsza w lewym górnym rogu i zanika ku prawemu dolnemu. Zmienia kolor razem z **Pulse accent colors** i **RGB Mode**. Gdy żaden z nich nie jest włączony, a akcent to gradient, warstwa używa głównego koloru gradientu. Bardzo jasne akcenty są łagodzone w trybie Dark, a bardzo ciemne w trybie Light, żeby tekst pozostał czytelny. Pływające okna zachowują własny kolor.
 
 ### Pozostałe kontrolki sekcji App Style
 
@@ -70,7 +72,7 @@ Jeśli urządzenie prosi o ograniczenie ruchu, obie animacje są pomijane.
 
 ### Chat widget style
 
-Na dole sekcji **App Style** wybierz **Default** (domyślny), **Dottore** lub **Prof. Mari** dla przesuwanych przycisków, okien i sekcji czatu. Czcionkę, kształt i trzy główne kolory można zmieniać osobno, a trzy przełączniki **Apply preset** (zastosowanie presetu) przenoszą styl na wiadomości, pola wpisywania i kontrolki czatu. **Button size (px)** (rozmiar przycisków w pikselach) zmienia rozmiar przesuwanych przycisków czatu i ich ikon bez zmiany ustawienia **Display Size** (rozmiar wyświetlania). Wpisz wartość od 32 do 96 albo zostaw pole puste, żeby użyć rozmiaru domyślnego. Wszystkie kontrolki opisuje przewodnik [Własne motywy CSS](custom-css-themes.md#ready-made-chat-window-styles).
+Na dole sekcji **App Style** wybierz **Default** (domyślny), **Dottore** lub **Prof. Mari** dla przesuwanych przycisków, okien i sekcji czatu. Czcionkę, kształt i trzy główne kolory można zmieniać osobno, a trzy przełączniki **Use widget … in chat** (użycie … widgetu w czacie) przenoszą styl na wiadomości, pola wpisywania i kontrolki czatu. **Button size (px)** (rozmiar przycisków w pikselach) zmienia rozmiar przesuwanych przycisków czatu i ich ikon bez zmiany ustawienia **Display Size** (rozmiar wyświetlania). Wpisz wartość od 32 do 96 albo zostaw pole puste, żeby użyć rozmiaru domyślnego. Wszystkie kontrolki opisuje przewodnik [Własne motywy CSS](custom-css-themes.md#ready-made-chat-window-styles).
 
 ### Display Size i Chat Font Size
 
@@ -99,7 +101,7 @@ W tej samej sekcji jest lista rozwijana **Font** (czcionka). Zobacz [Własne czc
 Również w sekcji **Text & Scale**:
 
 - **Chat Text Color** (kolor tekstu czatu) to główny kolor tekstu wiadomości. Domyślnie jest to `#d4d4d4` w trybie Dark i `#1a1025` w trybie Light.
-- **Default Dialogue Color** (domyślny kolor dialogów) koloruje wypowiedzi w cudzysłowie, gdy postać lub persona nie ma własnego koloru Dialogue Highlight Color. Kolory z karty mają pierwszeństwo. Gdy przełącznik **Apply preset colors** (zastosowanie kolorów presetu) jest włączony, wypowiedzi przyjmują kolor tekstu ze stylu czatu.
+- **Default Dialogue Color** (domyślny kolor dialogów) koloruje wypowiedzi w cudzysłowie, gdy postać lub persona nie ma własnego koloru Dialogue Highlight Color. Kolory z karty mają pierwszeństwo. Gdy przełącznik **Use widget colors in chat** (użycie kolorów widgetu w czacie) jest włączony, wypowiedzi przyjmują kolor tekstu ze stylu czatu.
 - **Chat Chrome Text Color** ustawia tekst kontrolek wokół czatu: widgetów trackerów, etykiet folderów i opisów ustawień. Ma te same wartości domyślne co **Chat Text Color**.
 - **Text Outline / Stroke** (obrys tekstu) dodaje obwódkę, dzięki której tekst pozostaje czytelny na niespokojnym tle. Ustaw kolor i szerokość **Width** od 0 do 5 px. Domyślnie jest to 0,5 px, a 0 wyłącza obrys.
 

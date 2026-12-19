@@ -1051,3 +1051,10 @@ Terms in `chats/connected-chats.md`:
 - Card titles (**Texts with Raven**, **Private texts with Raven**, **Texts in**, **Private text from Raven**) stay unglossed, like **Text from Raven**.
 
 These are translation choices, not a new native-reader review.
+
+## Styling menus and the renamed switches (#11166)
+
+Terms in `appearance/custom-css-themes.md` and `appearance/appearance-settings.md`:
+
+- A *wash* of color is **一层薄薄的半透明强调色**; *solid* in the sense of opaque is **不透明**, never 实心 or 实色, and **纯色** stays a color without a gradient; a *busy* background is **花哨**.
+- A phone *sheet* is **底部面板**, never bare 面板 next to 浮动面板. The *answer buttons* of an incoming call are both buttons: **接听和拒接按钮**.

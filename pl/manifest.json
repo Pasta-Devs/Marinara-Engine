@@ -84,8 +84,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "7bf6892fe942c0162fd130b8db51fe4dca1bfe88511b81f2d56e477b522ec1a5",
-      "bytes": 15814
+      "sha256": "d1b6011a82d1945fb82e2761219294f4d36a8fc0a3fd30fc7aeaf3c2a5413355",
+      "bytes": 16480
     },
     {
       "path": "appearance/card-css-theming.md",
@@ -99,13 +99,13 @@
     },
     {
       "path": "appearance/custom-css-themes.md",
-      "sha256": "7ae517da5c61d75f834e41ab54f43c0cc7a0f4e2f39d8e8f86402b239b01f68f",
-      "bytes": 30911
+      "sha256": "eb8e735e03a1a5c74195a1a0d3fbd6eee06de9b1462bbe2a76340c87baeba210",
+      "bytes": 34481
     },
     {
       "path": "appearance/fonts.md",
-      "sha256": "d6fcd97012e956ebe3c158218b5459e4225e30735a572219d1e36340c7906da2",
-      "bytes": 4495
+      "sha256": "1e5b5e35737afff2a0891f6b9aac0ab4587e8aaa398d07280f96ace1d2b5ed48",
+      "bytes": 4505
     },
     {
       "path": "characters/bot-browser.md",
@@ -119,8 +119,8 @@
     },
     {
       "path": "characters/colors-and-stats.md",
-      "sha256": "6417b86ed148381b423224e301d289f97da7f90860a0c9e65d44ec2dbb7b6af1",
-      "bytes": 14683
+      "sha256": "6a6056d35098673571a8c35fbc34218fdfbed4313d25370d6dd7c0937a00a682",
+      "bytes": 14693
     },
     {
       "path": "characters/creating-and-editing-characters.md",
@@ -164,8 +164,8 @@
     },
     {
       "path": "chats/chat-settings.md",
-      "sha256": "9317f4cb528f2fc225f3e38b45aab853eae0ff1e7f80d31416826c17b0349428",
-      "bytes": 22728
+      "sha256": "b18523a9e7ca3fc8c366a154223a0e8acb5741b2fc23ee8fbc784b6b1c5e0ea8",
+      "bytes": 22764
     },
     {
       "path": "chats/connected-chats.md",

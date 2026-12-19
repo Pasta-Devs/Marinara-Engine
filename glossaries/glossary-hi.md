@@ -1077,3 +1077,10 @@ Terms in `chats/connected-chats.md`:
 - Card titles (**Texts with Raven**, **Private texts with Raven**, **Texts in**, **Private text from Raven**) stay unglossed, like **Text from Raven**.
 
 These are translation choices, not a new native-reader review.
+
+## Styling menus and the renamed switches (#11166)
+
+Terms in `appearance/custom-css-themes.md` and `appearance/appearance-settings.md`:
+
+- A *wash* of color is **हल्की पारदर्शी परत**; *solid* in the sense of opaque is **अपारदर्शी**, because **ठोस** reads as a plain color; a *busy* background is **रंगों से भरा**, never व्यस्त.
+- The *answer buttons* of an incoming call are both buttons: **आने वाली कॉल उठाने और ठुकराने वाले बटन**.

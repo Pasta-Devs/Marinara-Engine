@@ -38,7 +38,7 @@ Pour changer la transparence, utilise **Settings → Appearance → Roleplay Pre
 
 Ce curseur met à l'échelle la transparence enregistrée dans la couleur de la bulle de message de ton personnage et de ton persona : une couleur qui a son propre alpha, comme `rgba(255, 255, 255, 0.25)` ou `#FFFFFF40`, s'affiche avec cet alpha multiplié par la valeur du curseur. Tes valeurs de couleur enregistrées restent telles quelles. Les couleurs du nom et des dialogues ne sont pas affectées.
 
-Avec **Apply preset colors** (appliquer les couleurs du preset) activé, une couleur d'arrière-plan que tu choisis pour le widget du chat définit le remplissage de la bulle, et le curseur règle directement la transparence de ce remplissage.
+Avec **Use widget colors in chat** (utiliser les couleurs du widget dans le chat) activé, une couleur d'arrière-plan que tu choisis pour le widget du chat définit le remplissage de la bulle, et le curseur règle directement la transparence de ce remplissage.
 
 Les points d'accroche d'arrière-plan des thèmes personnalisés et le CSS de fiche peuvent toujours prendre le pas sur le style des bulles de l'application.
 

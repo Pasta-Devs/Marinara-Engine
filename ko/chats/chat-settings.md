@@ -190,6 +190,6 @@ Tracker Panel이 표시되지 않으면 컴퓨터의 트래커는 [Trackers 창]
 
 - 프리셋 아래의 **Font**(폰트), **Shape**(모양)와 세 가지 색상 선택기로 모양을 조합합니다. Marinara에 설치한 폰트도 폰트 목록에 나타납니다. 프리셋을 다시 고르면 폰트, 모양, 사용자 지정 색상이 초기화됩니다.
 - **Button size (px)**(버튼 크기, px)는 이동 가능한 채팅 버튼의 크기를 32부터 96까지 정합니다. 필드를 비우면 기본값을 유지합니다.
-- **Apply preset font**(프리셋 폰트 적용), **Apply preset shape**(프리셋 모양 적용), **Apply preset colors**(프리셋 색상 적용)는 이 스타일을 메시지, 입력란, 채팅 컨트롤까지 넓힙니다. 각 스위치는 따로 동작하며 모두 꺼진 상태로 시작합니다. Conversation 메시지는 폰트와 색상을 쓰지만 원래 모양은 유지합니다. **Apply preset colors**를 켜도 따옴표 안의 대사는 각 캐릭터나 페르소나의 Dialogue Highlight Color를 그대로 유지합니다.
+- **Use widget font in chat**(채팅에서 위젯 폰트 사용), **Use widget shape in chat**(채팅에서 위젯 모양 사용), **Use widget colors in chat**(채팅에서 위젯 색상 사용)은 이 스타일을 메시지, 입력란, 채팅 컨트롤까지 넓힙니다. 각 스위치는 따로 동작하며 모두 꺼진 상태로 시작합니다. Conversation 메시지는 폰트와 색상을 쓰지만 원래 모양은 유지합니다. **Use widget colors in chat**을 켜도 따옴표 안의 대사는 각 캐릭터나 페르소나의 Dialogue Highlight Color를 그대로 유지합니다.
 
 이 선택은 창을 옮기지 않습니다. 앱 환경설정과 함께 저장되며 같은 서버에 연결된 브라우저와 동기화됩니다. [사용자 지정 CSS 테마](../appearance/custom-css-themes.md#ready-made-chat-window-styles)를 참고하세요.
