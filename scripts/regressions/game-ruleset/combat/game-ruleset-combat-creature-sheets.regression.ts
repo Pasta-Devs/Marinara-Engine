@@ -1996,11 +1996,17 @@ const spellbook = parsedOrThrow(
       budget: "action",
       sequence: [{ action: "lash" }, { action: "jab", ifHit: 0 }],
     };
-    for (const actions of [[...plainNumbers.actions, lash, combo], [lash, combo], [lash]]) {
-      const result = sheetless(closed, attacks, { ...plainNumbers, actions });
+    for (const proposal of [
+      { actions: [...plainNumbers.actions, lash, combo] },
+      { actions: [lash, combo] },
+      { actions: [lash] },
+      { actions: [lash], spellcasting: { spells: [{ entry: "spells/spark-lash" }] } },
+      { actions: [...plainNumbers.actions, { ...lash, name: "Spark Lash (Rank 1)" }] },
+    ]) {
+      const result = sheetless(closed, attacks, { ...plainNumbers, ...proposal });
       const names = who(result.encounter, "mage").actions.map((action) => action.label);
       assert.ok(names.includes("Jab"), names.join(", "));
-      assert.ok(!names.includes("Spark Lash") && !names.includes("Combo"), names.join(", "));
+      assert.ok(!names.some((name) => name.startsWith("Spark Lash") || name === "Combo"), names.join(", "));
       assert.ok(result.adjustments.some((line) => line.includes('"Spark Lash" is not open')));
     }
   }

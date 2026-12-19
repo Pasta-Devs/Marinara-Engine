@@ -1280,9 +1280,12 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     // Entries whose rows would all go on a list closed to invented opponents, dropped by name: no
     // strike from a tier's numbers carries one of those names either.
     const closed: string[] = [];
+    const plainName = (name: string) => name.replace(/\s*\([^)]*\)\s*$/, "").trim();
+    const entryKey = (name: string) => (plainName(name) || name.trim()).toLowerCase();
+    const denied = new Set<string>();
     const strikeNames = () =>
       (opponent.attacks ?? [])
-        .filter((one) => !one.reaction && !one.kind && !closed.includes(one.name))
+        .filter((one) => !one.reaction && !one.kind && !denied.has(entryKey(one.name)))
         .map((one) => one.name);
     if ((!proposed || numbersOnly) && definition.combat?.threat?.tiers?.length) {
       const named = (opponent.attacks ?? [])
@@ -1300,7 +1303,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       const missing: string[] = [];
       const rowCount = (one: RulesetSheetBuild) => Object.values(one.lists ?? {}).flat().length;
       for (const name of named) {
-        const plain = name.replace(/\s*\([^)]*\)\s*$/, "").trim();
+        const plain = plainName(name);
         const tries = plain && plain !== name ? [name, plain] : [name];
         const found = tries
           .map((one) => rulesetProposedSheetWithEntries(definition, sheet, [one], input.bestiary))
@@ -1314,26 +1317,17 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
           else sheet = open;
         }
       }
-      const entryNames = (names: string[]) =>
-        new Set(
-          names.flatMap((name) => [name, name.replace(/\s*\([^)]*\)\s*$/, "")].map((one) => one.trim().toLowerCase())),
-        );
       if (closed.length > 0) {
+        for (const name of closed) denied.add(entryKey(name));
         const rejected = closed.map((name) => `"${name}"`).join(", ");
         adjustments.push(
           `${opponent.name}: ${rejected} ${closed.length === 1 ? "is" : "are"} not open to an invented opponent in this ruleset, so dropped.`,
         );
         if (numbersOnly) {
-          const denied = entryNames(closed);
           // blockFromCreature prunes missing sequence steps and their dependent hits. With no
-          // standalone action left, use the same tier fallback as a proposal without numbers.
-          numbersOnly.actions = numbersOnly.actions.filter((action) => !denied.has(action.name.trim().toLowerCase()));
-          if (
-            !numbersOnly.actions.some((action) => !action.sequence) &&
-            !numbersOnly.spellcasting &&
-            !numbersOnly.mountCarries
-          )
-            proposed = null;
+          // standalone action left, use the tier fallback. Clamping always drops raw spellcasting.
+          numbersOnly.actions = numbersOnly.actions.filter((action) => !denied.has(entryKey(action.name)));
+          if (!numbersOnly.actions.some((action) => !action.sequence) && !numbersOnly.mountCarries) proposed = null;
         }
       }
       if (Object.values(sheet.lists ?? {}).some((rows) => rows.length > 0)) {
@@ -1351,7 +1345,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
           // A spell also written among its numbers is cast from its entry, with that entry's save and
           // area, not thrown as the attack written beside it (an Archlich's
           // Cone of Cold rolled to hit).
-          const cast = entryNames(given);
+          const cast = new Set(given.flatMap((name) => [name.trim().toLowerCase(), entryKey(name)]));
           const kept = numbersOnly.actions.filter(
             (action) => action.signature || !cast.has(action.name.trim().toLowerCase()),
           );
