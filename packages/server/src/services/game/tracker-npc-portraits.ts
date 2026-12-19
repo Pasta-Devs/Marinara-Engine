@@ -37,27 +37,16 @@ export function trackerPortraitPickedSince(chatId: string, name: string, picksAt
 }
 
 /**
- * Only a saved edit publishes a pick. An upload that finishes late or a mood edit on an old swipe must not. Such an
- * edit also sends the picture its screen shows, which may be an earlier pick filled in for a row without one. Every
- * pick writes a file of its own, so a file older than the current pick's is never a new choice.
+ * The portraits picked in a tracker edit (`npcPortraitPicks`: name to avatar path), by normalized name and file. Only
+ * the edit that saves a pick lists it, so an upload that finishes late or a mood edit on an old swipe changes nothing.
  */
-export function trackerPortraitEdits(chatId: string, before: unknown, after: unknown, picks: unknown) {
-  const savedAt = (file: string) => avatars.statSync(`${chatId}/${file}`)?.lastModified ?? 0;
-  const edits = new Map<string, string>();
-  const previous = new Map(
-    Array.isArray(before) ? before.filter(isRecord).map((row) => [row.characterId, row.avatarPath] as const) : [],
-  );
+export function trackerPortraitPicks(chatId: string, picks: unknown): Record<string, string> {
   const prefix = `/api/avatars/npc/${chatId}/`;
-  for (const row of Array.isArray(after) ? after : []) {
-    if (!isRecord(row) || typeof row.name !== "string" || typeof row.avatarPath !== "string") continue;
-    if (previous.get(row.characterId) === row.avatarPath || !row.avatarPath.startsWith(prefix)) continue;
-    const file = row.avatarPath.slice(prefix.length).split("?")[0];
-    const slug = npcAvatarSlug(row.name);
-    if (!savedFile(chatId, slug, file)) continue;
-    const name = normalizeTextForMatch(row.name);
-    const current = isRecord(picks) ? picks[name] : undefined;
-    if (savedFile(chatId, slug, current) && savedAt(file) < savedAt(current)) continue;
-    edits.set(name, file);
+  const files = new Map<string, string>();
+  for (const [name, path] of isRecord(picks) ? Object.entries(picks) : []) {
+    if (typeof path !== "string" || !path.startsWith(prefix)) continue;
+    const file = path.slice(prefix.length).split("?")[0];
+    if (savedFile(chatId, npcAvatarSlug(name), file)) files.set(normalizeTextForMatch(name), file);
   }
-  return edits;
+  return Object.fromEntries(files);
 }

@@ -300,6 +300,19 @@ async function applyPresentCharacters(
           : liveStored.characters;
       mergeLiveTrackerPortraitChanges(characters, previousCharacters, liveCharacters);
     }
+    // Last, since a pick on another message is not on this row and may be newer than the one that is.
+    if (steps.fillAvatars && target.npcPortraitsAtStart) {
+      const chat = await deps.chats.getById(deps.chatId);
+      deps.signal?.throwIfAborted();
+      const picks = parseChatMetadata(chat?.metadata).trackerNpcPortraits;
+      for (const character of characters) {
+        if (isManualTrackerCharacterId(character.characterId)) continue;
+        if (cardCharacterIds.has(String(character.characterId))) continue;
+        const name = (character.name as string) ?? "";
+        const picked = trackerPortraitPickedSince(deps.chatId, name, target.npcPortraitsAtStart, picks);
+        if (picked) character.avatarPath = picked;
+      }
+    }
     let movedKeys: { fieldLocks: Record<string, boolean>; hiddenTrackerFields: Record<string, boolean> } | undefined;
     if (handover.renamedLockPrefixes.length > 0) {
       let fieldLocks = normalizeTrackerFieldLocks(currentState?.fieldLocks);
@@ -386,10 +399,6 @@ function fillAvatars(
     if (cardCharacterIds.has(String(character.characterId))) continue;
     const name = (character.name as string) ?? "";
     const matched = target.cards.find((card) => normalizeTextForMatch(card.name) === normalizeTextForMatch(name));
-    if (target.npcPortraitsAtStart) {
-      const picked = trackerPortraitPickedSince(deps.chatId, name, target.npcPortraitsAtStart, picks);
-      if (picked) character.avatarPath = picked;
-    }
     if (!character.avatarCrop && matched?.avatarCrop) character.avatarCrop = matched.avatarCrop;
     if (character.avatarPath) continue;
     if (matched?.avatarPath) {

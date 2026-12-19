@@ -2141,6 +2141,39 @@ try {
           assert.equal(rows[0]!.portraitFocusX, 40, `${origin}: concurrent framing during fillAvatars survives save`);
           assert.equal(rows[1]!.avatarPath, picked, `${origin}: keep the NPC picture picked during a tracker run`);
 
+          // Picked on this row and then again on another message: the later one wins over the row's own.
+          const laterPick = "scene-porter-87654321.png";
+          const npcFolder = join(directory, "avatars", "npc", concurrentChat.chatId);
+          mkdirSync(npcFolder, { recursive: true });
+          writeFileSync(join(npcFolder, laterPick), "png");
+          await chatsStore.patchMetadata(concurrentChat.chatId, { trackerNpcPortraits: { porter: laterPick } });
+          await gameStates.updateByMessage("msg-1", 0, concurrentChat.chatId, {
+            presentCharacters: [{ ...npc, avatarPath: `/api/avatars/npc/${concurrentChat.chatId}/porter.png` }],
+          } as never);
+          const twoPicks = fakeDeps({ origin }, { chatId: concurrentChat.chatId });
+          twoPicks.deps.trackers.characters.npcPortraitsAtStart = {};
+          let twoPicksReads = 0;
+          const origTwoPicksBaseline = twoPicks.deps.trackers.characters.loadBaseline;
+          twoPicks.deps.trackers.characters.loadBaseline = async () => {
+            twoPicksReads += 1;
+            if (twoPicksReads === 2) {
+              await gameStates.updateByMessage("msg-1", 0, concurrentChat.chatId, {
+                presentCharacters: [{ ...npc, avatarPath: picked }],
+              } as never);
+            }
+            return origTwoPicksBaseline();
+          };
+          await applyAgentResultEffect(
+            result({ ...characterResult, data: { presentCharacters: [npc] } }),
+            twoPicks.deps,
+          );
+          rows = await presentCharactersOf(concurrentChat);
+          assert.equal(
+            rows[0]!.avatarPath,
+            `/api/avatars/npc/${concurrentChat.chatId}/${laterPick}`,
+            `${origin}: the latest of two picks made during a run wins`,
+          );
+
           let revertReads = 0;
           const concurrentRevert = fakeDeps({ origin }, { chatId: concurrentChat.chatId });
           const origRevertBaseline = concurrentRevert.deps.trackers.characters.loadBaseline;

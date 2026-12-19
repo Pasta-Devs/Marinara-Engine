@@ -18,6 +18,8 @@ export type GameStatePatchField =
   | "personaPools"
   | "fieldLocks"
   | "hiddenTrackerFields"
+  /** NPC portraits picked in this edit, name to avatar path. Only sent, never part of the shown state. */
+  | "npcPortraitPicks"
   /** Whole live ruleset sheet state for the game, keyed by normalized card name. */
   | "rulesetLive";
 
@@ -420,6 +422,15 @@ export function patchGameStateField(chatId: string, field: GameStatePatchField, 
   const nextState = { ...(prev ?? createEmptyGameState(chatId)), [field]: value } as GameState;
   store.setGameState(nextState);
   queuePatch(chatId, field, value);
+}
+
+/** Saves a picked NPC portrait, and tells the server it is a pick, so the chat can give it back when they return. */
+export function patchNpcPortrait(chatId: string, presentCharacters: unknown, name: string, avatarPath: string) {
+  if (useGameStateStore.getState().isRefreshing) return;
+  patchGameStateField(chatId, "presentCharacters", presentCharacters);
+  const key = getPatchKey(chatId, getPatchTarget(getCurrentGameStateForChat(chatId)));
+  const queued = pendingPatches.get(key)?.fields.npcPortraitPicks;
+  queuePatch(chatId, "npcPortraitPicks", { ...(isJsonRecord(queued) ? queued : {}), [name]: avatarPath });
 }
 
 export function patchPlayerStatsField(chatId: string, field: keyof PlayerStats, value: unknown) {

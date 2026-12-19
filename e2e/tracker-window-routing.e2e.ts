@@ -458,6 +458,46 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     const avatar = panel.getByRole("button", { name: "Change Elara avatar" }).locator("img");
     await expect(avatar).toHaveAttribute("src", uploaded);
     await expect(panel.getByText("watchful", { exact: true })).toBeVisible();
+    // The chat remembers the pick, so Elara gets it back after a long absence.
+    const rememberedPick = async () => {
+      const { metadata } = await (await request.get(`/api/chats/${chat.id}`)).json();
+      return (typeof metadata === "string" ? JSON.parse(metadata) : metadata).trackerNpcPortraits?.elara;
+    };
+    await expect.poll(rememberedPick).toBe(uploaded.split("/").at(-1));
+
+    // A swipe opened while a retry's last GET is under way keeps its own tracker.
+    let finishLateRefresh = () => {};
+    const lateRefresh = new Promise<void>((resolve) => (finishLateRefresh = resolve));
+    await page.route(
+      `**${stateUrl}`,
+      async (route) => {
+        await lateRefresh;
+        await route.fulfill({ json: refreshed });
+      },
+      { times: 1 },
+    );
+    const lateRequest = page.waitForRequest(`**${stateUrl}`);
+    await panel.getByRole("button", { name: "Re-run character tracker" }).click();
+    await lateRequest;
+    /** Runs in the page: shows another swipe's tracker, or puts the first one back. */
+    const showSwipe = (swipeIndex: number) =>
+      page.evaluate(async (index) => {
+        const { useGameStateStore } = await import("/src/stores/game-state.store.ts" as string);
+        const store = useGameStateStore.getState();
+        store.setGameState({ ...store.current, swipeIndex: index });
+      }, swipeIndex);
+    const shownSwipe = () =>
+      page.evaluate(async () => {
+        const { useGameStateStore } = await import("/src/stores/game-state.store.ts" as string);
+        const { current, isRefreshing } = useGameStateStore.getState();
+        return { swipeIndex: current?.swipeIndex, isRefreshing };
+      });
+    const firstSwipe = (await shownSwipe()).swipeIndex;
+    await showSwipe(firstSwipe + 1);
+    finishLateRefresh();
+    await expect.poll(async () => (await shownSwipe()).isRefreshing).toBe(false);
+    expect((await shownSwipe()).swipeIndex).toBe(firstSwipe + 1);
+    await showSwipe(firstSwipe);
 
     // A picture whose read never ends does not hold up the next pick.
     let stalled = false;

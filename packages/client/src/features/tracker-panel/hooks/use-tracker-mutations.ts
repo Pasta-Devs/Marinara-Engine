@@ -21,16 +21,19 @@ import { readBlobAsDataUrl } from "../../../lib/read-file";
 import { useChatStore } from "../../../stores/chat.store";
 import { useGameStateStore } from "../../../stores/game-state.store";
 import { useUIStore } from "../../../stores/ui.store";
-import type { GameStatePatchField } from "../../../hooks/use-game-state-patcher";
+import { patchNpcPortrait, type GameStatePatchField } from "../../../hooks/use-game-state-patcher";
 import { getCharacterFeatureKey, resolveCharacterTargetIndex } from "../lib/character-tracker-data";
 import { useTrackerFieldLockUpdater } from "./use-tracker-field-lock-updater";
+
+/** Marks a character added by hand, whose pictures are theirs alone, as the server does too. */
+const MANUAL_ID_PREFIX = "manual-";
 
 function makeManualTrackerId() {
   const id =
     typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-  return `manual-${id}`;
+  return `${MANUAL_ID_PREFIX}${id}`;
 }
 
 function shallowRecordEqual(left: unknown, right: unknown) {
@@ -261,9 +264,13 @@ export function useTrackerMutations({
       nextCharacters[targetIndex] = isCardRow
         ? { ...withoutPortraitFraming(current), scenePortraitPath: portraitPath }
         : { ...current, avatarPath: portraitPath };
-      patchField("presentCharacters", nextCharacters);
+      if (activeChatId && !isCardRow && !current.characterId?.startsWith(MANUAL_ID_PREFIX)) {
+        patchNpcPortrait(activeChatId, nextCharacters, current.name, portraitPath);
+      } else {
+        patchField("presentCharacters", nextCharacters);
+      }
     },
-    [matchesSnapshotTarget, patchField, readPresentCharacters],
+    [activeChatId, matchesSnapshotTarget, patchField, readPresentCharacters],
   );
 
   const savePicture = useCallback(

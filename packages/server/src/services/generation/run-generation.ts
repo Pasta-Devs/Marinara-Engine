@@ -2525,6 +2525,8 @@ export function createGenerationRunner(
               })()
             : Promise.resolve(null));
       const turnHour = Number((chatMeta.gameTime as { hour?: unknown } | undefined)?.hour ?? 8) || 0;
+      // Taken before the tracker baseline below is read, so a pick between the two still counts as made since.
+      const npcPortraitsAtStart = (chatMeta.trackerNpcPortraits ?? {}) as Record<string, string>;
       const rawSelectedGameStateSnapshotPromise = gameStateStore.getForGeneration(
         input.chatId,
         gameStateGenerationOptions,
@@ -6782,7 +6784,6 @@ export function createGenerationRunner(
         // uncommitted tracker edits authoritative for continue/impersonate flows.
         // Regenerate uses the previous assistant's tracker snapshot as the prompt baseline,
         // with the Tracker Panel edits made on the regenerated reply laid over it.
-        const npcPortraitsAtStart = (chatMeta.trackerNpcPortraits ?? {}) as Record<string, string>;
         const latestGameState = await selectedGameStateSnapshotPromise;
         const baseGameStateSnapshot = latestGameState;
         const allowLatestGameStateFallback = !input.regenerateMessageId;
