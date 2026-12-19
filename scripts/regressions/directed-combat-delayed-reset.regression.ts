@@ -4,6 +4,8 @@
  * (a Retry, autoplay's next `continue`, a boss's window driven) must keep being followed while it is
  * in flight. Clearing it used to detach the newer command from the screen, which then sent another
  * `continue` and its queued switches at a stale revision.
+ *
+ * The sheets a start or a command wrote reach the game state on screen with its answer.
  */
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -25,6 +27,7 @@ const { renderToStaticMarkup } = require("react-dom/server");
 const { QueryClient, QueryClientProvider } =
   await import("../../packages/client/node_modules/@tanstack/react-query/build/modern/index.js");
 const { useDirectedCombat } = await import("../../packages/client/src/hooks/use-directed-combat.js");
+const { useGameStateStore } = await import("../../packages/client/src/stores/game-state.store.js");
 const { api } = await import("../../packages/client/src/lib/api-client.js");
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
@@ -73,6 +76,33 @@ try {
   api.get = (async () => ({
     session: { id: "fight-1", instanceId: "instance-1", revision: 4 },
   })) as typeof api.get;
+
+  // The sheets come with the answer, to a start as to a command, and only for this game.
+  {
+    const mara = (dying: number) => ({ mara: { tracks: { dying } } });
+    const session = { id: "fight-1", instanceId: "instance-1", revision: 4 };
+    const answers = (rulesetLive?: unknown) => {
+      api.post = (async () => ({ session, ...(rulesetLive ? { rulesetLive } : {}) })) as typeof api.post;
+    };
+    const game = useGameStateStore.getState();
+    const onScreen = () => useGameStateStore.getState().current?.rulesetLive;
+    const query = client.getQueryCache().find({ queryKey: ["directed-combat", input.chatId, input.anchor] })!;
+    game.setGameState({ chatId: "chat-1", rulesetLive: mara(1) } as never);
+    answers(mara(2));
+    assert.deepEqual(await query.fetch(), session);
+    assert.deepEqual(onScreen(), mara(2), "with a start");
+    answers();
+    await query.fetch();
+    assert.deepEqual(onScreen(), mara(2), "left alone by a start that wrote none");
+    answers(mara(3));
+    combat!.send({ type: "continue" });
+    for (let turn = 0; turn < 5; turn++) await flush();
+    assert.deepEqual(onScreen(), mara(3), "with a command");
+    game.setGameState({ chatId: "chat-2", rulesetLive: mara(1) } as never);
+    answers(mara(2));
+    await query.fetch();
+    assert.deepEqual(onScreen(), mara(1), "another game's sheets are its own");
+  }
 
   // Alone, a failure's error is cleared after the pause, so the screen drives the fight again.
   {

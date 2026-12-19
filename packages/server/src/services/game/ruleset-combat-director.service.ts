@@ -535,18 +535,31 @@ export type RulesetCommandResult = { ok: true } | { ok: false; error: string; co
 
 const refuse = (error: string, code: string): RulesetCommandResult => ({ ok: false, error, code });
 
-/** The fight begun, once the party is set down: whose turn it is, said now. */
+/** The first turn started, its step taken in by `take`. True when it changed a party member's sheet. */
+function startFirstTurn(
+  definition: RulesetDefinition,
+  fight: RulesetFightState,
+  take: (step: RulesetCombatStep) => void,
+): boolean {
+  const step = rulesetStartFirstTurn(definition, fight.encounter, rollerFor(fight));
+  if (step.state === fight.encounter) return false;
+  const before = JSON.stringify(rulesetFightLiveStates(fight));
+  take(step);
+  return JSON.stringify(rulesetFightLiveStates(fight)) !== before;
+}
+
+/** The fight begun, once the party is set down: whose turn it is, said now. True when its first turn
+ *  changed a party member's sheet. */
 export function rulesetBeginFight(
   definition: RulesetDefinition,
   state: CombatDirectorState,
   fight: RulesetFightState,
-): void {
-  if (!fight.deploy) return;
+): boolean {
+  if (!fight.deploy) return false;
   delete fight.deploy;
   const actor = currentRulesetActor(fight.encounter);
   if (actor) record(fight, [{ type: "turn", actorId: actor.id, round: fight.encounter.round }]);
-  const start = rulesetStartFirstTurn(definition, fight.encounter, rollerFor(fight));
-  if (start.state !== fight.encounter) absorb(definition, state, fight, start);
+  return startFirstTurn(definition, fight, (step) => absorb(definition, state, fight, step));
 }
 
 /** Who of the party the player sets down before the first turn: each they play whom
@@ -742,8 +755,9 @@ export interface RulesetFightSeed {
 }
 
 export type RulesetFightSeedResult =
-  /** `standIn`: the party member the player plays while their own character is dead. */
-  { ok: true; fight: RulesetFightState; standIn?: string } | { ok: false; error: string };
+  /** `standIn`: the party member the player plays while their own character is dead. `sheetsChanged`: the
+   *  first turn, begun with the fight, changed a party member's sheet. */
+  { ok: true; fight: RulesetFightState; standIn?: string; sheetsChanged?: true } | { ok: false; error: string };
 
 /**
  * The fight's party: the members the setup sent, then every other card of the game's party with a
@@ -2194,11 +2208,12 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
   // Whose turn it is is said once the player begins it, not while they set the party down ("Brom takes their turn" was logged before Begin).
   record(fight, deploy ? encounter.opening.filter((event) => event.type !== "turn") : encounter.opening);
   // And somebody who has it dying starts it with their recovery check.
-  if (!deploy) {
-    const start = rulesetStartFirstTurn(definition, encounter, rollerFor(fight));
-    fight.encounter = start.state;
-    record(fight, start.events);
-  }
+  const sheetsChanged =
+    !deploy &&
+    startFirstTurn(definition, fight, (step) => {
+      fight.encounter = step.state;
+      record(fight, step.events);
+    });
   for (const line of fight.adjustments) logger.info("[game/combat:ruleset] %s", line);
   // The player's own character dead, they play the first of the party still standing until that one
   // lives again ("1 and 3 together"), whoever they gave the Engine before.
@@ -2255,7 +2270,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     for (const id of others)
       fight.controllers[id] = absent.has(players[id]!.participantId) ? "ai" : (input.othersPlay ?? "manual");
   }
-  return { ok: true, fight, ...(standInId ? { standIn: standInId } : {}) };
+  return { ok: true, fight, ...(standInId ? { standIn: standInId } : {}), ...(sheetsChanged ? { sheetsChanged } : {}) };
 }
 
 /** Where the dice for what opponents have on them (1.795) start, apart from the board's and the fight's. */

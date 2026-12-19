@@ -39,6 +39,16 @@ export function isRulesetRefusal(error: unknown): boolean {
   return rulesetRefusalCode(error) !== undefined;
 }
 
+/** The server already wrote the party's sheets inside the step it accepted, so this is the store
+ *  catching up with what is on disk, never a second write: the in-game sheet is right the moment the
+ *  blow lands, with no refetch behind it. */
+function takeRulesetLive(chatId: string, rulesetLive: RulesetLiveStates | undefined) {
+  if (!rulesetLive) return;
+  const store = useGameStateStore.getState();
+  const current = store.current;
+  if (current?.chatId === chatId) store.setGameState({ ...current, rulesetLive });
+}
+
 export function useDirectedCombat(input: {
   chatId: string;
   anchor: string;
@@ -63,7 +73,12 @@ export function useDirectedCombat(input: {
   const query = useQuery({
     queryKey: key,
     queryFn: async () => {
-      const result = await api.post<{ session: DirectedCombatView }>("/game/combat/director/start", initial.current);
+      const { chatId } = initial.current;
+      const result = await api.post<{ session: DirectedCombatView; rulesetLive?: RulesetLiveStates }>(
+        "/game/combat/director/start",
+        initial.current,
+      );
+      takeRulesetLive(chatId, result.rulesetLive);
       return result.session;
     },
     staleTime: 0,
@@ -124,14 +139,7 @@ export function useDirectedCombat(input: {
     },
     onSuccess: ({ session, rulesetLive, stale }) => {
       void qc.invalidateQueries({ queryKey: chatKeys.detail(input.chatId) });
-      // The server already wrote the party's sheets inside the step it accepted, so this is the
-      // store catching up with what is on disk, never a second write: the in-game sheet is right
-      // the moment the blow lands, with no refetch behind it.
-      if (rulesetLive) {
-        const store = useGameStateStore.getState();
-        const current = store.current;
-        if (current?.chatId === input.chatId) store.setGameState({ ...current, rulesetLive });
-      }
+      takeRulesetLive(input.chatId, rulesetLive);
       // The fight had moved on without this screen (a restart, another tab): what was sent did
       // nothing, so it is said, and the fight is shown as the server has it, older or not.
       if (stale) {

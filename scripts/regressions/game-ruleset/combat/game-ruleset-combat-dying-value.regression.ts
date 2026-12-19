@@ -957,11 +957,13 @@ test("walking in dying with the first turn: that turn starts with their check, o
   const steadied = first({ dying: 1 }, [15]);
   assert.deepEqual(told(steadied.events), [["recovery", 15, 1, 0, "stable"]]);
   assert.ok(who(steadied.state, "a").stable);
-  assert.equal(next(steadied.state).state.order[1], "b", "and the turn passes on");
+  const passedOn = next(steadied.state).state;
+  assert.equal(passedOn.order[passedOn.turn], "b", "and the turn passes on");
   const killed = first({ dying: 3 }, [5]);
   assert.deepEqual(told(killed.events), [["recovery", 5, 3, 4, "dead"]]);
   assert.ok(who(killed.state, "a").defeated);
-  assert.equal(next(killed.state).state.order[next(killed.state).state.turn], "b");
+  const after = next(killed.state).state;
+  assert.equal(after.order[after.turn], "b");
 
   // What brings them up comes before the check, and they act on that turn.
   const mends = (regenerates: Record<string, unknown>) =>
