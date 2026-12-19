@@ -52,7 +52,8 @@ Uma ligação entre uma Conversation e um Roleplay conta como parte da história
 - O Roleplay recebe o que a Conversation passa adiante como mensagens de texto que os personagens conhecem, e não como notas fora do personagem.
 - O Roleplay deixa de oferecer a tag `<ooc>` aos personagens dele.
 - Uma mensagem direta do Roleplay, a do narrador ou a sua com `/dm`, prende os dois chats um ao outro por um tempo. Dura até 8 rodadas, e uma rodada é a sua mensagem e as respostas a ela. Quando o chat passa algo adiante com `[influence]`, ou você volta a escrever no Roleplay, acaba depois de mais 2 rodadas. Cada `[influence]` seguinte dá 2 rodadas de novo, mas nunca mais que as 8 no total. A próxima mensagem direta começa tudo de novo.
-- Nesse tempo, os personagens da Conversation seguem o tempo da história: a hora e a data do tracker World State do Roleplay, ou o que as mensagens recentes dele mostram. O relógio real e as agendas dos personagens para hoje ficam fora do prompt. Depois, os dois voltam. Os horários das mensagens no chat, a presença e as mensagens autônomas sempre ficam no tempo real.
+- Nesse tempo, os personagens da Conversation seguem o tempo da história: a hora e a data do tracker World State do Roleplay, ou o que as mensagens recentes dele mostram. O relógio real e as agendas dos personagens para hoje ficam fora do prompt. Um personagem que, pela agenda, está ocupado ou offline responde à sua mensagem sem espera. Um status que você mesmo define continua valendo. Depois, o relógio e as agendas voltam. Os horários das mensagens no chat, a presença e as mensagens autônomas sempre ficam no tempo real.
+- Um relógio ao lado do nome do personagem, no topo da Conversation, mostra que a sua próxima mensagem segue o tempo da história. Selecione o nome para ver que horas são lá e por quantas rodadas ainda.
 - As mensagens de texto que vocês trocam nesse tempo entram no histórico do Roleplay no seu próximo turno lá, como um card **Texts with**. O que vocês conversam depois fica na Conversation. Veja [As mensagens de texto entram na história](#texts-join-the-story).
 - Os personagens da Conversation são avisados de que as mensagens de texto deles fazem parte da história, e são incentivados a passar adiante com `[influence]` o que importa nela.
 
@@ -76,7 +77,7 @@ Os personagens escrevem estes comandos dentro das mensagens deles, e Marinara os
 
 | Comando | O que faz |
 | --- | --- |
-| `[influence]` | Um direcionamento único da Conversation para o chat de história ligado, ou de um chat privado para o Roleplay que o abriu. A próxima resposta da história o usa. Um Roleplay o guarda no histórico dessa resposta, então os turnos seguintes ainda o conhecem; se você regenerar essa resposta, ela o usa de novo, e se a resposta falhar, a próxima o recebe. Um Game o usa uma vez, quando a próxima resposta começa. |
+| `[influence]` | Um direcionamento único da Conversation para o chat de história ligado, ou de um chat privado para o Roleplay que o abriu. A próxima resposta da história o usa. Um Roleplay o guarda no histórico dessa resposta, então os turnos seguintes ainda o conhecem e, quando a ligação faz parte da história, também sabem se ele veio de mensagens de texto privadas ou de um chat em grupo. Se você regenerar essa resposta, ela o usa de novo, e se a resposta falhar, a próxima o recebe. Um Game o usa uma vez, quando a próxima resposta começa. |
 | `[note]` | Salva um fato duradouro da Conversation, ou de um chat privado, no chat de história. Ele fica no prompt do chat de história em todos os turnos, até você limpá-lo. |
 | `<ooc>` | Deixa um personagem de Roleplay sair da história e responder à Conversation ligada. Marinara publica o texto lá. |
 
@@ -88,7 +89,7 @@ Quando a ligação faz parte da história, e em todo chat privado que um Rolepla
 
 - Cada chat recebe um card, acima da sua mensagem: **Texts with Raven**, **Private texts with Raven** para um chat privado, ou **Texts in** e o nome do chat para um grupo. As mensagens de texto que esperam em vários chats chegam todas de uma vez. O narrador lê as mensagens de texto palavra por palavra, e os resumos e as memórias as incluem como o resto da história. Isso não precisa de nenhuma requisição extra ao modelo.
 - Um card contém as 20 mensagens mais recentes desde o último turno e diz quantas anteriores ele deixou de fora. Mensagens longas são encurtadas.
-- Outras conversas ficam no chat delas. Quando um personagem passa algo delas adiante com `[influence]`, a sua mensagem e as respostas a ela vão junto, e nada mais.
+- Outras conversas ficam no chat delas. Quando um personagem passa algo delas adiante com `[influence]`, a sua mensagem e as respostas a ela vão junto, e nada mais. Isso também funciona quando você jogou um turno no Roleplay entre a sua mensagem e essa resposta.
 - Na primeira vez, só são adicionadas as mensagens de texto mais novas que a última resposta do Roleplay, para que um chat antigo não encha a história.
 - As mensagens de texto que a história já mostra não são adicionadas de novo: uma mensagem direta que o narrador enviou, uma mensagem que você enviou com `/dm` e a resposta **Text from** a ela. As mensagens ocultas para a IA, ou para um dos personagens do Roleplay, ficam de fora.
 - O card guarda as mensagens de texto como eram. Editar ou excluir depois uma mensagem no chat não o altera. Você pode excluir o card, e essas mensagens de texto não voltam.
