@@ -89,9 +89,10 @@ Un conjunto de reglas que tira dados con símbolos narrativos, como un sistema d
 
 ## Enfrentamientos
 
-Un conjunto de reglas puede permitir que cualquiera en una pelea inicie un enfrentamiento: una tirada contra un oponente. Puedes agarrar a alguien, derribarlo o apartarlo de un empujón, o liberarte de un agarre. Ambos lados tiran y suman su propio número, gana el total más alto, y el menú muestra tu probabilidad de ganar antes de elegir.
+Un conjunto de reglas puede permitir que cualquiera en una pelea inicie un enfrentamiento: una tirada contra un oponente. Puedes agarrar a alguien, derribarlo o apartarlo de un empujón, o liberarte de un agarre. En la mayoría de los enfrentamientos ambos lados tiran y suman su propio número, y gana el total más alto. En otros solo tiras tú, contra un número fijo o uno tomado de la propia salvación o habilidad de tu oponente. El menú muestra tu probabilidad de ganar antes de elegir.
 
-- Ganar un agarre retiene a tu oponente en su sitio hasta que se libere o caigas. Perder no hace nada.
+- Ganar un agarre retiene a tu oponente en su sitio hasta que se libere o caigas. Perder normalmente no hace nada.
+- En un conjunto de reglas con éxitos y fallos críticos, un enfrentamiento puede hacer más con un éxito crítico. Un fallo crítico también puede costarte algo, por ejemplo derribándote.
 - Liberarse solo está en el menú mientras algo te retiene, y solo contra quien te retiene.
 - Un empujón solo mueve a alguien en un campo de batalla, y se detiene ante los muros y ante cualquiera que esté en medio.
 
@@ -132,6 +133,8 @@ Cómo usar el tablero:
 5. Pulsa <kbd>Esc</kbd> para abandonar una elección a medio hacer y devolver el teclado al menú.
 
 Puedes gastar movimiento antes y después de una acción. El menú vuelve con lo que queda, y el panel lo muestra como **Movement** en la unidad del conjunto.
+
+Algunos conjuntos de reglas cobran una acción por caminar. Tu turno empieza entonces sin movimiento, y cada casilla indica lo que cuesta, como "1 action". Un solo **Move** puede comprar tu velocidad completa varias veces, y el registro dice cuántas acciones gastó. La distancia que compraste y no usaste se pierde cuando haces otra cosa que cuesta una de esas acciones, así que usa la distancia comprada antes de golpear, o camina al final.
 
 Un conjunto de reglas puede aprovechar más el campo de batalla: cobertura por grados hasta la de tres cuartos, terreno elevado que cambia los ataques y las caídas, criaturas que vuelan, nadan, trepan o excavan, **Hide** (Ocultarse) y **Search** (Buscar) en el menú, y una pausa que le pregunta a un oponente si quiere golpear cuando alguien se aparta de él. Cuáles de estas cosas usa una pelea depende del conjunto. Un conjunto de reglas también puede permitir que una criatura pase por un espacio más pequeño, monte una montura o arrastre a alguien a quien sujeta. Volar sobre obstáculos todavía no está implementado: una criatura que vuela se mueve como cualquier otra.
 

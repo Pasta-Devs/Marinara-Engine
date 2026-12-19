@@ -25,6 +25,7 @@ Secciones de esta página:
   - [En pantalla](#on-screen)
   - [Enfrentamientos: agarrar, empujar, liberarse](#contests-grabbing-shoving-breaking-free)
   - [Ataques posteriores y acciones que cuestan más](#later-attacks-and-actions-that-cost-more)
+  - [Estados con un valor](#conditions-with-a-value)
   - [Ventanas: mantener abierto el combate](#windows-holding-the-fight-open)
   - [Todavía no](#not-yet)
 
@@ -155,7 +156,7 @@ Ese es todo el bloque Ember Roads y sus partidas lo usan para combatir. El borra
 - `defense`: obligatorio, referencia de valor. Un campo introducido por el jugador o un valor derivado que calculas.
 - `initiative`: obligatorio. Dados tirados una vez al inicio y referencia opcional de modificador. Los empates favorecen el modificador mayor y después el orden de preparación del combate. `"each": "round"` vuelve a tirar la iniciativa de todos al empezar cada ronda nueva, con el modificador tal como esté entonces (así, un modificador que lee un contador de heridas es más lento una vez herido), y la ronda empieza por quien quede primero en el nuevo orden. Capability API 1.47. Un combate `dice-pool` puede tirarla en su lugar como reserva: `pool` (una referencia de valor) es cuántos dados, y sus éxitos más `plus` son el número, sin `dice` ni `modifier` al lado. `resource`, que necesita `pool`, conserva ese número y permite que los ataques lo muevan (consulta "Iniciativa que mueven los ataques", más abajo). Capability API 1.48.
 - `attackRoll`: obligatorio en `attack-vs-defense` y rechazado en `dice-pool`, que tira las reservas propias de tu resolución. Define dados, si se tira dos veces y se conserva una (`advantage`), qué hacen las caras extremas de un dado (`naturals.max`: `critical`, `hit` o `none`; `naturals.min`: `miss` o `none`) y qué hace un impacto crítico con el daño (`critical`: `double-dice` vuelve a tirar los dados de daño; `max-dice` añade una vez sus caras máximas; `double-total` inflige el doble de lo que tiró el golpe; `none` es un impacto normal; consulta [Cuatro grados de éxito](#four-degrees-of-success)). Las caras especiales requieren un único dado, igual que en pruebas. Las salvaciones de combate usan estos mismos dados. `criticalFrom` amplía la cara de crítico: un valor que se lee de la ficha del atacante y que es la cara natural más baja que cuenta como crítico, como `{ "field": "critical_from" }` para un Champion de 5e cuya ficha dice 19. Se limita a la cara más alta del dado, un valor inferior a 2 significa que no hay rango (solo la cara más alta, como en un personaje cuyo campo se deja en 0), y necesita un único dado con `naturals.max` fijado en `critical`. Capability API 1.81. `outcomes: "resolution"` hace que los ataques y las salvaciones lean tus franjas de resultado (consulta [Cuatro grados de éxito](#four-degrees-of-success)). `multipleAttack` (Capability API 1.856) quita una penalización a cada ataque después del primero de un turno: `steps` enumera las penalizaciones, de -100 a 0, hasta seis, y la última se repite. `[-5, -10]` significa ninguna penalización en el primer ataque, -5 en el segundo y -10 en el tercero y en todos los siguientes. `lighter` tiene los pasos para los ataques marcados como `lighter`, y su `column` opcional nombra una columna de sí o no que marca las filas de tus listas `attacks`. Un combate `dice-pool` o `symbol-pool` lo rechaza, porque añade un número a una tirada sumada. Consulta [Ataques posteriores y acciones que cuestan más](#later-attacks-and-actions-that-cost-more).
-- `economy`: obligatorio. `budgets` define lo que cabe en un turno: ID, etiqueta, `per` (`turn` se repone al inicio del turno del portador; `round`, al empezar una ronda) y `count`. El PRIMER presupuesto es el principal, gastado por acciones estándar. `movement` es una referencia opcional de distancia recorrida por turno, en tu unidad. La leen combates sobre tablero; consulta Posiciones.
+- `economy`: obligatorio. `budgets` define lo que cabe en un turno: ID, etiqueta, `per` (`turn` se repone al inicio del turno del portador; `round`, al empezar una ronda) y `count`. El PRIMER presupuesto es el principal, gastado por acciones estándar. `movement` es una referencia opcional de distancia recorrida por turno, en tu unidad. La leen combates sobre tablero; consulta Posiciones. `movementCosts` (Capability API 1.864) hace que caminar cueste un presupuesto; consulta **Caminar que cuesta una acción** en [Posiciones](#positions-a-fight-on-a-board).
 - `attacks`: opcional. Listas de ficha cuyas filas son armas. `name` es la columna de nombre; `damage.dice`, la de dados; `toHit.ability`, `toHit.proficiency`, `toHit.bonus`, `damage.ability`, `damage.bonus` y `damage.type` nombran columnas de la misma lista. Una columna `ability` es un `enum` con un ID de atributo; otros valores no añaden nada. `proficiency` es `boolean`: activarlo añade competencia. Sin dados legibles, la fila no es un ataque, así que una cuerda en la misma lista solo es cuerda. `toHit.skill` nombra una columna `enum` con uno de tus IDs de habilidad: la fila suma lo que suma una prueba de esa habilidad, con el `ability` propio de la fila en lugar del de la habilidad si nombra uno, exactamente como lo cambia el `with=` de una prueba (Capability API 1.47).
   `abilityChoices` asocia un valor de la columna de atributo de la fila con dos o más de tus IDs de atributo (Capability API 1.793): una fila que lo lee ataca con el que más sume para acertar y causa su daño con ese mismo atributo. La propiedad Finesse de SRD 5.1 es la regla para la que existe, escrita como `{ "finesse": ["str", "dex"] }` con `finesse` entre los valores de la columna. El valor se rechaza si él mismo es un atributo, si nombra uno que tu ficha no tiene o si no se ofrece en una columna de atributo.
   `toHit.sheetBonus` (Capability API 1.800) suma un número de la ficha para acertar: `value` es cualquier referencia de valor, y `when: { "column": ..., "equals": ... }` lo limita a las filas cuya columna contiene ese valor. Archery de SRD 5.1, "+2 de bonificación a las tiradas de ataque que hagas con armas a distancia", lee el `listSum` de una columna de rasgos en las filas cuyo `reach` es 0, así que una daga arrojada no recibe nada.
@@ -188,6 +189,7 @@ Ese es todo el bloque Ember Roads y sus partidas lo usan para combatir. El borra
 "devil", "label": "devil" }], "field": "race", "default": "humanoid" }`.
     Una criatura nombra su propio `type` y sus `tags`; el tipo de un personaje es el valor del campo de texto o de elección `field` cuando es uno de los tipos y, si no, `default` (los personajes de 5e son humanoides). Una prueba de objetivo es `{ "types": [...], "tags": [...] }` y se cumple con cualquier coincidencia; un combatiente sin tipo ni etiquetas nunca coincide. Va en tres sitios: el `targetIs` de una cláusula de daño solo inflige esa cláusula a un objetivo que coincide (una dragon slayer: `"plus": [{ "dice": "3d6", "type": "slashing", "targetIs": { "types": ["dragon"] } }]`; el agua bendita: `{ "dice": "2d6", "type": "radiant", "targetIs": { "types": ["fiend", "undead"] } }`); el `targetIs` de una entrada de `applies` solo aplica ese estado a un objetivo que coincide; y `mechanics.targetTypes: { "is": test, "not": test }` indica a quién se puede elegir o alcanzar (Animal Friendship: `{ "is": { "types": ["beast"] } }`; Sleep: `{ "not": { "types": ["undead"] } }`). Un área pasa de largo a quien deja fuera `targetTypes`. Una previsión solo cuenta una cláusula `targetIs` contra un objetivo al que alcanzaría; la media simple de la ficha la deja fuera. El panel de batalla y el Game Master ven el tipo y las etiquetas de cada combatiente. Requiere schemaVersion 2 y capabilityApi 1.168 o posterior.
   - Finales de estado (Capability API 1.125): Charm Person usa `"endsWhen": ["harmed-by-source-side"]`. Un daño mayor que cero de quien lo aplicó o de cualquiera de su bando, o que estos apunten a quien lo tiene con un ataque, una salvación o un estado dañino, lo termina después de que la acción dañina se resuelva por completo, aunque el ataque falle o la salvación tenga éxito. `"saveWhenDamaged": true` repite una salvación de turno al recibir daño: cada cantidad de daño mayor que cero repite el `saveEnds` de la acción que lo aplicó con su CD guardada; un éxito lo termina. Sin una salvación o una CD guardadas, no se tira nada. Hypnotic Pattern usa `"endsWhen": ["damaged"]` y `"shakeOff": { "budget": "action" }`: cualquier daño mayor que cero lo termina de inmediato, o bien otro combatiente del bando de quien lo tiene puede gastar ese presupuesto en su propio turno para terminarlo. `shakeOff.reach` está en la unidad de distancia del conjunto y vale una casilla de forma predeterminada; sin tablero no se mide ninguna distancia. La economía debe declarar su presupuesto. `endsWhen` tiene una o dos entradas únicas. Estas claves no cambian los finales por caída del origen ni por concentración. Para una salvación solo ante un daño mayor que cero, nunca al inicio ni al final del turno, usa `saveEnds.at: "damaged"` (Capability API 1.129): el applies de Dominate Person es `{"condition":"dominated","duration":"until-save","saveEnds":{"save":"wis_save","at":"damaged"}}`, que tira una vez por golpe con la CD guardada de la acción que lo aplicó sin necesitar `saveWhenDamaged`.
+  - `value` (Capability API 1.860): el número que contiene un estado, como frightened 2. Es `{ "max": 4, "decreases": { "at": "turn-end", "by": 1 } }`, y `decreases` es opcional. Consulta [Estados con un valor](#conditions-with-a-value).
   - La economía de acciones (Capability API 1.76), tal como la cambian Haste y Slow:
     - `budgets`: `[{ "budget": "haste", "flat": 1 }]` da a quien lo tiene esa cantidad más (o menos) de un presupuesto de turno en cada turno, nunca por debajo de cero. Solo se puede cambiar así un presupuesto que se repone `per` turno. Un presupuesto puede declararse con `"count": 0` para uno que solo llena un estado, y la pantalla solo lo muestra mientras alguien tenga algo de él. Un oponente inventado nunca gasta uno.
     - `grants`: `{ "budget": "haste", "standard": ["dash", "disengage", "hide"], "attacks": true,
@@ -238,6 +240,8 @@ Ese es todo el bloque Ember Roads y sus partidas lo usan para combatir. El borra
   - `attacks`, `saves`, `checks`: las tiradas de ataque, salvaciones y pruebas de enfrentamiento del propio portador. Un número fijo, o `dice` tirados cada vez que se hace la tirada (`"1d4"`); `minus: true` resta los dados en vez de sumarlos.
   - `speed`: cuánto camina el portador, en tu propia unidad de distancia (`flat`), o `times` 0.5 o 2 para la mitad o el doble, aplicado después de cada cambio fijo. Solo se lee en un tablero, igual que `speed-zero`.
   - `health-max`: `times` 0.5 y nada más reduce a la mitad el máximo de salud de quien lo tiene, redondeado hacia abajo y nunca por debajo de 1 (Capability API 1.115). Un contador de salud de casillas no tiene máximo que reducir. La salud por encima del máximo reducido se pierde al empezar el combate, y la curación nunca lo supera.
+
+  Un modificador con `flat` también puede llevar `kind`, y un estado que contiene un `value` puede escribir `perValue` en lugar de `flat` (también en una entrada de `budgets`). Ambos son Capability API 1.860: consulta [Estados con un valor](#conditions-with-a-value).
 
   Un modificador a `checks` puede nombrar sus propias `skills`, y uno a `saves` sus propias `saves`, que lo restringen en lugar de las del estado. Cualquiera de ellos puede tirar dos veces con `mode: "advantage"` o `"disadvantage"`, que se cuenta junto con los efectos del mismo nombre y se cancela igual que ellos, con o sin un número al lado; así, un mismo estado puede hacer Sneak más difícil y Climb más fácil a la vez. Estas tres claves necesitan Capability API 1.53.
 
@@ -374,7 +378,7 @@ Lo que hace un combate con ella, para un miembro del grupo con ficha:
 | Momento | Resultado |
 | --- | --- |
 | Cae a 0 | El contador pasa a `down.normal`, o a `down.critical` tras un golpe crítico o un fallo crítico del propio personaje en una salvación contra el daño que pasó, más herido. Se le pone el `condition`, salvo que la caída lo mate. |
-| Cae, con `movesInitiative` | Su turno pasa a justo antes del turno en el que cayó, así que la primera prueba queda a una ronda de distancia. Nadie pierde ni repite un turno. |
+| Cae, con `movesInitiative` | Su turno pasa a justo antes del turno en el que cayó, así que la primera prueba queda a una ronda de distancia. Nadie pierde ni repite un turno. Cuando la iniciativa es un `resource` o se tira en cada ronda (`each`), la ronda siguiente sigue esos números, así que la prueba puede llegar antes. |
 | Al empezar su turno | La prueba de recuperación. Alcanzar la dificultad es un éxito y quedarse corto es un fallo. Diez o más por encima o por debajo es un resultado crítico. La cara más alta del dado sube el resultado un escalón y la más baja lo baja un escalón. El contador cambia en -2, -1, +1 o +2. |
 | Recibe daño estando caído | El contador sube `damageWhileDown.normal`, o `.critical` tras un golpe crítico o un fallo crítico así. Herido no se suma otra vez. |
 | El contador llega a 0 por una prueba, o alguien lo estabiliza | Herido sube 1. Sigue con 0 de salud y conserva el `condition`, y ya no hace más pruebas. |
@@ -440,6 +444,8 @@ Un evento de ataque nombra la franja en la que se quedó el resultado, y el regi
 
 Un evento de salvación nombra la franja en la que cayó su tirada. Cuando una Legendary Resistance convierte una salvación fallida en un éxito, el evento de salvación conserva su franja tirada, y le sigue una línea de Legendary Resistance en el registro.
 
+Los enfrentamientos leen las mismas franjas. Un enfrentamiento con `defenderDc`, `onCriticalWin` o `onCriticalLoss` lee su margen sobre ese número con estas franjas: un éxito crítico puede hacer más que un éxito, y un fallo crítico puede aplicar un estado a quien actúa. Consulta [Tirada contra la DC propia del objetivo](#rolled-against-the-targets-own-dc).
+
 Estos son los grados de éxito de las reglas de la Remaster de 2e, con un 20 natural o un 1 natural que mueve el resultado una franja:
 
 ```json
@@ -468,7 +474,7 @@ Estos son los grados de éxito de las reglas de la Remaster de 2e, con un 20 nat
 }
 ```
 
-Una salvación escrita `{ "save": "reflex", "difficulty": 20, "onSuccess": "basic" }` entonces no recibe nada en un éxito crítico, la mitad en un éxito, todo en un fallo y el doble en un fallo crítico. Lo que una franja aplica al objetivo, como un estado con un valor en un fallo y uno mayor en un fallo crítico, todavía no se lee, porque los estados no tienen ningún valor que subir.
+Una salvación escrita `{ "save": "reflex", "difficulty": 20, "onSuccess": "basic" }` entonces no recibe nada en un éxito crítico, la mitad en un éxito, todo en un fallo y el doble en un fallo crítico. Lo que una franja aplica al objetivo, como un estado con un valor en un fallo y uno mayor en un fallo crítico, se escribe con `on` (consulta [Estados con un valor](#conditions-with-a-value)).
 
 <a id="a-fight-thrown-in-pools-dice-pool"></a>
 
@@ -926,7 +932,42 @@ Ember Roads declara una sola línea y nada más; ese es el propósito: nada del 
 
 **Lo que ve el jugador.** Se dibuja el tablero con el terreno del propio estilo táctico. Cada casilla es un botón, accesible con el puntero o las teclas de dirección, e indica qué es, quién está en ella y qué significa para la elección parcialmente realizada. Caminar ilumina las casillas ofrecidas por el menú, cada una con su coste EN TU UNIDAD, dibuja el camino hasta ellas y marca en ámbar cualquier casilla cuyo camino provocaría un golpe de alguien, identificándolo debajo del tablero. Una opción que requiere un objetivo ilumina a quienes pueden elegirse, simultáneamente en el tablero y en la lista. Una opción con `area` apunta a una casilla, y la casilla bajo el puntero indica a quién atraparía, incluidos los aliados. Lo que queda del movimiento permitido se muestra junto a tus presupuestos, también en tu unidad. La pantalla no mide nada: el servidor envía cada casilla, coste, camino, objetivo y punto de mira.
 
-**Movimiento.** El movimiento permitido de un turno es `economy.movement` para un miembro del grupo, o la `speed` propia de la criatura, dividido por `perCell` y redondeado HACIA ABAJO, nunca menos de una casilla mientras pueda moverse. Se repone al inicio del turno de su poseedor y puede gastarse antes, entre y después de las acciones: caminar, golpear, volver a caminar. Entrar en una casilla cuesta uno, o más si el terreno es difícil. Ocho direcciones, todas con el mismo coste, porque así se juegan las cuadrículas de mesa a las que se dirige. Se puede pasar por un aliado, pero no detenerse sobre nadie; un oponente es un muro; no se puede entrar en nada sólido ni cortar una esquina entre dos casillas sólidas.
+**Movimiento.** El movimiento permitido de un turno es `economy.movement` para un miembro del grupo, o la `speed` propia de la criatura, dividido por `perCell` y redondeado HACIA ABAJO, nunca menos de una casilla mientras pueda moverse. Se repone al inicio del turno de su poseedor y puede gastarse antes, entre y después de las acciones: caminar, golpear, volver a caminar. Con `economy.movementCosts`, un turno empieza sin movimiento, y se compra caminar en su lugar (consulta **Caminar que cuesta una acción**, más abajo). Entrar en una casilla cuesta uno, o más si el terreno es difícil. Ocho direcciones, todas con el mismo coste, porque así se juegan las cuadrículas de mesa a las que se dirige. Se puede pasar por un aliado, pero no detenerse sobre nadie; un oponente es un muro; no se puede entrar en nada sólido ni cortar una esquina entre dos casillas sólidas.
+
+**Caminar que cuesta una acción** (Capability API 1.864). Si no se dice nada, cada turno empieza con todo su movimiento y `dash` añade otro. Un sistema en el que moverse gasta una de las acciones del turno escribe `movementCosts` en `combat.economy`:
+
+```json
+"economy": {
+  "budgets": [{ "id": "action", "label": "Action", "per": "turn", "count": 3 }],
+  "movement": { "field": "speed" },
+  "movementCosts": { "budget": "action" }
+}
+```
+
+`budget` es el presupuesto del que se paga una caminata. Debe ser uno de `budgets` y debe ser `per: "turn"`, para que lo que compró una caminata no pase al turno siguiente. La clave también necesita `economy.movement` y `combat.distance.perCell`, porque sin ellas no hay Velocidad que comprar ni tablero.
+
+- Un turno, y un combate, empieza sin movimiento para caminar.
+- Elegir una caminata más larga de lo que queda compra una Velocidad completa por 1 de ese presupuesto, tantas veces como necesite la caminata, en una sola elección. No hay un botón aparte. El precio se paga cuando empieza la caminata, y una caminata que una reacción interrumpe no se cobra de nuevo al continuar.
+- Cuando quien está en su turno elige cualquier otra cosa que gasta ese presupuesto (un golpe, un conjuro, levantarse), se pierde lo que queda de la caminata. Las opciones gratuitas, las reacciones y todo lo que se paga de otro presupuesto no la terminan. Lo que la propia opción concede, como un `dash`, se conserva.
+- Levantarse, montar y desmontar cuestan 1 de ese presupuesto y nada de movimiento.
+- Saltar, una caminata con cuidado, salir trepando y volar hacia arriba o hacia abajo también son movimientos. Cada uno se ofrece cuando lo que queda cubre su coste, o cuando lo cubriría comprar Velocidad, y compra lo que necesita de la misma manera.
+- Una Velocidad comprada añade todas las formas de moverse a la vez, volar y nadar incluidos. Una caminata que las mezcla se cobra según la Velocidad más rápida.
+
+Toma una Velocidad de 25 en una cuadrícula de cinco pies, en un turno de tres acciones sobre terreno despejado:
+
+| El turno | Acciones gastadas |
+| --- | --- |
+| Caminar 20 ft | 1 |
+| Caminar 40 ft | 2 |
+| Caminar 75 ft | 3 |
+| Caminar 80 ft | No se ofrece |
+| Caminar 10 ft, golpear, caminar 10 ft | 3. Los 15 ft que quedan tras la primera caminata se pierden al golpear, así que la segunda caminata vuelve a comprar una Velocidad. |
+| Golpear tres veces | No se ofrece ninguna caminata |
+| Caminar 25 ft, luego una opción que cuesta 2 | 3 |
+
+`dash` funciona como antes: concede una Velocidad completa por lo que cuesta. Un conjunto de reglas con costes de caminar suele dejar `dash` fuera de `standard`. Un estado que concede `dash` con su propio presupuesto es la forma de escribir una acción extra que solo puede gastarse en moverse.
+
+En el tablero, cada casilla que el presupuesto restante puede alcanzar se ilumina con su distancia. Una casilla que cuesta acciones añade "1 action" o "2 actions" y se dibuja con un tinte más tenue. El registro del combate añade "(spends 2 actions)" a una caminata que compró movimiento.
 
 **Otras formas de moverse** (Capability API 1.113). Los `speeds` de una criatura indican cómo se mueve además de caminar, `{ "fly": 60, "swim": 30, "climb": 30, "burrow": 20 }` en tu unidad, y `"hover": true` indica que un volador no necesita moverse para mantenerse en el aire (necesita una velocidad `fly`). Las de un miembro del grupo salen de la ficha mediante `economy.movementModes`, referencias de valor con las mismas claves, como lo harían la velocidad de nado de una raza o la velocidad de vuelo de un conjuro; un cero significa que no se mueve de esa forma. `speed` y `economy.movement` siguen siendo la marcha. Sobre un tablero:
 
@@ -1022,7 +1063,7 @@ La cobertura se lee desde donde está el atacante, con las líneas entre esquina
 
 La pregunta es una VENTANA y detiene todo el combate: nada más se mueve hasta que respondan todos los consultados. La ventana de un miembro del grupo la responde el jugador, con el golpe o **Pass** (pasar) a su lado; la de los demás la responde quien los interpreta, y un jefe del Game Master mediante la decisión del propio Game Master. Véase Ventanas más abajo.
 
-**Qué hace un oponente con el tablero.** Un oponente que nadie interpreta evalúa cada casilla alcanzable frente a todas las opciones que podría tomar desde allí, resta valor por cada golpe que recibiría durante el recorrido y prefiere no moverse si ya puede hacer lo mejor desde donde está. Si no tiene nada al alcance, se acerca, y primero esprinta si tu lista `standard` incluye `dash`.
+**Qué hace un oponente con el tablero.** Un oponente que nadie interpreta evalúa cada casilla alcanzable frente a todas las opciones que podría tomar desde allí, resta valor por cada golpe que recibiría durante el recorrido y prefiere no moverse si ya puede hacer lo mejor desde donde está. Si no tiene nada al alcance, se acerca, y primero esprinta si tu lista `standard` incluye `dash`. Con `movementCosts` sopesa una caminata que cuesta una acción frente a un golpe, se acerca partiendo de cero movimiento, no gasta una última acción en un Disengage con el que no puede alejarse, no se teletransporta donde bastaría una caminata asequible y no esprinta con un `dash` pagado con el presupuesto de caminar.
 
 **Rechazos que puedes ver.** `out-of-reach` (más lejos de lo que alcanza), `no-line-of-sight` (algo sólido en medio), `unreachable` (una casilla cuyo coste no puede pagar el movimiento o en la que no puede terminar) y `bad-cell` (una forma dirigida a un lugar al que no puede apuntar).
 
@@ -1093,7 +1134,7 @@ Algunos movimientos no son un ataque contra una defensa, sino un enfrentamiento:
   - `applies` aplica estados al perdedor con el ganador como origen, así que un estado que marques con `endsWhenSourceDown` termina cuando cae quien sujeta. `rounds` le da un reloj; sin él, dura hasta que algo lo termine.
   - `ends` quita estados al actor o al objetivo.
   - `push` aleja al perdedor del ganador en línea recta, esa distancia en tu unidad, deteniéndose antes de cualquier cosa sólida, de cualquiera que esté en pie, del borde del tablero y de una esquina demasiado estrecha para pasar. Es forzado: no gasta nada de su movimiento y nadie le golpea por ello. Un combate sin tablero no mueve a nadie.
-    Perder no hace nada, que es lo que es un agarre fallido.
+    Perder no hace nada, que es lo que es un agarre fallido. Un fallo crítico puede hacer algo en un combate con cuatro resultados: consulta Tirada contra la DC propia del objetivo, más abajo.
 - **`from: { "holding": "held" }`** hace que un enfrentamiento solo apunte a quien aplicó ese estado al actor, y solo lo pone en el menú mientras dura: así se expresa liberarse.
 - **`reach`**, en tu unidad de distancia, es hasta dónde llega; la casilla siguiente si lo omites. `reach` y `push` necesitan `combat.distance`.
 - **`strike: true`** le permite ocupar el lugar de un ataque cuando una acción compra varios, igual que un ataque: si se elige primero, gasta el presupuesto y deja disponibles el resto de los ataques; si se elige con ataques disponibles, cuesta uno de ellos. La referencia de 5e hace así los agarres y los empujones. Un enfrentamiento `strike` también cuenta como ataque para `combat.attackRoll.multipleAttack`, y la tirada de quien ataca lleva la penalización. La de quien se defiende nunca la lleva.
@@ -1102,6 +1143,68 @@ Algunos movimientos no son un ataque contra una defensa, sino un enfrentamiento:
 - Las pruebas de un oponente que inventa un Game Master se limitan a su nivel, igual que su probabilidad de acertar.
 
 Los enfrentamientos requieren Capability API 1.43 en un conjunto empaquetado.
+
+<a id="rolled-against-the-targets-own-dc"></a>
+
+#### Tirada contra la DC propia del objetivo
+
+En algunos sistemas el objetivo de una zancadilla o de una amenaza no tira nada. Quien actúa hace una prueba contra un número construido a partir de la propia salvación o prueba del objetivo, y la prueba tiene cuatro resultados posibles. Escribe `defenderDc` en lugar de `defender` o `difficulty`. En un combate que lee cuatro resultados, indica con `onCriticalWin` lo que hace un éxito crítico y con `onCriticalLoss` lo que hace un fallo crítico. Todas las claves de este apartado necesitan Capability API 1.862, incluidas `value` y `damage`.
+
+Este ejemplo es una zancadilla y una amenaza al estilo de 2e. La ficha tiene las salvaciones `reflex` y `will`, `combat.checks` tiene `athletics` e `intimidation`, `frightened` es un estado con un `value`, el combate lee cuatro resultados como en [Cuatro grados de éxito](#four-degrees-of-success), y `combat.distance` está definido, porque el `reach` de Demoralize lo necesita:
+
+```json
+"contests": [
+  {
+    "id": "trip",
+    "label": "Trip",
+    "budget": "action",
+    "strike": true,
+    "attacker": { "checks": ["athletics"] },
+    "defenderDc": { "save": "reflex" },
+    "onWin": { "applies": [{ "condition": "prone" }] },
+    "onCriticalWin": {
+      "applies": [{ "condition": "prone" }],
+      "damage": { "dice": "1d6", "type": "bludgeoning" }
+    },
+    "onCriticalLoss": { "appliesToActor": [{ "condition": "prone" }] }
+  },
+  {
+    "id": "demoralize",
+    "label": "Demoralize",
+    "budget": "action",
+    "reach": 30,
+    "attacker": { "checks": ["intimidation"] },
+    "defenderDc": { "save": "will" },
+    "onWin": { "applies": [{ "condition": "frightened", "value": 1 }] },
+    "onCriticalWin": { "applies": [{ "condition": "frightened", "value": 2 }] }
+  }
+]
+```
+
+La DC es 10 más el bonus del objetivo en esa salvación. Un luchador con Athletics +7 hace una zancadilla a un objetivo con Reflex +5, así que la DC es 15:
+
+| Dado | Total | Resultado | Qué ocurre |
+| --- | --- | --- | --- |
+| 18 | 25 | Éxito crítico | El objetivo queda tumbado y recibe 1d6 de daño contundente |
+| 8 | 15 | Éxito | El objetivo queda tumbado |
+| 7 | 14 | Fallo | Nada |
+| 1 | 8 | Fallo crítico | El luchador queda tumbado |
+
+El total de 8 se queda corto por 7, lo que es un fallo, y el 1 natural lo baja una franja. Trip es un enfrentamiento con `strike`, así que un segundo ataque en el mismo turno recibe los -5 de `multipleAttack`: un dado de 8 en el segundo ataque suma 10, un fallo. El registro imprime la tirada y la franja: "Juno tries Trip on Ash-hound: 18 + 7 = 25 with Athletics against Reflex DC 15, Critical success: succeeds."
+
+- **`defenderDc`** es `{ "save": <save id> }` o `{ "check": <id in combat.checks> }`, con una `base` opcional de 0 a 100 (10 si se omite). La DC es `base` más el número del objetivo para esa salvación o prueba en el momento del enfrentamiento. Un objetivo sin número para ella cuenta 0.
+- **Qué cuenta la DC.** Cuentan los modificadores de estado del objetivo a esa salvación o prueba, tanto los números fijos como los valores leídos de su ficha con `add`, y los modificadores de una misma clase cuentan como en [Números de una misma clase](#numbers-of-one-kind). No cuenta nada que pertenezca a una tirada, porque el objetivo no tira: dados añadidos a una tirada, ventaja o desventaja, un bonus reservado para después de una tirada, la cobertura y fallar una salvación sin tirar.
+- **Una de tres.** Un enfrentamiento nombra una de `defender`, `difficulty` y `defenderDc`. `defenderDc` se rechaza en un combate de `dice-pool` o `symbol-pool`, que no tiene un total con el que alcanzarla, y en un enfrentamiento con `pulls` o `from`, que se tira contra la DC de escape de su presa.
+- **En un combate con dos resultados**, quien actúa gana con un total que alcanza la DC, como con `difficulty`. `ties` no se aplica.
+- **En un combate con cuatro resultados** (`attackRoll.outcomes` en `"resolution"`), un enfrentamiento con `defenderDc`, `onCriticalWin` o `onCriticalLoss` lee las franjas de `resolution.outcomes` según su margen sobre la DC, incluido un 20 o un 1 natural. Ambas franjas de éxito ganan y ambas franjas de fallo pierden. Un enfrentamiento con `difficulty` y ninguna de estas claves se gana o se pierde como antes, sin franja.
+- **`onCriticalWin`** acepta las mismas claves que `onWin` y las ejecuta en lugar de `onWin` en un éxito crítico. Sin ella, un éxito crítico hace lo que dice `onWin`.
+- **`onCriticalLoss`** es `{ "appliesToActor": [...] }`: de uno a ocho estados, cada uno `{ "condition", "rounds", "value" }` con solo `condition` obligatorio, que se aplican a quien actúa en un fallo crítico, con quien actúa como origen. Un fallo simple no hace nada.
+- **Dónde funcionan las claves críticas.** `onCriticalWin` y `onCriticalLoss` necesitan un combate con cuatro resultados y un enfrentamiento tirado contra `defenderDc` o `difficulty`. Se rechazan en un combate con dos resultados, en un enfrentamiento con `defender`, donde el objetivo tira, y en uno con `pulls` o `from`.
+- **Después de la tirada.** La franja se lee una vez aplicados todos los cambios posteriores a la tirada, como un bonus reservado que se suma o un dado que se quita. Un rescate que convierte un resultado fallido en un éxito da un éxito simple, nunca uno crítico. Un bonus reservado y un dado que cuenta como 20 mueven el total como cualquier otro cambio, así que ambos pueden alcanzar un éxito crítico.
+- **`value`** en una entrada de `applies` de `onWin`, `onCriticalWin` o `appliesToActor` aplica el estado con ese número, como hace el `applies` de una acción (consulta [Estados con un valor](#conditions-with-a-value)). El estado debe declarar un `value`, y el número no debe superar su `max`. Una entrada de `both.applies` también puede escribirse `{ "condition": "frightened", "value": 2 }`, sin `rounds`. Un ID simple sigue funcionando ahí.
+- **`damage`** en `onWin` o `onCriticalWin` es `{ "dice", "flat", "type" }`, con dados, una cantidad fija o ambos. Cuando el bloque lista `combat.damageTypes`, `type` debe ser uno de ellos. El objetivo lo recibe como una sola cantidad simple, después de los estados del resultado y del empujón. Cuenta lo que el objetivo resiste, aquello a lo que es débil o frente a lo que es inmune. No es un impacto: no abre ningún momento `hit`, no activa ningún rider y nunca se duplica en un crítico.
+- **En el menú** el enfrentamiento muestra una sola probabilidad de ganar: un éxito y un éxito crítico juntos. Un oponente que interpreta Engine sopesa los cuatro resultados: el daño, lo que aplica cada éxito y lo que aplicaría un fallo crítico al propio oponente.
+- **El registro** nombra la salvación o la prueba contra la que se tiró el enfrentamiento y su DC. En un combate con cuatro resultados también nombra la franja, con la etiqueta que le da tu conjunto de reglas.
 
 <a id="later-attacks-and-actions-that-cost-more"></a>
 
@@ -1224,6 +1327,111 @@ Dos turnos con estas reglas:
 | 1               | Un golpe de espada, el tercer ataque    | -10                       |
 
 La espada no está marcada como `nimble`, así que toma el paso ordinario en el tercer ataque, sea cual sea el que tomó el cuchillo antes. Con un beat quitado por un estado, el turno tiene dos: Ember Lance se sigue ofreciendo, y nada después de ella. Ready cuesta dos beats, así que se ofrece con dos o tres restantes, y puede retener un ataque de un beat pero no Ember Lance. Un golpe de espada preparado después de un ataque en el turno del personaje se activa con -5, en el turno de otra persona. Preparado primero, con el golpe hecho después, se activa sin penalización. Una acción de guarida, o un lanzamiento legendario, se hace en un turno prestado: se le prestan los beats suficientes para pagar su precio, sin importar lo que haya dejado el turno propio de la criatura, y no lleva penalización, ni siquiera después de tres ataques propios.
+
+<a id="conditions-with-a-value"></a>
+
+### Estados con un valor
+
+Algunos estados contienen un número: frightened 2 pone un -2 a las tiradas, y slowed 1 quita una acción a un turno. Dale al estado un `value` y el combate guarda el número, lo hace bajar y lo muestra. Un conjunto de reglas que no escribe ninguna de las claves siguientes se juega como antes. Necesitan Capability API 1.860, y un paquete que incluya cualquiera de ellas la declara.
+
+Este ejemplo es para un sistema inventado. Dread contiene un número de hasta 4 y baja 1 al terminar el turno de su portador. Mire quita una acción por cada punto. Ambos son estados que la ficha lista, y `action` es el primer presupuesto de `combat.economy`.
+
+```json
+{
+  "conditions": [
+    {
+      "condition": "dread",
+      "value": { "max": 4, "decreases": { "at": "turn-end", "by": 1 } },
+      "modifiers": [
+        { "to": "attacks", "perValue": -1, "kind": "status" },
+        { "to": "saves", "perValue": -1, "kind": "status" },
+        { "to": "checks", "perValue": -1, "kind": "status" },
+        { "to": "defense", "perValue": -1, "kind": "status" }
+      ]
+    },
+    {
+      "condition": "mire",
+      "value": { "max": 3 },
+      "budgets": [{ "budget": "action", "perValue": -1 }]
+    }
+  ]
+}
+```
+
+#### El número
+
+- **`value`** contiene un número entero de 1 a `max`, y `max` va de 1 a 100. `decreases` lo baja en `by` (de 1 a `max`) cuando empieza o termina el turno de su portador, y al llegar a 0 el estado termina. Cualquier `rounds` o salvación con que se aplicó el estado corren como siempre. Un estado con `value` no admite `stacks` ni `oneAtATime`, porque ya es un solo número.
+- **`perValue`** es un cambio fijo multiplicado por el número, así que `-1` con dread 2 es -2. Va en un modificador en lugar de `flat`, de -100 a 100, y en una entrada de `budgets` en lugar de `flat`, de -10 a 10. Se rechaza en un modificador que también tenga `flat`, `dice`, `times`, `mode` o `atLeast`, y en un estado sin `value`. Un nivel o un objeto no tiene un número propio, así que escriben `flat`.
+- **Un presupuesto se recorta al empezar un turno.** Mire 1 quita su acción cuando empieza el siguiente turno de su portador, nunca a mitad de un turno, de modo que una acción que un estado o un aliado entregó a mitad de turno no se la come.
+- **Aplicarlo.** `applies` admite `"value": 2`, un número entero simple de 1 a 100 y no superior al `max` del estado. La misma clave ya admitía un número leído de la ficha de quien lanza, y ambas formas funcionan. Sin número, el estado se aplica con 1.
+- **Aplicarlo de nuevo.** Cuenta el número mayor, y los números nunca se suman. Dread 1 sobre dread 3 deja dread 3. Con el mismo número, se queda el que dura más. Dos números iguales que terminan de formas distintas, como uno por una salvación y otro por sus rondas, se quedan ambos hasta que terminan los dos.
+- **Dos duraciones.** Un número menor que dura más espera debajo. Mire 2 durante 1 ronda sobre mire 1 durante 6 rondas es mire 2, y cuando pasa la 1 ronda es mire 1 durante las otras 5. Un número en espera cumple sus rondas y baja igual que el de encima, y toma el relevo en cuanto ese termina.
+- **Qué termina.** El final propio de un efecto, como sus rondas, su salvación, la caída de su origen o la concentración que lo mantiene, quita solo su propio número, y lo que espera debajo toma el relevo. Una cura del estado quita todo, espere lo que espere debajo.
+
+<a id="numbers-of-one-kind"></a>
+
+#### Números de una misma clase
+
+En una misma tirada, dos penalizaciones de una misma clase no se suman. Dale a cada modificador un `kind`, un nombre que elige tu conjunto de reglas, y cada clase cuenta su mejor bonus y su peor penalización. Un bonus y una penalización de la misma clase cuentan ambos. Las clases se distinguen solo por el nombre, así que `"status"` e `"item"` se suman, y también un modificador sin `kind`.
+
+```json
+{
+  "conditions": [
+    { "condition": "cowed", "modifiers": [{ "to": "attacks", "flat": -2, "kind": "status" }] },
+    { "condition": "bolstered", "modifiers": [{ "to": "attacks", "flat": 1, "kind": "status" }] },
+    { "condition": "cursed", "modifiers": [{ "to": "attacks", "flat": -1 }] }
+  ]
+}
+```
+
+Un luchador que está cowed, bolstered y cursed recibe -2 y +1 por status, que es -1, y el -1 de la maldición, que no tiene clase: -2 en total. Cowed y dread juntos toman el peor de los dos.
+
+- La acotación va primero. Una penalización que se aplica solo a ataques a distancia compite solo en un ataque a distancia.
+- En el daño, las clases compiten dentro de un mismo tipo de daño. Un modificador que no nombra `damageType` se suma al tipo propio del golpe, así que en un golpe de fuego compite con uno que nombra fuego.
+- `kind` va en un modificador `flat` o `perValue` de un estado, un nivel o un objeto, y en los modificadores del `contextual` propio de una entrada. Se rechaza junto a `dice`, `times`, `diceTimes`, `criticalDice`, `mode`, `add`, `atLeast` y `rescue`, y necesita un `flat` o un `perValue`.
+- La penalización de `multipleAttack` no tiene clase, así que siempre se suma.
+- Una tirada nombra solo la penalización que contó: "14 + 9 - 2 (Dread 2) = 21".
+
+#### Resultados que aplican un estado
+
+Una entrada de `applies` puede llevar `on`, los ids de las franjas de resultado (`resolution.outcomes.tiers`) de la salvación de la acción en las que se aplica, incluida una salvación superada. Sin `on`, una entrada se aplica cuando la salvación falla, como antes. Necesita `attackRoll.outcomes` en `"resolution"` (consulta [Cuatro grados de éxito](#four-degrees-of-success)), y solo se aplica en una acción que tira una salvación.
+
+Un conjuro inventado, Wail, que aplica un número distinto de dread en cada resultado. Un fallo crítico también hace que el objetivo eche a correr durante una ronda:
+
+```json
+{
+  "id": "wail",
+  "name": "Wail",
+  "budget": "action",
+  "save": { "save": "wis_save", "difficulty": 14, "onSuccess": "none" },
+  "applies": [
+    { "condition": "dread", "value": 1, "on": ["success"], "duration": "instant" },
+    { "condition": "dread", "value": 2, "on": ["failure"], "duration": "instant" },
+    { "condition": "dread", "value": 3, "on": ["critical_failure"], "duration": "instant" },
+    { "condition": "fleeing", "on": ["critical_failure"], "duration": { "rounds": 1 } }
+  ]
+}
+```
+
+Un éxito crítico no aplica nada. El mismo estado puede aparecer más de una vez cuando cada entrada indica su `on`, y ninguna franja puede nombrarse dos veces para un mismo estado.
+
+#### Fuera de un combate
+
+- **En la ficha.** El número se guarda con el estado, y un combate empieza con el número que tiene la ficha. Un estado que baja cada turno, como dread, termina con el combate, igual que cualquiera con reloj de rondas. Uno sin `decreases` ni reloj de rondas conserva su número después.
+- **El Game Master** fija el número con `[sheet: who="Name" op="condition" condition="Dread" state="on" value="2"]`. A diferencia de un conjuro, eso fija el número exactamente, así que también puede bajarlo. En un estado sin `value`, el `value` del comando se ignora y funciona como antes.
+- **La pantalla de la ficha** da a un estado con valor un número que subir o bajar.
+- **Las pruebas fuera de un combate** leen las mismas penalizaciones y la misma regla de las clases.
+
+#### Límites
+
+- `kind` solo ve modificadores. Un bonus ya contado dentro del propio número de una ficha, como la armadura dentro de la defensa, no tiene clase.
+- Mientras corre el combate, un número menor en espera no hace salvaciones hasta que toma el relevo. Cuando el combate termina, las salvaciones que cuentan éxitos o fallos también se tiran para los números en espera.
+- Un dispel quita todos los números que pusieron sus conjuros, incluido uno en espera, y deja los números que puso cualquier otra cosa.
+- Fuera de un combate la ficha guarda un número y un reloj por estado. Un número mayor aplicado durante unos días sustituye a uno menor, y el estado termina cuando pasan esos días, incluso donde el menor no tenía reloj. De dos relojes con un mismo número, la ficha guarda el que dura más días enteros cuando todos los días se pasan descansando, y en caso de empate el que dura más cuando ningún día se pasa así.
+- Dos conjuros de un mismo lanzador al mismo nivel no se distinguen con un dispel de uno de ellos, así que pueden irse ambos números.
+- `raisesMax` se rechaza en un estado con valor. Sube el máximo de salud con un estado propio.
+- Con `appliesOneOf`, un estado se lista una vez, con todos los resultados en su `on`. El mismo estado no puede nombrar un resultado dos veces, sean cuales sean sus `paidSteps`. Con `sustains`, un estado no puede durar de forma distinta en resultados distintos.
+- Un comando del Game Master durante un combate lo sustituye la propia ficha del combate en su siguiente paso, como con cualquier valor de la ficha.
 
 <a id="windows-holding-the-fight-open"></a>
 
@@ -1428,7 +1636,6 @@ Dicho claramente, porque un conjunto de reglas no debe prometer lo que Engine no
 
 - **Más allá del tablero modesto**: no hay vuelo sobre obstáculos. A una criatura solo la mueven su propio movimiento, el movimiento de una montura, un teletransporte, lo que la empuja (un enfrentamiento, una entrada, la acción de una criatura o una zona) y quien la arrastra.
 - **Un enfrentamiento es simple.** Su tirada no abre ninguna ventana, pero sí se puede responder a una caída que cause.
-- **Caminar es gratis.** Un turno empieza con todo su movimiento, y un Dash añade otro. Moverse no gasta ningún presupuesto, así que un sistema en el que cada movimiento gasta una acción todavía no puede decirlo.
 - **Una entrada solo puede esperar seis momentos**, `used`, `aimed`, `hit`, `harmed`, `falls` y `turn-start` (véase Ventanas, más arriba). Son los momentos que Engine detecta en nombre de una entrada; las otras dos ventanas, alguien que se aleja y la pausa entre turnos, las abre el propio combate y no son momentos que pueda solicitar una entrada. No existe un momento para una tirada de salvación ni para una muerte.
 - **No se encadenan.** El combate mantiene una ventana en lugar de una pila, así que nada abierto dentro de una ventana abre otra: una contra no puede recibir a su vez una contra, lo que inflige una reacción no abre otro momento, y un ataque hecho dentro de una ventana no se retiene cuando impacta. Una caída a la que se puede responder y que se produce durante una ventana se retiene hasta que esta se cierra, y después se pregunta por ella cuando le toca.
 - **Solo una tirada de ataque es un impacto.** Algo que alcanza sin ella (dardos que impactan, un área contra la que todos hacen una salvación) no abre ningún momento `hit`.

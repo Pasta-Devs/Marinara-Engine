@@ -89,9 +89,10 @@ Zestaw zasad, który rzuca kośćmi narracyjnymi z symbolami, na przykład syste
 
 ## Testy przeciwstawne
 
-Zestaw zasad może pozwolić każdemu uczestnikowi walki rozpocząć test przeciwstawny: rzut przeciw przeciwnikowi. Możesz chwycić kogoś, przewrócić go albo odepchnąć lub wyrwać się z chwytu. Obie strony rzucają i dodają własną wartość, wygrywa wyższa suma, a menu przed wyborem pokazuje twoją szansę na wygraną.
+Zestaw zasad może pozwolić każdemu uczestnikowi walki rozpocząć test przeciwstawny: rzut przeciw przeciwnikowi. Możesz chwycić kogoś, przewrócić go albo odepchnąć lub wyrwać się z chwytu. W większości testów przeciwstawnych obie strony rzucają i dodają własną wartość, a wygrywa wyższa suma. W innych rzucasz tylko ty, przeciw stałej liczbie albo liczbie wziętej z rzutu obronnego lub umiejętności przeciwnika. Menu przed wyborem pokazuje twoją szansę na wygraną.
 
-- Wygrany chwyt unieruchamia przeciwnika, dopóki się nie wyrwie albo ty nie padniesz. Przegrany nic nie zmienia.
+- Wygrany chwyt unieruchamia przeciwnika, dopóki się nie wyrwie albo ty nie padniesz. Przegrany zwykle nic nie zmienia.
+- W zestawie zasad z krytycznymi sukcesami i porażkami test przeciwstawny może zrobić więcej przy krytycznym sukcesie. Krytyczna porażka może też cię kosztować, na przykład przewracając cię.
 - Wyrwanie się jest w menu tylko wtedy, gdy coś cię trzyma, i tylko wobec tego, kto cię trzyma.
 - Odepchnięcie przesuwa kogoś tylko na polu bitwy i zatrzymuje się na ścianach oraz na każdym, kto stoi na drodze.
 
@@ -132,6 +133,8 @@ Korzystanie z planszy:
 5. Naciśnij <kbd>Esc</kbd>, żeby porzucić niedokończony wybór i przenieść obsługę klawiatury z powrotem do menu.
 
 Ruch możesz wydawać przed akcją i po niej. Menu wraca z tym, co zostało, a panel pokazuje resztę jako **Movement** w jednostce zestawu.
+
+Niektóre zestawy zasad każą płacić akcją za chodzenie. Twoja tura zaczyna się wtedy bez ruchu, a każde pole podaje swój koszt, na przykład "1 action". Jedno **Move** może kupić całą twoją szybkość kilka razy, a dziennik mówi, ile akcji wydało. Kupiona i niewykorzystana odległość przepada, gdy zrobisz coś innego, co kosztuje jedną z tych akcji, więc wykorzystaj kupioną odległość przed uderzeniem albo idź na końcu.
 
 Zestaw zasad może korzystać z większej części pola bitwy: stopniowanej osłony aż do osłony w trzech czwartych, wyższego terenu, który zmienia ataki i upadki, stworzeń, które latają, pływają, wspinają się albo ryją w ziemi, akcji **Hide** (ukrycie) i **Search** (szukanie) w menu oraz pauzy, w której przeciwnik decyduje, czy uderzyć, gdy ktoś się od niego odrywa. To, z których z tych możliwości korzysta walka, zależy od zestawu. Zestaw zasad może też pozwalać stworzeniu przeciskać się przez mniejszą przestrzeń, dosiadać wierzchowca albo ciągnąć postać, którą trzyma. Przelatywanie nad przeszkodami nie jest jeszcze zaimplementowane: latające stworzenie porusza się jak każde inne.
 
