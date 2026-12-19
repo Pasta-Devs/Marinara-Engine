@@ -1,7 +1,7 @@
 // Roleplay ↔ Conversation links that are part of the story (#10825). A link is in-world when its Conversation follows
 // the Roleplay's time (#10811) or the Roleplay lets characters send DMs (#10820): the Conversation is then text
 // messages between the same characters, not an out-of-character chat about the story.
-import { isRoleplayCommandEnabled } from "@marinara-engine/shared";
+import { getConversationSentInfluences, isRoleplayCommandEnabled } from "@marinara-engine/shared";
 
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { linkedConversationFollowsRoleplayTime } from "./story-clock.js";
@@ -50,6 +50,73 @@ export function findRoleplayDmThread(
     }
   }
   return null;
+}
+
+/** Story time lasts this many rounds after the last text from the story, and this many once the story has heard back. */
+const STORY_TIME_ROUNDS = 8;
+const STORY_TIME_ROUNDS_AFTER_PASSING_BACK = 2;
+
+/**
+ * True while a text from the story (the narrator's or the player's /dm) keeps its DM chat on the story's time (#11157).
+ * After that the chat goes back to the real clock and the characters' schedules. The story has heard back once the chat
+ * sent it an influence, or once the Roleplay took a turn (`carriedAt`: the last message that turn looked at).
+ *
+ * A round is the player's message with every reply to it. Someone who already spoke in it starts the next one, which
+ * also counts messages the characters send on their own.
+ */
+export function isStoryTimeOpen(args: {
+  messages: ReadonlyArray<{ role?: unknown; characterId?: unknown; extra?: unknown; createdAt?: unknown }>;
+  roleplayChatId: string;
+  carriedAt: string | null;
+}): boolean {
+  let open = false;
+  let passedBack = false;
+  let sawTurn = false;
+  let roundsSinceText = 0;
+  let roundsSincePassedBack = 0;
+  let spoke = new Set<unknown>();
+  let previousRole: unknown = null;
+  let textAt = "";
+  for (const message of args.messages) {
+    if (message.role !== "user" && message.role !== "assistant") continue;
+    const extra = parseJsonRecord(message.extra);
+    const at = String(message.createdAt ?? "");
+    if (parseJsonRecord(extra.roleplayDmOrigin).sourceChatId === args.roleplayChatId) {
+      open = true;
+      passedBack = false;
+      sawTurn = false;
+      roundsSinceText = 0;
+      textAt = at;
+      spoke = new Set(message.role === "assistant" ? [message.characterId ?? null] : []);
+      // What the player writes next is a round of its own, also right after their own /dm.
+      previousRole = null;
+      continue;
+    }
+    if (!open) continue;
+    // The Roleplay took its turn between the last message and this one.
+    if (!sawTurn && args.carriedAt && args.carriedAt >= textAt && at > args.carriedAt) {
+      sawTurn = true;
+      passedBack = true;
+      roundsSincePassedBack = 0;
+    }
+    const startsRound = message.role === "user" ? previousRole !== "user" : spoke.has(message.characterId ?? null);
+    if (startsRound) {
+      roundsSinceText += 1;
+      roundsSincePassedBack += 1;
+      spoke = new Set();
+    }
+    if (message.role === "assistant") spoke.add(message.characterId ?? null);
+    previousRole = message.role;
+    if (getConversationSentInfluences(extra).some((influence) => influence.targetChatId === args.roleplayChatId)) {
+      passedBack = true;
+      roundsSincePassedBack = 0;
+    }
+  }
+  return (
+    open &&
+    roundsSinceText <= STORY_TIME_ROUNDS &&
+    !(passedBack && roundsSincePassedBack > STORY_TIME_ROUNDS_AFTER_PASSING_BACK)
+  );
 }
 
 export type RoleplayDmThreadPrompt = {

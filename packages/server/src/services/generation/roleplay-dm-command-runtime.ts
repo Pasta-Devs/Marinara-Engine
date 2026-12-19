@@ -933,11 +933,21 @@ async function runRoleplayDmCommand(
     roleplayDmOrigin: { sourceChatId: args.chatId, sourceMessageId: args.messageId || null },
   };
   // Written only with a real message to point at; the Roleplay's card opens it.
-  const recordDelivery = async (deliveredChatId: string, dmMessageId: unknown) => {
+  const recordDelivery = async (
+    deliveredChatId: string,
+    dmMessageId: unknown,
+    where: { private?: boolean; groupName?: string },
+  ) => {
     if (typeof dmMessageId !== "string" || !dmMessageId) return;
     await patchDmActivity(args.chats, command, (item) => ({
       ...item,
-      dm: { chatId: deliveredChatId, messageId: dmMessageId, characterName: targetName, characterId: targetCharId },
+      dm: {
+        chatId: deliveredChatId,
+        messageId: dmMessageId,
+        characterName: targetName,
+        characterId: targetCharId,
+        ...where,
+      },
     }));
   };
 
@@ -986,7 +996,9 @@ async function runRoleplayDmCommand(
       });
     }
 
-    await recordDelivery(linkedConversationId, dmMessage?.id);
+    const groupName =
+      parseChatCharacterIdsForDm(linkedRow.characterIds).length > 1 ? (linkedRow.name?.trim() ?? "") : "";
+    await recordDelivery(linkedConversationId, dmMessage?.id, groupName ? { groupName } : {});
     args.sendAssistantAction({
       action: "dm_posted",
       chatId: linkedConversationId,
@@ -1058,7 +1070,7 @@ async function runRoleplayDmCommand(
     throw dmWriteErr;
   }
 
-  await recordDelivery(targetChat.id, dmMessage?.id);
+  await recordDelivery(targetChat.id, dmMessage?.id, { private: true });
   args.sendAssistantAction({
     action: createdNewChat ? "chat_created" : "dm_posted",
     chatId: targetChat.id,

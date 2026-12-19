@@ -5,6 +5,7 @@ import type { ConversationCommandStory } from "../../services/generation/convers
 import { wrapContent } from "../../services/prompt/format-engine.js";
 import { sanitizePromptLeaf } from "../../services/prompt/prompt-escaping.js";
 import {
+  isStoryTimeOpen,
   roleplayDmThreadPromptLine,
   roleplayLinkIsInWorld,
   type RoleplayDmThreadPrompt,
@@ -15,6 +16,7 @@ import {
   formatChatEventLine,
   roleplayEvents,
 } from "../../services/conversation/chat-events.js";
+import { storyTextsCarriedAt } from "../../services/conversation/story-texts.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { parseGameStateRow, resolveVisibleGameStateAnchor } from "./generate-route-utils.js";
 
@@ -40,6 +42,7 @@ type ConnectedChatMessage = {
   role?: string | null;
   characterId?: string | null;
   content?: unknown;
+  createdAt?: string | null;
 };
 
 type ConnectedCharacterRow = {
@@ -90,6 +93,8 @@ export async function resolveConversationConnectedChatContext(args: {
   /** This Conversation, to tell whether its link to a Roleplay is in-world. */
   chatId?: string;
   connectedChatId: unknown;
+  /** This Conversation's messages, to tell whether a text from the story still keeps it on the story's time. */
+  messages?: readonly ConnectedChatMessage[];
   /** `private`: a "DM with X" chat reading the Roleplay that opened it (#10961). Its texts are always in the story. */
   storyKind?: "linked" | "private";
   /** The Roleplay DM this exchange answers, if any (#10825): its line stands in the block. */
@@ -190,7 +195,15 @@ export async function resolveConversationConnectedChatContext(args: {
       "Connected Roleplay",
       args.wrapFormat,
     );
-    if (inWorld) {
+    // Only while a text from the story is being answered: the rest of the time the schedules count (#11157).
+    if (
+      inWorld &&
+      isStoryTimeOpen({
+        messages: args.messages ?? [],
+        roleplayChatId: connectedChat.id,
+        carriedAt: args.chatId ? storyTextsCarriedAt(connectedChat, args.chatId) : null,
+      })
+    ) {
       const now = [rpState?.time, rpState?.date].filter(Boolean).map(safe).join(", ");
       storyTime = { now: now || null };
     }

@@ -341,6 +341,58 @@ try {
   assert.match(await carriedIn(), /from after the link/);
   assert.doesNotMatch(await carriedIn(), /from before the link/);
 
+  // Linking a private DM chat keeps the texts that were waiting there: they were the story's before.
+  await say(thread.id, "user", "waiting since before the link");
+  const relinked = await app.inject({
+    method: "POST",
+    url: `/api/chats/${second.id}/connect`,
+    payload: { targetChatId: thread.id },
+  });
+  assert.equal(relinked.statusCode, 200, relinked.body);
+  await reply({ userMessage: "*I look at my phone.*" });
+  assert.match(await carriedIn(), /waiting since before the link/);
+
+  // The first card of a new DM chat can't be saved, but the reply is: the next turn still finds its texts.
+  const aside = (await chats.create({ ...base, name: "Mia", mode: "conversation", characterIds: [mia.id] }))!;
+  await chats.patchMetadata(aside.id, { dmOriginChatId: second.id, dmTargetCharacterId: mia.id });
+  await say(aside.id, "user", "the card that failed");
+  const none = await carryStoryTexts({
+    roleplayId: second.id,
+    chats: {
+      getById: chats.getById.bind(chats),
+      list: chats.list.bind(chats),
+      listMessages: chats.listMessages.bind(chats),
+      createMessage: async () => {
+        throw new Error("disk full");
+      },
+      patchMetadata: chats.patchMetadata.bind(chats),
+    },
+    characterName: async () => "Mia",
+    personaName: async () => "Ylli",
+  });
+  assert.equal(none.length, 0);
+  await say(second.id, "assistant", "*The rain goes on.*", raven.id);
+  await reply({ userMessage: "*I listen.*" });
+  assert.match(await carriedIn(), /the card that failed/);
+
+  // The preview reads a retry as the live turn does, also when the player's last message is hidden from the AI.
+  const dryRun = async () => {
+    prompts.length = 0;
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/generate/dryRun",
+      payload: { chatId: second.id },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    return prompts.join("\n");
+  };
+  await say(thread.id, "user", "waiting for the next turn");
+  assert.match(await dryRun(), /waiting for the next turn/);
+  await say(second.id, "user", "*I say nothing.*");
+  const unsaid = (await chats.listMessages(second.id)).at(-1)!;
+  await chats.updateMessageExtra(unsaid.id, { hiddenFromAI: true });
+  assert.doesNotMatch(await dryRun(), /waiting for the next turn/);
+
   // Both previews of a DM chat show the commands that reach the story.
   prompts.length = 0;
   const chatPreview = await app.inject({

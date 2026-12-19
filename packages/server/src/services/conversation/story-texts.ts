@@ -54,6 +54,12 @@ export type StoryTextsStore = {
 
 export type StoryTextsRow = { content: string; extra: RoleplayChatTextsExtra };
 
+/** When the last message of this DM chat that a Roleplay turn has looked at was written; null before the first turn. */
+export function storyTextsCarriedAt(roleplay: { metadata?: unknown }, chatId: string): string | null {
+  const cursor = parseJsonRecord(parseJsonRecord(roleplay.metadata)[CURSORS_KEY])[chatId];
+  return typeof cursor === "string" ? cursor : null;
+}
+
 /** The chats whose messages are texts in this story: its in-world linked Conversation and the private DM chats it opened. */
 async function storyTextChats(roleplay: ChatRow, chats: StoryTextsStore): Promise<ChatRow[]> {
   const linked = roleplay.connectedChatId ? await chats.getById(roleplay.connectedChatId) : null;
@@ -298,6 +304,9 @@ export async function startStoryTexts(args: {
   if (isStory(args.before) || !isStory(args.after)) return;
   const [roleplay, conversation] =
     args.after[0].mode === "roleplay" ? args.after : ([args.after[1], args.after[0]] as const);
+  // Already a private chat of this story: its texts were part of it before, so none of them are left out.
+  const link = storyLinkOf(args.before.find((chat) => chat.id === conversation.id));
+  if (link?.kind === "private" && link.storyChatId === roleplay.id) return;
   const last = (await args.chats.listMessages(conversation.id)).at(-1);
   if (!last) return;
   await args.chats.patchMetadata(

@@ -47,7 +47,7 @@ A link between a Conversation and a Roleplay counts as part of the story when **
 
 - The Roleplay gets what the Conversation passes on as text messages the characters know about, not as out-of-character notes.
 - The Roleplay no longer offers its characters the `<ooc>` tag.
-- The characters there go by the story's time: the time and date on the Roleplay's World State tracker, or what its recent messages show. The real clock and the characters' schedules for today stay out of that prompt. Message times in the chat, presence and autonomous messages stay on real time.
+- A direct message from the Roleplay, the narrator's or your own `/dm`, puts the chat on the story's time for a while: the time and date on the Roleplay's World State tracker, or what its recent messages show. The real clock and the characters' schedules for today stay out of the prompt during that time. It lasts for up to 8 rounds, where a round is your message and the replies to it. Once the chat passes something on with `[influence]`, or the Roleplay takes its next turn, 2 more rounds follow. After that the characters are back on the real clock and their schedules, until the next direct message. Message times in the chat, presence and autonomous messages always stay on real time.
 - New texts in the Conversation join the Roleplay's history at your next turn there, as a **Texts with** card. See [Texts join the story](#texts-join-the-story).
 - The Conversation's characters are told their texts are part of the story, and are encouraged to pass on what matters there with `[influence]`.
 

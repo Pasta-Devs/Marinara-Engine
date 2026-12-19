@@ -97,7 +97,15 @@ export interface RoleplayCommandActivity {
   /** What an html command made: the markup for the player, and the plain text the narrator keeps in later turns. */
   artifact?: { html: string; memory: string };
   /** Where a dm command's message landed, written once it is posted: the Conversation chat, the message, the sender. */
-  dm?: { chatId: string; messageId: string; characterName: string; characterId?: string | null };
+  dm?: {
+    chatId: string;
+    messageId: string;
+    characterName: string;
+    characterId?: string | null;
+    /** It went to a private chat, or to this group chat. Neither: a linked one-to-one chat, or sent before #11157. */
+    private?: boolean;
+    groupName?: string;
+  };
   /** Exact before/after text makes interruption reversible without overwriting later edits. */
   interruption?: {
     targetMessageId: string;

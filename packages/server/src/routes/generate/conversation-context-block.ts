@@ -51,8 +51,8 @@ export function buildConversationCurrentContextBlock(args: {
    */
   presenceBypass?: "reply-now" | "story" | null;
   /**
-   * The texts are part of a story (#11157): its time is the time now, so the real clock, the schedule and the status it
-   * sets stay out.
+   * A text from a story is being answered (#11157): its time is the time now, so the real clock, the schedule and the
+   * status it sets stay out.
    */
   storyTime?: StoryTime | null;
   respondingCharacterIds?: readonly string[] | null;

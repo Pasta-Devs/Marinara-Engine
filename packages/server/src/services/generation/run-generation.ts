@@ -4798,6 +4798,7 @@ export function createGenerationRunner(
             chatId: input.chatId,
             connectedChatId: storyLink?.storyChatId ?? null,
             storyKind: storyLink?.kind,
+            messages: allChatMessages,
             roleplayDmThread,
             sceneEnabled: conversationCommandsEnabled && isConversationCommandEnabled(chatMeta, "scene"),
             chatMeta,

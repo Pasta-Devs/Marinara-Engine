@@ -3,8 +3,13 @@
 // continues in the Roleplay, naming the sender so other characters' plans keep [scene].
 import assert from "node:assert/strict";
 
-const { roleplayLinkIsInWorld, findRoleplayDmThread, describeRoleplayDmThread, roleplayDmThreadPromptLine } =
-  await import("../../../packages/server/src/services/conversation/roleplay-dm-thread.js");
+const {
+  roleplayLinkIsInWorld,
+  isStoryTimeOpen,
+  findRoleplayDmThread,
+  describeRoleplayDmThread,
+  roleplayDmThreadPromptLine,
+} = await import("../../../packages/server/src/services/conversation/roleplay-dm-thread.js");
 const { injectConnectedConversationPromptBlocks } =
   await import("../../../packages/server/src/routes/generate/connected-conversation-injections.js");
 
@@ -24,6 +29,53 @@ const { injectConnectedConversationPromptBlocks } =
     "the link must go both ways",
   );
   assert.equal(roleplayLinkIsInWorld({ ...roleplay(dmOn), mode: "game" }, conversation({})), false);
+}
+
+// --- Story time: from a text of the story until it heard back and two more rounds, eight rounds at most.
+{
+  type Row = { role: string; characterId?: string; extra?: unknown };
+  const dm: Row = { role: "assistant", characterId: "raven", extra: { roleplayDmOrigin: { sourceChatId: "rp" } } };
+  const ownDm: Row = { role: "user", extra: { roleplayDmOrigin: { sourceChatId: "rp", fromPersona: true } } };
+  const you: Row = { role: "user" };
+  const says = (characterId: string): Row => ({ role: "assistant", characterId });
+  const passesOn = (characterId: string): Row => ({
+    ...says(characterId),
+    extra: { sentInfluences: [{ influenceId: "i", targetChatId: "rp", content: "Ylli is on the way." }] },
+  });
+  const round = [you, says("raven"), says("mia"), says("kit")];
+  const rounds = (n: number) => Array.from({ length: n }, () => round).flat();
+  // Row n is written at second n; `seen`: how many rows the Roleplay's last turn had looked at.
+  const at = (index: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, index)).toISOString();
+  const open = (rows: Row[], seen = 0) =>
+    isStoryTimeOpen({
+      messages: rows.map((row, index) => ({ ...row, createdAt: at(index) })),
+      roleplayChatId: "rp",
+      carriedAt: seen > 0 ? at(seen - 1) : null,
+    });
+
+  assert.equal(open(rounds(1)), false, "no text from the story: real time and schedules");
+  assert.equal(open([dm]), true);
+  assert.equal(open([ownDm, says("raven")]), true, "the player's /dm too");
+  assert.equal(open([{ ...dm, extra: { roleplayDmOrigin: { sourceChatId: "other" } } }, you]), false);
+
+  assert.equal(open([dm, ...rounds(8)]), true, "a round is one message and all its replies");
+  assert.equal(open([dm, ...rounds(8), you]), false, "eight rounds at most");
+  assert.equal(open([dm, ...rounds(9), dm, you]), true, "a new text starts it again");
+  assert.equal(open([dm, ...Array.from({ length: 8 }, () => says("raven"))]), true);
+  assert.equal(open([dm, ...Array.from({ length: 9 }, () => says("raven"))]), false, "unanswered, it ends as well");
+
+  const passed = [dm, you, passesOn("raven"), says("mia")];
+  assert.equal(open([...passed, ...rounds(2)]), true, "two more rounds after an influence");
+  assert.equal(open([...passed, ...rounds(2), you]), false);
+  assert.equal(open([...passed, you, passesOn("raven"), ...rounds(2)]), true, "each influence gives two again");
+  const always = Array.from({ length: 8 }, () => [you, passesOn("raven")]).flat();
+  assert.equal(open([dm, ...always]), true);
+  assert.equal(open([dm, ...always, you]), false, "but never more than eight");
+
+  const answered = [dm, ...rounds(1)];
+  assert.equal(open([...answered, ...rounds(2)], answered.length), true, "a Roleplay turn counts as passed on");
+  assert.equal(open([...answered, ...rounds(2), you], answered.length), false);
+  assert.equal(open([...rounds(1), dm, ...rounds(3)], round.length), true, "the turn that sent the text doesn't");
 }
 
 // --- The thread: a DM the Roleplay sent, or for older DMs the context row before it; only the last ten messages.
