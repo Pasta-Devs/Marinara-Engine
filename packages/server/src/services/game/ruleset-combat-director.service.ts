@@ -1283,19 +1283,44 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     const numbersOnly = proposed?.success && !proposed.data.sheet ? proposed.data : undefined;
     // Entries whose rows would all go on a list closed to invented opponents, dropped by name: no
     // strike from a tier's numbers carries one of those names either.
-    const closed: string[] = [];
     const plainName = (name: string) => name.replace(/\s*\([^)]*\)\s*$/, "").trim();
     const entryKey = (name: string) => name.trim().toLowerCase();
+    const namedEntries = (opponent.attacks ?? [])
+      .filter((attack) => (attack.kind || attack.spell) && !attack.reaction)
+      .map((one) => one.name);
+    const empty = rulesetSheetBuildSchema.parse({});
+    const matches = new Map<string, string>();
     const denied = new Set<string>();
+    const names = new Set(namedEntries);
+    // A numeric strike can repeat an entry on a written sheet, even without a separate spell hint.
+    if (uninvented.size) {
+      if (proposed?.success) for (const action of proposed.data.actions) names.add(action.name);
+      for (const attack of opponent.attacks ?? []) if (!attack.reaction) names.add(attack.name);
+    }
+    // Probe an empty sheet so a duplicate row cannot mask its list. Placement tries open lists first.
+    for (const name of names) {
+      const plain = plainName(name);
+      const weapon = opponent.attacks?.some(
+        (one) => !one.reaction && !one.kind && !one.spell && entryKey(one.name) === entryKey(name),
+      );
+      for (const candidate of plain && plain !== name && !weapon ? [name, plain] : [name]) {
+        const match = rulesetProposedSheetWithEntries(definition, empty, [candidate], input.bestiary);
+        if (match.missing.length) continue;
+        if (Object.keys(match.sheet.lists).some((id) => uninvented.has(id))) {
+          denied.add(entryKey(name));
+          denied.add(entryKey(candidate));
+        } else matches.set(name, candidate);
+        break;
+      }
+    }
+    // Filter before pricing legendary actions. Block conversion prunes dependent sequence steps.
+    if (denied.size && proposed?.success)
+      proposed.data.actions = proposed.data.actions.filter(({ name }) => !denied.has(entryKey(name)));
     const strikeNames = () =>
       (opponent.attacks ?? [])
         .filter((one) => !one.reaction && !one.kind && !denied.has(entryKey(one.name)))
         .map((one) => one.name);
     if ((!proposed || numbersOnly) && definition.combat?.threat?.tiers?.length) {
-      const named = (opponent.attacks ?? [])
-        .filter((attack) => (attack.kind || attack.spell) && !attack.reaction)
-        .map((one) => one.name);
-      let sheet: RulesetSheetBuild = rulesetSheetBuildSchema.parse({});
       // A name its points buy below, lent by a creature of this ruleset, is given there ("no entry called Frightening Gaze" said beside "may spend points on ... Frightening Gaze").
       const boughtLater = (name: string) =>
         !!opponent.boss &&
@@ -1304,57 +1329,32 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
           (one) => one.name === name && !one.reaction && !one.spell && (one.legendary ?? 0) > 0,
         ) &&
         !!rulesetBestiaryActionNamed(definition, input.bestiary, name);
-      const missing: string[] = [];
-      const rowCount = (one: RulesetSheetBuild) => Object.values(one.lists ?? {}).flat().length;
-      for (const name of named) {
-        const plain = plainName(name);
-        const tries = plain && plain !== name ? [name, plain] : [name];
-        const found = tries
-          .map((one) => ({ name: one, ...rulesetProposedSheetWithEntries(definition, sheet, [one], input.bestiary) }))
-          .find((one) => one.missing.length === 0);
-        if (!found) missing.push(name);
-        else {
-          // Closed only when the drop took rows and left none new: a name that lands on an entry
-          // already given adds no row on any ruleset.
-          const open = dropRulesetUninventedLists(definition, found.sheet).sheet;
-          if (rowCount(found.sheet) > rowCount(open) && rowCount(open) <= rowCount(sheet)) {
-            closed.push(name);
-            denied.add(entryKey(name));
-            denied.add(entryKey(found.name));
-          } else sheet = open;
-        }
-      }
+      const closed = namedEntries.filter((name) => denied.has(entryKey(name)));
+      const missing = namedEntries.filter((name) => !matches.has(name) && !denied.has(entryKey(name)));
+      const given = namedEntries.filter((name) => matches.has(name));
+      const sheet = rulesetProposedSheetWithEntries(
+        definition,
+        empty,
+        given.map((name) => matches.get(name)!),
+        input.bestiary,
+      ).sheet;
       if (closed.length > 0) {
         const rejected = closed.map((name) => `"${name}"`).join(", ");
         adjustments.push(
           `${opponent.name}: ${rejected} ${closed.length === 1 ? "is" : "are"} not open to an invented opponent in this ruleset, so dropped.`,
         );
-        if (numbersOnly) {
-          numbersOnly.actions = numbersOnly.actions.filter(({ name }) => {
-            if (denied.has(entryKey(name))) return false;
-            if (!denied.has(entryKey(plainName(name)))) return true;
-            // A declared weapon or an exact catalog entry takes precedence over a rank suffix.
-            if (
-              opponent.attacks?.some(
-                (one) => !one.reaction && !one.kind && !one.spell && entryKey(one.name) === entryKey(name),
-              )
-            )
-              return true;
-            return !rulesetProposedSheetWithEntries(definition, sheet, [name], input.bestiary).missing.length;
-          });
-          // Conversion drops unknown budgets and broken sequences. Clamping also drops raw spellcasting.
-          const block = rulesetProposedStatBlock(definition, numbersOnly);
-          if (!block?.actions.some((action) => !action.sequence && !action.onDeath) && !numbersOnly.mountCarries)
-            proposed = null;
-        }
       }
-      if (Object.values(sheet.lists ?? {}).some((rows) => rows.length > 0)) {
+      if (numbersOnly && denied.size) {
+        const block = rulesetProposedStatBlock(definition, numbersOnly);
+        if (!block?.actions.some((action) => !action.sequence && !action.onDeath) && !numbersOnly.mountCarries)
+          proposed = null;
+      }
+      if (given.length) {
         // A spell it has no entry for is the writer's own word for a strike, as its weapons are.
         const struck = (one: NonNullable<RulesetFightOpponent["attacks"]>[number]) =>
-          !one.reaction && !one.kind && (!one.spell || missing.includes(one.name));
+          !one.reaction && !one.kind && !denied.has(entryKey(one.name)) && (!one.spell || missing.includes(one.name));
         const weapons = (opponent.attacks ?? []).filter(struck).map((one) => one.name);
         const unknown = missing.filter((name) => !weapons.includes(name));
-        const given = named.filter((name) => !missing.includes(name) && !closed.includes(name));
         if (numbersOnly) {
           // Its strikes are the ones written in its numbers, so a spell with no entry is no strike here.
           for (const name of missing.filter((one) => !boughtLater(one)))

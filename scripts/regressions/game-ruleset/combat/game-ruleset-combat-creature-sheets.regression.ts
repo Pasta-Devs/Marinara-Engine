@@ -1996,6 +1996,26 @@ const spellbook = parsedOrThrow(
       budget: "action",
       sequence: [{ action: "lash" }, { action: "jab", ifHit: 0 }],
     };
+    // A proposed sheet and its numeric strikes can both name the spell, even without an attack hint.
+    const written = { tier: "cr_1", sheet: proposedSheet, actions: [...plainNumbers.actions, lash, combo] };
+    for (const hints of [undefined, attacks]) {
+      for (const boss of [false, true]) {
+        const result = sheetless(closed, hints, written, { boss });
+        const mage = who(result.encounter, "mage");
+        assert.ok(mage.sheet, "the caster keeps its sheet");
+        assert.deepEqual(mage.sheet.build.lists.spells ?? [], []);
+        const names = mage.actions.map((action) => action.label);
+        assert.ok(names.includes("Jab") && !names.includes("Spark Lash") && !names.includes("Combo"), names.join(", "));
+        assert.equal(
+          result.adjustments.filter((line) => line.includes('"Spark Lash"') && line.includes("not open")).length,
+          1,
+        );
+      }
+    }
+    const ranked = { ...written, actions: [{ ...lash, name: "Spark Lash (Rank 1)" }] };
+    const filtered = who(sheetless(closed, undefined, ranked).encounter, "mage");
+    assert.ok(filtered.sheet && filtered.actions.some((action) => action.label === "Dagger"));
+    assert.ok(!filtered.actions.some((action) => action.label.startsWith("Spark Lash")));
     for (const proposal of [
       { actions: [...plainNumbers.actions, lash, combo] },
       { actions: [lash, combo] },
@@ -2024,6 +2044,7 @@ const spellbook = parsedOrThrow(
     for (const proposed of [
       undefined,
       { ...plainNumbers, actions: [crossbow, { ...crossbow, id: "fire", name: fire.label }] },
+      { tier: "cr_1", sheet: proposedSheet, actions: [crossbow, { ...crossbow, id: "fire", name: fire.label }] },
     ]) {
       const result = sheetless(bolts, attacks, proposed);
       const names = who(result.encounter, "mage").actions.map((action) => action.label);
@@ -2120,6 +2141,12 @@ const spellbook = parsedOrThrow(
         },
       ],
     } as never);
+    const numericGift = { ...plainNumbers.actions[0], id: "gift", name: "Ember Gift" };
+    const written = sheetless(both, undefined, { tier: "cr_1", sheet: proposedSheet, actions: [numericGift] });
+    assert.ok(
+      who(written.encounter, "mage").actions.some((action) => action.label === "Ember Gift"),
+      "an open list also matches the strike",
+    );
     const gifted = sheetless(both, [{ name: "Jab" }, { name: "Ember Gift", spell: true }]);
     const mage = who(gifted.encounter, "mage");
     assert.ok(
