@@ -444,6 +444,28 @@ test.describe("menu surfaces", () => {
       await expect.poll(() => menuLook(page)).toMatchObject({ color: "rgb(4, 5, 6)", image: "none" });
     });
 
+    test("the arrow of the Chat Settings tip has the tip's background, tinted or set in the UI Editor", async ({
+      page,
+    }) => {
+      await openChat(page, chatId, { theme: "dark", appAccentPulseMode: false, chatSettingsMoveTipDismissed: false });
+      const tip = page.locator("[data-chat-settings-move-tip]");
+      const arrow = tip.locator("> span[aria-hidden]");
+      await expect(tip).toBeVisible();
+      const paint = async (target: Locator) => {
+        const { color, image } = await surface(target);
+        return { color, image };
+      };
+      await tintMenus(page);
+      expect((await paint(tip)).image).toContain("linear-gradient(135deg");
+      expect(await paint(arrow)).toEqual(await paint(tip));
+      await page.evaluate(async () => {
+        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+        useUIStore.getState().saveUiStyleOverride("menus", { background: "rgb(4, 5, 6)" });
+      });
+      await expect.poll(() => paint(tip)).toEqual({ color: "rgb(4, 5, 6)", image: "none" });
+      expect(await paint(arrow)).toEqual(await paint(tip));
+    });
+
     for (const [accent, theme] of [
       ["#ffffff", "dark"],
       ["#ffe14d", "dark"],
