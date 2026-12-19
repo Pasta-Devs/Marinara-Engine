@@ -3,8 +3,9 @@
 // reply began, not from the swipe it replaces, which lends only its locks. Drives the real chat and
 // generate routes with a fake provider that records what the main model and the tracker agents were shown.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
+import { join } from "node:path";
 import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
@@ -286,8 +287,6 @@ try {
   {
     const { chat, chatApi, target, a1 } = await setUpEditedReply();
     const upload = async (name = "Alice") => {
-      // Picks are ordered by when their files were written, which a fast run can do within one millisecond.
-      await new Promise((resolve) => setTimeout(resolve, 20));
       const response = await app.inject({
         method: "POST",
         url: `/api/avatars/npc/${chat.id}`,
@@ -301,7 +300,7 @@ try {
     const pick = (row: { messageId: string; swipeIndex: number }, avatarPath: string) =>
       chatApi.edit(row, {
         presentCharacters: [{ ...alice, avatarPath }],
-        npcPortraitPicks: { [alice.name]: avatarPath },
+        npcPortraitPicks: [[alice.name, avatarPath]],
       });
     const picked = await upload();
     await pick(target, picked);
@@ -376,11 +375,32 @@ try {
       "an edit held up on its first try is still the older pick",
     );
     const [older, latest] = [await upload(), await upload()];
-    await chatApi.edit(nextTarget, { npcPortraitPicks: { Alice: latest, alice: older } });
+    await chatApi.edit(nextTarget, {
+      npcPortraitPicks: [
+        ["Alice", latest],
+        ["alice", older],
+      ],
+    });
     assert.equal((await lastPick()).file, fileOf(latest), "the newer of two picks in one edit wins in any order");
     const bobs = await upload("Bob");
-    await chatApi.edit(nextTarget, { npcPortraitPicks: { [alice.name]: bobs } });
+    await chatApi.edit(nextTarget, { npcPortraitPicks: [[alice.name, bobs]] });
     assert.equal((await lastPick()).file, fileOf(latest), "a picture that is not this NPC's is ignored");
+
+    // Picks are ordered by when their files were written, so no two uploads may share that time.
+    const burst = await Promise.all(Array.from({ length: 40 }, () => upload()));
+    const writtenAt = burst.map((path) =>
+      Math.trunc(statSync(join(store.dir, "avatars", "npc", chat.id, fileOf(path)!)).mtimeMs),
+    );
+    assert.equal(new Set(writtenAt).size, burst.length, "every upload has its own time");
+    const proto = await upload("__proto__");
+    await chatApi.edit(nextTarget, { npcPortraitPicks: [["__proto__", proto]] });
+    const saved = (await chats.getById(chat.id))!.metadata;
+    const { trackerNpcPortraits } = typeof saved === "string" ? JSON.parse(saved) : saved;
+    assert.equal(
+      Object.getOwnPropertyDescriptor(trackerNpcPortraits, "__proto__")?.value.file,
+      fileOf(proto),
+      "any name can have a pick",
+    );
 
     // A picture picked on another message while a retry runs reaches a row that has none.
     for (const id of [a1.id, target.messageId, nextTarget.messageId]) {
@@ -422,8 +442,11 @@ try {
     for (const scenePortraitPath of [await upload("Vera"), null]) {
       await chats.createMessage({ chatId: chat.id, role: "user", content: "They wait." });
       const avatarPath = await upload();
-      duringMainReply = () =>
-        chatApi.edit(
+      duringMainReply = async () => {
+        // World State, run again on the reply before, replaces its row.
+        const row = parseGameStateRow((await states.getByChatAndMessage(chat.id, lastReply, 0))!);
+        await states.create({ ...row, chatId: chat.id, messageId: lastReply, swipeIndex: 0 });
+        await chatApi.edit(
           { messageId: lastReply, swipeIndex: 0 },
           {
             presentCharacters: [
@@ -432,6 +455,7 @@ try {
             ],
           },
         );
+      };
       await chatApi.generate();
       const { id } = await chatApi.lastAssistant();
       assert.notEqual(id, lastReply);

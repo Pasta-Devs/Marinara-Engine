@@ -240,6 +240,11 @@ function settleDeletedMessages(qc: QueryClient, chatId: string, messageIds: stri
 /** Per chat, the newest delete reload: an older one that finishes later is ignored. */
 const gameStateReloads = new Map<string, number>();
 
+/** Goes up when a delete can bring an earlier reply's tracker back on screen. */
+export function trackerDeleteReloads(chatId: string) {
+  return gameStateReloads.get(chatId) ?? 0;
+}
+
 /**
  * The server drops deleted turns' tracker snapshots, but the HUD and Tracker Panel keep the loaded state for the
  * open chat and do not fetch again. Reload it so they fall back to the latest remaining turn (#10384). Like a swipe

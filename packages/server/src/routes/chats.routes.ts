@@ -2770,7 +2770,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     }
     if (!updated) return notFound(reply, "No game state found");
     const portraitPicks = manual ? body.npcPortraitPicks : null;
-    if (isRecord(portraitPicks)) {
+    if (Array.isArray(portraitPicks)) {
       await storage.patchMetadata(
         req.params.id,
         (current) => ({

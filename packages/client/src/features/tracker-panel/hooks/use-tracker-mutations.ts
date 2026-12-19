@@ -22,6 +22,7 @@ import { readBlobAsDataUrl } from "../../../lib/read-file";
 import { useChatStore } from "../../../stores/chat.store";
 import { useGameStateStore } from "../../../stores/game-state.store";
 import { useUIStore } from "../../../stores/ui.store";
+import { trackerDeleteReloads } from "../../../hooks/use-chats";
 import { patchNpcPortrait, type GameStatePatchField } from "../../../hooks/use-game-state-patcher";
 import { getCharacterFeatureKey, resolveCharacterTargetIndex } from "../lib/character-tracker-data";
 import { useTrackerFieldLockUpdater } from "./use-tracker-field-lock-updater";
@@ -126,7 +127,9 @@ type PictureTarget = {
   name: string;
   snapshot: PortraitSnapshotTarget | null;
 };
-type PortraitSnapshotTarget = Pick<GameState, "chatId" | "messageId" | "swipeIndex" | "createdAt">;
+type PortraitSnapshotTarget = Pick<GameState, "chatId" | "messageId" | "swipeIndex" | "createdAt"> & {
+  deleteReloads: number;
+};
 
 function isCardLookupBlocked(status: CardCharacterStatus | undefined): boolean {
   return status?.status === "pending" || status?.status === "error";
@@ -214,7 +217,7 @@ export function useTrackerMutations({
     const current = readCurrentGameState();
     if (!current) return null;
     const { chatId, messageId, swipeIndex, createdAt } = current;
-    return { chatId, messageId, swipeIndex, createdAt };
+    return { chatId, messageId, swipeIndex, createdAt, deleteReloads: trackerDeleteReloads(chatId) };
   }, [readCurrentGameState]);
 
   const matchesSnapshotTarget = useCallback(
@@ -226,8 +229,13 @@ export function useTrackerMutations({
       if (!current || current.chatId !== expected.chatId) return false;
       if (current.messageId === expected.messageId) return current.swipeIndex === expected.swipeIndex;
       // A new reply, which starts at swipe 0, carries the tracker on, and a picture on its way goes with it.
-      // Another swipe is another scene, and so is the older reply shown again when this one is deleted.
-      return current.swipeIndex === 0 && !(current.createdAt < expected.createdAt);
+      // Another swipe is another scene, and so is the older reply shown again when this one is deleted. Its tracker can
+      // be the newer one if it was run again, so the delete itself counts; one made in another tab shows by its age.
+      return (
+        current.swipeIndex === 0 &&
+        trackerDeleteReloads(expected.chatId) === expected.deleteReloads &&
+        !(current.createdAt < expected.createdAt)
+      );
     },
     [activeChatId, readCurrentGameState],
   );

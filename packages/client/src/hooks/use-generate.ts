@@ -1233,6 +1233,19 @@ function shownGameStateTarget() {
   return current ? `${current.chatId}:${current.messageId}:${current.swipeIndex}` : null;
 }
 
+/** Saves the chat's tracker edits. Ends in an error if they cannot be saved in time; they stay queued either way. */
+async function saveTrackerEdits(chatId: string) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Saving the tracker edits took too long")), 15_000);
+  });
+  try {
+    await Promise.race([flushGameStatePatch(chatId).catch(() => flushGameStatePatch(chatId)), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** `fresh` replaces a read already under way, which may have started before the caller's changes were saved. */
 async function refreshVisibleGameStateAfterGeneration(chatId: string, { fresh = false } = {}) {
   const existing = pendingVisibleGameStateRefreshes.get(chatId);
@@ -1247,9 +1260,9 @@ async function refreshVisibleGameStateAfterGeneration(chatId: string, { fresh = 
       do {
         // An edit the answer does not have yet would be undone on screen, so save it and read again.
         // Counted before the save, which misses an edit made while it runs.
-        // A save that fails twice ends this read, which leaves the edit on screen until it is sent again.
+        // A save that fails ends this read, which leaves the edit on screen until it is sent again.
         editsBefore = trackerEditCount();
-        await flushGameStatePatch(chatId).catch(() => flushGameStatePatch(chatId));
+        await saveTrackerEdits(chatId);
         gs = await api.get<import("@marinara-engine/shared").GameState | null>(`/chats/${chatId}/game-state`, {
           signal: requestTimeoutSignal(15_000),
         });

@@ -6796,8 +6796,13 @@ export function createGenerationRunner(
         const newReplyBase = async (store = gameStateStore) => {
           // A regeneration's baseline already has its reply's edits, which are not in the stored row.
           if (input.regenerateMessageId) return baseGameStateSnapshot;
-          const live = baseGameStateSnapshot?.id ? await store.getById(baseGameStateSnapshot.id, input.chatId) : null;
-          if (!baseGameStateSnapshot || !live) return baseGameStateSnapshot;
+          if (!baseGameStateSnapshot) return baseGameStateSnapshot;
+          const { id, messageId, swipeIndex } = baseGameStateSnapshot;
+          // A World State run on that reply replaces its row, and the id with it.
+          const live =
+            (await store.getById(id, input.chatId)) ??
+            (messageId ? await store.getByChatAndMessage(input.chatId, messageId, swipeIndex) : null);
+          if (!live) return baseGameStateSnapshot;
           const readCharacters = (value: unknown) => parseJsonField<Array<Record<string, unknown>>>(value, []);
           const characters = readCharacters(baseGameStateSnapshot.presentCharacters);
           mergeLiveTrackerPortraitChanges(

@@ -209,6 +209,8 @@ function buildPayload(queued: QueuedGameStatePatch) {
   if (queued.target.swipeIndex !== undefined) {
     payload.swipeIndex = queued.target.swipeIndex;
   }
+  // Pairs, as the server refuses a whole request with a key such as "__proto__", and names can be anything.
+  if (isJsonRecord(payload.npcPortraitPicks)) payload.npcPortraitPicks = Object.entries(payload.npcPortraitPicks);
 
   return payload;
 }

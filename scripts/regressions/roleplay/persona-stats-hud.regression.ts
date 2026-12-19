@@ -1,7 +1,7 @@
 // Exercise the real mutation hook and rendered HUDs without inspecting application source.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import type { CharacterStat, PersonaStatsField } from "@marinara-engine/shared";
+import type { CharacterStat, PersonaStatsField, PresentCharacter } from "@marinara-engine/shared";
 
 const requireClient = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
 const React = requireClient("react");
@@ -257,7 +257,8 @@ for (const surface of surfaces) {
     while (sent.length < count && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 5));
     assert.equal(sent.length, count, "the edit was sent");
   };
-  const picksIn = (index: number) => sent[index]!.npcPortraitPicks as Record<string, string>;
+  const picksIn = (index: number): Record<string, string> =>
+    Object.fromEntries(sent[index]!.npcPortraitPicks as Array<[string, string]>);
   const edit = (mood: string) => patchGameStateField(chatId, "presentCharacters", [{ ...npcs[0], mood }]);
   try {
     useGameStateStore.setState({ current: createEmptyGameState(chatId), isRefreshing: false });
@@ -279,12 +280,14 @@ for (const surface of surfaces) {
     const failedFlush = flushGameStatePatch(chatId);
     await requests(3);
     patchNpcPortrait(chatId, npcs, "Bob", "bob.png");
+    patchNpcPortrait(chatId, npcs, "__proto__", "odd.png");
     answer(500);
     await assert.rejects(failedFlush);
     const againFlush = flushGameStatePatch(chatId);
     await requests(4);
     assert.equal(picksIn(3).Alice, "second.png", "a failed pick is sent again");
     assert.equal(picksIn(3).Bob, "bob.png", "with a pick made meanwhile");
+    assert.ok(JSON.stringify(sent[3]).includes('["__proto__","odd.png"]'), "for any name");
     answer(200);
     await againFlush;
   } finally {
@@ -318,6 +321,7 @@ for (const surface of surfaces) {
     },
   });
   const { useGenerate } = await import("../../../packages/client/src/hooks/use-generate.js");
+  const { useDeleteMessage } = await import("../../../packages/client/src/hooks/use-chats.js");
   const { chatKeys } = await import("../../../packages/client/src/lib/chat-keys.js");
   const { useChatStore } = await import("../../../packages/client/src/stores/chat.store.js");
   const chatId = "tracker-reads";
@@ -337,6 +341,7 @@ for (const surface of surfaces) {
   const edits: string[] = [];
   let editSaved = Promise.resolve();
   let editStatus = 200;
+  let finishPortrait: ((path: string) => void) | undefined;
   globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
     const url = String(input);
     if (init?.method === "PATCH") {
@@ -354,6 +359,10 @@ for (const surface of surfaces) {
       return new Response('data: {"type":"done","data":null}\n\n', {
         headers: { "content-type": "text/event-stream" },
       });
+    }
+    if (url.endsWith(`/avatars/npc/${chatId}/generate`)) {
+      const avatarPath = await new Promise<string>((resolve) => (finishPortrait = resolve));
+      return new Response(JSON.stringify({ avatarPath }), { headers: { "content-type": "application/json" } });
     }
     if (!url.includes("/game-state")) {
       const empty = url.includes("/messages") ? "[]" : "{}";
@@ -420,6 +429,64 @@ for (const surface of surfaces) {
     await lastReply;
     assert.equal(useGameStateStore.getState().current?.location, "Cellar", "an unsaved edit stays on screen");
     discardPendingGameStatePatch(chatId);
+
+    // Nor does a save the server never answers hold up the end of the reply.
+    const stuckReply = hook.generate({ chatId, connectionId: null });
+    await until(() => reads.length === 7, "the reply reads the tracker");
+    editStatus = 200;
+    editSaved = new Promise(() => {});
+    const realSetTimeout = globalThis.setTimeout;
+    globalThis.setTimeout = ((run: () => void, ms?: number) =>
+      realSetTimeout(run, ms === 15_000 ? 100 : ms)) as typeof setTimeout;
+    try {
+      patchGameStateField(chatId, "location", "Attic");
+      reads[6]!({ ...tracker, location: "Tower" });
+      let finished = false;
+      void stuckReply.then(() => (finished = true));
+      await until(() => finished, "the reply finishes though the save does not");
+    } finally {
+      globalThis.setTimeout = realSetTimeout;
+    }
+    assert.equal(useGameStateStore.getState().current?.location, "Attic", "with the edit on screen");
+    discardPendingGameStatePatch(chatId);
+    editSaved = Promise.resolve();
+
+    // A portrait on its way is left out of the reply a delete brings back, also when that reply's tracker is the newer.
+    const npc = { characterId: "npc-a", name: "Alice", mood: "calm" } as PresentCharacter;
+    const shown = { ...tracker, createdAt: "2026-01-01T00:00:00.000Z", presentCharacters: [npc] };
+    useGameStateStore.setState({ current: shown, isRefreshing: false });
+    let removeReply!: ReturnType<typeof useDeleteMessage>;
+    let portraits!: ReturnType<typeof useTrackerMutations>;
+    render(
+      React.createElement(() => {
+        removeReply = useDeleteMessage(chatId);
+        portraits = useTrackerMutations({
+          activeChatId: chatId,
+          customFields: [],
+          personaStats: [],
+          personaPools: [],
+          presentCharacters: [npc],
+          quests: [],
+          patchField: (field, value) => patchGameStateField(chatId, field, value),
+          patchPlayerStats: noop,
+          removeFeaturedCharacterCard: noop,
+        });
+        return null;
+      }),
+    );
+    const drawing = portraits.generateAvatar(0, false);
+    await until(() => !!finishPortrait, "the portrait is being made");
+    await removeReply.mutateAsync("reply");
+    await until(() => reads.length === 8, "the delete reads the tracker");
+    reads[7]!({ ...shown, messageId: "reply-before", createdAt: "2026-01-02T00:00:00.000Z" });
+    await until(() => useGameStateStore.getState().current?.messageId === "reply-before", "the reply before is shown");
+    finishPortrait!(`/api/avatars/npc/${chatId}/alice.png`);
+    await drawing;
+    assert.equal(
+      useGameStateStore.getState().current?.presentCharacters[0]?.avatarPath,
+      undefined,
+      "the reply before keeps its own picture",
+    );
   } finally {
     globalThis.fetch = realFetch;
   }
