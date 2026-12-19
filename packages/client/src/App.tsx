@@ -532,6 +532,7 @@ export function App() {
   const appAccentColor = useUIStore((s) => s.appAccentColor);
   const appAccentPulseMode = useUIStore((s) => s.appAccentPulseMode);
   const appAccentRgbMode = useUIStore((s) => s.appAccentRgbMode);
+  const tintMenus = useUIStore((s) => s.tintMenus);
   const customCursorEnabled = useUIStore((s) => s.customCursorEnabled);
   const reduceAmbientEffects = useReducedAmbientEffects();
   // In a fight on a board colour is information (whose turn, what may be aimed at), so the accent
@@ -1275,11 +1276,12 @@ export function App() {
       ["data-chat-widget-apply-font", chatWidgetApplyFont],
       ["data-chat-widget-apply-shape", chatWidgetApplyShape],
       ["data-chat-widget-apply-colors", chatWidgetApplyColors],
+      ["data-menu-tint", tintMenus],
     ] as const) {
       if (enabled) root.setAttribute(attribute, "true");
       else root.removeAttribute(attribute);
     }
-  }, [chatWidgetApplyFont, chatWidgetApplyShape, chatWidgetApplyColors]);
+  }, [chatWidgetApplyFont, chatWidgetApplyShape, chatWidgetApplyColors, tintMenus]);
 
   // Register custom font faces without forcing every shard to load at startup.
   const { data: customFonts } = useQuery<CustomFontFace[]>({

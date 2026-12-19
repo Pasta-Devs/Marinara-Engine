@@ -887,6 +887,8 @@ export interface UIState {
   appAccentColor: string;
   appAccentPulseMode: boolean;
   appAccentRgbMode: boolean;
+  /** Lays a see-through wash of the accent color over every floating menu (`data-menu-tint`, globals.css 4a3). */
+  tintMenus: boolean;
   customCursorEnabled: boolean;
   reduceAmbientEffects: boolean;
   /** Dice rolls show as a short line of text instead of animated dice (Settings → Appearance → App). */
@@ -1611,6 +1613,7 @@ export interface UIState {
   setAppAccentColor: (color: string) => void;
   setAppAccentPulseMode: (enabled: boolean) => void;
   setAppAccentRgbMode: (enabled: boolean) => void;
+  setTintMenus: (enabled: boolean) => void;
   setCustomCursorEnabled: (enabled: boolean) => void;
   setReduceAmbientEffects: (enabled: boolean) => void;
   setDiceRollsAsText: (enabled: boolean) => void;
@@ -2889,6 +2892,7 @@ export function pickPersistedUIState(current: UIState) {
     appAccentColor: state.appAccentColor,
     appAccentPulseMode: state.appAccentPulseMode,
     appAccentRgbMode: state.appAccentRgbMode,
+    tintMenus: state.tintMenus,
     customCursorEnabled: state.customCursorEnabled,
     reduceAmbientEffects: state.reduceAmbientEffects,
     diceRollsAsText: state.diceRollsAsText,
@@ -3217,6 +3221,7 @@ export const useUIStore = create<UIState>()(
         appAccentColor: "",
         appAccentPulseMode: getDefaultAppAccentPulseMode(),
         appAccentRgbMode: false,
+        tintMenus: false,
         customCursorEnabled: true,
         reduceAmbientEffects: false,
         diceRollsAsText: false,
@@ -3741,6 +3746,7 @@ export const useUIStore = create<UIState>()(
         setAppAccentColor: (color) => set({ appAccentColor: normalizeAppAccentColor(color) }),
         setAppAccentPulseMode: (enabled) => set({ appAccentPulseMode: enabled }),
         setAppAccentRgbMode: (enabled) => set({ appAccentRgbMode: enabled }),
+        setTintMenus: (enabled) => set({ tintMenus: enabled }),
         setCustomCursorEnabled: (enabled) => set({ customCursorEnabled: enabled }),
         setReduceAmbientEffects: (enabled) => set({ reduceAmbientEffects: enabled }),
         setDiceRollsAsText: (enabled) => set({ diceRollsAsText: enabled }),
@@ -4543,6 +4549,7 @@ export const useUIStore = create<UIState>()(
             appAccentColor: "",
             appAccentPulseMode: getDefaultAppAccentPulseMode(),
             appAccentRgbMode: false,
+            tintMenus: false,
             customCursorEnabled: true,
             reduceAmbientEffects: false,
             diceRollsAsText: false,
@@ -5444,6 +5451,7 @@ export const useUIStore = create<UIState>()(
         delete persisted.professorMariNavigationEnabled;
         delete persisted.commandCenterMariEnabled;
         persisted.appAccentRgbMode = persisted.appAccentRgbMode === true;
+        persisted.tintMenus = persisted.tintMenus === true;
         persisted.customCursorEnabled = persisted.customCursorEnabled !== false;
         persisted.reduceAmbientEffects = persisted.reduceAmbientEffects === true;
         persisted.professorMariSuggestionsEnabled = persisted.professorMariSuggestionsEnabled !== false;

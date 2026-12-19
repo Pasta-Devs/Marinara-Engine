@@ -493,7 +493,7 @@ export function EditorShell<T extends string>({
         )}
       {tip &&
         createPortal(
-          <div role="tooltip" className="mari-editor-rail-tip" style={{ top: tip.top, left: tip.left }}>
+          <div role="tooltip" className="mari-menu mari-editor-rail-tip" style={{ top: tip.top, left: tip.left }}>
             {tip.status ? (
               <Trans
                 i18nKey="editor.sections.tip"

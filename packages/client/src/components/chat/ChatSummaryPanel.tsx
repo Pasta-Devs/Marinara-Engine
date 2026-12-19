@@ -3385,7 +3385,7 @@ export function ChatSummaryPanel({
                                 {batchErrorInfoId === range.id && (
                                   <div
                                     role="tooltip"
-                                    className="absolute right-0 top-full z-20 mt-1 w-48 rounded-md border border-[var(--border)] bg-[var(--popover)] p-2 text-left text-[0.625rem] leading-snug text-[var(--popover-foreground)] shadow-lg"
+                                    className="mari-menu absolute right-0 top-full z-20 mt-1 w-48 p-2 text-left text-[0.625rem] leading-snug"
                                   >
                                     {range.error ?? statusMessage}
                                   </div>

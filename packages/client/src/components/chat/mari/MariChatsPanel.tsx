@@ -249,7 +249,7 @@ export function MariChatsPanel({
                               {menuOpen ? (
                                 <div
                                   ref={chatRowPopoverRef}
-                                  className="mari-omnibar-header-menu__popover"
+                                  className="mari-menu mari-omnibar-header-menu__popover"
                                   onKeyDown={onChatRowMenuKeyDown}
                                 >
                                   <button

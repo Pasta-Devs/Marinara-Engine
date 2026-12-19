@@ -36,7 +36,7 @@ To change transparency, use **Settings → Appearance → Roleplay Presentation 
 
 The slider scales the transparency saved in your character's and persona's Message Box Color: a color that carries its own alpha, such as `rgba(255, 255, 255, 0.25)` or `#FFFFFF40`, shows at that alpha times the slider. Your saved color values stay as they are. Name and dialogue colors are not affected.
 
-With **Apply preset colors** on, a background color you pick for the chat widget sets the bubble fill and the slider sets that fill's transparency outright.
+With **Use widget colors in chat** on, a background color you pick for the chat widget sets the bubble fill and the slider sets that fill's transparency outright.
 
 Custom-theme background hooks and card CSS can still override the app's bubble styling.
 
