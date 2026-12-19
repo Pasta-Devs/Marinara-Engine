@@ -12,7 +12,7 @@ Nową czcionkę najprościej zdobyć z serwisu [Google Fonts](#downloading-from-
 
 Wybór czcionki synchronizuje się między urządzeniami. Przełącza się na nią każda przeglądarka połączona z tym samym serwerem Marinara. Zobacz [Przegląd ustawień](../settings/settings-overview.md).
 
-Widgety czatu mają osobną opcję **Font** w sekcji **Chat widget style** (styl widgetów czatu). Włącz tam przełącznik **Apply preset font** (zastosowanie czcionki presetu), żeby ta czcionka była używana także w wiadomościach, polach wpisywania i kontrolkach czatu. Zobacz [Gotowe style okien czatu](custom-css-themes.md#ready-made-chat-window-styles).
+Widgety czatu mają osobną opcję **Font** w sekcji **Chat widget style** (styl widgetów czatu). Włącz tam przełącznik **Use widget font in chat** (użycie czcionki widgetu w czacie), żeby ta czcionka była używana także w wiadomościach, polach wpisywania i kontrolkach czatu. Zobacz [Gotowe style okien czatu](custom-css-themes.md#ready-made-chat-window-styles).
 
 ## Dodawanie własnych czcionek
 
