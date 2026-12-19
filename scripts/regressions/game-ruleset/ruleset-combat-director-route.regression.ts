@@ -962,6 +962,66 @@ try {
       brief!.sheet.lists.every((list) => list.names.length <= 60),
       "the names are bounded",
     );
+    // A list closed to invented opponents is not offered to one: neither the list nor its entries
+    // are named, and its catalog is not loaded to fill one's open choices. Another list still is.
+    {
+      const closedDoc = JSON.parse(JSON.stringify(document));
+      closedDoc.combat.abilities.find((source: Record<string, any>) => source.list === "spells").invented = false;
+      const closedParsed = parseRulesetDefinition(closedDoc);
+      assert.ok(closedParsed.ok, closedParsed.ok ? "" : closedParsed.issues.join("; "));
+      const closedBrief = await encounterRulesetBrief(closedParsed.definition, null);
+      const closedText = buildInitPrompt("Ada", "persona", "cards", [], "", "", false, undefined, closedBrief)
+        .map((message) => message.content)
+        .join("\n");
+      assert.doesNotMatch(closedText, /lists\.spells/);
+      assert.doesNotMatch(closedText, /Mending Light|Sacred Spark/);
+      assert.match(closedText, /lists\.features: rows of/);
+      assert.match(text, /lists\.features: rows of/, "the open ruleset names it too");
+      // Nor when an attack source or an open ability source reads the same list.
+      const sharedDoc = JSON.parse(JSON.stringify(closedDoc));
+      const spellsSource = sharedDoc.combat.abilities.find((source: Record<string, any>) => source.list === "spells");
+      sharedDoc.sheet.lists
+        .find((list: Record<string, any>) => list.id === "spells")
+        .columns.push({ id: "damage", label: "Damage dice", type: "dice" });
+      sharedDoc.combat.attacks.push({
+        list: "spells",
+        budget: spellsSource.budget,
+        name: "name",
+        damage: { dice: { column: "damage" } },
+      });
+      sharedDoc.combat.abilities.push({ list: "spells", budget: spellsSource.budget });
+      const sharedParsed = parseRulesetDefinition(sharedDoc);
+      assert.ok(sharedParsed.ok, sharedParsed.ok ? "" : sharedParsed.issues.join("; "));
+      const sharedText = buildInitPrompt(
+        "Ada",
+        "persona",
+        "cards",
+        [],
+        "",
+        "",
+        false,
+        undefined,
+        await encounterRulesetBrief(sharedParsed.definition, null),
+      )
+        .map((message) => message.content)
+        .join("\n");
+      assert.doesNotMatch(sharedText, /lists\.spells/);
+      assert.doesNotMatch(sharedText, /Mending Light|Sacred Spark/);
+      const blank = [{ proposed: { tier: "cr_1", sheet: {} } }];
+      assert.ok(proposedSheetLists(definition, blank).has("spells"));
+      assert.ok(!proposedSheetLists(closedParsed.definition, blank).has("spells"));
+      // A numeric action with no attack hint still has to be checked against closed spells.
+      // Load open lists too, since an open feature can share the spell's name.
+      const numeric = { actions: [{ name: "Sacred Spark", budget: "action" }] };
+      for (const proposed of [numeric, { ...numeric, sheet: {} }]) {
+        const needed = proposedSheetLists(closedParsed.definition, [{ proposed }]);
+        assert.ok(needed.has("spells"));
+        assert.ok(needed.has("features"));
+      }
+      const hinted = [{ proposed: { sheet: {} }, attacks: [{ spell: true }] }];
+      assert.ok(proposedSheetLists(closedParsed.definition, hinted).has("spells"));
+      assert.equal(proposedSheetLists(definition, [{ proposed: numeric }]).size, 0);
+    }
     // Nothing today's prompt says is taken away: the ruleset's terms are only ever added.
     assert.deepEqual(withBrief.slice(0, -1), plain.slice(0, -1), "only the instruction message changes");
     for (const line of plain.at(-1)!.content.split("\n")) {

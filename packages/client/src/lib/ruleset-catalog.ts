@@ -727,7 +727,13 @@ export function formatCatalogMechanics(
   const perStep = formatAmount(mechanics.perCostStep);
   if (perStep) parts.push(t("game.ruleset.catalog.mechanics.perStep", { amount: perStep }));
   if (mechanics.targetsPerCostStep) {
-    parts.push(t("game.ruleset.catalog.mechanics.targetsPerStep", { count: mechanics.targetsPerCostStep }));
+    const count = mechanics.targetsPerCostStep;
+    const steps = mechanics.targetsPerCostStepsEvery ?? 1;
+    parts.push(
+      steps > 1
+        ? t("game.ruleset.catalog.mechanics.targetsPerInterval", { count, steps })
+        : t("game.ruleset.catalog.mechanics.targetsPerStep", { count }),
+    );
   }
 
   const puts = labels.puts?.(mechanics.applies);

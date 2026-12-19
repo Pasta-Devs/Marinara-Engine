@@ -8,6 +8,7 @@
 //   1. `readProposedRulesetSheet`: a model's sheet is read the way a character's is, leniently.
 //      Anything the ruleset does not have is dropped by name, a value is fitted to its field or
 //      column, and a row named after a catalog entry becomes that entry, so "Fireball" is Fireball.
+//      `dropRulesetUninventedLists` then empties every list the ruleset closes to invented opponents.
 //      For anything but a boss, `restrictRulesetSheetEntries` then keeps only the entries the ruleset
 //      opens to that sheet (a Sorcerer's spells, not every spell), and `fillRulesetSheetChoices`
 //      fills the choices it left open by its temperament and competence, with no model call.
@@ -104,7 +105,7 @@ function entryFor(
     const entry = feeding.some((catalog) => catalog.id === catalogId)
       ? catalogs[catalogId]?.find((candidate) => candidate.id === mark.slice(slash + 1))
       : undefined;
-    if (entry) return { catalogId, entry };
+    if (entry?.rows?.some((own) => own.list === list.id)) return { catalogId, entry };
   }
   const nameColumn = nameColumnOf(list);
   const name = nameColumn ? row[nameColumn.id] : undefined;
@@ -119,39 +120,101 @@ function entryFor(
   return null;
 }
 
+/** Fit a row before counting it against the list limit. Its catalog can supply required values. */
+function fittedRow(
+  definition: RulesetDefinition,
+  list: RulesetList,
+  row: Record<string, unknown>,
+  catalogs: RulesetCatalogEntriesById,
+) {
+  if (!row || typeof row !== "object") return null;
+  const own: Record<string, SheetScalar> = {};
+  for (const column of list.columns) {
+    const value = fitted(column, row[column.id]);
+    if (value !== undefined) own[column.id] = value;
+  }
+  const found = entryFor(definition, list, row, catalogs);
+  const entryRow = found?.entry.rows?.find((candidate) => candidate.list === list.id);
+  const entryValues = entryRow?.values ?? {};
+  const nameColumn = nameColumnOf(list);
+  // The Game Master's own values on top of the entry's, except its name, which is the entry's:
+  // "ember lance" is Ember Lance, and the sheet's `use` command knows it by that name.
+  const built: Record<string, SheetScalar> = found
+    ? {
+        ...entryValues,
+        ...own,
+        ...(nameColumn && entryValues[nameColumn.id] !== undefined
+          ? { [nameColumn.id]: entryValues[nameColumn.id]! }
+          : {}),
+        [RULESET_CATALOG_ROW_KEY]: `${found.catalogId}/${found.entry.id}`,
+        ...(entryRow?.standsFor ? { [RULESET_STANDS_FOR_ROW_KEY]: entryRow.standsFor } : {}),
+      }
+    : own;
+  if (list.columns.some((column) => column.required && built[column.id] === undefined)) return null;
+  return { built, found };
+}
+
 /**
  * A Game Master's sheet with each of `names` on it as the catalog entry of that name (an invented cult mage given a Counterspell reaction, which this ruleset has as a spell,
- * never countered): a row naming it on the first list a catalog holding it feeds, unless a row there
- * names it already. Returns the names it found nowhere, for the caller to say.
+ * never countered): a row naming it on the first eligible list with space, unless a row there
+ * names it already. Returns the names it could not place and which of them ran out of room on an open list.
  */
 export function rulesetProposedSheetWithEntries(
   definition: RulesetDefinition,
   proposed: RulesetSheetBuild,
   names: readonly string[],
   catalogs: RulesetCatalogEntriesById,
-): { sheet: RulesetSheetBuild; missing: string[] } {
+): { sheet: RulesetSheetBuild; missing: string[]; full: string[] } {
   const lists: Record<string, Array<Record<string, unknown>>> = Object.fromEntries(
     Object.entries(proposed.lists ?? {}).map(([id, rows]) => [id, Array.isArray(rows) ? [...rows] : []]),
   );
   const missing: string[] = [];
+  const full: string[] = [];
+  // A valid handwritten row occupies one place even when it names no catalog entry.
+  const occupied = new Map<string, Array<RulesetCatalogEntry | undefined>>();
+  // Every caller writes an invented opponent's sheet, so a list closed to one is tried last: a name an
+  // open list holds as well goes there, not onto a list that drops it.
+  const closed = rulesetUninventedLists(definition);
+  const order = [
+    ...definition.sheet.lists.filter((list) => !closed.has(list.id)),
+    ...definition.sheet.lists.filter((list) => closed.has(list.id)),
+  ];
   for (const name of names) {
-    const placed = definition.sheet.lists.some((list) => {
+    let fullOpen = false;
+    const placed = order.some((list) => {
+      // A full open list does not make the entry a closed spell.
+      if (fullOpen && closed.has(list.id)) return false;
       const nameColumn = nameColumnOf(list);
       if (!nameColumn || !(definition.catalogs ?? []).some((catalog) => catalog.feeds?.includes(list.id))) return false;
       const found = entryFor(definition, list, { [nameColumn.id]: name }, catalogs);
       if (!found) return false;
       const rows = (lists[list.id] ??= []);
-      const mark = `${found.catalogId}/${found.entry.id}`;
-      const already = rows.some(
-        (row) =>
-          row[RULESET_CATALOG_ROW_KEY] === mark || entryFor(definition, list, row, catalogs)?.entry === found.entry,
-      );
-      if (!already) rows.push({ [nameColumn.id]: name });
+      let slots = occupied.get(list.id);
+      if (!slots) {
+        slots = [];
+        for (const row of rows) {
+          const valid = fittedRow(definition, list, row, catalogs);
+          if (!valid) continue;
+          slots.push(valid.found?.entry);
+          if (slots.length >= list.maxItems) break;
+        }
+        occupied.set(list.id, slots);
+      }
+      if (slots.includes(found.entry)) return true;
+      if (slots.length >= list.maxItems) {
+        if (!closed.has(list.id)) fullOpen = true;
+        return false;
+      }
+      rows.push({ [nameColumn.id]: name });
+      slots.push(found.entry);
       return true;
     });
-    if (!placed) missing.push(name);
+    if (!placed) {
+      missing.push(name);
+      if (fullOpen) full.push(name);
+    }
   }
-  return { sheet: { ...proposed, lists: lists as RulesetSheetBuild["lists"] }, missing };
+  return { sheet: { ...proposed, lists: lists as RulesetSheetBuild["lists"] }, missing, full };
 }
 
 /** The rows an entry writes onto OTHER lists than the one it was named or filled in on, such as the
@@ -164,10 +227,13 @@ function addCompanionRows(
   catalogId: string,
   entry: RulesetCatalogEntry,
   listId: string,
+  closed: ReadonlySet<string>,
 ): void {
+  // A row about to be dropped must not grant its entry's effects through a companion.
+  if (closed.has(listId)) return;
   const mark = `${catalogId}/${entry.id}`;
   for (const row of entry.rows ?? []) {
-    if (row.list === listId) continue;
+    if (row.list === listId || closed.has(row.list)) continue;
     const list = definition.sheet.lists.find((candidate) => candidate.id === row.list);
     if (!list) continue;
     const rows = (sheet.lists[row.list] ??= []);
@@ -296,33 +362,13 @@ export function readProposedRulesetSheet(
       continue;
     }
     const fedByACatalog = (definition.catalogs ?? []).some((catalog) => catalog.feeds?.includes(list.id));
+    const nameColumn = nameColumnOf(list);
     const kept: Array<Record<string, SheetScalar>> = [];
     let overflow = false;
     for (const row of Array.isArray(rows) ? rows : []) {
-      if (!row || typeof row !== "object") continue;
-      const own: Record<string, SheetScalar> = {};
-      for (const column of list.columns) {
-        const value = fitted(column, (row as Record<string, unknown>)[column.id]);
-        if (value !== undefined) own[column.id] = value;
-      }
-      const found = entryFor(definition, list, row as Record<string, unknown>, catalogs);
-      const entryRow = found?.entry.rows?.find((candidate) => candidate.list === list.id);
-      const entryValues = entryRow?.values ?? {};
-      const nameColumn = nameColumnOf(list);
-      // The Game Master's own values on top of the entry's, except its name, which is the entry's:
-      // "ember lance" is Ember Lance, and the sheet's `use` command knows it by that name.
-      const built: Record<string, SheetScalar> = found
-        ? {
-            ...entryValues,
-            ...own,
-            ...(nameColumn && entryValues[nameColumn.id] !== undefined
-              ? { [nameColumn.id]: entryValues[nameColumn.id]! }
-              : {}),
-            [RULESET_CATALOG_ROW_KEY]: `${found.catalogId}/${found.entry.id}`,
-            ...(entryRow?.standsFor ? { [RULESET_STANDS_FOR_ROW_KEY]: entryRow.standsFor } : {}),
-          }
-        : own;
-      if (list.columns.some((column) => column.required && built[column.id] === undefined)) continue;
+      const valid = fittedRow(definition, list, row, catalogs);
+      if (!valid) continue;
+      const { built, found } = valid;
       // Past the list's own limit a row is not kept, so it brings no companion and is named in no line.
       if (kept.length >= list.maxItems) {
         overflow = true;
@@ -343,7 +389,9 @@ export function readProposedRulesetSheet(
     if (kept.length > 0) sheet.lists[listId] = kept;
   }
 
-  for (const { catalogId, entry, listId } of picked) addCompanionRows(definition, sheet, catalogId, entry, listId);
+  const closed = rulesetUninventedLists(definition);
+  for (const { catalogId, entry, listId } of picked)
+    addCompanionRows(definition, sheet, catalogId, entry, listId, closed);
   if (unknown.length > 0) {
     adjusted.push(`${listed(unknown)} ${unknown.length === 1 ? "is" : "are"} not on this ruleset's sheet, so dropped.`);
   }
@@ -439,6 +487,43 @@ export function restrictRulesetSheetEntries(
   return { sheet, adjusted };
 }
 
+/** The lists a combat ability source closes to invented opponents (`invented: false`). */
+export function rulesetUninventedLists(definition: RulesetDefinition): Set<string> {
+  return new Set(
+    (definition.combat?.abilities ?? []).filter((source) => source.invented === false).map((source) => source.list),
+  );
+}
+
+/**
+ * Every row of every list the ruleset closes to invented opponents, boss or not (2e's spells, which an
+ * opponent the Game Master invents never casts). A bestiary creature's sheet and the party's keep
+ * theirs: this is read only on a sheet the Game Master writes. What went is said, one sentence a list.
+ */
+export function dropRulesetUninventedLists(
+  definition: RulesetDefinition,
+  proposed: RulesetSheetBuild,
+): { sheet: RulesetSheetBuild; adjusted: string[]; droppedNames: string[] } {
+  const sheet = structuredClone(proposed);
+  const adjusted: string[] = [];
+  const droppedNames: string[] = [];
+  for (const listId of rulesetUninventedLists(definition)) {
+    const rows = sheet.lists[listId];
+    if (!rows?.length) continue;
+    const list = definition.sheet.lists.find((candidate) => candidate.id === listId);
+    const nameColumn = list ? nameColumnOf(list)?.id : undefined;
+    const names = rows.map((row) => {
+      const name = nameColumn ? row[nameColumn] : undefined;
+      return typeof name === "string" && name.trim() ? name.trim() : `a row of ${list?.label ?? listId}`;
+    });
+    droppedNames.push(...names);
+    sheet.lists[listId] = [];
+    adjusted.push(
+      `${listed(names)} ${names.length === 1 ? "is" : "are"} not open to an invented opponent in this ruleset, so dropped.`,
+    );
+  }
+  return { sheet, adjusted, droppedNames };
+}
+
 type Nature = "offense" | "support" | "control" | "meta" | "other";
 
 /** What an entry is for in a fight, read off its mechanics: dealing harm, holding up an ally,
@@ -512,10 +597,11 @@ export function fillRulesetSheetChoices(
   const rungOf = (entry: RulesetCatalogEntry) => entry.mechanics?.cost?.[0]?.pool ?? "";
   const payable = (entry: RulesetCatalogEntry) => (entry.mechanics?.cost ?? []).every((term) => has(term.pool));
   const filled: string[] = [];
+  const closed = rulesetUninventedLists(definition);
 
   for (const list of definition.sheet.lists) {
     const ready = readyColumnOf(definition, list.id);
-    if (!ready) continue;
+    if (!ready || closed.has(list.id)) continue;
     const rows = (sheet.lists[list.id] ??= []);
     const held = new Set(rows.map((row) => row[RULESET_CATALOG_ROW_KEY]).filter((mark) => typeof mark === "string"));
     const candidates = (definition.catalogs ?? [])
@@ -571,7 +657,7 @@ export function fillRulesetSheetChoices(
           [RULESET_CATALOG_ROW_KEY]: `${catalogId}/${entry.id}`,
           ...(own?.standsFor ? { [RULESET_STANDS_FOR_ROW_KEY]: own.standsFor } : {}),
         });
-        addCompanionRows(definition, sheet, catalogId, entry, list.id);
+        addCompanionRows(definition, sheet, catalogId, entry, list.id, closed);
         filled.push(entry.label);
       }
     }
@@ -604,6 +690,41 @@ function healthField(definition: RulesetDefinition, poolId: string): Extract<Rul
  *  invented caster keeps: enough for one role, "unless it's supposed to be some
  *  legendary Elminster or Daurgothoth level entity or literal Deity". */
 export const RULESET_INVENTED_CASTER_MOST = 6;
+
+/** Can a fresh sheet use this entry at its own cost, with a higher slot, or from a pool that pays for its family? */
+export function rulesetCanPaySheetEntry(
+  definition: RulesetDefinition,
+  build: RulesetSheetBuild,
+  catalogs: RulesetCatalogEntriesById,
+  label: string,
+): boolean {
+  const pools = definition.sheet.live.pools;
+  const plan = planRulesetUse(definition, build, {}, catalogs, { op: "use", name: label });
+  if (!plan.ok && plan.reason !== "insufficient") return false;
+  const spent = plan.ok
+    ? (plan.steps.find((step) => step.op.op === "spend")?.op as { pool: string } | undefined)
+    : undefined;
+  const ownIndex = pools.findIndex((pool) => pool.id === spent?.pool);
+  const group = pools[ownIndex]?.group;
+  // A missing family may still have an explicit payer. The planner checks its family and level.
+  // Within the same family, only try higher slots.
+  const alternatives = pools.filter((pool, index) =>
+    group !== undefined && pool.group === group ? index > ownIndex : !!pool.pays?.length,
+  );
+  return [undefined, ...alternatives].some((pool) => {
+    const tried = pool
+      ? planRulesetUse(definition, build, {}, catalogs, { op: "use", name: label, pool: pool.id })
+      : plan;
+    if (!tried.ok) return false;
+    let live: unknown = {};
+    for (const step of tried.steps) {
+      const result = applyRulesetSheetOp(definition, build, live, step.op);
+      if (!result.ok) return false;
+      live = result.live;
+    }
+    return true;
+  });
+}
 
 /**
  * An invented caster sent with none of the pools its spells are paid out of (5e's spell slots: a
@@ -648,30 +769,7 @@ export function raiseRulesetCasterPools(
     );
   if (open(proposed)) return { sheet: proposed, adjusted: [] };
   const paidFor = (build: RulesetSheetBuild) =>
-    wanted.filter(({ label }) => {
-      const pools = definition.sheet.live.pools;
-      const plan = planRulesetUse(definition, build, {}, catalogs, { op: "use", name: label });
-      if (!plan.ok) return false;
-      const spent = plan.steps.find((step) => step.op.op === "spend")?.op as { pool: string } | undefined;
-      const own = pools.find((pool) => pool.id === spent?.pool);
-      const rungs = own?.group !== undefined ? pools.filter((pool) => pool.group === own.group) : [];
-      // Out of its own pool or a bigger one of the family, as `capRulesetCasterSheet` reads it.
-      return [undefined, ...rungs.slice(rungs.indexOf(own!) + 1).map((pool) => pool.id)].some((pool) => {
-        const tried = planRulesetUse(definition, build, {}, catalogs, {
-          op: "use",
-          name: label,
-          ...(pool ? { pool } : {}),
-        });
-        if (!tried.ok) return false;
-        let live: unknown = {};
-        for (const step of tried.steps) {
-          const result = applyRulesetSheetOp(definition, build, live, step.op);
-          if (!result.ok) return false;
-          live = result.live;
-        }
-        return true;
-      });
-    }).length;
+    wanted.filter(({ label }) => rulesetCanPaySheetEntry(definition, build, catalogs, label)).length;
   // The words the sheet says of itself: its text and choice fields, and its rows' text.
   const said = [
     ...Object.values(proposed.fields),
@@ -807,17 +905,6 @@ export function capRulesetCasterSheet(
   const families = new Set(
     definition.sheet.live.pools.flatMap((pool) => (pool.group !== undefined ? [pool.id, pool.group] : [])),
   );
-  const pays = (name: string, pool?: string) => {
-    const plan = planRulesetUse(definition, proposed, {}, catalogs, { op: "use", name, ...(pool ? { pool } : {}) });
-    if (!plan.ok) return null;
-    let live: unknown = {};
-    for (const step of plan.steps) {
-      const result = applyRulesetSheetOp(definition, proposed, live, step.op);
-      if (!result.ok) return null;
-      live = result.live;
-    }
-    return plan;
-  };
   const uncastable: string[] = [];
   const over: string[] = [];
   // Each row paid out of a family, with how far up the family its own pool is (a spell's level).
@@ -833,22 +920,21 @@ export function capRulesetCasterSheet(
       const entry = catalogs[catalogId]?.find((candidate) => candidate.id === mark.slice(mark.indexOf("/") + 1));
       if (!entry?.mechanics) return true;
       const asked = planRulesetUse(definition, proposed, {}, catalogs, { op: "use", name: entry.label });
-      const fromFamily = (plan: typeof asked) =>
-        plan.ok && plan.steps.some((step) => step.op.op === "spend" && families.has(step.op.pool));
-      if (!asked.ok || !fromFamily(asked)) return true;
-      // Out of its own pool, or a bigger one of the same family (a 2nd level spell off a 3rd level
-      // slot), never a smaller one.
-      const spent = asked.steps.find((step) => step.op.op === "spend")!.op as { pool: string };
+      // If the family is absent the default plan has no steps, but another pool may pay for it.
+      const spend = asked.ok
+        ? asked.steps.find((step) => step.op.op === "spend" && families.has(step.op.pool))?.op
+        : undefined;
+      const price =
+        spend?.op === "spend"
+          ? spend.pool
+          : !asked.ok && asked.reason === "insufficient"
+            ? entry.mechanics.cost?.find((term) => families.has(term.pool))?.pool
+            : undefined;
+      if (!price) return true;
       const pools = definition.sheet.live.pools;
-      const own = pools.find((pool) => pool.id === spent.pool);
+      const own = pools.find((pool) => pool.id === price);
       const family = own?.group !== undefined ? pools.filter((pool) => pool.group === own.group) : [];
-      const paid =
-        pays(entry.label) ??
-        family
-          .slice(family.indexOf(own!) + 1)
-          .map((pool) => pays(entry.label, pool.id))
-          .find((plan) => plan);
-      if (!paid) {
+      if (!rulesetCanPaySheetEntry(definition, proposed, catalogs, entry.label)) {
         uncastable.push(entry.label);
         return false;
       }

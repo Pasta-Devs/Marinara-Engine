@@ -16,6 +16,8 @@ import {
 import { rulesetEntryIcons } from "../rulesets/art-icons.js";
 import {
   rulesetAppliedValueRef,
+  type RulesetCallWhere,
+  type RulesetCatalogEntriesById,
   type RulesetCombat,
   type RulesetConditionAttaches,
   type RulesetDefinition,
@@ -100,6 +102,7 @@ import {
   rulesetDamageMinimum,
   rulesetCombatEffects,
   rulesetCatalogWhereReads,
+  rulesetHasOpeningForm,
   rulesetDefiableConditions,
   rulesetDefiance,
   rulesetDefying,
@@ -134,6 +137,8 @@ import {
   rulesetMovementPurchasesAffordable,
   rulesetWithPurchasedMovement,
   rulesetModeRuleHolds,
+  RULESET_INDOOR_PLACES,
+  rulesetOpeningCall,
   rulesetCallWhereHolds,
   rulesetConditionLeft,
   rulesetIgnoredByCreature,
@@ -214,6 +219,9 @@ import type {
   RulesetCombatAgainst,
   RulesetConditionBonus,
   RulesetCombatAction,
+  RulesetCombatBoard,
+  RulesetStatBlock,
+  RulesetStatBlockAction,
   RulesetUnansweredBecause,
   RulesetCombatAlter,
   RulesetCombatAlterOffer,
@@ -303,15 +311,15 @@ export function rulesetFreeStrike(actor: RulesetCombatant, action: RulesetCombat
 /** Whether taking this action itself would do anything at all. An entry that only says which
  *  standard actions its holder may buy with another budget is a PERMISSION, not something to take:
  *  what it grants is on the menu as `standard:<id>@<budget>`, and the entry itself is not. */
-function actionDoesSomething(action: RulesetCombatAction): boolean {
+function actionDoesSomething(action: RulesetCombatAction | RulesetStatBlockAction): boolean {
   // A way of hiding that is its holder's own (1.292) is a permission too.
-  if (!action.standard && !action.hiding) return true;
+  if (!action.standard && !("hiding" in action && action.hiding)) return true;
   return !!(
     action.damage ||
     action.heal ||
-    action.temporary ||
+    ("temporary" in action && action.temporary) ||
     action.applies?.length ||
-    action.gives ||
+    ("gives" in action && action.gives) ||
     action.sequence ||
     action.concentration
   );
@@ -455,18 +463,78 @@ function positioned(state: RulesetEncounterState): boolean {
 }
 
 /** Whether an action with a teleport does anything besides (1.276), off a board where it cannot go. */
-function rulesetDoesMoreThanTeleport(action: RulesetCombatAction): boolean {
+function rulesetDoesMoreThanTeleport(action: RulesetCombatAction | RulesetStatBlockAction): boolean {
   return !!(
     action.damage ||
     action.heal ||
-    action.temporary ||
+    ("temporary" in action && action.temporary) ||
     action.applies?.length ||
     action.ends ||
-    action.restore ||
-    action.gives ||
+    ("restore" in action && action.restore) ||
+    ("gives" in action && action.gives) ||
     action.standard ||
     action.sequence
   );
+}
+
+/** Initial flight is the same when checking a proposal and placing its combatant. */
+export function rulesetStartsAirborne(actor: Pick<RulesetStatBlock, "speeds" | "speed" | "hover">): boolean {
+  return !!actor.speeds?.fly && ((actor.speed ?? 0) <= 0 || !!actor.hover);
+}
+
+/** A roll or a target can survive the clamp after its healing or last condition is gone. */
+function hasBlockEffect(action: RulesetStatBlockAction, hasBoard: boolean): boolean {
+  const damage = action.damage;
+  if (
+    damage &&
+    [damage, ...(damage.plus ?? []), ...(damage.alternatives ?? [])].some(
+      (amount) => amount.count * amount.sides + amount.flat > 0,
+    )
+  )
+    return true;
+  return !!(
+    action.applies?.length ||
+    (action.save && (action.slaysOnFailedSave || action.dropsOnFailedSave)) ||
+    action.dismisses ||
+    action.zone ||
+    action.teleport ||
+    action.search ||
+    action.sheds ||
+    action.engulf ||
+    (hasBoard && (action.move || action.ground || action.push || action.pull || action.draws || action.leapsOnto))
+  );
+}
+
+/** Can a clamped, newly invented opponent take a standalone turn action without first changing form or moving? */
+export function rulesetHasOpeningAction(
+  definition: RulesetDefinition,
+  block: RulesetStatBlock,
+  bestiary: RulesetCatalogEntriesById,
+  place?: Pick<RulesetCombatBoard, "environment" | "light">,
+): boolean {
+  const combat = definition.combat;
+  if (!combat) return false;
+  const hasBoard = !!place;
+  const indoors = !!place?.environment && RULESET_INDOOR_PLACES.includes(place.environment);
+  const canCall = (where?: RulesetCallWhere) =>
+    !(where?.indoors && !indoors) &&
+    !(where?.outdoors && indoors) &&
+    !where?.notLight?.some((light) => rulesetLightMatches(place?.light, light));
+  return block.actions.some((action) => {
+    if (action.onDeath || action.sequence || action.reaction || action.signature || action.lair) return false;
+    if (!actionDoesSomething(action) || action.dyingOnly || action.targetHolds) return false;
+    // The menu withholds the entire action until an earlier condition has ended with time left.
+    if (action.applies?.some(({ duration }) => typeof duration === "object" && duration.remainingOf !== undefined))
+      return false;
+    const call = action.calls && rulesetOpeningCall(definition, bestiary, action.calls, canCall);
+    if (call === "blocked" || (call !== "available" && !hasBlockEffect(action, hasBoard))) return false;
+    if (action.inShape && !action.inShape.includes("own")) return false;
+    if (action.forms && !rulesetHasOpeningForm(definition, bestiary, action.forms)) return false;
+    if (action.whileFlying && !rulesetStartsAirborne(block)) return false;
+    if (action.teleport && !hasBoard && !action.teleport.leaves && !rulesetDoesMoreThanTeleport(action)) return false;
+    const budget = combat.economy.budgets.find((entry) => entry.id === action.budget);
+    return action.free || (budget?.count ?? 0) >= rulesetActionPrice(action);
+  });
 }
 
 /** Whether somebody `span` cells a side may stand with their corner here, nobody else in the way. */
@@ -2029,21 +2097,22 @@ export function rulesetPaymentPools(
   action: RulesetCombatAction,
 ): string[] {
   const group = action.use?.group;
+  if (!group) return [];
   const family = rulesetPoolFamily(definition, group);
   const from = family.indexOf(action.use?.pool ?? "");
-  if (from < 0) return [];
+  // A cost naming the family already tries its available slots. Another group may still pay.
+  if (from < 0 && action.use?.pool !== group) return [];
+  const higher = from < 0 ? [] : family.slice(from + 1);
   const base = rulesetPaidLevel(definition, combatant, action);
   const others = definition.sheet.live.pools
-    .filter((pool) => pool.group !== group && pool.pays?.includes(group!))
+    .filter((pool) => pool.group !== group && pool.pays?.includes(group))
     .filter((pool) => rulesetPaidLevel(definition, combatant, action, pool.id) >= base)
     .map((pool) => pool.id);
-  return [...family.slice(from + 1), ...others].filter(
-    (pool) => planRulesetCombatCost(definition, combatant, action, pool) !== null,
-  );
+  return [...higher, ...others].filter((pool) => planRulesetCombatCost(definition, combatant, action, pool) !== null);
 }
 
 /** How many targets an action takes when paid for this way: one more for each step of a higher cost
- *  by its `targetsPerCostStep` (1.171), up to 20. */
+ *  by its `targetsPerCostStep` (1.171), up to 20, every `targetsPerCostStepsEvery` steps when it has one. */
 export function rulesetPaidTargetCount(
   definition: RulesetDefinition,
   combatant: Pick<RulesetCombatant, "sheet">,
@@ -2052,7 +2121,9 @@ export function rulesetPaidTargetCount(
 ): number {
   const per = action.use?.targetsPerStep ?? action.itemUse?.charges?.step?.targets;
   if (!per || payWith === undefined || action.targets.count <= 0) return action.targets.count;
-  return Math.min(20, action.targets.count + per * rulesetCostSteps(definition, action, payWith, combatant));
+  // Once for every so many steps rather than each, when the entry says so.
+  const steps = rulesetCostSteps(definition, action, payWith, combatant);
+  return Math.min(20, action.targets.count + per * Math.floor(steps / (action.use?.targetsStepsEvery ?? 1)));
 }
 
 // Forecasts
