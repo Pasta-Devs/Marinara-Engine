@@ -568,10 +568,10 @@ export function applySheetCommandTags(
         ? "wounded"
         : undefined;
     const settled = settleRulesetSheetDying(ctx.definition, card.build, before, after, card.items, {
-      hurt: hurtsHealth(card, op),
+      hurt: hurtsHealth(card, op) || !!result.harmed,
       raises: revived.has(key) && raisesDead(card, op),
       ...(op.op === "rest" ? { rest: op.rest } : {}),
-      ...(op.op === "track" && track ? { byHand: { track, to: op.to, by: op.by } } : {}),
+      ...(op.op === "track" && track ? { byHand: { track, to: op.to, by: op.by, upTo: op.upTo } } : {}),
       wasDead: deadBefore.has(key),
       tally,
     });

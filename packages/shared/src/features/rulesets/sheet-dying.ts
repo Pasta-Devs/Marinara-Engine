@@ -80,12 +80,23 @@ function raisedByRule(raised: Raised, by: number): number {
   return counted(raised) - had;
 }
 
+/** A track command as written: put to a number, or moved by one, no further than `upTo`. */
+interface MoveByHand {
+  to?: number;
+  by?: number;
+  upTo?: number;
+}
+
 /** Where a count stands after a command moved it by hand from `from`: put to a number, it is raised from
  *  where it stood before the reply raised it. Anything but a raise lands where the command put it. */
-function movedByHand(raised: Raised, op: { to?: number; by?: number }, from: number, landed: number): number {
+function movedByHand(raised: Raised, op: MoveByHand, from: number, landed: number): number {
   const had = counted(raised);
-  if (op.to !== undefined ? op.to <= from - had : !op.by || op.by < 0) return landed;
-  raised.hand = op.to !== undefined ? op.to - (from - had) : raised.hand + op.by!;
+  const unraised = from - had;
+  if (op.to !== undefined ? op.to <= unraised : !op.by || op.by < 0) return landed;
+  raised.hand =
+    op.to !== undefined
+      ? op.to - unraised
+      : Math.max(raised.hand, Math.min(raised.hand + op.by!, (op.upTo ?? Infinity) - unraised));
   return from + counted(raised) - had;
 }
 
@@ -109,7 +120,7 @@ export function settleRulesetSheetDying(
     /** It was this rest, by its id or label: one that sets wounded itself has the last word on it. */
     rest?: string;
     /** It was this command, on the dying track or the wounded one. */
-    byHand?: { track: "dying" | "wounded"; to?: number; by?: number };
+    byHand?: MoveByHand & { track: "dying" | "wounded" };
     /** They were dead as the reply began and are not up yet: the dead lose no dying, so gain no wound. */
     wasDead?: boolean;
     /** What the reply has raised before this, kept up to date here. */
@@ -148,7 +159,13 @@ export function settleRulesetSheetDying(
     value += raisedByRule(tally.dying, by);
   } else if (wakes) value = 0;
   const dies = !was.dead && value >= now.limit;
-  if (dies) value = now.undoomed;
+  if (dies) {
+    if (now.health && now.health.value > 0)
+      write({ op: "damage", pool: now.health.key, amount: now.health.value + now.health.temp }, `${now.health.label} `);
+    if (rule.doomed && now.limit < now.undoomed) write({ op: "track", track: rule.doomed, to: 0 });
+    // Read as the sheet now stands: the limit may itself read doomed.
+    value = readRulesetSheetDying(definition, build, live, items)!.undoomed;
+  }
   const lost = !was.dead && !how.wasDead && was.value > 0 && value <= 0;
   if (value <= 0) tally.dying = rulesetDyingTally().dying;
   const wounded =
@@ -159,14 +176,9 @@ export function settleRulesetSheetDying(
       (entry.id.toLowerCase() === rest || entry.label.trim().toLowerCase() === rest) &&
       entry.restore.some((step) => step.track !== undefined && step.track === rule.wounded),
   );
+  if (setsWounded && now.wounded !== was.wounded) tally.wounded = rulesetDyingTally().wounded;
 
-  if (dies && now.health && now.health.value > 0)
-    write({ op: "damage", pool: now.health.key, amount: now.health.value + now.health.temp }, `${now.health.label} `);
   if (value !== now.value) write({ op: "track", track: rule.track, to: value });
-  if (dies && rule.doomed && now.limit < now.undoomed) {
-    const declared = definition.sheet.live.tracks.find((entry) => entry.id === rule.doomed);
-    write({ op: "track", track: rule.doomed, to: declared?.default ?? declared?.min ?? 0 });
-  }
   if (rule.wounded && wounded !== now.wounded) write({ op: "track", track: rule.wounded, to: wounded });
   if (lost && rule.wounded && !setsWounded)
     write({ op: "track", track: rule.wounded, by: raisedByRule(tally.wounded, 1) });

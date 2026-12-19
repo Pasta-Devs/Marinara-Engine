@@ -91,22 +91,15 @@ export function rulesetDyingFrom(
   return (critical ? dying.down.critical : dying.down.normal) + rulesetTrackValue(definition, combatant, dying.wounded);
 }
 
-/** A death told on the sheet, where dying is a value: doomed clears, which puts the limit back up, so
- *  dying goes to the undoomed limit and the sheet still reads dead. */
+/** A death told on the sheet, where dying is a value: doomed clears, which puts the limit back up, and
+ *  dying goes to the limit as it then stands, so the sheet still reads dead. */
 export function writeRulesetDeath(definition: RulesetDefinition, combatant: RulesetCombatant): void {
   const dying = rulesetDyingValue(definition);
   if (!dying) return;
-  const { doomed } = dying;
+  if (dying.doomed) writeRulesetSheet(definition, combatant, { op: "track", track: dying.doomed, to: 0 });
   writeRulesetSheet(definition, combatant, {
     op: "track",
     track: dying.track,
     to: rulesetUndoomedLimit(definition, combatant),
-  });
-  if (!doomed) return;
-  const declared = definition.sheet.live.tracks.find((entry) => entry.id === doomed);
-  writeRulesetSheet(definition, combatant, {
-    op: "track",
-    track: doomed,
-    to: declared?.default ?? declared?.min ?? 0,
   });
 }

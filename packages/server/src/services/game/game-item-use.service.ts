@@ -435,11 +435,6 @@ export async function restGameRulesetCharacter(
           held,
         );
         if (!rested.ok) throw new RestRefused(rested.reason);
-        const settled = settleRulesetSheetDying(context.definition, found.card.build, stored[key], rested.live, held, {
-          rest,
-        });
-        rested.live = settled.live;
-        rested.now = [rested.now, ...settled.said].join("; ");
         // What the player chose to use as it ends (1.789): Arcane Recovery's slots, after the rest.
         if (recover?.length) {
           const used = applyRulesetRestRecoveries(
@@ -456,6 +451,12 @@ export async function restGameRulesetCharacter(
           rested.live = (used.live ?? {}) as typeof rested.live;
           rested.now = [rested.now, ...used.now].join("; ");
         }
+        // Where dying is a value, whoever it all brought above 0 is no longer dying.
+        const settled = settleRulesetSheetDying(context.definition, found.card.build, stored[key], rested.live, held, {
+          rest,
+        });
+        rested.live = settled.live;
+        rested.now = [rested.now, ...settled.said].join("; ");
         let recharged: RulesetItemRecharge[] = [];
         const committed = book
           ? await applyGameInventoryChangeHeld(db, chatId, (stacks) => {

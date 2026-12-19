@@ -1615,7 +1615,8 @@ export type RulesetSheetRefusal =
   | "malformed";
 
 export type RulesetSheetOpResult =
-  | { ok: true; live: RulesetLiveState; now: string; build?: RulesetSheetBuild }
+  /** `harmed`: what it did dealt their health damage by itself, as a day passing may. */
+  | { ok: true; live: RulesetLiveState; now: string; build?: RulesetSheetBuild; harmed?: true }
   | { ok: false; reason: RulesetSheetRefusal };
 
 /** The op names a tag may spell. `heal` is an alias the tag layer folds into `restore`, and `cast`
@@ -1976,6 +1977,7 @@ export function applyRulesetSheetOp(
     );
     return `, ${pool.label}'s maximum back up by ${back}`;
   };
+  let harmed = false;
   /** Damage a condition deals its holder's health as days pass (1.750), and what of it the condition
    *  keeps off healing while it holds. Says how much it took. */
   const dayHarm = (condition: string, harm: { dice?: string; flat?: number; type?: string }, keeps: boolean) => {
@@ -1990,6 +1992,7 @@ export function applyRulesetSheetOp(
       amount += dice.flat;
     }
     if (amount <= 0) return 0;
+    harmed = true;
     const stored = own(next.pools, pool.key);
     const value = stored?.value ?? pool.value;
     const temp = stored?.temp ?? 0;
@@ -2049,6 +2052,7 @@ export function applyRulesetSheetOp(
     ok: true,
     live: normalizeLiveState(next),
     now: now.slice(0, MAX_NOW_LENGTH),
+    ...(harmed ? { harmed } : {}),
   });
 
   // Marking a wound track. Its own shape of the damage op, told apart by naming a track rather

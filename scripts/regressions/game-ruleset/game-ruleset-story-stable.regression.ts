@@ -188,15 +188,20 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
     doc.combat.dying.diesAt = { derived: "dies_at" };
   });
 
-  type Sheet = { hp?: number; stable?: true; conditions?: string[]; temp?: number } & Partial<
-    Record<"dying" | "wounded" | "doomed" | "owing", number>
-  >;
-  const at = ({ hp = 0, temp, stable, conditions = hp > 0 ? [] : ["unconscious"], ...tracks }: Sheet) =>
+  type Sheet = {
+    hp?: number;
+    stable?: true;
+    conditions?: string[];
+    temp?: number;
+    daySaves?: RulesetLiveState["daySaves"];
+  } & Partial<Record<"dying" | "wounded" | "doomed" | "owing", number>>;
+  const at = ({ hp = 0, temp, stable, daySaves, conditions = hp > 0 ? [] : ["unconscious"], ...tracks }: Sheet) =>
     ({
       pools: { hp: { value: hp, ...(temp ? { temp } : {}) } },
       tracks,
       conditions,
       ...(stable ? { stable } : {}),
+      ...(daySaves ? { daySaves } : {}),
     }) as never as RulesetLiveState;
   const body = defaultRulesetSheetBuild(rules);
   body.fields = { ...body.fields, hp_max: 20, level: 5 };
@@ -285,6 +290,79 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
       },
     },
     {
+      name: "a rest that ends wounded begins its count again, so what comes after it adds its own",
+      run: () => {
+        const tended = rulesOf((doc) =>
+          doc.rests.find((one: any) => one.id === "long").restore.push({ track: "wounded", to: 0 }),
+        );
+        const wounds = 'op="track" track="wounded" by="1"';
+        const rest = 'op="rest" rest="long"';
+        is(play({ hp: 9 }, [wounds, rest, hurt(30), heal(5)], tended), { hp: 5, dying: 0, wounded: 1 }, "by hand");
+        is(play({ dying: 1 }, [heal(5), rest, hurt(30), heal(5)], tended), { hp: 5, wounded: 1 }, "by the rule");
+      },
+    },
+    {
+      name: "a move by hand stops where upto says, beside the rule's own or alone",
+      run: () => {
+        const capped = (track: string, by: number, upTo: number) =>
+          `op="track" track="${track}" by="${by}" upto="${upTo}"`;
+        is(play({ dying: 1 }, [capped("dying", 3, 2)]), { dying: 2, dead: false }, "dying");
+        is(play({ dying: 2, wounded: 1 }, [capped("wounded", 2, 2)]), { dying: 2, wounded: 2 }, "wounded");
+        is(play({ dying: 3 }, [capped("dying", 2, 2)]), { dying: 3 }, "already past it");
+        is(play({ dying: 1 }, [hurt(3), capped("dying", 3, 2)]), { dying: 2 }, "after a blow");
+        is(play({ dying: 1 }, [capped("dying", 3, 2), hurt(3)]), { dying: 2 }, "before it");
+        is(play({ dying: 1 }, [capped("dying", 3, 2), hurt(3), hurt(3)]), { dying: 3, dead: false }, "and one more");
+      },
+    },
+    {
+      name: "harm dealt as days pass counts as a blow",
+      run: () => {
+        const owes = (harm?: { flat: number }): Sheet => ({
+          conditions: ["unconscious", "poisoned"],
+          daySaves: { poisoned: { save: "con_save", difficulty: 40, every: 1, ...(harm ? { harm } : {}) } },
+        });
+        const day = 'op="pass" days="1"';
+        is(play({ dying: 1, ...owes({ flat: 3 }) }, [day]), { hp: 0, dying: 2, stable: false }, "while dying");
+        is(play({ stable: true, ...owes({ flat: 3 }) }, [day]), { dying: 1, stable: false }, "while stable");
+        is(play({ ...owes({ flat: 9 }), hp: 3 }, [day]), { hp: 0, dying: 1 }, "dropped by it");
+        is(play({ dying: 1, ...owes() }, [day]), { dying: 1 }, "a failed save that deals nothing");
+        is(play({ dying: 1 }, [day]), { dying: 1 }, "a quiet day");
+        // What a condition deals as it ends is the same.
+        const midnight = rulesOf((doc) => {
+          const declared = doc.combat.conditions.find((one: any) => one.condition === "poisoned");
+          declared.onEnd = { harm: { flat: 4, type: "poison" } };
+        });
+        const ending = { ...at({ dying: 1, conditions: ["unconscious", "poisoned"] }), dayClocks: { poisoned: 1 } };
+        const done = applySheetCommandTags(`[sheet: who="Mara" ${day}]`, {
+          definition: midnight,
+          cards: [{ name: "Mara", build: body }],
+          playerName: "Mara",
+          live: { [KEY]: ending as never },
+        });
+        is(stands(done.live[KEY], midnight), { dying: 2 }, "as it ends");
+      },
+    },
+    {
+      name: "a limit that reads doomed is read once doomed is cleared, so the dead stay dead",
+      run: () => {
+        const reading = rulesOf((doc) => {
+          doc.sheet.derived.push({
+            id: "dies_at",
+            label: "Dies at",
+            op: "stepTable",
+            from: { liveTrack: "doomed" },
+            table: [
+              [0, 4],
+              [1, 3],
+            ],
+            section: "combat",
+          });
+          doc.combat.dying.diesAt = { derived: "dies_at" };
+        });
+        is(play({ dying: 1, doomed: 1 }, [hurt(3)], reading), dead, "2 of 2, then 4 of 4");
+      },
+    },
+    {
       name: "the Game Master moves dying by hand, and losing it so leaves them stable",
       run: () => {
         const up = play({ dying: 1 }, [dyingTo(3)]);
@@ -314,7 +392,7 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
       run: () => {
         const killed = play({ dying: 2, doomed: 1 }, [hurt(3)]);
         is(killed, dead, "3 of 3, doomed 1");
-        assert.match(killed.said[0]!, /Dying 4; Doomed 0; dead/);
+        assert.match(killed.said[0]!, /Doomed 0; Dying 4; dead/);
         is(stands(at({ dying: 4 })), { dead: true }, "a fight's death, doomed cleared");
         is(stands(at({ dying: 3 })), { dead: false }, "one short");
         is(stands(at({ dying: 3, doomed: 1 })), { dead: true }, "doomed 1 kills at 3");
@@ -540,7 +618,7 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
         });
         assert.ok(used.ok, JSON.stringify(used));
         is(stands(used.live), dead, "doomed to the limit");
-        assert.match(rulesetItemUseLine(used.said), /Dying 4; Doomed 0; Unconscious on; dead/);
+        assert.match(rulesetItemUseLine(used.said), /Doomed 0; Dying 4; Unconscious on; dead/);
       },
     },
     {
