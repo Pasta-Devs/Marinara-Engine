@@ -45,6 +45,7 @@ import {
   readRulesetLive,
 } from "./live-state.js";
 import { rulesetSheetDead } from "./combat-bridge.js";
+import { settleRulesetSheetDying } from "./sheet-dying.js";
 import { applyRulesetPrepare, rulesetPreparableEntry } from "./prepare.js";
 import type { RulesetBuilderState } from "./sheet-builder.js";
 
@@ -467,6 +468,12 @@ export function applySheetCommandTags(
     op.op === "track" &&
     failures !== undefined &&
     (plain(op.track) === plain(failures) || (!!failuresLabel && plain(op.track) === plain(failuresLabel)));
+  const dyingValue = dyingRule?.kind === "value" ? dyingRule : undefined;
+  const namesTrack = (op: RulesetSheetOp, id: string | undefined) => {
+    if (op.op !== "track" || id === undefined) return false;
+    const label = ctx.definition.sheet.live.tracks.find((track) => track.id === id)?.label;
+    return plain(op.track) === plain(id) || (!!label && plain(op.track) === plain(label));
+  };
   const healsHealth = (card: SheetCommandCard, op: RulesetSheetOp) =>
     (op.op === "restore" || op.op === "temp") &&
     healthPoolOf !== undefined &&
@@ -482,7 +489,18 @@ export function applySheetCommandTags(
   // Nor are conditions put on them (laptop 0706 Party B: Restrained set on a dead Lyra): the dead are
   // past them, and a revival that takes Unconscious or Prone off is the one change that reaches them.
   const raisesDead = (card: SheetCommandCard, op: RulesetSheetOp) =>
-    op.op === "rest" || op.op === "condition" || wipesFailures(op) || healsHealth(card, op);
+    op.op === "rest" ||
+    op.op === "condition" ||
+    wipesFailures(op) ||
+    namesTrack(op, dyingValue?.track) ||
+    namesTrack(op, dyingValue?.doomed) ||
+    healsHealth(card, op);
+  // Where dying is a value it is moved by hand, so only all of it cleared is a revival's clearing.
+  const clearsDying = (card: SheetCommandCard, op: RulesetSheetOp) => {
+    if (op.op !== "track" || !dyingValue || !namesTrack(op, dyingValue.track)) return wipesFailures(op);
+    const now = trackOf(card, live[normalizeCharacterLookupName(card.name)], dyingValue.track)?.value ?? 0;
+    return (op.to ?? now + (op.by ?? 0)) <= 0;
+  };
 
   // The dying rule's counts outside a fight (a hero stabilised in the
   // story stayed dying and rolled death saves again in the next fight, and the Game Master wrote two
@@ -526,10 +544,34 @@ export function applySheetCommandTags(
     const to = op.to ?? now + (op.by ?? 0);
     return to > now;
   };
+  /** What a dying kept as a value makes of a command just applied. */
+  const settleDyingValue = (
+    card: SheetCommandCard,
+    op: RulesetSheetOp,
+    before: unknown,
+    result: RulesetSheetOpResult,
+  ): RulesetSheetOpResult => {
+    const key = normalizeCharacterLookupName(card.name);
+    // What is stored rather than what came back, which a use that cost nothing leaves empty.
+    const after = live[key];
+    if (!result.ok || !after) return result;
+    const settled = settleRulesetSheetDying(ctx.definition, card.build, before, after, card.items, {
+      hurt: hurtsHealth(card, op),
+      raises: revived.has(key) && raisesDead(card, op),
+      setsWounded:
+        op.op === "rest" &&
+        !!dyingValue?.wounded &&
+        !!restNamed(op.rest)?.restore.some((step) => step.track === dyingValue.wounded),
+    });
+    if (settled.live === after) return result;
+    store(key, settled.live);
+    return { ...result, live: settled.live, now: [result.now, ...settled.said].join("; ") };
+  };
   /** What the dying rule makes of a command just applied: the failures a blow while down marks, the
    *  stable the full successes make, and stable lost again. */
   const settleDying = (card: SheetCommandCard, op: RulesetSheetOp, before: unknown, result: RulesetSheetOpResult) => {
-    if (!result.ok || !dying || dying.kind !== "saves") return result;
+    if (dying?.kind === "value") return settleDyingValue(card, op, before, result);
+    if (!result.ok || !dying) return result;
     let state = result.live;
     const said: string[] = [];
     const at = (track: string, value: number) => {
@@ -600,7 +642,7 @@ export function applySheetCommandTags(
         : undefined;
       for (const card of targets.cards) {
         const key = normalizeCharacterLookupName(card.name);
-        if (wipesFailures(op)) wiped.add(key);
+        if (clearsDying(card, op)) wiped.add(key);
         if (op.op === "restore" && healsHealth(card, op)) healed.add(key);
         if (rest && !restedAlready(key, rest.id))
           restsTaken.set(key, new Set([...(restsTaken.get(key) ?? []), rest.id]));

@@ -25,6 +25,7 @@ import type {
 } from "../../schemas/ruleset.schema.js";
 import { applyRulesetFightItemChanges } from "../ruleset-combat/ammo.js";
 import { rulesetSheetDead } from "./combat-bridge.js";
+import { settleRulesetSheetDying } from "./sheet-dying.js";
 import {
   parseRulesetCombatDice,
   rulesetChargesStart,
@@ -623,6 +624,18 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     }
     againSaid = { save: save?.label ?? again.save.save, ...rolled, harms };
   }
+  // Where dying is a value, what it did to them may have dropped them, woken them or killed them.
+  const settled = settleRulesetSheetDying(
+    definition,
+    user.build,
+    user.live,
+    (live ?? {}) as RulesetLiveState,
+    carried,
+    { hurt: parts.some((part) => part.kind === "harm" && !!part.amount), raises: !!use.revives },
+  );
+  live = settled.live;
+  const told = parts.filter((part) => part.now !== undefined).at(-1);
+  if (told) told.now = [told.now, ...settled.said].join("; ");
   const usesLeftNow = {
     ...(ownNow !== undefined ? { [String(ownPlace)]: ownNow - 1 } : {}),
     ...(again ? { a: Math.min(100, usedBefore + 1) } : {}),
