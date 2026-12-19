@@ -375,6 +375,7 @@ try {
     assert.equal(text.split("Present message range in the context is:").length, 2, `${label}: once\n${text}`);
     const block = /<context>\s*Present message range in the context is: #\d+–#\d+[^]*?<\/context>/u.exec(text);
     assert(block, `${label}: in the context block\n${text}`);
+    assert(text.includes("The ship left port."), `${label}: has the recent summary\n${text}`);
     assert(text.indexOf("The ship left port.") < block.index, `${label}: not in the summary`);
     assert(block.index < text.indexOf("Where is the dragon?"), `${label}: before the newest message\n${text}`);
     assert(block.index > text.indexOf("S6."), `${label}: after the rest of the history\n${text}`);
@@ -427,6 +428,16 @@ try {
     ["reply", await reply(presetless)],
   ] as const) {
     assertRange(text, `${label}, no preset`);
+  }
+
+  // A dry run that adds the wrappers itself closes the history before the context block.
+  for (const injectTrackers of [false, true]) {
+    const wrapped = await dryRun(presetless, { wrapLastMessage: true, injectTrackers });
+    assert.match(
+      wrapped,
+      /<chat_history>[^]*<\/chat_history>\s*<context>\s*Present message range[^<]*<\/context>\s*<last_message>/u,
+      wrapped,
+    );
   }
 
   // A narrator message at the end is the newest one, so the line goes before it, not before your last message.

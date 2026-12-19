@@ -100,7 +100,8 @@ export function wrapConversationHistoryAndLastMessageInPlace(
   // - Wrap that final message as last_message
   const lastMessageIdx = convoEnd;
   const historyStartIdx = convoStart;
-  const historyEndIdx = lastMessageIdx - 1;
+  // The message before it, skipping what was injected in between, such as the `<context>` block.
+  const historyEndIdx = historyIndexes.length > 0 ? (historyIndexes.at(-2) ?? -1) : lastMessageIdx - 1;
 
   // 1) Only apply the normal preset-style wrapping if it's not already present.
   if (!hasPresetWrapping) {

@@ -1514,8 +1514,9 @@ function SectionsTab({
               `/prompts/${presetId}/full`,
             );
             const savedGroups = new Map((saved.groups ?? []).map((group: any) => [group.id, group]));
-            const savedIds = saved.sections.map((section: any) => String(section.id));
-            const storedOrder = (() => {
+            const byId = new Map(saved.sections.map((section: any) => [String(section.id), section]));
+            // A stored section that is not in the order is not sent, so it stays out of it.
+            const ordered = (() => {
               try {
                 const raw = saved.preset.sectionOrder;
                 const order = Array.isArray(raw) ? raw : JSON.parse(String(raw ?? "[]"));
@@ -1523,9 +1524,7 @@ function SectionsTab({
               } catch {
                 return [];
               }
-            })().filter((id: string) => savedIds.includes(id));
-            const ordered = [...storedOrder, ...savedIds.filter((id: string) => !storedOrder.includes(id))];
-            const byId = new Map(saved.sections.map((section: any) => [String(section.id), section]));
+            })().filter((id: string) => byId.has(id));
             const sectionIds = ordered.filter((id: string) => id !== created.id);
             const besideFirstActive = (markerType: MarkerType, offset: 0 | 1) => {
               const index = sectionIds.findIndex((id: string) => {

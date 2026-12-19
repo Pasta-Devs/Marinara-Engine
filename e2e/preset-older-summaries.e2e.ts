@@ -37,7 +37,9 @@ for (const { name, sections, expected } of cases) {
       })
     ).json()) as { id: string };
     try {
-      for (const type of sections) {
+      const ids: string[] = [];
+      // The last one is stored but left out of the order, so it is never sent. Adding a section must not bring it back.
+      for (const type of [...sections, "persona"]) {
         const created = await request.post(`/api/prompts/${preset.id}/sections`, {
           data: {
             identifier: type,
@@ -49,7 +51,12 @@ for (const { name, sections, expected } of cases) {
           },
         });
         expect(created.ok(), await created.text()).toBeTruthy();
+        ids.push(((await created.json()) as { id: string }).id);
       }
+      const reordered = await request.put(`/api/prompts/${preset.id}/sections/reorder`, {
+        data: { sectionIds: ids.slice(0, -1) },
+      });
+      expect(reordered.ok(), await reordered.text()).toBeTruthy();
       await openPreset(page, preset.id);
       await page.locator(".mari-editor-toolbar").getByRole("button", { name: "Add Section", exact: true }).click();
       const row = page.locator('[data-pick-row][title="Older Summaries"]');
