@@ -28,6 +28,12 @@ export function rulesetDyingLimit(diesAt: number, doomed: number): number {
   return Math.max(0, diesAt - doomed);
 }
 
+/** The number dying kills at with nothing doomed: what the rule says, but never more than the dying track
+ *  can read, as a sheet could not tell somebody dead past its most from somebody dying at it. At least 1. */
+export function rulesetUndoomedDiesAt(diesAt: number, trackMax: number): number {
+  return Math.max(1, Math.min(diesAt, trackMax));
+}
+
 /** The band a flat check lands in: 10 or more either side of the difficulty is a critical one, and
  *  then the die's highest face moves it a band up and its lowest a band down. */
 export function recoveryBand(kept: number, difficulty: number, sides: number): RulesetRecoveryBand {
@@ -43,21 +49,28 @@ export function rulesetDyingValue(definition: RulesetDefinition): RulesetCombatD
   return dying?.kind === "value" ? dying : undefined;
 }
 
+function sheetTrack(definition: RulesetDefinition, combatant: RulesetCombatant, track: string | undefined) {
+  if (!combatant.sheet || track === undefined) return undefined;
+  const { build, live, items } = combatant.sheet;
+  return readRulesetLive(definition, build, live, items).tracks.find((entry) => entry.id === track);
+}
+
 /** Where a live track of a combatant's own sheet stands, 0 with no sheet or no such track. */
 export function rulesetTrackValue(
   definition: RulesetDefinition,
   combatant: RulesetCombatant,
   track: string | undefined,
 ): number {
-  if (!combatant.sheet || track === undefined) return 0;
-  const { build, live, items } = combatant.sheet;
-  return readRulesetLive(definition, build, live, items).tracks.find((entry) => entry.id === track)?.value ?? 0;
+  return sheetTrack(definition, combatant, track)?.value ?? 0;
 }
 
-/** The number dying kills this combatant at with nothing doomed about them: `diesAt` alone, at least 1. */
+/** The number dying kills this combatant at with nothing doomed about them: `diesAt` alone, as far as
+ *  their own dying track goes. */
 export function rulesetUndoomedLimit(definition: RulesetDefinition, combatant: RulesetCombatant): number {
-  const diesAt = rulesetDyingValue(definition)?.diesAt;
-  return Math.max(1, (typeof diesAt === "object" ? rulesetSheetValue(definition, combatant, diesAt) : diesAt) ?? 1);
+  const dying = rulesetDyingValue(definition);
+  const diesAt =
+    typeof dying?.diesAt === "object" ? rulesetSheetValue(definition, combatant, dying.diesAt) : dying?.diesAt;
+  return rulesetUndoomedDiesAt(diesAt ?? 1, sheetTrack(definition, combatant, dying?.track)?.max ?? Infinity);
 }
 
 /** The number dying kills this combatant at now: `diesAt` less doomed, never below 0. */

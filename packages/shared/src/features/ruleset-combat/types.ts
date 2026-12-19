@@ -2777,7 +2777,7 @@ export interface RulesetEncounterState {
   dyingIsValue?: true;
   /** Who dropped to 0 in the turn being taken, in order, where dying is a value (1.875): they make no
    *  recovery check in it, and as it ends their turns move to just before it where the ruleset says so. */
-  dropped?: string[];
+  droppedThisTurn?: string[];
   order: string[];
   combatants: RulesetCombatant[];
   /** The events the fight opened with, so a caller printing a log never rebuilds them. */

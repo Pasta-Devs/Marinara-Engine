@@ -2807,7 +2807,7 @@ function clearDyingTracks(
 function startDying(ctx: RulesetCombatContext, target: RulesetCombatant, critical: boolean): void {
   const dying = rulesetDyingValue(ctx.definition);
   if (!dying) return;
-  if (!ctx.state.dropped?.includes(target.id)) (ctx.state.dropped ??= []).push(target.id);
+  if (!ctx.state.droppedThisTurn?.includes(target.id)) (ctx.state.droppedThisTurn ??= []).push(target.id);
   moveDying(ctx, target, "down", 0, rulesetDyingFrom(ctx.definition, target, dying, critical));
 }
 
@@ -2887,7 +2887,7 @@ function loseDying(
 function recoveryCheck(ctx: RulesetCombatContext, actor: RulesetCombatant): void {
   const dying = rulesetDyingValue(ctx.definition);
   // Not in the turn they dropped in: they were not dying as it started.
-  if (!dying || ctx.state.dropped?.includes(actor.id)) return;
+  if (!dying || ctx.state.droppedThisTurn?.includes(actor.id)) return;
   // Stable in place of the roll (1.688).
   if (
     rulesetActiveConditions(ctx.definition, ctx.combat, actor, ctx.state).some((entry) => entry.stabilizesWhenDying)
@@ -2916,8 +2916,8 @@ function recoveryCheck(ctx: RulesetCombatContext, actor: RulesetCombatant): void
  */
 function moveDropped(ctx: RulesetCombatContext): void {
   const { state } = ctx;
-  const dropped = state.dropped ?? [];
-  delete state.dropped;
+  const dropped = state.droppedThisTurn ?? [];
+  delete state.droppedThisTurn;
   if (!rulesetDyingValue(ctx.definition)?.movesInitiative) return;
   const acting = currentRulesetActor(state);
   for (const id of dropped) {
@@ -5693,6 +5693,14 @@ function removeCondition(
   // Already gone, with what it was put on with (1.202): a loop over a list read before that is not
   // told twice.
   if (!removed && !rulesetCombatConditions(ctx.definition, target).includes(condition)) return;
+  // Down at 0 where dying is a value (1.875), only waking or dying takes it off: what else held it is
+  // over, and they still lie there.
+  if (heldDown(ctx.definition, target, condition) && !target.defeated) {
+    const over = removed ? rulesetHeldEntries(removed) : [];
+    leaveHeldDown(target, condition);
+    for (const entry of over) entryEnded(ctx, target, entry, reason);
+    return;
+  }
   const beneath = removed ? rulesetHeldEntries(removed).slice(1) : [];
   target.tracked = target.tracked.filter((entry) => entry.condition !== condition);
   // What it kept off a block's healing, healable again (1.750). A sheet's is given back by its sheet.
@@ -5810,8 +5818,13 @@ function removeCondition(
 
 /** The condition somebody down is in, which harm neither ends nor tests where dying is a value (1.875):
  *  2e's Unconscious ends as its holder is damaged, and somebody at 0 stays unconscious. */
-function heldDown(ctx: RulesetCombatContext, target: RulesetCombatant, condition: string): boolean {
-  return target.down && rulesetDyingValue(ctx.definition)?.condition === condition;
+function heldDown(definition: RulesetDefinition, target: RulesetCombatant, condition: string): boolean {
+  return target.down && rulesetDyingValue(definition)?.condition === condition;
+}
+
+/** That condition with nothing left of a clock, a save or anybody who put it on. */
+function leaveHeldDown(target: RulesetCombatant, condition: string): void {
+  target.tracked = target.tracked.map((entry) => (entry.condition === condition ? { condition, rounds: null } : entry));
 }
 
 /** Damage ends or tests a condition now; source-side harm waits until the whole step lands (1.125).
@@ -5846,7 +5859,7 @@ function endConditionsOnHarm(
         });
       }
     }
-    if (heldDown(ctx, target, condition)) continue;
+    if (heldDown(ctx.definition, target, condition)) continue;
     if (dealt > 0 && rule?.endsWhen?.includes("damaged")) {
       removeCondition(ctx, target, condition, "damage");
       continue;
@@ -5917,7 +5930,7 @@ function endConditionsOnHarm(
   }
   return () => {
     for (const entry of endings) {
-      if (!stillOn(target, entry) || heldDown(ctx, target, entry.condition)) continue;
+      if (!stillOn(target, entry) || heldDown(ctx.definition, target, entry.condition)) continue;
       if (betrayed.has(entry)) endEntry(ctx, target, entry, "harmed");
       else removeCondition(ctx, target, entry.condition, "harmed");
     }
@@ -5945,7 +5958,8 @@ function endConditionsOnDamage(ctx: RulesetCombatContext, target: RulesetCombata
   );
   if (ending.size === 0) return;
   for (const condition of rulesetCombatConditions(ctx.definition, target)) {
-    if (ending.has(condition) && !heldDown(ctx, target, condition)) removeCondition(ctx, target, condition, "damage");
+    if (ending.has(condition) && !heldDown(ctx.definition, target, condition))
+      removeCondition(ctx, target, condition, "damage");
   }
 }
 
@@ -11763,11 +11777,14 @@ export function liftRulesetFightEffects(
   const events: RulesetCombatEvent[] = [];
   const lift = (combatant: RulesetCombatant, condition: string, reason: "recovered" | "expired" | "linked") => {
     if (!combatant.tracked.some((entry) => entry.condition === condition) && reason === "linked") return;
-    combatant.tracked = combatant.tracked.filter((entry) => entry.condition !== condition);
-    if (combatant.sheet) writeRulesetSheet(definition, combatant, { op: "condition", condition, active: false });
-    // Taken off the fallen too, but not told: a body does not recover from being dazed.
-    if (!combatant.defeated || combatant.away)
-      events.push({ type: "condition", targetId: combatant.id, condition, active: false, reason });
+    if (heldDown(definition, combatant, condition) && !combatant.defeated) leaveHeldDown(combatant, condition);
+    else {
+      combatant.tracked = combatant.tracked.filter((entry) => entry.condition !== condition);
+      if (combatant.sheet) writeRulesetSheet(definition, combatant, { op: "condition", condition, active: false });
+      // Taken off the fallen too, but not told: a body does not recover from being dazed.
+      if (!combatant.defeated || combatant.away)
+        events.push({ type: "condition", targetId: combatant.id, condition, active: false, reason });
+    }
     // What was put on to last only as long as it goes with it (1.202), clock or none.
     for (const entry of rulesetAllEntries(combatant)) if (entry.endsWith === condition) unlink(combatant, entry);
   };
@@ -20598,6 +20615,7 @@ function beginNextTurn(
   again = false,
 ): void {
   savesMovedNow(ctx);
+  // Again, for whoever a signature action bought in the window between the two turns has dropped.
   moveDropped(ctx);
   // A turn put in after another (1.320), the Hourglass's, is taken once and leaves the order again.
   // Taken, or passed over by somebody who could not take it.

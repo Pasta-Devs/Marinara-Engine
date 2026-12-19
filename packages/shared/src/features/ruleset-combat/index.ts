@@ -61,6 +61,7 @@ export {
   RULESET_RECOVERY_CHANGE,
   rulesetDiesAt,
   rulesetDyingLimit,
+  rulesetUndoomedDiesAt,
   rulesetUndoomedLimit,
   type RulesetRecoveryBand,
 } from "./dying-value.js";

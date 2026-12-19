@@ -28,6 +28,8 @@ import {
   rulesetReleaseHeldGround,
   rulesetSheetBuildSchema,
   rulesetUndoomedLimit,
+  rulesetWindowOptions,
+  settleRulesetFledFight,
   type RulesetCatalogEntry,
   type RulesetCombatEvent,
   type RulesetDefinition,
@@ -227,6 +229,15 @@ const diehard = parsed(
   }),
 );
 
+/** The same limit of 5 over a track that stops at 4. */
+const short = parsed(
+  fightRules((dying, doc) => {
+    doc.sheet.derived.find((one: any) => one.id === "dies_at").of = [{ field: "level" }];
+    doc.sheet.live.tracks.find((one: any) => one.id === "dying").max = 4;
+    dying.diesAt = { derived: "dies_at" };
+  }),
+);
+
 const spell = (id: string, mechanics: Record<string, unknown>) =>
   ({
     id,
@@ -260,6 +271,7 @@ const foeBlock = (health = 500) =>
     actions: [
       action("smash", { toHit: 10, damage: { count: 1, sides: 6, flat: 47 } }),
       action("mend", { targets: "any", heal: { count: 0, sides: 0, flat: 6 } }),
+      action("sleep", { autoHit: true, applies: [{ condition: "unconscious", duration: { rounds: 2 } }] }),
       action("burst", {
         autoHit: true,
         damage: { count: 0, sides: 0, flat: 50 },
@@ -620,6 +632,38 @@ test("a limit of 5 off the sheet, with doomed 0, 1 and 3: dies at 5, 4 and 2", (
   assert.equal(dyingOf(check({ dying: 3 }, 8, diehard).events)[0]!.result, "dying", "4 of 5");
 });
 
+test("a limit past the track's most is the track's most: dead there, and dead in the next fight", () => {
+  for (const doomed of [0, 1]) {
+    const step = check({ dying: 3 - doomed, doomed }, 8, short);
+    const [event] = dyingOf(step.events);
+    assert.deepEqual([event!.to, event!.diesAt, event!.result], [4 - doomed, 4 - doomed, "dead"]);
+    assert.equal(rulesetUndoomedLimit(short, who(step.state, "a")), 4);
+    const [dying, wounded, left] = tracksOf(step.state, "a");
+    assert.deepEqual([dying, left], [4, 0]);
+    const again = who(fight({ a: down({ dying, wounded, doomed: left }) }, short), "a");
+    assert.ok(again.defeated && !again.dying);
+  }
+  assert.ok(!who(fight({ a: down({ dying: 3 }) }, short), "a").defeated, "one short of it they live");
+});
+
+test("a sleep that runs out on somebody at 0 leaves them unconscious, until they wake", () => {
+  const slept = act(fight({ a: down({ dying: 3 }) }), "sleep", "a").state;
+  assert.equal(who(slept, "a").tracked.find((one) => one.condition === "unconscious")!.rounds, 2);
+  // The fight over first takes the sleep off them, and not what lying at 0 is.
+  assert.ok(holds(settleRulesetFledFight(rules, slept, dice()).state, "a"), "the fight over");
+  // Two of their turns, each with a check they make: dying 3, 2, 1.
+  let state = slept;
+  for (let turn = 0; turn < 8; turn++) state = next(state, [14]).state;
+  assert.deepEqual(tracksOf(state, "a"), [1, 0, 0]);
+  assert.equal(hp(state, "a"), 0);
+  assert.ok(holds(state, "a"), "run out");
+  assert.ok(!who(state, "a").tracked.some((one) => one.rounds !== null), "and its clock with it");
+  assert.ok(!holds(act(as(state, "foe"), "mend", "a").state, "a"), "healed, they wake");
+  // Standing, a sleep runs out as ever.
+  const standing = act(fight(), "sleep", "a").state;
+  assert.ok(holds(standing, "a") && !holds(play(standing, 14).state, "a"));
+});
+
 test("doomed reaching the limit kills somebody standing", () => {
   const short = act(as(fight({ a: { doomed: 2 } }), "b"), "doom", "a");
   assert.deepEqual(tracksOf(short.state, "a"), [0, 0, 3], "dies at 1, and is not dying");
@@ -767,6 +811,63 @@ test("two dropped in one turn keep their order, and a turn put in after it stays
   const { state, told } = play(again, 5);
   assert.deepEqual(told, ["b", "b", "c", "a", "a checks", "foe"]);
   assert.deepEqual(state.order, ["b", "c", "a", "foe"]);
+});
+
+test("dropped between two turns: their own is not the next, and comes after everybody else's", () => {
+  const start = fight();
+  const foe = who(start, "foe");
+  foe.signature = { points: 1, max: 1 };
+  foe.actions.push({ ...foe.actions[0]!, id: "lash", label: "lash", signature: { cost: 1 } });
+  const asked = next(as(start, "a")).state;
+  assert.deepEqual(
+    [asked.window?.kind, asked.window?.trigger.kind, asked.window?.waiting],
+    ["signature", "between-turns", ["foe"]],
+  );
+  // b is next, and goes down before their turn begins.
+  const lash = rulesetWindowOptions(rules, asked, "foe").find((one) => one.label === "lash")!;
+  const step = applyRulesetCombatChoice(
+    rules,
+    asked,
+    { actorId: "foe", optionId: lash.id, targetIds: ["b"], window: asked.window!.id },
+    dice(12),
+  );
+  assert.deepEqual(tracksOf(step.state, "b"), [1, 0, 0]);
+  assert.deepEqual(
+    of(step.events, "turn").map((one) => one.actorId),
+    ["c"],
+  );
+  assert.deepEqual(step.state.order, ["b", "a", "c", "foe"]);
+  assert.deepEqual(play(step.state, 2).told, ["foe", "b", "b checks"]);
+});
+
+test("dropped by what a foe had readied, in an ally's turn: just before that ally's", () => {
+  const readying = parsed(fightRules((_dying, doc) => (doc.combat.readying = { budget: "reaction" })));
+  const start = fight({}, readying);
+  const foe = who(start, "foe");
+  foe.budgets.action = 1;
+  const wait = rulesetCombatOptions(readying, start, "foe").find(
+    (one) => one.ready?.label === "burst" && one.ready.on === "acts",
+  )!;
+  const waiting = applyRulesetCombatChoice(
+    readying,
+    start,
+    { actorId: "foe", optionId: wait.id, targetIds: [] },
+    dice(),
+  ).state;
+  const asked = act(as(waiting, "b"), "doom", "b", [], readying).state;
+  assert.equal(asked.window?.trigger.kind, "readied");
+  const [option] = rulesetWindowOptions(readying, asked, "foe");
+  const step = applyRulesetCombatChoice(
+    readying,
+    asked,
+    { actorId: "foe", optionId: option!.id, targetIds: ["c"], window: asked.window!.id },
+    dice(8),
+  );
+  assert.deepEqual(of(step.events, "refused"), []);
+  assert.deepEqual(tracksOf(step.state, "c"), [1, 0, 0]);
+  const { state, told } = play(step.state, 4, readying);
+  assert.deepEqual(told, ["foe", "a", "c", "c checks", "b"]);
+  assert.deepEqual(state.order, ["a", "c", "b", "foe"]);
 });
 
 test("the number that places them goes with them, so whoever is called later is placed around it", () => {
