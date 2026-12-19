@@ -1324,6 +1324,19 @@ try {
       },
     },
     {
+      name: "a failed read of the inactive cards still saves the active characters (#11164)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const { deps } = fakeDeps({}, { chatId: tracker.chatId });
+        deps.trackers.characters.loadInactiveCards = async () => {
+          throw new Error("read failed");
+        };
+        await applyAgentResultEffect(characterResult, deps);
+        const rows = JSON.parse(String((await tracker.snapshot()).presentCharacters)) as Array<Record<string, unknown>>;
+        assert.equal(rows.find((row) => row.name === "Alice")?.characterId, "card-alice");
+      },
+    },
+    {
       name: "a cast member of an active card doesn't wear an inactive namesake's picture (#11164)",
       run: async () => {
         const tracker = await trackerChat();

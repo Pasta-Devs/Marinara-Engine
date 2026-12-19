@@ -103,7 +103,13 @@ export function stripServerOwnedCharacterFields(presentCharacters: unknown): unk
 /** Every card in the chat, the active ones first: tracked rows link to switched-off characters too. */
 async function loadChatCards(deps: AgentResultEffectDeps): Promise<CharacterTrackerTarget["cards"]> {
   const target = deps.trackers.characters;
-  const inactive = (await target.loadInactiveCards?.()) ?? [];
+  let inactive: CharacterTrackerTarget["cards"] = [];
+  try {
+    inactive = (await target.loadInactiveCards?.()) ?? [];
+  } catch (err) {
+    // Without them the active characters are still worth saving.
+    logger.warn(err, "[agent-effects] character-tracker could not load the inactive cards origin=%s", deps.origin);
+  }
   return [...target.cards, ...inactive.map((card) => ({ ...card, inactive: true }))];
 }
 
