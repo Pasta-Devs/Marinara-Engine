@@ -57,6 +57,20 @@ O tym, co mieści się w jednej turze, decyduje zestaw zasad.
 
 Stan to trwały efekt nałożony na uczestnika walki. Zależnie od zestawu zasad może utrudniać lub ułatwiać twoje rzuty obronne (rzuty na oparcie się efektowi), zmniejszać o połowę wszystkie rodzaje obrażeń, nie pozwalać ci atakować tego, kto go nałożył, ani się do niego zbliżać albo znikać, gdy tamten padnie. Może też zmieniać liczbę: dodawać do obrony, dodawać albo odejmować kości w atakach, rzutach obronnych i testach przeciwstawnych albo cię spowalniać. Dziennik pokazuje każdy taki stan obok rzutu, który zmienił, a szanse w menu go uwzględniają. Niektóre stany trwają do początku twojej następnej tury albo tylko do najbliższego ataku lub rzutu obronnego, którego dotyczą. Zestaw zasad może też liczyć coś takiego jak wyczerpanie na torze w twoim arkuszu, tak że każdy poziom nieco pogarsza sytuację, dopóki trwa.
 
+## Gdy postać upada
+
+Niektóre zestawy zasad liczą umieranie jako jedną liczbę, która rośnie i maleje, zamiast rzutów, które gromadzą się jako sukcesy i porażki. Karta stanu pokazuje licznik jako etykietę i rząd kropek, po jednej na każdy krok do śmierci, wypełnionych do miejsca, w którym stoi postać. W kolejności tur wiersz postaci też to mówi, a kropki pojawiają się po otwarciu wiersza. Czytnik ekranu mówi "Dying 2 of 4", a dziennik używa tego samego brzmienia. Nazwy należą do zestawu zasad, tak samo jak etykiety postaci, która została wcześniej zraniona (zranienie), i postaci, nad którą ciąży wyrok (zagłada). Każda pokazuje się tylko wtedy, gdy jest powyżej 0.
+
+- **Upadek.** Przy 0 punktów życia postać zaczyna umierać od liczby, którą ustala zestaw zasad, na przykład 1, albo od wyższej, na przykład 2 po trafieniu krytycznym. Zranienie się do tego dodaje, więc postać, która umierała już wcześniej, następnym razem upada niżej. Większość zestawów zasad sprawia też, że postać jest nieprzytomna, i przesuwa jej turę tuż przed turę, w której upadła. Pojedynczy ogromny cios nie zabija od razu pod tą regułą.
+- **Test odzyskiwania sił.** Na początku tury umierającej postaci Marinara rzuca zwykły test przeciw liczbie, która rośnie wraz z licznikiem. Nie rzucasz go ty i nie możesz go pominąć. Sukces obniża licznik, a krytyczny sukces obniża go o 2. Porażka go podnosi, a krytyczna porażka podnosi go o 2. Wynik jest krytyczny, gdy leży 10 lub więcej ponad tą liczbą albo pod nią, a wtedy najwyższa ściana kości czyni go o stopień lepszym, a najniższa o stopień gorszym. Dziennik pokazuje rzut, liczbę, którą trzeba było osiągnąć, i zmianę: "Mira's recovery check: 15 against 12, success. Dying 2 to 1."
+- **Obrażenia w czasie powalenia.** Każdy cios podnosi licznik o tyle, ile mówi zestaw zasad, a trafienie krytyczne może podnieść go bardziej.
+- **Dojście do 0.** Jeśli licznik spadnie do 0, postać przestaje umierać, a zranienie rośnie o 1, ale postać zostaje powalona przy 0 punktach życia i nie wykonuje już testów. Sojusznik nadal może ją uleczyć, a cios znów zaczyna umieranie.
+- **Leczenie.** Leczenie powyżej 0 punktów życia budzi postać, która działa w następnej turze. Jeśli jeszcze umierała, umieranie się kończy, a zranienie rośnie o 1. Postać, która była już ustabilizowana, zachowuje zranienie, które dostała, gdy licznik doszedł do 0.
+- **Śmierć.** Gdy licznik osiągnie próg zestawu zasad, postać nie żyje. Zagłada ten próg obniża.
+- **Nikt nie stoi.** Walka jest przegrana, gdy nikt w twojej drużynie nie stoi, nawet jeśli ktoś nadal umiera. Trwa dalej tylko wtedy, gdy umierająca postać regeneruje zdrowie i może to ją postawić na nogi.
+
+Zdrowie, obrażenia i liczniki są zapisywane w arkuszu w miarę zmian, tak jak przy reszcie walki. To, co twój zestaw zasad zostawia po stronie GM, na przykład kończenie zranienia leczeniem lub odpoczynkiem, nadal rozstrzyga GM.
+
 ## Zestawy z pulą kości
 
 Zestaw zasad, którego testy polegają na rzucie garścią kości i liczeniu tych, które osiągnęły próg, walczy w ten sam sposób.

@@ -57,6 +57,20 @@ O conjunto de regras decide o que cabe em um turno.
 
 Uma condição é um efeito duradouro sobre um combatente. Dependendo do conjunto de regras, ela pode dificultar ou facilitar as suas salvaguardas (rolagens para resistir a um efeito), reduzir pela metade todo tipo de dano, impedir você de atacar quem a aplicou ou de se aproximar dessa pessoa, ou terminar quando ela cair. Ela também pode mudar um número: somar à sua defesa, acrescentar ou tirar dados dos seus ataques, salvaguardas e disputas, ou deixar você mais lento. O registro mostra cada uma ao lado da rolagem que ela mudou, e as chances do menu a levam em conta. Algumas duram até o início do seu próximo turno, ou só até o próximo ataque ou salvaguarda a que se aplicam. Um conjunto de regras também pode contar algo como exaustão em uma trilha da sua ficha, de modo que cada nível piora um pouco as coisas enquanto durar.
 
+## Quando um personagem cai
+
+Alguns conjuntos de regras contam o morrer como um único número que sobe e desce, em vez de rolagens que se acumulam como sucessos e falhas. O card de status mostra o contador como um rótulo e uma fileira de pontos, um para cada passo até a morte, preenchidos até onde o personagem está. Na ordem dos turnos, a linha do personagem também diz isso, e os pontos aparecem quando você abre a linha. Um leitor de tela diz "Dying 2 of 4", e o registro usa a mesma redação. Os nomes são os do próprio conjunto de regras, assim como os rótulos de um personagem que já foi ferido antes (ferido) e de um com uma condenação sobre ele (condenado). Cada um só aparece quando está acima de 0.
+
+- **Cair.** Com 0 pontos de vida, o personagem começa a morrer no número que o conjunto de regras define, por exemplo 1, ou em um mais alto, como 2 depois de um acerto crítico. Ferido soma a isso, então um personagem que já estava morrendo antes cai mais fundo da próxima vez. A maioria dos conjuntos também deixa o personagem inconsciente e move o turno dele para logo antes do turno em que caiu. Um único golpe enorme não mata de imediato sob esta regra.
+- **O teste de recuperação.** No início do turno do personagem que está morrendo, o Marinara rola um teste simples contra um número que sobe com o contador. Você não o rola e não pode pulá-lo. O sucesso diminui o contador, e um sucesso crítico o diminui em 2. A falha o aumenta, e uma falha crítica o aumenta em 2. Um resultado é crítico quando fica 10 ou mais além do número, para qualquer lado, e então a maior face do dado o torna um grau melhor, e a menor um grau pior. O registro mostra a rolagem, o número que ela precisava alcançar e a mudança: "Mira's recovery check: 15 against 12, success. Dying 2 to 1."
+- **Ser atingido enquanto caído.** Cada golpe aumenta o contador no que o conjunto de regras diz, e um acerto crítico pode aumentá-lo mais.
+- **Chegar a 0.** Se o contador cair a 0, o personagem para de morrer e ferido sobe 1, mas ele continua caído com 0 pontos de vida e não faz mais testes. Um aliado ainda pode curá-lo, e um golpe faz o morrer recomeçar.
+- **Ser curado.** Curar acima de 0 pontos de vida acorda o personagem, que age no próximo turno. Se ele ainda estava morrendo, o morrer termina e ferido sobe 1. Um personagem que já estava estável mantém o ferido que recebeu quando o contador chegou a 0.
+- **Morrer.** Quando o contador chega ao limite do conjunto de regras, o personagem está morto. Condenado reduz esse limite.
+- **Ninguém em pé.** O combate está perdido quando ninguém da sua equipe está em pé, mesmo que alguém ainda esteja morrendo. Ele continua só se um personagem que está morrendo regenera vida e isso pode levantá-lo de volta.
+
+Vida, dano e os contadores são gravados na ficha à medida que mudam, como no resto do combate. O que o seu conjunto de regras deixa com o GM, como terminar o ferido com tratamento ou descanso, continua sendo o GM quem conduz.
+
 ## Conjuntos que rolam uma parada de dados
 
 Um conjunto de regras cujos testes rolam um punhado de dados e contam os que alcançam um alvo luta do mesmo jeito.

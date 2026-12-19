@@ -10,6 +10,7 @@ Sections de cette page :
 - [Combat : une lutte résolue par tes propres règles](#combat-a-fight-your-own-rules-resolve)
   - [Toutes les clés](#every-key)
   - [Sauvegardes contre des états, des dégâts ou la magie](#saves-against-conditions-damage-or-magic)
+  - [L'agonie comme un seul compteur](#dying-as-one-counter)
   - [Quatre degrés de réussite](#four-degrees-of-success)
   - [Un combat lancé en réserves : dice-pool](#a-fight-thrown-in-pools-dice-pool)
   - [Un combat lancé avec des dés à symboles : symbol-pool](#a-fight-thrown-in-symbol-dice-symbol-pool)
@@ -290,7 +291,8 @@ C'est tout le bloc Ember Roads, et ses parties l'utilisent pour combattre. Le br
 
 - `checks` et `contests` : facultatifs. Ce que lit une confrontation, et les confrontations que n'importe qui peut engager en combat : agripper, pousser, se libérer. Voir Confrontations, ci-dessous. Capability API 1.43.
 - `concentration` : facultatif. Champ vivant `text` enregistrant l'effet maintenu, `save` imposée par les dégâts, `floor` minimal de difficulté et `fromDamage`, part des dégâts qui la fixe si elle est supérieure. Commencer une autre capacité concentrée termine la première ; rater la sauvegarde la termine et retire les états qu'elle maintenait.
-- `dying` : facultatif, `kind: "saves"`. Deux pistes comptant les jets (le nombre nécessaire est leur maximum), `dice`, `succeedAt`, effets des faces extrêmes (`naturals.max` : `revive-1` ou `success` ; `naturals.min` : `one-failure` ou `two-failures`), coût des dégâts à terre (`damageWhileDown`, `criticalWhileDown`) et `condition` du personnage à terre. Sans bloc, zéro santé met à terre et les soins le ramènent.
+- `dying` : facultatif, avec `kind: "saves"` ou `kind: "value"`. Avec `"saves"`, deux pistes comptant les jets (le nombre nécessaire est leur maximum), `dice`, `succeedAt`, effets des faces extrêmes (`naturals.max` : `revive-1` ou `success` ; `naturals.min` : `one-failure` ou `two-failures`), coût des dégâts à terre (`damageWhileDown`, `criticalWhileDown`) et `condition` du personnage à terre. Sans bloc, zéro santé met à terre et les soins le ramènent.
+  Avec `kind: "value"`, la règle est à la place un seul compteur qui monte et descend ; voir L'agonie comme un seul compteur, plus bas. Capability API 1.875.
 - `damageTypes` : facultatif. Types du système, comparés sans tenir compte de la casse.
 - `damageKinds` : obligatoire si `health` nomme une piste de blessures, refusé pour une réserve : seule une marque conserve un type (voir [Pistes de blessures](ruleset-sheets.md#wound-tracks-health-that-is-a-track-not-a-number)). Définit les `kinds` marqués par un coup et le nombre de cases. `default` reçoit tout ce qui n'est pas associé, y compris les dégâts sans type ; `byType` associe `damageTypes` aux types de marques sans distinguer la casse : `"Fire"` et `"fire"` sont la même clé et les déclarer ensemble est refusé. `marks` n'a pas de valeur par défaut car ses deux réponses s'opposent : `"per-point"` compte les niveaux de santé selon les dégâts, donc trois dégâts marquent trois cases et les réduire est utile ; `"per-blow"` marque une case si le coup touche, quelle que soit sa force. Un coup à plusieurs clauses marque encore une seule case en prenant le type le plus grave passé. Indique le choix de ton système : `{ "default": "bashing", "byType": { "fire": "aggravated" }, "marks": "per-point" }`.
 - `pool` : obligatoire sous `dice-pool`, refusé sous `attack-vs-defense`. Voir Un combat lancé en réserves.
@@ -331,6 +333,79 @@ Un modificateur avec `to: "saves"` peut porter `against`. Il faut au moins l'un 
 ```
 
 Brave utilise `conditions: ["frightened"]`. Magic Resistance utilise `magic: true` sans `saves`, sur un niveau dérivé de la fiche ou un niveau de piste d'une créature. Les `applies` d'une action comptent même si la sauvegarde empêche l'état ; ses dégâts incluent chaque clause `plus`. Les noms de dégâts sont comparés sans tenir compte de la casse. La magie désigne la qualité `"magical"` de 1.101 : les `mechanics.qualities` d'un catalogue (même sans dégâts), le `damage.qualities` d'une action de créature, ou les tags d'un objet arme. Un sort doit porter cette qualité ; son nom ou son catalogue seuls ne le rendent pas magique. Une sauvegarde pour mettre fin à un état, y compris `saveWhenDamaged` et `saveEnds.at: "damaged"`, ne vaut que contre cet état. Les sauvegardes de concentration et contre la mort ne valent contre rien. Hors combat, les demandes de sauvegarde du Game Master ne portent ni source ni état structurés ; `against` ne correspond jamais à ces demandes. La fiche, les détails d'objet, les détails de bataille et le résumé de fiche du Game Master affichent ces restrictions. Nécessite schemaVersion 2 et capabilityApi 1.134 ou plus récent.
+
+<a id="dying-as-one-counter"></a>
+
+### L'agonie comme un seul compteur
+
+Certains systèmes tiennent l'agonie comme un seul nombre qui monte et descend, et non comme deux décomptes de jets. `combat.dying` avec `kind: "value"` (Capability API 1.875) applique cette règle en combat, et la fiche garde ce qu'elle laisse. Le bloc nomme trois pistes vivantes de ta fiche et les nombres que la règle utilise :
+
+```json
+"dying": {
+  "kind": "value",
+  "track": "dying",
+  "wounded": "wounded",
+  "doomed": "doomed",
+  "diesAt": { "derived": "dies_at" },
+  "down": { "normal": 1, "critical": 2 },
+  "recovery": { "dice": { "count": 1, "sides": 20 }, "dc": 10 },
+  "damageWhileDown": { "normal": 1, "critical": 2 },
+  "condition": "unconscious",
+  "movesInitiative": true
+}
+```
+
+| Clé | Rôle |
+| --- | --- |
+| `track` | Le compteur que porte un personnage à terre. Obligatoire. |
+| `wounded` | Facultatif. Un deuxième compteur : chaque fois que l'agonie prend fin, il monte de 1, et un personnage qui retombe commence à mourir d'autant plus haut. |
+| `doomed` | Facultatif. Un troisième compteur qui abaisse le nombre qui tue. Il est effacé quand le personnage meurt. |
+| `diesAt` | Où le compteur tue : un nombre entier de 1 à 20, ou une valeur que calcule ta fiche, de sorte qu'un don puisse la relever. |
+| `down` | Jusqu'où un coup qui met le personnage à terre porte le compteur, et jusqu'où le porte un coup critique. De 1 à 10 chacun. |
+| `recovery` | Le test simple fait au début de chaque tour du personnage : un dé (`count` vaut toujours 1) avec `sides` de 2 à 1000, contre `dc` plus le compteur actuel. |
+| `damageWhileDown` | De combien un coup relève le compteur tant que le personnage est à terre, et de combien le relève un coup critique. |
+| `condition` | Facultatif. L'état dans lequel se trouve le personnage à terre. |
+| `movesInitiative` | Facultatif, seulement `true`. Un personnage qui tombe joue juste avant le tour pendant lequel il est tombé. |
+
+`track`, `wounded` et `doomed` doivent être trois pistes vivantes simples et différentes. Une piste de blessures est refusée, de même qu'une piste qui peut être masquée ou celle où la santé est conservée. Chacune compte à partir de 0 : un `min` ou un `default` autre que 0 est donc refusé, ainsi qu'un `startFrom`. Un `diesAt` fixe, écrit comme un nombre ou comme une `const`, doit être un nombre entier de 1 à 20 et ne doit pas dépasser le maximum de `track`. Un `diesAt` que calcule ta fiche est ramené à ce maximum ; donne donc à la piste d'agonie un maximum au moins égal à la limite la plus haute que `diesAt` peut donner. Sinon le compteur ne peut pas lire la limite, et un personnage à la limite aurait le même aspect qu'un personnage juste en deçà.
+
+Ce qu'un combat en fait, pour un membre de l'équipe qui a une fiche :
+
+| Moment | Résultat |
+| --- | --- |
+| Tombe à 0 | Le compteur passe à `down.normal`, ou à `down.critical` après un coup critique ou un échec critique du personnage lui-même à une sauvegarde contre des dégâts qui sont passés, plus meurtri. La `condition` lui est appliquée, sauf si la chute le tue. |
+| Tombe, avec `movesInitiative` | Son tour passe juste avant le tour pendant lequel il est tombé : le premier test est donc à un round de là. Personne ne perd ni ne répète un tour. |
+| Début de son tour | Le test de récupération. Atteindre la difficulté est une réussite, rester en deçà un échec. Dix points ou plus au-delà, dans un sens ou dans l'autre, donnent un résultat critique. La face la plus haute du dé relève le résultat d'un cran et la plus basse l'abaisse d'un cran. Le compteur change de -2, -1, +1 ou +2. |
+| Blessé alors qu'il est à terre | Le compteur monte de `damageWhileDown.normal`, ou de `.critical` après un coup critique ou un tel échec critique. Meurtri n'est pas ajouté une seconde fois. |
+| Le compteur atteint 0 par un test, ou quelqu'un le stabilise | Meurtri monte de 1. Il reste à 0 de santé et garde la `condition`, et il ne fait plus de tests. |
+| Blessé alors qu'il est stable à 0 | L'agonie recommence comme s'il venait de tomber, meurtri compris. |
+| Soigné au-dessus de 0 | La `condition` lui est retirée, et il agit à son prochain tour. Celui qui était encore en agonie voit son compteur passer à 0 et meurtri monte de 1. Celui qui était déjà stable a reçu son meurtri quand le compteur a atteint 0, et les soins le laissent tel quel. |
+| Le compteur atteint `diesAt` moins condamné | Le personnage est mort. Condamné est d'abord effacé, puis l'agonie est écrite comme `diesAt`, de sorte que la fiche indique toujours qu'il est mort. |
+| Condamné ramène la limite à 0 | Mort immédiate. |
+
+Quelques précisions :
+
+- **L'état reste.** Tant que quelqu'un est à 0 sous cette règle, rien ne lui retire la `condition` : ni les dégâts, ni une durée qui s'épuise, ni la fin du combat. Il part quand le personnage est soigné au-dessus de 0. Un autre état qui prend fin avec les dégâts, lui, prend fin.
+- **L'agonie commence d'abord.** Ce que la chute déclenche ensuite compte comme un mal subi à terre : la chute d'un volant, ou le mal d'un effet que sa concentration retenait.
+- **Le test est simple.** Les effets qui modifient les sauvegardes ne le touchent pas.
+- **Arriver à 0.** Un personnage qui commence le combat à 0 de santé est lu sur la fiche : un compteur d'agonie au-dessus de 0 est gardé, et un compteur à 0 n'est stable que là où la fiche porte la marque de stabilité. Sinon il commence à mourir à `down.normal` plus meurtri, comme s'il venait de tomber. Un compteur d'agonie laissé sur un personnage dont la santé est au-dessus de 0 est effacé au début du combat, sans ajouter de meurtri. Un membre de l'équipe qui est une créature du bestiaire avec une fiche suit la même règle.
+- **Adversaires et alliés sans fiche.** Un adversaire à 0 est hors combat, comme dans tout combat, et il en va de même d'un allié qui combat avec un bloc de caractéristiques sans fiche.
+- **Plus personne debout.** Le combat est perdu dès que plus personne dans l'équipe n'est debout, même si un membre est encore en agonie. Il continue seulement tant qu'un membre en agonie a un `regenerates` qui fonctionne à 0, ce qui peut le remettre debout au début de son tour.
+- **Mort instantanée.** Sous cette règle, un seul coup ne tue jamais d'emblée, quelle que soit sa taille. `instantDeath` appartient à `kind: "saves"` et n'est pas lu ici.
+- **Held Ground.** Tant qu'il tient, ceux qu'il abat restent stables. Quand il lâche en combat et que la libération les met à 0, ils commencent aussitôt à mourir, et rien n'est lancé pour ce qu'ils doivent (une libération qui ne les met pas à 0 les tue). Hors combat, une dette de Held Ground se paie en sauvegardes contre la mort, que cette règle ne lance pas ; le Game Master en est informé et la règle lui-même, comme pour un ensemble de règles sans règle d'agonie.
+
+Hors combat, la même règle s'applique aux commandes de fiche du Game Master, au bouton **Rest** (repos), aux objets utilisés et aux objets qui blessent au toucher. Blesser quelqu'un à 0 fait monter l'agonie, de même que chaque mal qu'un état inflige au fil des jours : trois jours qui le blessent chacun la font monter trois fois, qu'ils passent ensemble ou un à un, et le mal qui le ramène à 0 fait commencer l'agonie. Le soigner y met fin et fait monter meurtri s'il était encore en agonie, et un personnage mort n'est ni soigné ni ramené par un repos au moyen d'une simple commande. Dans une même réponse du Game Master, une chute compte une fois, quelle que soit la façon de l'écrire : l'agonie monte du plus grand des deux nombres, celui que le Game Master a écrit à la main et celui de la règle, jamais de leur somme. Les modifications que fait un joueur sur sa propre fiche ne déclenchent pas la règle, même si une fiche à sa limite indique toujours la mort. La santé conservée sur une piste et non dans une réserve n'est pas réglée hors combat, comme pour le type saves.
+
+Ce qui reste au Game Master :
+
+- Toute façon de perdre l'agonie qui coûte une ressource que le combat ne peut pas dépenser, comme une réserve de points qui efface l'agonie sans ajouter de meurtri.
+- La mort instantanée par un seul coup énorme. La règle ne lit pas `instantDeath`.
+- Meurtri qui prend fin après un traitement ou un repos. Cela se passe hors combat.
+- Les attaques non létales et la régénération qui maintient l'agonie sous la mort.
+- Les tests de récupération des adversaires.
+- Les tests de récupération dans l'histoire, que le Game Master peut mener en augmentant ou en diminuant l'agonie à la main.
+
+Un ensemble de règles qui utilise la clé déclare Capability API 1.875, et une version plus ancienne d'Engine le refuse.
 
 <a id="four-degrees-of-success"></a>
 
@@ -966,7 +1041,7 @@ Une partie dont l'ensemble de règles déclare `combat` obtient un combat résol
 
 ### À l'écran
 
-Le combat se joue sur l'écran de bataille dans tes mots. Le menu contient tes attaques, tes capacités, tes confrontations et les actions standard que tu as listées, chacune indiquant ce qu'elle dépense dans tes budgets et réserves. L'ordre des tours, le round, chaque état nommé avec ses rounds restants, les points temporaires, la concentration et les deux compteurs de ta règle d'agonie sont affichés. Le journal imprime le calcul réel dans tes termes : "Juno attacks Rust jackal with Road axe: 8 (5 + 3) + 3 = 11 against Guard 6, a hit." Chaque action acceptée est écrite sur la fiche au moment où elle se produit ; un rechargement en plein combat est donc exact, et le Game Master reçoit ensuite l'instruction de ne pas changer ces nombres à nouveau.
+Le combat se joue sur l'écran de bataille dans tes mots. Le menu contient tes attaques, tes capacités, tes confrontations et les actions standard que tu as listées, chacune indiquant ce qu'elle dépense dans tes budgets et réserves. L'ordre des tours, le round, chaque état nommé avec ses rounds restants, les points temporaires, la concentration et les deux compteurs de ta règle d'agonie sont affichés. Une règle d'agonie avec `kind: "value"` s'affiche comme un seul compteur dessiné en pips, avec meurtri et condamné à côté lorsqu'ils dépassent 0. Le journal dit chaque test : "Mira's recovery check: 15 against 12, success. Dying 2 to 1." Le résumé du combat pour le Game Master donne l'agonie, meurtri et condamné en chiffres. Le journal imprime le calcul réel dans tes termes : "Juno attacks Rust jackal with Road axe: 8 (5 + 3) + 3 = 11 against Guard 6, a hit." Chaque action acceptée est écrite sur la fiche au moment où elle se produit ; un rechargement en plein combat est donc exact, et le Game Master reçoit ensuite l'instruction de ne pas changer ces nombres à nouveau.
 
 Un combat avec positions est dessiné sur le plateau plutôt que sur la scène des portraits ; voir Positions pour les interactions du joueur. Chaque distance, sur le plateau, dans le menu et dans le journal, est exprimée dans TON unité : "Juno moves to 4, 6 for 6 paces and has 2 paces left."
 

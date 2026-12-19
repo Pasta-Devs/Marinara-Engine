@@ -10,6 +10,7 @@ Sekcje na tej stronie:
 - [Walka: starcie rozstrzygane przez twoje własne zasady](#combat-a-fight-your-own-rules-resolve)
   - [Wszystkie klucze](#every-key)
   - [Rzuty obronne przeciw stanom, obrażeniom lub magii](#saves-against-conditions-damage-or-magic)
+  - [Umieranie jako jeden licznik](#dying-as-one-counter)
   - [Cztery stopnie sukcesu](#four-degrees-of-success)
   - [Walka rzucana pulami: dice-pool](#a-fight-thrown-in-pools-dice-pool)
   - [Walka rzucana kośćmi symbolicznymi: symbol-pool](#a-fight-thrown-in-symbol-dice-symbol-pool)
@@ -287,7 +288,8 @@ To cały blok Ember Roads, według którego walczy gra używająca Ember Roads. 
 
 - `checks` i `contests`: opcjonalne. Co odczytuje test przeciwstawny i jakie testy przeciwstawne może rozpocząć każdy uczestnik walki: chwytanie, pchnięcie, uwolnienie się. Zobacz niżej Testy przeciwstawne. Capability API 1.43.
 - `concentration`: opcjonalne. Bieżące pole `text` zapisujące podtrzymywany efekt, `save` wymuszany obrażeniami, dolna granica trudności `floor` i `fromDamage`, czyli część otrzymanych obrażeń wyznaczająca trudność, gdy jest wyższa. Uruchomienie drugiej zdolności wymagającej koncentracji kończy pierwszą; nieudany rzut obronny kończy ją wraz z podtrzymywanymi stanami.
-- `dying`: opcjonalne, `kind: "saves"`. Dwa tory liczące rzuty (wymaganą liczbę określa maksimum każdego toru), `dice`, `succeedAt`, działanie skrajnych wyników (`naturals.max`: `revive-1` lub `success`; `naturals.min`: `one-failure` lub `two-failures`), koszt obrażeń po powaleniu (`damageWhileDown`, `criticalWhileDown`) oraz `condition` powalonej postaci. Bez tego bloku postać z zerem jest powalona, a leczenie przywraca ją do walki.
+- `dying`: opcjonalne, o `kind: "saves"` albo `kind: "value"`. Przy `"saves"` są to dwa tory liczące rzuty (wymaganą liczbę określa maksimum każdego toru), `dice`, `succeedAt`, działanie skrajnych wyników (`naturals.max`: `revive-1` lub `success`; `naturals.min`: `one-failure` lub `two-failures`), koszt obrażeń po powaleniu (`damageWhileDown`, `criticalWhileDown`) oraz `condition` powalonej postaci. Bez tego bloku postać z zerem jest powalona, a leczenie przywraca ją do walki.
+  Przy `kind: "value"` reguła jest zamiast tego jednym licznikiem, który rośnie i maleje; zobacz niżej Umieranie jako jeden licznik. Capability API 1.875.
 - `damageTypes`: opcjonalne. Typy twojego systemu, dopasowywane bez uwzględniania wielkości liter.
 - `damageKinds`: wymagane, gdy `health` wskazuje tor ran, a odrzucane, gdy wskazuje pulę, ponieważ tylko znacznik przechowuje rodzaj, a pula punktów nie ma na niego miejsca (zob. [Tory ran](ruleset-sheets.md#wound-tracks-health-that-is-a-track-not-a-number)). Określa, który z `kinds` toru zaznacza cios i ile pól wypełnia. `default` jest rodzajem dla wszystkiego bez mapowania, w tym ciosu bez typu, a `byType` mapuje twoje `damageTypes` na rodzaje; klucze, jak same typy, są dopasowywane bez wielkości liter, więc `"Fire"` i `"fire"` są jednym kluczem i podanie obu jest odrzucane. `marks` nie ma wartości domyślnej, ponieważ dwie odpowiedzi są przeciwne: `"per-point"`, gdy rzut obrażeń liczy poziomy zdrowia, więc cios za trzy zaznacza trzy pola i warto złagodzić go o jeden; oraz `"per-blow"`, gdy cios albo trafia, albo nie, więc zaznacza jedno pole niezależnie od siły. Cios z kilkoma składnikami obrażeń nadal zaznacza jedno pole, używając najcięższego rodzaju, który trafił. Wskaż, jak działa twój system. `{ "default": "bashing", "byType": { "fire": "aggravated" }, "marks": "per-point" }`.
 - `pool`: wymagane przy `dice-pool`, odrzucane przy `attack-vs-defense`. Zobacz Walka rzucana pulami.
@@ -327,6 +329,79 @@ Modyfikator z `to: "saves"` może zawierać `against`. Wymaga co najmniej jedneg
 ```
 
 Brave używa `conditions: ["frightened"]`. Magic Resistance używa `magic: true` bez `saves`, na poziomie wywiedzionym z karty stworzenia lub na poziomie toru. `applies` akcji liczy się, nawet jeśli rzut obronny zapobiega stanowi; jej obrażenia obejmują każdą klauzulę `plus`. Nazwy obrażeń są dopasowywane bez względu na wielkość liter. Magia oznacza cechę `"magical"` z 1.101: `mechanics.qualities` katalogu (nawet bez obrażeń), `damage.qualities` akcji stworzenia albo tagi przedmiotu będącego bronią. Zaklęcie musi mieć tę cechę; sama jego nazwa lub katalog nie czyni go magicznym. Rzut obronny kończący stan, łącznie z `saveWhenDamaged` i `saveEnds.at: "damaged"`, jest rzutem tylko przeciw temu stanowi. Rzuty obronne koncentracji i przeciw śmierci nie są przeciw niczemu. Poza walką żądania rzutów obronnych od Mistrza Gry nie zawierają uporządkowanego źródła ani stanu; `against` nigdy do nich nie pasuje. Karta, szczegóły przedmiotu, szczegóły bitwy i podsumowanie karty dla Mistrza Gry pokazują te ograniczenia. Wymaga schemaVersion 2 i capabilityApi 1.134 lub nowszego.
+
+<a id="dying-as-one-counter"></a>
+
+### Umieranie jako jeden licznik
+
+Niektóre systemy prowadzą umieranie jako jedną liczbę, która rośnie i maleje, a nie jako dwa liczniki rzutów. `combat.dying` z `kind: "value"` (Capability API 1.875) rozgrywa tę regułę w walce, a karta zachowuje to, co po niej zostaje. Blok wskazuje trzy bieżące tory twojej karty i liczby, których używa reguła:
+
+```json
+"dying": {
+  "kind": "value",
+  "track": "dying",
+  "wounded": "wounded",
+  "doomed": "doomed",
+  "diesAt": { "derived": "dies_at" },
+  "down": { "normal": 1, "critical": 2 },
+  "recovery": { "dice": { "count": 1, "sides": 20 }, "dc": 10 },
+  "damageWhileDown": { "normal": 1, "critical": 2 },
+  "condition": "unconscious",
+  "movesInitiative": true
+}
+```
+
+| Klucz | Co robi |
+| --- | --- |
+| `track` | Licznik, który niesie powalona postać. Wymagane. |
+| `wounded` | Opcjonalne. Drugi licznik: za każdym razem, gdy umieranie się kończy, rośnie o 1, a postać, która upadnie ponownie, zaczyna umierać o tyle wyżej. |
+| `doomed` | Opcjonalne. Trzeci licznik, który obniża liczbę zabijającą. Czyści się, gdy postać umiera. |
+| `diesAt` | Gdzie licznik zabija: liczba całkowita od 1 do 20 albo wartość wyliczana przez twoją kartę, żeby atut mógł ją podnieść. |
+| `down` | Na jaką wartość licznik ustawia cios, który powala postać, i na jaką robi to trafienie krytyczne. Od 1 do 10 każde. |
+| `recovery` | Zwykły test wykonywany na początku każdej tury postaci: jedna kość (`count` zawsze 1) o `sides` od 2 do 1000, przeciw `dc` plus bieżący licznik. |
+| `damageWhileDown` | O ile cios podnosi licznik, gdy postać jest powalona, i o ile robi to trafienie krytyczne. |
+| `condition` | Opcjonalne. Stan, w którym jest powalona postać. |
+| `movesInitiative` | Opcjonalne, tylko `true`. Postać, która upada, wykonuje swoją turę tuż przed turą, w której upadła. |
+
+`track`, `wounded` i `doomed` muszą być trzema różnymi zwykłymi torami bieżącymi. Tor ran jest odrzucany, tak samo tor, który może być ukryty, i tor, na którym trzymane jest zdrowie. Każdy liczy od 0, więc `min` lub `default` inne niż 0 jest odrzucane, tak samo jak `startFrom`. Stałe `diesAt`, zapisane jako liczba lub jako `const`, musi być liczbą całkowitą od 1 do 20 i nie może przekraczać maksimum `track`. `diesAt` wyliczane przez twoją kartę jest przycinane do tego maksimum, więc daj torowi umierania maksimum co najmniej tak wysokie jak najwyższy próg, jaki może dać `diesAt`. W przeciwnym razie licznik nie odczyta progu, a postać na progu wyglądałaby tak samo jak ta, której do niego brakuje jednego kroku.
+
+Co z tym robi walka, dla członka drużyny z kartą:
+
+| Moment | Wynik |
+| --- | --- |
+| Spadek do 0 | Licznik przechodzi na `down.normal` albo na `down.critical` po trafieniu krytycznym lub po własnej krytycznej porażce postaci w rzucie obronnym przeciw obrażeniom, które przeszły, plus zranienie. Nakładany jest `condition`, chyba że upadek zabija postać. |
+| Spadek z `movesInitiative` | Jej tura przesuwa się tuż przed turę, w której upadła, więc pierwszy test jest za rundę. Nikt nie traci ani nie powtarza tury. |
+| Początek jej tury | Test odzyskiwania sił. Osiągnięcie trudności to sukces, a niedobór to porażka. Dziesięć lub więcej ponad nią albo pod nią to wynik krytyczny. Najwyższa ściana kości przesuwa wynik o stopień w górę, a najniższa o stopień w dół. Licznik zmienia się o -2, -1, +1 lub +2. |
+| Obrażenia w czasie powalenia | Licznik rośnie o `damageWhileDown.normal` albo `.critical` po trafieniu krytycznym lub takiej krytycznej porażce. Zranienie nie jest dodawane ponownie. |
+| Licznik dochodzi do 0 po teście albo ktoś stabilizuje postać | Zranienie rośnie o 1. Postać nadal ma 0 zdrowia i zachowuje `condition`, a nie wykonuje już testów. |
+| Obrażenia, gdy postać jest ustabilizowana na 0 | Umieranie zaczyna się od nowa, jakby postać właśnie upadła, razem ze zranieniem. |
+| Uleczenie powyżej 0 | `condition` schodzi, a postać działa w następnej turze. Ktoś, kto jeszcze umierał, trafia na 0, a zranienie rośnie o 1. Ktoś, kto był już ustabilizowany, dostał zranienie, gdy licznik doszedł do 0, a leczenie zostawia je bez zmian. |
+| Licznik dochodzi do `diesAt` pomniejszonego o zagładę | Postać nie żyje. Najpierw czyści się zagłada, potem umieranie jest zapisywane jako `diesAt`, więc karta nadal odczytuje śmierć. |
+| Zagłada obniża próg do 0 | Natychmiastowa śmierć. |
+
+Kilka szczegółów:
+
+- **Stan zostaje nałożony.** Dopóki ktoś jest na 0 pod tą regułą, nic nie zdejmuje z niego `condition`: ani obrażenia, ani wygasły zegar, ani koniec walki. Schodzi, gdy zostanie uleczony powyżej 0. Inny stan, który kończy się od obrażeń, nadal się kończy.
+- **Umieranie zaczyna się pierwsze.** Wszystko, co upadek potem uruchamia, liczy się jako szkoda w czasie powalenia: upadek latającego albo szkoda od efektu, który jego koncentracja powstrzymywała.
+- **Test jest zwykły.** Efekty zmieniające rzuty obronne go nie dotyczą.
+- **Wejście na 0.** Postać, która zaczyna walkę z 0 zdrowia, jest odczytywana z karty: licznik umierania powyżej 0 jest zachowywany, a licznik 0 oznacza ustabilizowanie tylko tam, gdzie karta niesie znak stabilności. W przeciwnym razie postać zaczyna umierać od `down.normal` plus zranienie, jakby właśnie upadła. Licznik umierania pozostawiony postaci ze zdrowiem powyżej 0 jest czyszczony na początku walki, bez dodawania zranienia. Członek drużyny, który jest stworzeniem z bestiariusza z kartą, podlega tej samej regule.
+- **Przeciwnicy i sojusznicy bez karty.** Przeciwnik na 0 wypada z walki, jak w każdej walce, i tak samo sojusznik walczący z bloku statystyk bez karty.
+- **Nikt nie stoi.** Walka jest przegrana, gdy tylko nikt w drużynie nie stoi, nawet jeśli któryś członek nadal umiera. Trwa dalej tylko wtedy, gdy umierający członek ma `regenerates` działające na 0, które może go postawić na nogi na początku tury.
+- **Natychmiastowa śmierć.** Pojedynczy cios nigdy nie zabija od razu pod tą regułą, bez względu na wielkość. `instantDeath` należy do `kind: "saves"` i tutaj nie jest odczytywane.
+- **Held Ground.** Dopóki trzyma, powaleni leżą ustabilizowani. Gdy puści w walce i uwolnienie ich powali, zaczynają umierać od razu i nic się nie rzuca za to, co są winni (uwolnienie, które ich nie powala, zabija ich). Poza walką dług ziemi spłaca się rzutami przeciw śmierci, których ta reguła nie rzuca, więc Mistrz Gry dostaje o tym informację i rozstrzyga go, jak dla zestawu zasad bez reguły umierania.
+
+Poza walką ta sama reguła działa dla poleceń karty od Mistrza Gry, przycisku **odpoczynku**, użytych przedmiotów i przedmiotów, które ranią przy dotyku. Zranienie kogoś na 0 podnosi umieranie, tak samo jak każda szkoda zadana przez stan w miarę upływu dni: trzy dni, z których każdy rani, podnoszą je trzy razy, czy mijają razem, czy pojedynczo, a szkoda, która sprowadza postać na 0, zaczyna umieranie. Uleczenie je kończy i podnosi zranienie, jeśli postać jeszcze umierała, a martwej postaci zwykłe polecenie nie leczy ani nie przywraca odpoczynkiem. W jednej odpowiedzi Mistrza Gry upadek liczy się raz, jakkolwiek jest zapisany: umieranie rośnie o większą z liczb, tej, którą Mistrz Gry wpisał ręcznie, i tej z reguły, nigdy o ich sumę. Własne zmiany gracza na karcie nie uruchamiają reguły, choć karta na progu nadal odczytuje się jako martwa. Zdrowie trzymane na torze, a nie w puli, nie jest rozstrzygane poza walką, tak jak przy rodzaju saves.
+
+Co zostaje przy Mistrzu Gry:
+
+- Każdy sposób utraty umierania, który kosztuje zasób, jakiego walka nie może wydać, na przykład pula punktów czyszcząca umieranie bez dodawania zranienia.
+- Natychmiastowa śmierć od jednego ogromnego ciosu. Reguła nie odczytuje `instantDeath`.
+- Koniec zranienia po leczeniu albo odpoczynku. To dzieje się poza walką.
+- Ataki nieśmiercionośne i regeneracja, która trzyma umieranie poniżej śmierci.
+- Testy odzyskiwania sił przeciwników.
+- Testy odzyskiwania sił w fabule, które Mistrz Gry może rozegrać, zapisując umieranie w górę lub w dół ręcznie.
+
+Zestaw zasad, który używa tego klucza, deklaruje Capability API 1.875, a starszy Engine go odrzuca.
 
 <a id="four-degrees-of-success"></a>
 
@@ -974,7 +1049,7 @@ Gra, której zestaw zasad deklaruje `combat`, otrzymuje walkę rozstrzyganą prz
 
 ### Na ekranie
 
-Walka odbywa się na ekranie bitwy w twoich słowach. Menu zawiera twoje ataki, zdolności, testy przeciwstawne i wymienione akcje standardowe; każda wskazuje koszt z twoich budżetów i pul. Widać kolejność tur, rundę, każdy nazwany stan z pozostałymi rundami, punkty tymczasowe, koncentrację i dwa liczniki zasad umierania. Dziennik pokazuje rzeczywiste obliczenia w twoich pojęciach: "Juno attacks Rust jackal with Road axe: 8 (5 + 3) + 3 = 11 against Guard 6, a hit." Każda zaakceptowana akcja jest natychmiast zapisywana na karcie, więc ponowne wczytanie w trakcie walki jest dokładne, a Mistrz Gry otrzymuje później informację, by nie zmieniać tych liczb ponownie.
+Walka odbywa się na ekranie bitwy w twoich słowach. Menu zawiera twoje ataki, zdolności, testy przeciwstawne i wymienione akcje standardowe; każda wskazuje koszt z twoich budżetów i pul. Widać kolejność tur, rundę, każdy nazwany stan z pozostałymi rundami, punkty tymczasowe, koncentrację i dwa liczniki zasad umierania. Reguła umierania z `kind: "value"` jest pokazana jako jeden licznik narysowany kropkami, ze zranieniem i zagładą obok, gdy są powyżej 0. Dziennik opisuje każdy test: "Mira's recovery check: 15 against 12, success. Dying 2 to 1." Podsumowanie walki dla Mistrza Gry podaje umieranie, zranienie i zagładę liczbami. Dziennik pokazuje rzeczywiste obliczenia w twoich pojęciach: "Juno attacks Rust jackal with Road axe: 8 (5 + 3) + 3 = 11 against Guard 6, a hit." Każda zaakceptowana akcja jest natychmiast zapisywana na karcie, więc ponowne wczytanie w trakcie walki jest dokładne, a Mistrz Gry otrzymuje później informację, by nie zmieniać tych liczb ponownie.
 
 Walka z pozycjami jest rysowana na planszy zamiast na scenie z portretami; działania gracza opisuje sekcja Pozycje. Każda odległość na planszy, w menu i dzienniku jest podawana w TWOJEJ jednostce: "Juno moves to 4, 6 for 6 paces and has 2 paces left."
 

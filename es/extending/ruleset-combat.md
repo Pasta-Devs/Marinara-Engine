@@ -10,6 +10,7 @@ Secciones de esta página:
 - [Combate: una pelea que resuelven tus propias reglas](#combat-a-fight-your-own-rules-resolve)
   - [Todas las claves](#every-key)
   - [Salvaciones contra estados, daño o magia](#saves-against-conditions-damage-or-magic)
+  - [La agonía como un solo contador](#dying-as-one-counter)
   - [Cuatro grados de éxito](#four-degrees-of-success)
   - [Un combate tirado con reservas: dice-pool](#a-fight-thrown-in-pools-dice-pool)
   - [Un combate tirado con dados de símbolos: symbol-pool](#a-fight-thrown-in-symbol-dice-symbol-pool)
@@ -290,7 +291,8 @@ Ese es todo el bloque Ember Roads y sus partidas lo usan para combatir. El borra
 
 - `checks` y `contests`: opcionales. Lo que lee un enfrentamiento y los enfrentamientos que cualquiera puede iniciar en un combate: agarrar, empujar, liberarse. Consulta Enfrentamientos, más abajo. Capability API 1.43.
 - `concentration`: opcional. Campo vivo `text` que registra lo mantenido, `save` exigida por el daño, `floor` mínimo de dificultad y `fromDamage`, proporción del daño que la fija si es mayor. Empezar otra capacidad de concentración termina la anterior; fallar la salvación la termina y quita los estados que mantenía.
-- `dying`: opcional, `kind: "saves"`. Dos contadores de tiradas (la cantidad necesaria es el máximo de cada uno), `dice`, `succeedAt`, efectos de caras extremas (`naturals.max`: `revive-1` o `success`; `naturals.min`: `one-failure` o `two-failures`), coste de daño estando caído (`damageWhileDown`, `criticalWhileDown`) y `condition` del personaje caído. Sin bloque, salud cero lo deja caído y curar lo devuelve.
+- `dying`: opcional, con `kind: "saves"` o `kind: "value"`. Con `"saves"`, dos contadores de tiradas (la cantidad necesaria es el máximo de cada uno), `dice`, `succeedAt`, efectos de caras extremas (`naturals.max`: `revive-1` o `success`; `naturals.min`: `one-failure` o `two-failures`), coste de daño estando caído (`damageWhileDown`, `criticalWhileDown`) y `condition` del personaje caído. Sin bloque, salud cero lo deja caído y curar lo devuelve.
+  Con `kind: "value"` la regla es, en cambio, un solo contador que sube y baja; consulta La agonía como un solo contador, más abajo. Capability API 1.875.
 - `damageTypes`: opcional. Tipos del sistema, comparados sin distinguir mayúsculas.
 - `damageKinds`: obligatorio si `health` es un contador de heridas y rechazado si es una reserva; solo una marca conserva un tipo (consulta [Contadores de heridas](ruleset-sheets.md#wound-tracks-health-that-is-a-track-not-a-number)). Define qué `kinds` marca cada golpe y cuántas casillas. `default` recibe lo no asignado, incluido daño sin tipo; `byType` asigna `damageTypes` a tipos de marca, ignorando mayúsculas: `"Fire"` y `"fire"` son una clave y declarar ambas se rechaza. `marks` no tiene predeterminado porque las respuestas son opuestas: `"per-point"` cuenta niveles de salud según daño, así que tres de daño marcan tres casillas y reducirlo ayuda; `"per-blow"` marca una casilla si el golpe acierta, sea cual sea su fuerza. Un golpe con varias cláusulas marca una casilla usando el tipo más grave que llegó. Indica cuál usa el sistema: `{ "default": "bashing", "byType": { "fire": "aggravated" }, "marks": "per-point" }`.
 - `pool`: obligatorio en `dice-pool` y rechazado en `attack-vs-defense`. Consulta Un combate tirado con reservas.
@@ -331,6 +333,79 @@ Un modificador con `to: "saves"` puede llevar `against`. Necesita al menos uno d
 ```
 
 Brave usa `conditions: ["frightened"]`. Magic Resistance usa `magic: true` sin `saves`, en un nivel derivado de la ficha o un nivel de contador de una criatura. El `applies` de una acción cuenta aunque la salvación evite el estado; su daño incluye cada cláusula `plus`. Los nombres de daño se comparan sin distinguir mayúsculas de minúsculas. La magia es la cualidad `"magical"` de 1.101: las `mechanics.qualities` de un catálogo (incluso sin daño), el `damage.qualities` de la acción de una criatura o las etiquetas de un objeto arma. Un conjuro debe llevar esa cualidad; su nombre o su catálogo por sí solos no lo hacen mágico. Una salvación para terminar un estado, incluidos `saveWhenDamaged` y `saveEnds.at: "damaged"`, es solo contra ese estado. Las salvaciones de concentración y de muerte no son contra nada. Fuera del combate, las peticiones de salvación del Game Master no llevan un origen ni un estado estructurados; `against` nunca coincide con esas peticiones. La ficha, los detalles del objeto, los detalles de la batalla y el resumen de la ficha del Game Master muestran estas restricciones. Requiere schemaVersion 2 y capabilityApi 1.134 o posterior.
+
+<a id="dying-as-one-counter"></a>
+
+### La agonía como un solo contador
+
+Algunos sistemas llevan la agonía como un solo número que sube y baja, no como dos cuentas de tiradas. `combat.dying` con `kind: "value"` (Capability API 1.875) aplica esa regla en un combate, y la ficha conserva lo que deja. El bloque nombra tres contadores vivos de tu ficha y los números que usa la regla:
+
+```json
+"dying": {
+  "kind": "value",
+  "track": "dying",
+  "wounded": "wounded",
+  "doomed": "doomed",
+  "diesAt": { "derived": "dies_at" },
+  "down": { "normal": 1, "critical": 2 },
+  "recovery": { "dice": { "count": 1, "sides": 20 }, "dc": 10 },
+  "damageWhileDown": { "normal": 1, "critical": 2 },
+  "condition": "unconscious",
+  "movesInitiative": true
+}
+```
+
+| Clave | Qué hace |
+| --- | --- |
+| `track` | El contador que lleva un personaje caído. Obligatorio. |
+| `wounded` | Opcional. Un segundo contador: cada vez que termina la agonía sube 1, y un personaje que vuelve a caer empieza a morir con ese valor más alto. |
+| `doomed` | Opcional. Un tercer contador que baja el número que mata. Se borra cuando el personaje muere. |
+| `diesAt` | Dónde mata el contador: un número entero de 1 a 20, o un valor que calcula tu ficha, de modo que una dote pueda subirlo. |
+| `down` | Hasta dónde lleva el contador un golpe que derriba al personaje, y hasta dónde lo lleva un golpe crítico. De 1 a 10 cada uno. |
+| `recovery` | La prueba simple que se hace al empezar cada turno del personaje: un dado (`count` es siempre 1) con `sides` de 2 a 1000, contra `dc` más el contador actual. |
+| `damageWhileDown` | Cuánto sube el contador un golpe mientras el personaje está caído, y cuánto lo sube un golpe crítico. |
+| `condition` | Opcional. El estado en el que está el personaje caído. |
+| `movesInitiative` | Opcional, solo `true`. Un personaje que cae juega su turno justo antes del turno en el que cayó. |
+
+`track`, `wounded` y `doomed` deben ser tres contadores vivos sencillos distintos. Se rechaza un contador de heridas, y también un contador que pueda ocultarse o aquel en el que se guarda la salud. Cada uno cuenta desde 0, así que se rechaza un `min` o un `default` distinto de 0, y también un `startFrom`. Un `diesAt` fijo, escrito como número o como `const`, debe ser un número entero de 1 a 20 y no debe pasar del máximo de `track`. Un `diesAt` que calcula tu ficha se recorta a ese máximo, así que da al contador de agonía un máximo al menos tan alto como el límite más alto que pueda dar `diesAt`. De lo contrario el contador no puede leer el límite, y un personaje en el límite se vería igual que uno que se queda justo antes.
+
+Lo que hace un combate con ella, para un miembro del grupo con ficha:
+
+| Momento | Resultado |
+| --- | --- |
+| Cae a 0 | El contador pasa a `down.normal`, o a `down.critical` tras un golpe crítico o un fallo crítico del propio personaje en una salvación contra el daño que pasó, más herido. Se le pone el `condition`, salvo que la caída lo mate. |
+| Cae, con `movesInitiative` | Su turno pasa a justo antes del turno en el que cayó, así que la primera prueba queda a una ronda de distancia. Nadie pierde ni repite un turno. |
+| Al empezar su turno | La prueba de recuperación. Alcanzar la dificultad es un éxito y quedarse corto es un fallo. Diez o más por encima o por debajo es un resultado crítico. La cara más alta del dado sube el resultado un escalón y la más baja lo baja un escalón. El contador cambia en -2, -1, +1 o +2. |
+| Recibe daño estando caído | El contador sube `damageWhileDown.normal`, o `.critical` tras un golpe crítico o un fallo crítico así. Herido no se suma otra vez. |
+| El contador llega a 0 por una prueba, o alguien lo estabiliza | Herido sube 1. Sigue con 0 de salud y conserva el `condition`, y ya no hace más pruebas. |
+| Recibe daño estando estable a 0 | La agonía empieza de nuevo como si acabara de caer, con herido incluido. |
+| Curado por encima de 0 | El `condition` se le quita y actúa en su siguiente turno. A quien aún estaba en agonía el contador le pasa a 0 y herido sube 1. Quien ya estaba estable recibió su herido cuando el contador llegó a 0, y la curación lo deja como está. |
+| El contador llega a `diesAt` menos condenado | El personaje muere. Condenado se borra primero y después la agonía se escribe como `diesAt`, de modo que la ficha siga indicando que está muerto. |
+| Condenado lleva el límite a 0 | Muerte inmediata. |
+
+Algunos detalles:
+
+- **El estado se queda.** Mientras alguien está a 0 con esta regla, nada le quita el `condition`: ni el daño, ni un reloj que se agota, ni el final del combate. Se quita cuando lo curan por encima de 0. Otro estado que termina con el daño sí termina.
+- **La agonía empieza primero.** Lo que la caída desencadena después cuenta como daño estando caído: la caída de un volador o el daño de un efecto que su concentración mantenía a raya.
+- **La prueba es simple.** Los efectos que cambian las salvaciones no la afectan.
+- **Entrar a 0.** A un personaje que empieza el combate con 0 de salud se le lee la ficha: un contador de agonía por encima de 0 se conserva, y un contador de 0 solo está estable si la ficha lleva la marca de estable. Si no, empieza a morir en `down.normal` más herido, como si acabara de caer. Un contador de agonía que quede en un personaje con salud por encima de 0 se borra al empezar el combate, sin sumar herido. Un miembro del grupo que sea una criatura del bestiario con ficha sigue la misma regla.
+- **Oponentes y aliados sin ficha.** Un oponente a 0 queda fuera, como en cualquier combate, y lo mismo un aliado que lucha con un bloque de estadísticas sin ficha.
+- **Nadie en pie.** El combate se pierde en cuanto nadie del grupo queda en pie, aunque un miembro siga en agonía. Continúa solo mientras un miembro en agonía tenga un `regenerates` que funcione a 0, que puede devolverlo a la vida al empezar su turno.
+- **Muerte instantánea.** Con esta regla, un solo golpe nunca mata de inmediato, sea cual sea su tamaño. `instantDeath` pertenece a `kind: "saves"` y aquí no se lee.
+- **Held Ground.** Mientras se mantiene, quienes derriba quedan estables. Cuando se suelta en un combate y la liberación los deja a 0, empiezan a morir de inmediato y no se tira nada por lo que deben (una liberación que no los deja a 0 los mata). Fuera de un combate, una deuda de Held Ground se paga con salvaciones contra la muerte, que esta regla no tira, así que se avisa al Game Master y lo resuelve él, como en un conjunto de reglas sin regla de agonía.
+
+Fuera de un combate la misma regla funciona para los comandos de ficha del Game Master, el botón **Rest** (Descanso), los objetos usados y los objetos que hieren al tocarlos. Herir a alguien a 0 sube la agonía, y también cada daño que un estado inflige al pasar los días: tres días que lo hieren cada uno la suben tres veces, pasen juntos o de uno en uno, y el daño que lo lleva a 0 inicia la agonía. Curarlo la termina y sube herido si aún estaba en agonía, y un personaje muerto no se cura ni se devuelve con un descanso mediante un comando simple. Dentro de una respuesta del Game Master una caída cuenta una vez, se escriba como se escriba: la agonía sube lo que sea mayor entre el número que escribió el Game Master a mano y el de la propia regla, nunca la suma. Las ediciones propias de un jugador en la ficha no activan la regla, aunque una ficha en su límite sigue indicando que está muerta. La salud guardada en un contador y no en una reserva no se resuelve fuera de un combate, como con el tipo saves.
+
+Lo que queda en manos del Game Master:
+
+- Cualquier forma de perder la agonía que cueste un recurso que el combate no puede gastar, como una reserva de puntos que borra la agonía sin sumar herido.
+- La muerte instantánea por un solo golpe enorme. La regla no lee `instantDeath`.
+- Herido terminando tras un tratamiento o un descanso. Eso ocurre fuera de un combate.
+- Los ataques no letales y la regeneración que mantiene la agonía por debajo de la muerte.
+- Las pruebas de recuperación de los oponentes.
+- Las pruebas de recuperación en la historia, que el Game Master puede hacer subiendo o bajando la agonía a mano.
+
+Un conjunto de reglas que usa la clave declara Capability API 1.875, y una versión anterior de Engine lo rechaza.
 
 <a id="four-degrees-of-success"></a>
 
@@ -967,7 +1042,7 @@ Una partida cuyo conjunto de reglas declare `combat` obtiene un combate resuelto
 
 ### En pantalla
 
-El combate se desarrolla en la pantalla de batalla con tus palabras. El menú contiene tus ataques, tus capacidades, tus enfrentamientos y las acciones estándar que enumeraste, indicando cada una qué gasta de tus presupuestos y reservas. Se muestran el orden de turnos, la ronda, cada condición que identificaste con sus rondas restantes, los puntos temporales, la concentración y los dos contadores de tu regla de agonía. El registro imprime la aritmética real en tus términos: "Juno attacks Rust jackal with Road axe: 8 (5 + 3) + 3 = 11 against Guard 6, a hit." Cada acción aceptada se escribe en la ficha al ocurrir, por lo que recargar a mitad del combate es exacto y después se indica al Game Master que no vuelva a cambiar esos números.
+El combate se desarrolla en la pantalla de batalla con tus palabras. El menú contiene tus ataques, tus capacidades, tus enfrentamientos y las acciones estándar que enumeraste, indicando cada una qué gasta de tus presupuestos y reservas. Se muestran el orden de turnos, la ronda, cada condición que identificaste con sus rondas restantes, los puntos temporales, la concentración y los dos contadores de tu regla de agonía. Una regla de agonía con `kind: "value"` se muestra como un solo contador dibujado con pips, con herido y condenado a su lado cuando superan 0. El registro dice cada prueba: "Mira's recovery check: 15 against 12, success. Dying 2 to 1." El resumen del combate para el Game Master da la agonía, herido y condenado con sus números. El registro imprime la aritmética real en tus términos: "Juno attacks Rust jackal with Road axe: 8 (5 + 3) + 3 = 11 against Guard 6, a hit." Cada acción aceptada se escribe en la ficha al ocurrir, por lo que recargar a mitad del combate es exacto y después se indica al Game Master que no vuelva a cambiar esos números.
 
 Un combate con posiciones se dibuja en el tablero en lugar del escenario de retratos; véase Posiciones para saber qué hace el jugador con él. Toda distancia en él, en el menú y en el registro se expresa en TU unidad: "Juno moves to 4, 6 for 6 paces and has 2 paces left."
 
