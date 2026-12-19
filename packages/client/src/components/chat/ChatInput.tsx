@@ -35,7 +35,8 @@ import { useGenerate } from "../../hooks/use-generate";
 import { useCommitSpatialOwnerTurn } from "../../hooks/use-spatial-context";
 import { useApplyRegex } from "../../hooks/use-apply-regex";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
-import { useCreateMessage, useDeleteMessage, useUpdateMessageExtra, chatKeys } from "../../hooks/use-chats";
+import { useChat, useCreateMessage, useDeleteMessage, useUpdateMessageExtra, chatKeys } from "../../hooks/use-chats";
+import { linkedRoleplayChoice } from "../../lib/linked-roleplay";
 import { invalidateChatMessages, invalidateChatRecords } from "../../lib/chat-keys";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { isConnectionFlagTrue } from "../../lib/connection-filters";
@@ -255,6 +256,7 @@ export const ChatInput = memo(function ChatInput({
   const removeFromResponseQueue = useChatStore((s) => s.removeFromResponseQueue);
   const clearResponseQueue = useChatStore((s) => s.clearResponseQueue);
   const activeChat = useChatStore((s) => s.activeChat);
+  const { data: linkedConversation } = useChat(mode === "roleplay" ? (activeChat?.connectedChatId ?? null) : null);
   const { data: contextConnections = [] } = useConnections();
   const sidecarMaxContext = useSidecarStore((state) => state.config.contextSize);
   const sidecarUseAsMainDefault = useSidecarStore((state) => state.config.useAsMainDefault && state.modelDownloaded);
@@ -2235,7 +2237,7 @@ export const ChatInput = memo(function ChatInput({
         characters={activeChatCharacters}
         persona={personaName ? { name: personaName } : null}
         requiresGuideTarget={requiresManualGuideTarget}
-        hasLinkedChat={mode === "roleplay" && typeof activeChat?.connectedChatId === "string"}
+        hasLinkedChat={linkedRoleplayChoice(activeChat, linkedConversation) === "inStory"}
         impersonatePrompt={
           typeof chatMetadata.impersonatePrompt === "string" ? chatMetadata.impersonatePrompt : undefined
         }

@@ -1,13 +1,15 @@
 // Connected chats in every mode. A Conversation links to a Roleplay or Game chat; a Roleplay or Game chat shows the
 // Conversation linked to it, and only a Game chat can start the link from its own side.
-import type { ComponentProps } from "react";
+import { useId, type ComponentProps } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ArrowRightLeft, Link2, Plus, Unlink } from "lucide-react";
 import { isRoleplayCommandEnabled, type Chat, type ChatMode } from "@marinara-engine/shared";
 import { useChat, useChats, useConnectChat, useDisconnectChat, useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { getConnectedChatDisplayName } from "../../../lib/chat-display";
+import { linkedRoleplayChoice, type LinkedRoleplayChoice } from "../../../lib/linked-roleplay";
 import { ApiError } from "../../../lib/api-client";
 import { cn } from "../../../lib/utils";
+import { AgentSettingsSegmentedControl } from "../../../components/chat/AgentSettingsControls";
 import { ChatModeIcon } from "../../../components/chat/ChatModeIcon";
 import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
 import { ChatSettingsSection } from "../ChatSettingsSection";
@@ -33,7 +35,7 @@ const LINK_PICKERS: Partial<Record<ChatMode, { modes: readonly ChatMode[]; label
 function helpKey(chatMode: ChatMode, linked: boolean) {
   if (chatMode === "conversation")
     return "ui.chat.chatsettingsdrawer.controlAwarenessOfSiblingChatsOrLinkThisConversation";
-  if (chatMode === "roleplay") return "ui.chat.chatsettingsdrawer.linkToAnOocConversationAndOptionallyLetRoleplay";
+  if (chatMode === "roleplay") return "ui.chat.chatsettingsdrawer.aConversationLinkedToThisRoleplay";
   return linked
     ? "ui.chat.chatsettingsdrawer.linkedToAConversationInfluenceTagsFromTheConversation"
     : "ui.chat.chatsettingsdrawer.linkThisGameToAnOocConversationTheConversation";
@@ -100,6 +102,10 @@ export function ConnectedChatsSection({
       ? linked.mode
       : "roleplay"
     : "conversation";
+  // One choice for the link, shown in both chats and saved on the Conversation (#11192).
+  const linkedConversation = isConversation ? chat : linked;
+  const linkChoice = isConversation ? linkedRoleplayChoice(linked, chat) : linkedRoleplayChoice(chat, linked);
+  const linkChoiceId = useId();
 
   return (
     <ChatSettingsSection
@@ -180,7 +186,7 @@ export function ConnectedChatsSection({
           </div>
         ) : !picker ? (
           <p className="rounded-lg bg-[var(--secondary)]/50 px-3 py-2 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-            {localizeUi("ui.chat.chatsettingsdrawer.noOocConversationIsLinkedDirectMessageCommandsCan")}
+            {localizeUi("ui.chat.chatsettingsdrawer.noConversationIsLinkedTextsGoToPrivateChats")}
           </p>
         ) : (
           <>
@@ -218,14 +224,43 @@ export function ConnectedChatsSection({
             )}
           </>
         )}
-        {/* Follow roleplay time (#10811): a Conversation linked to a Roleplay or Game, or a Roleplay DM thread, can
-            count your time in that chat as time with its characters. Off by default, so an OOC link stays OOC. */}
+        {linkedConversation && linkChoice && (
+          <div role="group" aria-labelledby={linkChoiceId} className="space-y-2">
+            <p id={linkChoiceId} className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
+              {localizeUi("ui.chat.chatsettingsdrawer.linkedRoleplayChoice.label")}
+            </p>
+            <AgentSettingsSegmentedControl<LinkedRoleplayChoice>
+              variant="joined"
+              value={linkChoice}
+              options={(["outOfCharacter", "inStory"] as const).map((choice) => ({
+                id: choice,
+                label: localizeUi(`ui.chat.chatsettingsdrawer.linkedRoleplayChoice.${choice}`),
+              }))}
+              onChange={(choice) =>
+                updateMeta.mutate({ id: linkedConversation.id, linkedRoleplayInStory: choice === "inStory" })
+              }
+            />
+            <p className="text-[0.625rem] text-[var(--muted-foreground)]">
+              {localizeUi(`ui.chat.chatsettingsdrawer.linkedRoleplayChoice.${linkChoice}Hint`)}
+            </p>
+          </div>
+        )}
+        {/* A Conversation linked to a Roleplay or Game, or a Roleplay DM thread, can count your time in that chat as
+            time with its characters (#10811). It says nothing about the choice above. */}
         {isConversation &&
           ((linked && (linked.mode === "roleplay" || linked.mode === "game")) ||
             typeof metadata.dmOriginChatId === "string") && (
             <SettingsSwitch
-              label={localizeUi("ui.chat.chatsettingsdrawer.followRoleplayTime")}
-              description={localizeUi("ui.chat.chatsettingsdrawer.followRoleplayTimeDescription")}
+              label={localizeUi(
+                linked?.mode === "game"
+                  ? "ui.chat.chatsettingsdrawer.gameCountsAsTimeTogether"
+                  : "ui.chat.chatsettingsdrawer.roleplayCountsAsTimeTogether",
+              )}
+              description={localizeUi(
+                linked?.mode === "game"
+                  ? "ui.chat.chatsettingsdrawer.gameCountsAsTimeTogetherDescription"
+                  : "ui.chat.chatsettingsdrawer.roleplayCountsAsTimeTogetherDescription",
+              )}
               checked={conversationFollowRoleplayTime}
               onChange={(checked) => updateMeta.mutate({ id: chat.id, conversationFollowRoleplayTime: checked })}
               labelPosition="start"

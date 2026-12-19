@@ -73,7 +73,7 @@ export interface ComposerFormContext {
   requiresGuideTarget?: boolean;
   /** The chat's impersonate prompt, if it has its own: what the Impersonate prompt form starts with. */
   impersonatePrompt?: string;
-  /** A Roleplay with a linked Conversation: Text a character asks where the text goes. */
+  /** A Roleplay whose linked Conversation is part of the story: Text a character asks where the text goes. */
   hasLinkedChat?: boolean;
 }
 

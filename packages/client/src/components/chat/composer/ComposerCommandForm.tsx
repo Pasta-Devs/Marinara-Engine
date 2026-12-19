@@ -89,7 +89,7 @@ interface ComposerCommandFormProps {
   characters?: readonly FormCharacter[];
   persona?: { name: string } | null;
   requiresGuideTarget?: boolean;
-  /** A Roleplay with a linked Conversation (Text a character). */
+  /** A Roleplay whose linked Conversation is part of the story (Text a character). */
   hasLinkedChat?: boolean;
   /** The chat's own impersonate prompt, if it has one: where the Impersonate prompt form starts. */
   impersonatePrompt?: string;

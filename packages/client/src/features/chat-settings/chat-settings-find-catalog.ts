@@ -93,6 +93,23 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
     description: "ui.chat.chatsettingsdrawer.charactersKnowWhatHappensInTheirOtherChats",
   },
   {
+    section: "connected-chats",
+    label: "ui.chat.chatsettingsdrawer.linkedRoleplayChoice.outOfCharacter",
+    description: "ui.chat.chatsettingsdrawer.linkedRoleplayChoice.outOfCharacterHint",
+    modes: ["conversation", "roleplay"],
+  },
+  {
+    section: "connected-chats",
+    label: "ui.chat.chatsettingsdrawer.linkedRoleplayChoice.inStory",
+    description: "ui.chat.chatsettingsdrawer.linkedRoleplayChoice.inStoryHint",
+    modes: ["conversation", "roleplay"],
+  },
+  {
+    section: "conversation-connected-chats",
+    label: "ui.chat.chatsettingsdrawer.roleplayCountsAsTimeTogether",
+    description: "ui.chat.chatsettingsdrawer.roleplayCountsAsTimeTogetherDescription",
+  },
+  {
     section: "roleplay-connected-chats",
     label: "ui.chat.chatsettingsdrawer.allowCharacterDms",
     description: "roleplay.commands.dm.shortcutDescription",

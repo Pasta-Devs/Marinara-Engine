@@ -189,6 +189,17 @@ test("Text a character sends a text from the story", async ({ page, request }, i
     expect(connected.ok(), await connected.text()).toBeTruthy();
     await addMessage(request, roleplay.id, buzz, {});
 
+    // A new link is out of character: the text goes to a private chat, so the form has no place to choose (#11192).
+    await openChat(page, roleplay.id, "dark");
+    await page.getByRole("button", { name: "Attach and more", exact: true }).click();
+    await page.getByRole("menuitem", { name: /Text a character/ }).click();
+    await expect(page.getByRole("dialog", { name: "Text a character", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Linked chat", exact: true })).toHaveCount(0);
+    const inStory = await request.patch(`/api/chats/${conversation.id}/metadata`, {
+      data: { linkedRoleplayInStory: true },
+    });
+    expect(inStory.ok(), await inStory.text()).toBeTruthy();
+
     await openChat(page, roleplay.id, "dark");
     await page.getByRole("button", { name: "Attach and more", exact: true }).click();
     await page.getByRole("menuitem", { name: /Text a character/ }).click();
@@ -275,8 +286,8 @@ test("New texts join the story at the next turn", async ({ page, request }, info
       data: { targetChatId: group.id },
     });
     expect(connected.ok(), await connected.text()).toBeTruthy();
-    const allowed = await request.patch(`/api/chats/${roleplay.id}/metadata`, {
-      data: { roleplayDmCommandsEnabled: true },
+    const allowed = await request.patch(`/api/chats/${group.id}/metadata`, {
+      data: { linkedRoleplayInStory: true },
     });
     expect(allowed.ok(), await allowed.text()).toBeTruthy();
     const opened = await request.patch(`/api/chats/${conversation.id}/metadata`, {
