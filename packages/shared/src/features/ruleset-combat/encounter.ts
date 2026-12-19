@@ -337,6 +337,12 @@ export function currentRulesetActor(state: RulesetEncounterState): RulesetCombat
   return id === undefined ? undefined : rulesetCombatant(state, id);
 }
 
+/** What names the turn being taken, for what is counted once in it: its round and its place in the order,
+ *  or its own number where whoever drops changes place. */
+export function rulesetTurnStamp(state: RulesetEncounterState): string {
+  return `${state.round}:${state.turnId ?? state.turn}`;
+}
+
 /** Whether it is this combatant's own turn, which is where a cap on attacks a turn counts. */
 export function rulesetOnOwnTurn(state: RulesetEncounterState, combatant: RulesetCombatant): boolean {
   return state.order[state.turn] === combatant.id;
@@ -8088,6 +8094,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
     0,
     state.order.findIndex((id) => !rulesetCombatant(state, id)?.defeated),
   );
+  if (dyingValue?.movesInitiative) state.turnId = state.turn;
   const crashed = openCrashes(definition, combat, state);
   state.opening = [
     ...refused,

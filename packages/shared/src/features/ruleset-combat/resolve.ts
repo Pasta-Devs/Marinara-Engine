@@ -115,6 +115,7 @@ import {
   rulesetConditionEconomy,
   rulesetIsAttack,
   rulesetOnOwnTurn,
+  rulesetTurnStamp,
   rulesetCombatHurt,
   refreshRulesetMovement,
   rulesetCombatant,
@@ -1373,7 +1374,7 @@ function applyDamage(
     target.regenHeld = true;
   // Dealt from inside it (1.405), for what lets those it holds out on blows like it.
   if (dealt > 0 && from && from.insideOf === target.id) {
-    const turn = `${ctx.state.round}:${ctx.state.turn}`;
+    const turn = rulesetTurnStamp(ctx.state);
     const hurt = target.insideHurt?.turn === turn ? target.insideHurt : { turn, by: {} };
     hurt.by[from.id] = (hurt.by[from.id] ?? 0) + dealt;
     target.insideHurt = hurt;
@@ -1706,7 +1707,7 @@ function entersSpaces(ctx: RulesetCombatContext, mover: RulesetCombatant): void 
     entry.entering ? [{ entry, rule: entry.entering }] : [],
   );
   if (!rules.length) return;
-  const turn = `${ctx.state.round}:${ctx.state.turn}`;
+  const turn = rulesetTurnStamp(ctx.state);
   if (mover.entered?.at !== turn) mover.entered = { at: turn, ids: [] };
   const covered = new Set(rulesetFootprint(mover).map((cell) => `${cell.x},${cell.y}`));
   for (const one of ctx.state.combatants) {
@@ -4960,7 +4961,7 @@ function letOutOf(
  * hold inside saves or lets them out, prone where it says so: a behir's 30 damage, DC 14.
  */
 function releaseOnHurt(ctx: RulesetCombatContext): void {
-  const turn = `${ctx.state.round}:${ctx.state.turn}`;
+  const turn = rulesetTurnStamp(ctx.state);
   for (const holder of ctx.state.combatants) {
     const hurt = holder.insideHurt;
     if (!hurt) continue;
@@ -7037,7 +7038,7 @@ function zoneMiddle(ctx: RulesetCombatContext, caster: RulesetCombatant, zone: R
  *  the next round has come. */
 function wholeRoundsSince(ctx: RulesetCombatContext, stamp: string): number {
   const [round, turn] = stamp.split(":").map(Number) as [number, number];
-  return ctx.state.round - round - (ctx.state.turn < turn ? 1 : 0);
+  return ctx.state.round - round - ((ctx.state.turnId ?? ctx.state.turn) < turn ? 1 : 0);
 }
 
 /** A spell's zone used up (1.183), gone off or burned away: the spell is over, and the concentration
@@ -7515,7 +7516,7 @@ function shoveOffWall(
 
 /** The turn a zone counts its catches by: once a turn, whoever's turn it is. */
 function turnStamp(ctx: RulesetCombatContext): string {
-  return `${ctx.state.round}:${ctx.state.turn}`;
+  return rulesetTurnStamp(ctx.state);
 }
 
 /**
@@ -17311,7 +17312,7 @@ function clauseReaches(
 
 /** That `attacker` hit `target` with an attack in this turn (1.430): Multiattack Defense. */
 function noteHitBy(ctx: RulesetCombatContext, target: RulesetCombatant, attacker: RulesetCombatant): void {
-  const at = `${ctx.state.round}:${ctx.state.turn}`;
+  const at = rulesetTurnStamp(ctx.state);
   if (target.hitBy?.at !== at) target.hitBy = { at, ids: [] };
   if (!target.hitBy.ids.includes(attacker.id)) target.hitBy.ids.push(attacker.id);
 }
@@ -17319,7 +17320,7 @@ function noteHitBy(ctx: RulesetCombatContext, target: RulesetCombatant, attacker
 /** Whether something its maker may do once a turn is still to be done in this one, noting it done
  *  when it is (1.187). Any turn counts, the maker's own or anybody else's. */
 function spendOncePerTurn(ctx: RulesetCombatContext, actor: RulesetCombatant, key: string): boolean {
-  const at = `${ctx.state.round}:${ctx.state.turn}`;
+  const at = rulesetTurnStamp(ctx.state);
   if (actor.oncePerTurn?.at !== at) actor.oncePerTurn = { at, keys: [] };
   if (actor.oncePerTurn.keys.includes(key)) return false;
   actor.oncePerTurn.keys.push(key);
@@ -20678,6 +20679,8 @@ function beginNextTurn(
   }
   ctx.state.turn = turn;
   ctx.state.round = round;
+  if (rulesetDyingValue(definition)?.movesInitiative)
+    ctx.state.turnId = fresh ? turn : Math.max(turn, (ctx.state.turnId ?? -1) + 1);
   // Who has begun a turn this round (1.327), afresh as it turns over.
   if (fresh) ctx.state.acted = [];
   if (fresh) {

@@ -28,6 +28,7 @@ import {
   rulesetReleaseHeldGround,
   rulesetSheetDead,
   rulesetSheetBuildSchema,
+  rulesetTurnStamp,
   rulesetUndoomedLimit,
   rulesetWindowOptions,
   settleRulesetFledFight,
@@ -283,6 +284,7 @@ const spells = [
   spell("steady", { stabilizes: true }),
   spell("raise", { revives: { withinRounds: 10, health: { flat: 5 } } }),
   spell("doom", { tracks: [{ track: "doomed", by: 1 }] }),
+  spell("blast", { kind: "attack", targets: "any", autoHit: true, damageType: "fire", amount: { flat: 50 } }),
   spell("ease", { tracks: [{ track: "dying", by: -1 }] }),
   // A zone its caster stands in, harming whoever starts a turn there.
   spell("mire", {
@@ -1063,6 +1065,94 @@ test("the number that places them goes with them, so whoever is called later is 
   for (const [id, initiative] of Object.entries({ a: 20, b: 15, c: 10, foe: 5 }))
     who(start, id).initiative = initiative;
   assert.equal(who(play(hit(start).state, 1).state, "a").initiative, 5);
+});
+
+test("once c is moved before b, the turn b is ending is still the one the foe hit b in", () => {
+  const wary = parsed(
+    fightRules((_dying, doc) => {
+      doc.combat.readying = { budget: "reaction" };
+      doc.sheet.live.conditions.push({ id: "wary", label: "Wary" });
+      doc.combat.conditions.push({
+        condition: "wary",
+        effects: [],
+        modifiers: [{ to: "defense", flat: 20, afterHitBy: true }],
+      });
+    }),
+  );
+  const start = fight({ b: { conditions: ["wary"] } }, wary);
+  start.order = ["b", "c", "a", "foe"];
+  const foe = who(start, "foe");
+  foe.budgets.action = 1;
+  foe.signature = { points: 1, max: 1 };
+  const smash = foe.actions[0]!;
+  foe.actions.push(
+    { ...smash, id: "tap", label: "tap", damage: { count: 0, sides: 0, flat: 1 } },
+    { ...smash, id: "lash", label: "lash", signature: { cost: 1 } },
+  );
+  const wait = rulesetCombatOptions(wary, start, "foe").find(
+    (one) => one.ready?.label === "tap" && one.ready.on === "acts",
+  )!;
+  const readied = applyRulesetCombatChoice(
+    wary,
+    start,
+    { actorId: "foe", optionId: wait.id, targetIds: [] },
+    dice(),
+  ).state;
+  const asked = act(next(readied, [], wary).state, "blast", "c", [], wary).state;
+  assert.equal(asked.window?.trigger.kind, "readied");
+  const tapped = applyRulesetCombatChoice(
+    wary,
+    asked,
+    {
+      actorId: "foe",
+      optionId: rulesetWindowOptions(wary, asked, "foe")[0]!.id,
+      targetIds: ["b"],
+      window: asked.window!.id,
+    },
+    dice(12),
+  );
+  assert.deepEqual(of(tapped.events, "refused"), []);
+  assert.deepEqual([hp(tapped.state, "b"), tracksOf(tapped.state, "c")[0]], [19, 1]);
+  const ended = next(tapped.state, [], wary).state;
+  assert.deepEqual(ended.order, ["c", "b", "a", "foe"]);
+  assert.equal(ended.window?.trigger.kind, "between-turns");
+  const lash = rulesetWindowOptions(wary, ended, "foe").find((one) => one.label === "lash")!;
+  const struck = applyRulesetCombatChoice(
+    wary,
+    ended,
+    { actorId: "foe", optionId: lash.id, targetIds: ["b"], window: ended.window!.id },
+    dice(12),
+  );
+  assert.deepEqual(of(struck.events, "damage"), [], "a 22 against 30: wary of who hit them this turn");
+});
+
+test("so it is in the fight's first turn", () => {
+  const start = fight();
+  start.order = ["b", "c", "a", "foe"];
+  start.turn = 0;
+  const foe = who(start, "foe");
+  foe.signature = { points: 1, max: 1 };
+  foe.actions.push({ ...foe.actions[0]!, id: "lash", label: "lash", signature: { cost: 1 } });
+  const ended = next(act(start, "blast", "c").state).state;
+  assert.deepEqual([ended.order, ended.window?.trigger.kind], [["c", "b", "a", "foe"], "between-turns"]);
+  assert.equal(rulesetTurnStamp(ended), rulesetTurnStamp(start));
+});
+
+test("every turn of a round is told apart, whoever leaves the order before it", () => {
+  // a has a second turn this round, and both of them go as a is moved.
+  const start = fight();
+  start.order = ["a", "a", "b", "foe", "c"];
+  const begun = next(as(start, "b")).state;
+  const during = rulesetTurnStamp(begun);
+  const struck = hit(begun).state;
+  assert.equal(rulesetTurnStamp(struck), during);
+  const after = next(struck).state;
+  assert.deepEqual([after.order, after.order[after.turn]], [["b", "a", "foe", "c"], "c"]);
+  assert.notEqual(rulesetTurnStamp(after), during);
+  // Where nobody is moved, a turn is known by its place.
+  const still = next(as(fight({}, unmoving), "b"), [], unmoving).state;
+  assert.equal(rulesetTurnStamp(still), `1:${still.turn}`);
+  assert.equal("turnId" in still, false);
 });
 
 test("without movesInitiative the order does not move", () => {

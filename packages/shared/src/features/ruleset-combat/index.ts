@@ -164,6 +164,7 @@ export {
 export {
   createRulesetEncounter,
   currentRulesetActor,
+  rulesetTurnStamp,
   rulesetIsAttack,
   refreshRulesetMovement,
   rulesetActiveConditions,

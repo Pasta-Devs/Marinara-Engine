@@ -2770,6 +2770,10 @@ export interface RulesetEncounterState {
   round: number;
   /** Where in `order` the turn is. */
   turn: number;
+  /** The number of the turn being taken, where whoever drops changes place in the order (1.875), so it
+   *  is the same turn wherever its place goes: its place as it began, or past the one before it in the
+   *  round where that is further. */
+  turnId?: number;
   /** Where in `order` a turn put in after another stands (1.320), taken out once it is over. */
   interjected?: number;
   /** Dying is a value here (1.875), which no check brings anybody back up from: a party with nobody
