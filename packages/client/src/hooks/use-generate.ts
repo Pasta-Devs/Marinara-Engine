@@ -4651,6 +4651,8 @@ export function useGenerate() {
         // A portrait waiting on the tracker must merge into the retry's final snapshot. Releasing it
         // before this read finishes lets the old picture replace the edit while its PATCH is queued.
         if (shouldRefreshGameStateAfterGeneration(qc, chatId)) {
+          // A read already under way may have started before the retry saved, so its answer cannot stand in.
+          if (isTrackerRetry) await pendingVisibleGameStateRefreshes.get(chatId);
           const refresh = refreshVisibleGameStateAfterGeneration(chatId);
           if (isTrackerRetry) await refresh;
         }
