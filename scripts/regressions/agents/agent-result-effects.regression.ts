@@ -102,6 +102,7 @@ function fakeDeps(
     background?: Partial<BackgroundEffectTarget>;
     lorebook?: Partial<LorebookEffectTarget>;
     cards?: Array<Record<string, unknown>>;
+    inactiveCards?: Array<Record<string, unknown>>;
     history?: Array<Record<string, unknown>>;
     agentSettings?: Record<string, unknown> | null;
     personaWardrobe?: { id: string; name: string; nameAliases?: string[]; kind: "persona" | "character" } | null;
@@ -154,6 +155,7 @@ function fakeDeps(
       emitGameStatePatch: (patch) => patches.push(patch),
       characters: {
         cards: (options.cards ?? [{ id: "card-alice", name: "Alice", avatarPath: "/api/avatars/alice.png" }]) as never,
+        loadInactiveCards: async () => (options.inactiveCards ?? []) as never,
         history: options.history ?? [],
         gameNpcs: [],
         settings: options.portraitSettings ?? null,
@@ -1276,6 +1278,85 @@ try {
         }
         const journal = (await tracker.journal()) as unknown as { npcLog: Array<{ npcName: string }> };
         assert.deepEqual(journal.npcLog.map((entry) => entry.npcName).sort(), ["Ghost", "Mira"]);
+      },
+    },
+    {
+      name: "a switched-off chat character is tracked as their card, not drawn or journaled as an NPC (#11164)",
+      run: async () => {
+        for (const origin of ["generate", "retry"] as const) {
+          const tracker = await trackerChat();
+          const { deps, portraitCalls } = fakeDeps(
+            { origin },
+            {
+              chatId: tracker.chatId,
+              portraitSettings: portraitsOn,
+              agentSettings: outfitsOn,
+              inactiveCards: [
+                { id: raven.id, name: "Raven", nameAliases: ["Mira"], avatarPath: "/api/avatars/raven.png" },
+              ],
+            },
+          );
+          await applyAgentResultEffect(
+            result({
+              ...characterResult,
+              data: {
+                presentCharacters: [{ name: "Mira", appearance: "red cloak", mood: "wary" }],
+                wardrobe: [{ character: "Raven", outfit: "Swimsuit" }],
+              },
+            }),
+            deps,
+          );
+          const [row] = JSON.parse(String((await tracker.snapshot()).presentCharacters)) as Array<
+            Record<string, unknown>
+          >;
+          assert.equal(row?.characterId, raven.id, origin);
+          assert.equal(row?.name, "Mira");
+          assert.equal(row?.avatarPath, "/api/avatars/raven.png");
+          assert.deepEqual(portraitCalls, []);
+          const journal = (await tracker.journal()) as unknown as { npcLog?: unknown[] } | undefined;
+          assert.deepEqual(journal?.npcLog ?? [], []);
+          assert.equal(
+            readChatWardrobePick(await picksOf(tracker.chatId), "character", raven.id),
+            null,
+            "the tracker isn't shown an inactive card's Wardrobe, so it can't change it",
+          );
+        }
+      },
+    },
+    {
+      name: "a failed read of the inactive cards still saves the active characters (#11164)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const { deps } = fakeDeps({}, { chatId: tracker.chatId });
+        deps.trackers.characters.loadInactiveCards = async () => {
+          throw new Error("read failed");
+        };
+        await applyAgentResultEffect(characterResult, deps);
+        const rows = JSON.parse(String((await tracker.snapshot()).presentCharacters)) as Array<Record<string, unknown>>;
+        assert.equal(rows.find((row) => row.name === "Alice")?.characterId, "card-alice");
+      },
+    },
+    {
+      name: "a cast member of an active card doesn't wear an inactive namesake's picture (#11164)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const { deps } = fakeDeps(
+          {},
+          {
+            chatId: tracker.chatId,
+            cards: [{ id: "card-house", name: "The House", description: "[CHARACTER: Mira]\n[CHARACTER: Ilse]" }],
+            inactiveCards: [{ id: "card-mira", name: "Mira", avatarPath: "/api/avatars/mira.png" }],
+          },
+        );
+        await applyAgentResultEffect(
+          result({ ...characterResult, data: { presentCharacters: [{ name: "Mira", mood: "wary" }] } }),
+          deps,
+        );
+        const [row] = JSON.parse(String((await tracker.snapshot()).presentCharacters)) as Array<
+          Record<string, unknown>
+        >;
+        assert.equal(row?.characterId, "card-house:cast:mira");
+        assert.equal(row?.avatarPath ?? null, null);
       },
     },
     {

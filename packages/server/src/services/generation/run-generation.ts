@@ -15596,6 +15596,13 @@ export function createGenerationRunner(
               emitGameStatePatch: (patch) => sendSseEvent(reply, { type: "game_state_patch", data: patch }),
               characters: {
                 cards: charInfo,
+                loadInactiveCards: () =>
+                  loadCharacterPromptInfo({
+                    chars,
+                    characterIds: allCharacterIds.filter((id) => !characterIds.includes(id)),
+                    chatMode,
+                    chatId: input.chatId,
+                  }),
                 history: characterTrackerHistory,
                 gameNpcs: Array.isArray(chatMeta.gameNpcs) ? (chatMeta.gameNpcs as GameNpc[]) : [],
                 settings: characterTrackerSettings,

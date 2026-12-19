@@ -157,8 +157,13 @@ export interface LorebookEffectTarget {
 
 /** What the Character Tracker effect needs on top of the other trackers. */
 export interface CharacterTrackerTarget {
-  /** The chat's character cards; a tracked character matching one is a card character, not an NPC. */
+  /** The chat's active character cards; a tracked character matching one is a card character, not an NPC. */
   cards: Parameters<typeof applyTrackerCharacterCardIdentity>[1];
+  /**
+   * The chat's switched-off character cards: someone who walks into the scene while inactive is still that card, not
+   * an NPC. Only for matching rows; the tracker agent isn't shown these cards, so it can't change their Wardrobe.
+   */
+  loadInactiveCards?: () => Promise<Parameters<typeof applyTrackerCharacterCardIdentity>[1]>;
   /** Recent tracked characters from earlier turns, so names and UI fields carry over. */
   history: Array<Record<string, unknown>>;
   /** The chat's stored NPCs (their portraits are reused as avatars). */
