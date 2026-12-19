@@ -12,6 +12,8 @@ async function createChat(request: APIRequestContext, thrumCardId?: string) {
     name: "Tracker routing and readable cards",
     mode: "roleplay",
     characterIds: thrumCardId ? [thrumCardId] : [],
+    // Sending needs a connection to be chosen; the tests answer the request themselves.
+    connectionId: "fixture-connection",
     metadata: { enableAgents: true, activeAgentIds: ["character-tracker"] },
   });
   expect(
