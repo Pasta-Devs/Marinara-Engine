@@ -770,7 +770,7 @@ const cases: RegressionCase[] = [
         buildConversationCurrentContextBlock({
           nowInstant: new Date("2026-07-21T23:54:00.000Z"),
           promptTimeZone: "Europe/Warsaw",
-          convoCharInfo: [{ name: "Dottore", status: "online", activity: "", todaySchedule: "00:00: sleep" }],
+          convoCharInfo: [{ name: "Dottore", status: "offline", activity: "sleeping", todaySchedule: "00:00: sleep" }],
           finalMessages: [{ role: "user" }],
           personaName: "Mari",
           userStatus: "active",
@@ -780,7 +780,7 @@ const cases: RegressionCase[] = [
       assert.match(inStory("6:02 AM, 14 May"), /It is now 6:02 AM, 14 May in the roleplay/u);
       assert.match(inStory(null), /The time now is the time in the roleplay/u);
       for (const block of [inStory("6:02 AM, 14 May"), inStory(null)]) {
-        assert.doesNotMatch(block, /01:54|current time and date|schedule today/u);
+        assert.doesNotMatch(block, /01:54|current time and date|schedule today|offline|sleep/u);
       }
     },
   },

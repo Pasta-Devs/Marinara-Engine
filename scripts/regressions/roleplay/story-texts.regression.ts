@@ -24,6 +24,7 @@ const { createCharactersStorage } = await import("../../../packages/server/src/s
 const { characterDataSchema } = await import("../../../packages/shared/src/schemas/character.schema.js");
 const { STORY_TEXT_ROW_EXTRA, getRoleplayChatTexts, normalizeAdvancedMemorySettings, readRoleplayChatTexts } =
   await import("../../../packages/shared/src/index.js");
+const { carryStoryTexts } = await import("../../../packages/server/src/services/conversation/story-texts.js");
 const { roleplayRowEvent } = await import("../../../packages/server/src/services/conversation/chat-events.js");
 const { selectAdvancedMemoryMessages } = await import("../../../packages/server/src/services/advanced-memory.js");
 
@@ -137,7 +138,7 @@ try {
   await say(direct.id, "assistant", "hidden from the AI", raven.id, { hiddenFromAI: true });
   await say(direct.id, "assistant", "hidden from Mia", raven.id, { hiddenFromAICharacterIds: [mia.id] });
   await say(direct.id, "assistant", "command only", raven.id, { commandOnly: true });
-  await say(direct.id, "user", "did you get home?");
+  await say(direct.id, "user", "did you get home, {{char}}?");
   await say(direct.id, "assistant", "yeah. door's open if you want", raven.id, {
     sentInfluences: [
       { influenceId: "i", targetChatId: roleplay.id, targetChatName: "Café RP", content: "Raven left the door open." },
@@ -158,6 +159,41 @@ try {
     prompts.join("\n"),
   );
   assert.equal((await cards()).length, 0, "a preview saves nothing");
+  // With Advanced Memory on too, though memory picks from the saved history only.
+  await chats.patchMetadata(roleplay.id, { advancedMemory: { enabled: true } });
+  prompts.length = 0;
+  const memoryPreview = await app.inject({
+    method: "POST",
+    url: "/api/generate/dryRun",
+    payload: { chatId: roleplay.id, userMessage: "*I head over.*" },
+  });
+  assert.equal(memoryPreview.statusCode, 200, memoryPreview.body);
+  assert.ok(
+    prompts.some((prompt) => /door's open if you want[^]*I head over/.test(prompt)),
+    prompts.join("\n"),
+  );
+  await chats.patchMetadata(roleplay.id, { advancedMemory: { enabled: false } });
+
+  // A save that fails halfway leaves no card behind, or the next turn would add the same texts twice.
+  await assert.rejects(
+    carryStoryTexts({
+      roleplayId: roleplay.id,
+      chats: {
+        getById: chats.getById.bind(chats),
+        list: chats.list.bind(chats),
+        listMessages: chats.listMessages.bind(chats),
+        createMessage: chats.createMessage.bind(chats),
+        removeMessage: chats.removeMessage.bind(chats),
+        patchMetadata: async () => {
+          throw new Error("disk full");
+        },
+      },
+      characterName: async () => "Raven",
+      personaName: async () => "Ylli",
+    }),
+    /disk full/,
+  );
+  assert.equal((await cards()).length, 0, "the failed cards are gone");
 
   const stream = await turn({ userMessage: "*I head over.*" });
   const history = await chats.listMessages(roleplay.id);
@@ -168,7 +204,7 @@ try {
       {
         role: "system",
         content:
-          "[Text messages between Ylli and Raven]\n[Ylli]: did you get home?\n[Raven]: yeah. door's open if you want\n[End of text messages]",
+          "[Text messages between Ylli and Raven]\n[Ylli]: did you get home, Raven?\n[Raven]: yeah. door's open if you want\n[End of text messages]",
       },
       {
         role: "system",
@@ -188,8 +224,9 @@ try {
   });
   assert.equal(
     readRoleplayChatTexts(history[1]!.content),
-    "Ylli: did you get home?\nRaven: yeah. door's open if you want",
+    "Ylli: did you get home, Raven?\nRaven: yeah. door's open if you want",
   );
+  assert.ok(stream.includes(history[1]!.id), "the card is sent to the open chat");
   assert.ok(stream.indexOf(history[1]!.id) < stream.indexOf(history[3]!.id), "the open chat gets the cards first");
   const told = prompts.find((prompt) => prompt.includes("I head over"))!;
   assert.ok(told.indexOf("door's open if you want") > told.indexOf("Raven leaves the café"), told);

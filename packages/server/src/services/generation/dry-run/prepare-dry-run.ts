@@ -300,6 +300,9 @@ function readLorebookEntryStates(chatMeta: Record<string, unknown>) {
   };
 }
 
+/** Ids of the DM texts a preview shows without saving them. */
+const DRY_RUN_STORY_TEXTS_ID = "__dryrun_story_texts_";
+
 /** Runs the generation pipeline without side effects, up to the prompt the model call would send. */
 export async function prepareDryRun(
   db: DB,
@@ -543,7 +546,7 @@ export async function prepareDryRun(
       ...rows.map(
         (row, index) =>
           ({
-            id: `__dryrun_story_texts_${index}__`,
+            id: `${DRY_RUN_STORY_TEXTS_ID}${index}`,
             chatId,
             role: "system",
             characterId: null,
@@ -746,6 +749,7 @@ export async function prepareDryRun(
       (message) =>
         !!message.id &&
         message.id !== "__dryrun_user__" &&
+        !message.id.startsWith(DRY_RUN_STORY_TEXTS_ID) &&
         !allowedIds.has(message.id) &&
         !globallyHidden.has(message.id) &&
         !message.hiddenFromAICharacterIds?.some((id) => audienceCharacterIds.includes(id)),
@@ -753,6 +757,8 @@ export async function prepareDryRun(
     mappedMessages = mappedMessages.filter(
       (message, index) =>
         message.id === "__dryrun_user__" ||
+        // Not in the saved history that memory picks from; a real turn would have saved them and kept them.
+        message.id?.startsWith(DRY_RUN_STORY_TEXTS_ID) ||
         (message.id &&
           (allowedIds.has(message.id) ||
             (hiddenWhisperIds.has(message.id) && windowStart >= 0 && index >= windowStart))),

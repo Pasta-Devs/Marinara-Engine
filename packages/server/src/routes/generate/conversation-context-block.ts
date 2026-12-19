@@ -50,7 +50,10 @@ export function buildConversationCurrentContextBlock(args: {
    * the status it sets stay out.
    */
   presenceBypass?: "reply-now" | "story" | null;
-  /** The texts are part of a story (#11157): its time is the time now, so the real clock and schedule stay out. */
+  /**
+   * The texts are part of a story (#11157): its time is the time now, so the real clock, the schedule and the status it
+   * sets stay out.
+   */
   storyTime?: StoryTime | null;
   respondingCharacterIds?: readonly string[] | null;
   /** Character receiving this prompt in Individual group mode. */
@@ -66,7 +69,7 @@ export function buildConversationCurrentContextBlock(args: {
   const dayName = getZonedWeekdayName(args.nowInstant, args.promptTimeZone);
 
   const convoCharInfo =
-    args.presenceBypass === "story"
+    args.presenceBypass === "story" || args.storyTime
       ? args.convoCharInfo.map((character) => ({
           ...character,
           todaySchedule: "",
@@ -76,7 +79,7 @@ export function buildConversationCurrentContextBlock(args: {
       : args.convoCharInfo;
   const scheduleLines: string[] = [];
   for (const character of convoCharInfo) {
-    if (character.todaySchedule && !args.storyTime) {
+    if (character.todaySchedule) {
       const prefix =
         convoCharInfo.length > 1
           ? `${character.name}'s schedule today (${dayName}): `

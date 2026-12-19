@@ -131,7 +131,15 @@ export async function collectStoryTexts(args: {
       const extra = parseExtra(message.extra) as Record<string, unknown>;
       const attachments = Array.isArray(extra.attachments) ? (extra.attachments as PromptAttachment[]) : undefined;
       const sender = readPersonaSnapshotName(extra) ?? personaName;
-      const text = String(message.content ?? "");
+      // A row in the Roleplay has no author, so a macro left in a text would turn into whoever replies there.
+      const author =
+        message.role === "assistant" && typeof message.characterId === "string"
+          ? await characterName(message.characterId)
+          : null;
+      const charName = author ?? (memberNames.length === 1 ? memberNames[0]! : null);
+      const text = String(message.content ?? "")
+        .replace(/\{\{user\}\}/gi, () => sender)
+        .replace(/\{\{char\}\}/gi, (macro) => charName ?? macro);
       const content =
         message.role === "user"
           ? appendUserMediaNotes(text, attachments, sender)
@@ -185,7 +193,7 @@ export async function collectStoryTexts(args: {
 }
 
 /** Saves this turn's texts in the Roleplay and returns the new rows. Runs before the player's message is saved. */
-export async function carryStoryTexts<Saved>(args: {
+export async function carryStoryTexts<Saved extends { id: string }>(args: {
   roleplayId: string;
   chats: StoryTextsStore & {
     createMessage(input: {
@@ -195,6 +203,7 @@ export async function carryStoryTexts<Saved>(args: {
       content: string;
       extra: Record<string, unknown>;
     }): Promise<Saved | null>;
+    removeMessage(id: string): Promise<unknown>;
     patchMetadata(id: string, patch: Record<string, unknown>, opts: { touchUpdatedAt: boolean }): Promise<unknown>;
   };
   characterName: (characterId: string) => Promise<string | null>;
@@ -204,20 +213,26 @@ export async function carryStoryTexts<Saved>(args: {
   if (!roleplay || roleplay.mode !== "roleplay") return [];
   const { rows, cursors } = await collectStoryTexts({ ...args, roleplay });
   const created: Saved[] = [];
-  for (const row of rows) {
-    const message = await args.chats.createMessage({
-      chatId: roleplay.id,
-      role: "system",
-      characterId: null,
-      content: row.content,
-      extra: { ...row.extra },
-    });
-    if (message) created.push(message);
-  }
-  const before = parseJsonRecord(parseJsonRecord(roleplay.metadata)[CURSORS_KEY]);
-  const ids = new Set([...Object.keys(before), ...Object.keys(cursors)]);
-  if ([...ids].some((id) => before[id] !== cursors[id])) {
-    await args.chats.patchMetadata(roleplay.id, { [CURSORS_KEY]: cursors }, { touchUpdatedAt: false });
+  try {
+    for (const row of rows) {
+      const message = await args.chats.createMessage({
+        chatId: roleplay.id,
+        role: "system",
+        characterId: null,
+        content: row.content,
+        extra: { ...row.extra },
+      });
+      if (message) created.push(message);
+    }
+    const before = parseJsonRecord(parseJsonRecord(roleplay.metadata)[CURSORS_KEY]);
+    const ids = new Set([...Object.keys(before), ...Object.keys(cursors)]);
+    if ([...ids].some((id) => before[id] !== cursors[id])) {
+      await args.chats.patchMetadata(roleplay.id, { [CURSORS_KEY]: cursors }, { touchUpdatedAt: false });
+    }
+  } catch (error) {
+    // Without the cursor the next turn carries the same texts again, so this turn's rows go back out.
+    for (const row of created) await args.chats.removeMessage(row.id).catch(() => undefined);
+    throw error;
   }
   return created;
 }
