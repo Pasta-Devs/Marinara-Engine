@@ -697,32 +697,33 @@ Some systems keep dying as one number that rises and falls, not two counts of ro
 | `condition`       | Optional. The condition the downed character is in.                                                                                                            |
 | `movesInitiative` | Optional, only `true`. A character who drops takes their turn just before the turn they dropped in.                                                            |
 
-`track`, `wounded` and `doomed` must be three different plain live tracks. A wound track is refused, and so is a track that can be hidden. A fixed `diesAt` must not pass the maximum of `track`. A `diesAt` your sheet works out is cut to that maximum, so give the dying track a maximum at least as high as the highest limit `diesAt` can give. Otherwise the counter cannot read the limit, and a character at the limit would look the same as one just short of it.
+`track`, `wounded` and `doomed` must be three different plain live tracks. A wound track is refused, and so is a track that can be hidden. Each counts from 0, so a `min` or `default` other than 0 is refused, and so is a `startFrom`. A fixed `diesAt`, written as a number or as a `const`, must be a whole number from 1 to 20 and must not pass the maximum of `track`. A `diesAt` your sheet works out is cut to that maximum, so give the dying track a maximum at least as high as the highest limit `diesAt` can give. Otherwise the counter cannot read the limit, and a character at the limit would look the same as one just short of it.
 
 What a fight does with it, for a party member with a sheet:
 
 | Moment                                                        | Result                                                                                                                                                                                                                                                                  |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dropped to 0                                                  | The counter goes to `down.normal`, or `down.critical` after a critical hit or the character's own critical failure on a save, plus wounded. The `condition` is put on them.                                                                                             |
+| Dropped to 0                                                  | The counter goes to `down.normal`, or `down.critical` after a critical hit or the character's own critical failure on a save against damage that got through, plus wounded. The `condition` is put on them.                                                             |
 | Dropped, with `movesInitiative`                               | Their turn moves to just before the turn they dropped in, so the first check is a round away. Nobody loses or repeats a turn.                                                                                                                                           |
 | Start of their turn                                           | The recovery check. Meeting the difficulty is a success and falling short is a failure. Ten or more beyond it either way is a critical one. The die's highest face moves the result up a step and its lowest face down a step. The counter changes by -2, -1, +1 or +2. |
-| Hurt while down                                               | The counter goes up by `damageWhileDown.normal`, or `.critical` after a critical hit. Wounded is not added again.                                                                                                                                                       |
+| Hurt while down                                               | The counter goes up by `damageWhileDown.normal`, or `.critical` after a critical hit or such a critical failure. Wounded is not added again.                                                                                                                            |
 | The counter reaches 0 by a check, or somebody stabilizes them | Wounded goes up by 1. They are still at 0 health and keep the `condition`, and they make no more checks.                                                                                                                                                                |
 | Hurt while stable at 0                                        | Dying starts again as if they had dropped, wounded included.                                                                                                                                                                                                            |
 | Healed above 0                                                | The `condition` comes off, and they act on their next turn. Somebody still dying goes to 0 and wounded goes up by 1. Somebody already stable got their wounded when the counter reached 0, and healing leaves it as it is.                                              |
-| The counter reaches `diesAt` less doomed                      | The character is dead. Doomed clears, and dying is written as `diesAt` so the sheet still reads dead.                                                                                                                                                                   |
+| The counter reaches `diesAt` less doomed                      | The character is dead. Doomed clears first, and then dying is written as `diesAt`, so the sheet still reads dead.                                                                                                                                                       |
 | Doomed brings the limit to 0                                  | Dead at once.                                                                                                                                                                                                                                                           |
 
 A few details:
 
-- **The condition stays on.** While somebody is at 0 under this rule, nothing takes the `condition` off them: not damage, not a clock running out, not the end of the fight. It comes off when they are healed above 0 or when they die. Another condition that ends on damage still does.
+- **The condition stays on.** While somebody is at 0 under this rule, nothing takes the `condition` off them: not damage, not a clock running out, not the end of the fight. It comes off when they are healed above 0. Another condition that ends on damage still does.
+- **Dying starts first.** Whatever the drop then sets off counts as harm while down: a flier's fall, or harm from an effect their concentration was holding off.
 - **The check is flat.** Effects that change saves do not touch it.
-- **Walking in at 0.** A character who starts the fight at 0 health is read off the sheet: a dying counter above 0 is kept, and a counter of 0 is stable only where the sheet carries the stable mark. Otherwise they start dying at `down.normal` plus wounded, as if just dropped.
+- **Walking in at 0.** A character who starts the fight at 0 health is read off the sheet: a dying counter above 0 is kept, and a counter of 0 is stable only where the sheet carries the stable mark. Otherwise they start dying at `down.normal` plus wounded, as if just dropped. A dying counter left on a character with health above 0 is cleared as the fight starts, with no wounded added. A party member who is a bestiary creature with a sheet follows the same rule.
 - **Opponents and allies without a sheet.** An opponent at 0 is out, as in any fight, and so is an ally that fights from a stat block with no sheet.
 - **Instant death.** A single blow never kills outright under this rule, whatever its size. `instantDeath` belongs to `kind: "saves"` and is not read here.
 - **Held Ground.** While it holds, those it fells lie stable. When it lets go in a fight and the release puts them down, they start dying at once, and nothing is rolled for what they owe (a release that does not put them down kills them). Out of a fight, a debt of the ground is paid in death saves, which this rule does not roll, so the Game Master is told so and settles it, as for a ruleset with no dying rule.
 
-Outside a fight the same rule runs for the Game Master's sheet commands, the **Rest** button, items used and items that hurt on touch. Hurting somebody at 0 raises dying, healing them ends it and raises wounded if they were still dying, and a dead character is not healed or rested back by a plain command. Within one Game Master reply a fall counts once, however it is written: dying rises by the larger of the number the Game Master wrote by hand and the rule's own, never the sum. A player's own edits on the sheet do not trigger the rule, though a sheet at its limit still reads dead. Health kept on a track and not in a pool is not settled outside a fight, as with the saves kind.
+Outside a fight the same rule runs for the Game Master's sheet commands, the **Rest** button, items used and items that hurt on touch. Hurting somebody at 0 raises dying, and so does harm a condition deals as days pass. Healing them ends it and raises wounded if they were still dying, and a dead character is not healed or rested back by a plain command. Within one Game Master reply a fall counts once, however it is written: dying rises by the larger of the number the Game Master wrote by hand and the rule's own, never the sum. A player's own edits on the sheet do not trigger the rule, though a sheet at its limit still reads dead. Health kept on a track and not in a pool is not settled outside a fight, as with the saves kind.
 
 What stays with the Game Master:
 
@@ -1656,15 +1657,15 @@ opponent is a wall; nothing solid may be entered and no corner may be cut betwee
 
 Take a Speed of 25 on a five-foot grid, in a turn of three actions on open ground:
 
-| The turn                                | Actions spent                                                                                        |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Walk 20 ft                              | 1                                                                                                    |
-| Walk 40 ft                              | 2                                                                                                    |
-| Walk 75 ft                              | 3                                                                                                    |
-| Walk 80 ft                              | Not offered                                                                                          |
-| Walk 10 ft, strike, walk 10 ft          | 3. The 15 ft left after the first walk is lost at the strike, so the second walk buys a Speed again. |
-| Strike three times                      | No walk is offered                                                                                   |
-| Walk 25 ft, then an option that costs 2 | 3                                                                                                    |
+| The turn | Actions spent |
+| --- | --- |
+| Walk 20 ft | 1 |
+| Walk 40 ft | 2 |
+| Walk 75 ft | 3 |
+| Walk 80 ft | Not offered |
+| Walk 10 ft, strike, walk 10 ft | 3. The 15 ft left after the first walk is lost at the strike, so the second walk buys a Speed again. |
+| Strike three times | No walk is offered |
+| Walk 25 ft, then an option that costs 2 | 3 |
 
 `dash` works as before: it grants a full Speed for what it costs. A ruleset with walking costs usually leaves `dash` out of `standard`. A condition that grants `dash` on its own budget is how an extra action that may only be spent moving is written.
 
