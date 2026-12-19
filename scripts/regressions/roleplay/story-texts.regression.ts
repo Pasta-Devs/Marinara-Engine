@@ -17,6 +17,7 @@ const requireServer = createRequire(new URL("../../../packages/server/package.js
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
+const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
@@ -59,6 +60,7 @@ const app = Fastify();
 app.decorate("db", db);
 app.setErrorHandler((await import("../../../packages/server/src/middleware/error-handler.js")).errorHandler);
 await app.register(generateRoutes, { prefix: "/api/generate" });
+await app.register(chatsRoutes, { prefix: "/api/chats" });
 try {
   await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
   const address = provider.address();
@@ -174,27 +176,6 @@ try {
   );
   await chats.patchMetadata(roleplay.id, { advancedMemory: { enabled: false } });
 
-  // A save that fails halfway leaves no card behind, or the next turn would add the same texts twice.
-  await assert.rejects(
-    carryStoryTexts({
-      roleplayId: roleplay.id,
-      chats: {
-        getById: chats.getById.bind(chats),
-        list: chats.list.bind(chats),
-        listMessages: chats.listMessages.bind(chats),
-        createMessage: chats.createMessage.bind(chats),
-        removeMessage: chats.removeMessage.bind(chats),
-        patchMetadata: async () => {
-          throw new Error("disk full");
-        },
-      },
-      characterName: async () => "Raven",
-      personaName: async () => "Ylli",
-    }),
-    /disk full/,
-  );
-  assert.equal((await cards()).length, 0, "the failed cards are gone");
-
   const stream = await turn({ userMessage: "*I head over.*" });
   const history = await chats.listMessages(roleplay.id);
   assert.deepEqual(
@@ -221,6 +202,7 @@ try {
     private: true,
     characterId: raven.id,
     characterName: "Raven",
+    through: (await chats.listMessages(direct.id)).at(-1)!.createdAt,
   });
   assert.equal(
     readRoleplayChatTexts(history[1]!.content),
@@ -265,11 +247,75 @@ try {
   await turn({ userMessage: "*I leave.*" });
   assert.match((await cards()).at(-1)!.content, /\[Ylli\]: on my way/);
 
+  // Turning the link out of character and back again without a turn in between: still not part of the story.
+  const setDms = async (enabled: boolean) => {
+    const response = await app.inject({
+      method: "PATCH",
+      url: `/api/chats/${roleplay.id}/metadata`,
+      payload: { roleplayDmCommandsEnabled: enabled },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+  };
+  await setDms(false);
+  await say(group.id, "user", "ooc: brb, dinner");
+  await setDms(true);
+  // One message has one limit, also when two characters speak in it.
+  await say(group.id, "assistant", `Raven: ${"r".repeat(400)}\nMia: ${"m".repeat(400)}`, raven.id);
+  await turn({ userMessage: "*I order tea.*" });
+  assert.equal((await cards()).length, 4);
+  const shared = (await cards()).at(-1)!.content;
+  assert.ok(!shared.includes("dinner"), shared);
+  assert.match(shared, /\[Raven\]: r{400}\n\[Mia\]: m{100}…\n/);
+
+  // Retrying a failed reply answers the message that is already there; new texts wait for the next one.
+  await say(group.id, "user", "are you coming?");
+  await say(roleplay.id, "user", "*I wave.*");
+  await turn({});
+  assert.equal((await cards()).length, 4);
+  // Without a message of the player's own it is still a new turn when the story spoke last.
+  await turn({});
+  assert.match((await cards()).at(-1)!.content, /are you coming\?/);
+
+  // When saving stops after the card and before the cursor, the next turn doesn't add the same text again.
+  await say(group.id, "user", "said once");
+  await assert.rejects(
+    carryStoryTexts({
+      roleplayId: roleplay.id,
+      chats: {
+        getById: chats.getById.bind(chats),
+        list: chats.list.bind(chats),
+        listMessages: chats.listMessages.bind(chats),
+        createMessage: chats.createMessage.bind(chats),
+        patchMetadata: async () => {
+          throw new Error("disk full");
+        },
+      },
+      characterName: async () => "Raven",
+      personaName: async () => "Ylli",
+    }),
+    /disk full/,
+  );
+  await turn({ userMessage: "*I nod.*" });
+  assert.equal((await cards()).filter((row) => row.content.includes("said once")).length, 1);
+
   // A scene is its own story.
   await chats.patchMetadata(roleplay.id, { sceneStatus: "active" });
   await say(group.id, "user", "during a scene");
   await turn({ userMessage: "*I look around.*" });
-  assert.equal((await cards()).length, 3);
+  assert.equal((await cards()).length, 6);
+
+  // Both previews of a DM chat show the commands that reach the story.
+  prompts.length = 0;
+  const chatPreview = await app.inject({
+    method: "POST",
+    url: "/api/generate/dryRun",
+    payload: { chatId: group.id, userMessage: "hey" },
+  });
+  assert.equal(chatPreview.statusCode, 200, chatPreview.body);
+  assert.match(prompts.join("\n"), /\[influence: summary=[^]*\[note: text=/);
+  const peek = await app.inject({ method: "POST", url: `/api/chats/${group.id}/peek-prompt`, payload: {} });
+  assert.equal(peek.statusCode, 200, peek.body);
+  assert.match(peek.body, /\[influence: summary=[^]*\[note: text=/);
 
   // The DM chats don't read their own texts back as story events, and no other chat learns them here.
   const card = (await cards())[0]!;

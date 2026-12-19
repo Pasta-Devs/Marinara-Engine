@@ -219,6 +219,31 @@ export function storyCommandLines(args: {
   return { influence, note };
 }
 
+const COMMANDS_INTRO = [
+  `Here are your optional, hidden commands you may use if you wish to, but only when they genuinely fit the conversation:`,
+  `Write the commands in this list exactly in the square-bracket form shown, never as XML or HTML tags.`,
+  ``,
+];
+
+/** The [influence] and [note] part of the commands list, for a prompt preview: previews leave the other commands out. */
+export function buildStoryCommandsPreview(args: {
+  story: ConversationCommandStory | null;
+  chatMeta: Record<string, unknown>;
+  personaName: string;
+  wrapFormat: WrapFormat;
+}): string | null {
+  if (!args.story || args.chatMeta.characterCommands === false) return null;
+  const { influence, note } = storyCommandLines({
+    story: args.story,
+    influenceEnabled: isConversationCommandEnabled(args.chatMeta, "influence"),
+    noteEnabled: isConversationCommandEnabled(args.chatMeta, "note"),
+    answersRoleplayText: false,
+    personaName: args.personaName,
+  });
+  const lines = [...influence, ...(influence.length && note.length ? [""] : []), ...note];
+  return lines.length ? wrapContent([...COMMANDS_INTRO, ...lines].join("\n"), "commands", args.wrapFormat) : null;
+}
+
 export async function buildConversationCommandsReminder(args: {
   enabled: boolean;
   /** The Roleplay DM this exchange answers, if any: meeting its sender in person is not a [scene] (#10825). */
@@ -324,11 +349,7 @@ export async function buildConversationCommandsReminder(args: {
     conversationYoutubeCommandsAvailable = await isConversationYoutubeCommandAvailable(args.agentsStore);
   }
 
-  const commandLines: string[] = [
-    `Here are your optional, hidden commands you may use if you wish to, but only when they genuinely fit the conversation:`,
-    `Write the commands in this list exactly in the square-bracket form shown, never as XML or HTML tags.`,
-    ``,
-  ];
+  const commandLines: string[] = [...COMMANDS_INTRO];
   let availableCommandCount = 0;
   const addCommandLines = (...lines: string[]) => {
     commandLines.push(...lines, ``);

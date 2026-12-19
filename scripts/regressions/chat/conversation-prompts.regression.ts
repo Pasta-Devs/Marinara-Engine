@@ -766,8 +766,9 @@ const cases: RegressionCase[] = [
         ].join("\n"),
       );
       // Texts in a story go by the story's clock, not the real one or a real day's schedule (#11157).
-      const inStory = (now: string | null) =>
+      const inStory = (now: string | null, autonomousIntentKey?: string) =>
         buildConversationCurrentContextBlock({
+          autonomousIntentKey,
           nowInstant: new Date("2026-07-21T23:54:00.000Z"),
           promptTimeZone: "Europe/Warsaw",
           convoCharInfo: [{ name: "Dottore", status: "offline", activity: "sleeping", todaySchedule: "00:00: sleep" }],
@@ -782,6 +783,9 @@ const cases: RegressionCase[] = [
       for (const block of [inStory("6:02 AM, 14 May"), inStory(null)]) {
         assert.doesNotMatch(block, /01:54|current time and date|schedule today|offline|sleep/u);
       }
+      // The real schedule's bedtime isn't the story's either.
+      assert.doesNotMatch(inStory("noon", "good_night"), /night|winding down/u);
+      assert.match(inStory("noon", "good_night"), /What prompted this message: /u);
     },
   },
   {

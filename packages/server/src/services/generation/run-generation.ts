@@ -1590,7 +1590,12 @@ export function createGenerationRunner(
       !input.regenerateMessageId &&
       !input.continueMessageId &&
       !roomPolicy &&
-      earlyMeta.sceneStatus !== "active"
+      earlyMeta.sceneStatus !== "active" &&
+      // Retrying a failed reply answers the message already there: cards would land below it, so they wait a turn.
+      (input.userMessage ||
+        input.attachments?.length ||
+        input.pendingSpatialTransition ||
+        (await chats.listMessages(input.chatId).catch(releaseActiveGenerationAndRethrow)).at(-1)?.role !== "user")
     ) {
       try {
         carriedStoryTexts = await carryStoryTexts({

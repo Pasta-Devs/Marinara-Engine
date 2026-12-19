@@ -78,6 +78,7 @@ import { buildImpersonateInstruction } from "../../conversation/impersonate-prom
 import { characterNameLookup } from "../../conversation/roleplay-dm-thread.js";
 import { storyLinkOf } from "../../conversation/story-link.js";
 import { collectStoryTexts } from "../../conversation/story-texts.js";
+import { buildStoryCommandsPreview } from "../conversation-command-runtime.js";
 import { linkedChatForDmPrompt } from "../roleplay-dm-command-runtime.js";
 import { resolveConversationTimeZone } from "../../conversation/timezone.js";
 import { applyAllSegmentEdits } from "../../game/segment-edits.js";
@@ -525,7 +526,8 @@ export async function prepareDryRun(
     !impersonate &&
     !regenerateMessageId &&
     !hostsLiveRoom(chatMeta) &&
-    chatMeta.sceneStatus !== "active"
+    chatMeta.sceneStatus !== "active" &&
+    (rawUserMessage.trim() || chatMessages.at(-1)?.role !== "user")
   ) {
     const { rows } = await collectStoryTexts({
       roleplay: chat,
@@ -1382,7 +1384,7 @@ export async function prepareDryRun(
     const storyLink = hostsLiveRoom(chatMeta)
       ? null
       : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
-    const { connectedChatBlock } = await resolveConversationConnectedChatContext({
+    const { connectedChatBlock, commandStory } = await resolveConversationConnectedChatContext({
       chatId,
       connectedChatId: storyLink?.storyChatId ?? null,
       storyKind: storyLink?.kind,
@@ -1393,6 +1395,9 @@ export async function prepareDryRun(
       gameStateStore: createGameStateStorage(db),
       wrapFormat,
     });
+    const storyCommands = impersonate
+      ? null
+      : buildStoryCommandsPreview({ story: commandStory, chatMeta, personaName, wrapFormat });
     const awarenessBlock =
       chatMeta.crossChatAwareness !== false && !regenerateMessageId && !hostsLiveRoom(chatMeta)
         ? await buildAwarenessBlock(
@@ -1423,6 +1428,7 @@ export async function prepareDryRun(
       },
       ...finalMessages,
       ...(connectedChatBlock ? [{ role: "user" as const, content: connectedChatBlock }] : []),
+      ...(storyCommands ? [{ role: "user" as const, content: storyCommands }] : []),
     ];
   }
   if (chatMode === "game") {

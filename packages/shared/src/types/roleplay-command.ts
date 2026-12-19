@@ -361,6 +361,8 @@ export interface RoleplayChatTexts {
   /** The one character in the chat; null for a group. */
   characterId: string | null;
   characterName: string | null;
+  /** When the last text it covers was written; a later row starts after it. */
+  through: string | null;
 }
 
 export type RoleplayChatTextsExtra = typeof STORY_TEXT_ROW_EXTRA & { roleplayChatTexts: RoleplayChatTexts };
@@ -377,6 +379,7 @@ export function getRoleplayChatTexts(extra: Record<string, unknown>): RoleplayCh
     private: record.private === true,
     characterId: text(record.characterId),
     characterName: text(record.characterName),
+    through: text(record.through),
   };
 }
 
