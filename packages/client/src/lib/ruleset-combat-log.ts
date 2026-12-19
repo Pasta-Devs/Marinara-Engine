@@ -2196,16 +2196,31 @@ function poolHarmLines(
  * What no log says. A moment everybody let go by is no moment at all: neither the offer nor the
  * passing is said, so a fight with a dozen unanswered openings does not read as a dozen of each. A
  * pass on its own is said nowhere, since what somebody did not do is the absence of a line, and nor is
- * why a moment was let go ("let the moment go by" over and over).
+ * why a moment was let go ("let the moment go by" over and over). A dying track (`dyingTrack`) eased to
+ * nothing by somebody is told once, by the line after it that says they are no longer dying.
  */
 export function rulesetQuietEvents(
   events: DirectedRulesetView["events"],
+  dyingTrack?: string,
 ): (entry: DirectedRulesetView["events"][number]) => boolean {
   const passed = new Map<string, Set<string>>();
   for (const { event } of events)
     if (event.type === "pass") passed.set(event.window, (passed.get(event.window) ?? new Set()).add(event.actorId));
+  const eased = new Set(
+    events.flatMap(({ event }, at) => {
+      const next = events[at + 1]?.event;
+      return event.type === "track" &&
+        event.track === dyingTrack &&
+        next?.type === "dyingValue" &&
+        next.sourceId &&
+        next.actorId === event.targetId
+        ? [event]
+        : [];
+    }),
+  );
   return ({ event }) => {
     if (event.type === "pass") return true;
+    if (event.type === "track" && eased.has(event)) return true;
     if (event.type === "window" && !event.readied && event.waiting.every((id) => passed.get(event.window)?.has(id)))
       return true;
     return (
@@ -2223,20 +2238,10 @@ export function rulesetCombatLogLines(
   reasons = false,
 ): Array<{ seq: number; text: string }> {
   const lines: Array<{ seq: number; text: string }> = [];
-  const quiet = rulesetQuietEvents(events);
-  for (const [at, entry] of events.entries()) {
+  const quiet = rulesetQuietEvents(events, names.dyingValue?.track);
+  for (const entry of events) {
     if (entry.seq <= afterSeq) continue;
     if (quiet(entry)) continue;
-    // A dying track eased to nothing by somebody is told once, by the line that says they are no longer dying.
-    const next = events[at + 1]?.event;
-    if (
-      entry.event.type === "track" &&
-      entry.event.track === names.dyingValue?.track &&
-      next?.type === "dyingValue" &&
-      next.sourceId &&
-      next.actorId === entry.event.targetId
-    )
-      continue;
     // What is left of a budget is a number the status panel already shows, and the resolver reports
     // it BEFORE the action it paid for, so in a log it read as "0 Action left" and then the blow.
     if (entry.event.type === "budget") continue;

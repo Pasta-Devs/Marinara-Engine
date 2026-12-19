@@ -1,12 +1,15 @@
 // Where a dying rule kept as a value stands on a fight screen: the track named as the ruleset names it,
 // one pip for each step to death (filled for each reached, hollow for the rest, so the count reads
-// without colour), and wounded and doomed beside it where they are above 0.
+// without colour), and wounded and doomed beside it where they are above 0. A limit too far off for a
+// row of pips is written out.
 import type { DirectedRulesetCombatant } from "@marinara-engine/shared";
 import type { TFunction } from "i18next";
 import type { RulesetCombatNames } from "../../lib/ruleset-combat-log";
 import { cn } from "../../lib/utils";
 
 export type RulesetDyingValueTrack = Extract<NonNullable<DirectedRulesetCombatant["deathTrack"]>, { dying: number }>;
+
+const MOST_PIPS = 10;
 
 export function RulesetDyingValue({
   track,
@@ -26,20 +29,18 @@ export function RulesetDyingValue({
     [names.dyingValue?.wounded, wounded],
     [names.dyingValue?.doomed, doomed],
   ] as const;
+  const reading = t("game.combat.ruleset.status.dyingValueLabel", {
+    label: names.dyingValue?.dying,
+    value: dying,
+    max,
+  });
   return (
     <span className={cn("flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums", className)}>
-      {dying > 0 && (
+      {dying > 0 && max > MOST_PIPS && <span>{reading}</span>}
+      {dying > 0 && max <= MOST_PIPS && (
         <span className="inline-flex items-center gap-1.5">
           <span>{names.dyingValue?.dying}</span>
-          <span
-            role="img"
-            aria-label={t("game.combat.ruleset.status.dyingValueLabel", {
-              label: names.dyingValue?.dying,
-              value: dying,
-              max,
-            })}
-            className="flex gap-1"
-          >
+          <span role="img" aria-label={reading} className="flex gap-1">
             {Array.from({ length: max }, (_, index) => (
               <span
                 key={index}

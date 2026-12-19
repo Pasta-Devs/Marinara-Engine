@@ -3461,6 +3461,19 @@ function drawn(...rows: string[]): TacticalGrid {
     "Brenna is no longer peril. Scars 1.",
   );
 
+  // Both logs tell a dying track eased to nothing by the line after it, and a move with none after it.
+  const track = { type: "track", targetId: "brenna", track: "dying", label: "Dying", from: 1, to: 0 };
+  const steadied = { type: "dyingValue", actorId: "brenna", sourceId: "corwin", cause: "stabilized", from: 1, to: 0 };
+  const told = (...events: object[]) => {
+    const seen = { ...viewOf(state), events: events.map((event, at) => ({ seq: at + 1, event })) } as never;
+    const rich = rulesetRichLogLines(rules, seen, t).length;
+    assert.equal(rulesetCombatLogLines((seen as any).events, rulesetCombatNames(rules, seen, t), t).length, rich);
+    return rich;
+  };
+  assert.equal(told(track, { ...steadied, diesAt: 4, result: "stable" }), 1);
+  assert.equal(told(track), 1);
+  assert.equal(told(track, { ...steadied, actorId: "corwin", diesAt: 4, result: "stable" }), 2);
+
   // The pips: the track named from the sheet, an accessible count, wounded and doomed above 0 only.
   const React = clientRequire("react");
   (globalThis as { React?: unknown }).React = React;
@@ -3486,6 +3499,16 @@ function drawn(...rows: string[]): TacticalGrid {
   assert.match(pips({ dying: 0, diesAt: 4, wounded: 2 }), />Wounded 2</u);
   assert.doesNotMatch(pips({ dying: 0, diesAt: 4, wounded: 2 }), /aria-label/u);
   assert.equal((pips({ dying: 4, diesAt: 5 }).match(/data-pip=/gu) ?? []).length, 5, "up to five pips");
+  // A limit off the sheet may be any number: past a row that reads at a glance it is written out.
+  assert.equal((pips({ dying: 1, diesAt: 10 }).match(/data-pip=/gu) ?? []).length, 10);
+  for (const track of [
+    { dying: 3, diesAt: 11 },
+    { dying: 3, diesAt: 100_000, wounded: 1 },
+  ]) {
+    const written = pips(track);
+    assert.doesNotMatch(written, /data-pip=/u);
+    assert.match(written, new RegExp(`>Dying 3 of ${track.diesAt}<`, "u"));
+  }
 
   // The Game Master's recap says it by number, each only above 0.
   const lowered = createRulesetEncounter({
