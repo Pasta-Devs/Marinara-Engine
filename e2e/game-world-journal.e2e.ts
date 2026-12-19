@@ -618,10 +618,11 @@ test("a game without a world can be given one from its World tab, only when the 
   }
 });
 
-async function createVoicedGame(request: APIRequestContext) {
+async function createVoicedGame(request: APIRequestContext, reuseChatId?: string) {
   const created = await request.post("/api/game/create", {
     data: {
       name: "Two narrators",
+      chatId: reuseChatId,
       setupConfig: {
         genre: "Fantasy",
         setting: "An amber coast",
@@ -630,7 +631,7 @@ async function createVoicedGame(request: APIRequestContext) {
         gmMode: "standalone",
         partyCharacterIds: [],
         gameStyle: "classic",
-        gmVoice: { id: "ember", source: "storyteller" },
+        gmVoice: reuseChatId ? undefined : { id: "ember", source: "storyteller" },
       },
     },
   });
@@ -638,6 +639,18 @@ async function createVoicedGame(request: APIRequestContext) {
   const { sessionChat, gameId } = await created.json();
   return { id: sessionChat.id as string, gameId: gameId as string };
 }
+
+test("reusing a chat without a GM voice resets narration to the global choice", async ({ request }) => {
+  const { id } = await createVoicedGame(request);
+  try {
+    expect((await createVoicedGame(request, id)).id).toBe(id);
+    const chat = await (await request.get(`/api/chats/${id}`)).json();
+    const meta = typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : chat.metadata;
+    expect(meta.gameGmVoice).toBeNull();
+  } finally {
+    await request.delete(`/api/chats/${id}`);
+  }
+});
 
 test("the next session inherits the current GM voice instead of the original setup voice", async ({ request }) => {
   const { id, gameId } = await createVoicedGame(request);

@@ -1443,7 +1443,9 @@ export function useGenerate() {
           return false;
         }
       };
-      useChatStore.getState().setAbortController(params.chatId, abortController);
+      useChatStore
+        .getState()
+        .setAbortController(params.chatId, abortController, params.continueMessageId ?? params.regenerateMessageId);
       useChatStore.getState().setPendingVnReply(params.chatId, null);
       useChatStore.getState().clearThinkingBuffer(params.chatId);
       // Kept per chat: a swipe here must not hide another chat's live reply, and returning here restores it.

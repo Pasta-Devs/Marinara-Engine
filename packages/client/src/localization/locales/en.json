@@ -16043,6 +16043,7 @@
   "ui.game.gamewidgetsetupeditor.side": "Side",
   "ui.game.gamewidgetsetupeditor.widgets": "widgets",
   "ui.game.gmVoice.label": "GM voice",
+  "ui.game.gmVoice.recipient": "GM previews and narration with your chosen voice use {{recipient}} from Text to Speech, even if another Audio connection is the default.",
   "ui.game.gmVoice.reset": "Use global narrator",
   "ui.game.gmVoice.saveFailed": "Could not save this game's GM voice.",
   "ui.game.gmVoice.summary": "GM voice: {{voice}}",

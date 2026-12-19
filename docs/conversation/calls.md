@@ -90,6 +90,8 @@ If you stay muted a while you see "You are muted! Remember to unmute yourself fi
 
 If you leave the Conversation during a call, it shrinks into a floating popout with the chat name, elapsed time and **End call**. Click the popout to return. The call keeps running while you browse.
 
+Background playback and the microphone controls below require Calls 1.6.0 or later.
+
 Marinara tries to play spoken replies while you're in another tab. If your browser pauses playback, return to the call tab and click or tap to resume.
 
 ### Microphone controls

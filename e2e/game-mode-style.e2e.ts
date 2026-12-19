@@ -108,9 +108,7 @@ async function start(page: Page, wizard: Locator): Promise<Record<string, any>> 
   return (await page.evaluate(() => window.__styleSetup)) as Record<string, any>;
 }
 
-test("a new game starts on the Overworld, with a setting kit for its genre and a world", async ({
-  page,
-}, testInfo) => {
+test("a new game starts on the Overworld, with a setting kit for its genre and a world", async ({ page }, testInfo) => {
   const wizard = await mountWizard(page, testInfo);
   const styles = wizard.getByTestId("game-style-chooser");
   await expect(styles.getByRole("radio", { name: /^Overworld/ })).toHaveAttribute("aria-checked", "true");
@@ -150,10 +148,7 @@ test("a new game starts on the Overworld, with a setting kit for its genre and a
 
 test("a VN game has no setting kit or world, and keeps tactical turns by side", async ({ page }, testInfo) => {
   const wizard = await mountWizard(page, testInfo);
-  await wizard
-    .getByTestId("game-style-chooser")
-    .getByRole("radio", { name: /^VN/ })
-    .click();
+  await wizard.getByTestId("game-style-chooser").getByRole("radio", { name: /^VN/ }).click();
   await stepTo(wizard, "World");
   await expect(wizard.getByText("Setting kit", { exact: true })).toHaveCount(0);
   await expect(wizard.getByText("Your world", { exact: true })).toHaveCount(0);
@@ -203,6 +198,7 @@ test("Party sets the GM voice for a new campaign", async ({ page, request }, tes
   await wizard.getByTestId("game-style-chooser").getByRole("radio", { name: /^VN/ }).click();
   await stepTo(wizard, "Party");
   await wizard.getByRole("button", { name: /^GM voice:/ }).click();
+  await expect(wizard.getByText(/GM previews and narration.*Built-in model/)).toBeVisible();
   await wizard.getByRole("combobox", { name: "GM voice" }).click();
   await page.getByRole("option", { name: "af_bella", exact: true }).click();
   await expect(wizard.getByText("GM voice: af_bella")).toBeVisible();

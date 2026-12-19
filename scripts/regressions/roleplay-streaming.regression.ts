@@ -25,6 +25,7 @@ import {
   findLatestTTSAutoplayMessage,
   findSplitReplyEarlierParts,
   getTTSAutoplayRevision,
+  isCurrentGroupTTSReply,
   shouldAutoplayGeneratedTTS,
 } from "../../packages/client/src/lib/tts-autoplay.js";
 import { shouldUsePersistentTTSAudioCache } from "../../packages/client/src/lib/tts-audio-cache.js";
@@ -42,7 +43,12 @@ import {
   resolveEchoChamberPersistedBaseline,
 } from "../../packages/client/src/lib/echo-chamber-queue.js";
 import { useAgentStore } from "../../packages/client/src/stores/agent.store.js";
-import { abortGenerationForChat, generationStopId } from "../../packages/client/src/stores/chat.store.js";
+import {
+  abortGenerationForChat,
+  generationStopId,
+  generationTargetMessageId,
+  useChatStore,
+} from "../../packages/client/src/stores/chat.store.js";
 import { advanceWeatherFrameClock } from "../../packages/client/src/lib/weather-frame-clock.js";
 import { trackerEditableText } from "../../packages/client/src/features/tracker-panel/lib/tracker-display.js";
 import { api, ApiError, StreamResumeDisconnectError } from "../../packages/client/src/lib/api-client.js";
@@ -2012,6 +2018,30 @@ const previousTTSMessage = {
   activeSwipeIndex: 0,
 };
 const previousTTSRevision = getTTSAutoplayRevision(previousTTSMessage);
+{
+  const chatId = "group-queue";
+  const first = previousTTSMessage;
+  const second = { ...first, id: "assistant-2", content: "The second reply." };
+  const pages = [[second], [first]];
+  const continuing = new AbortController();
+  useChatStore.getState().setAbortController(chatId, continuing, second.id);
+  assert.equal(useChatStore.getState().continuationStreams.has(chatId), false);
+  const target = generationTargetMessageId(continuing);
+  assert.equal(isCurrentGroupTTSReply([first], pages, target), true);
+  assert.equal(
+    isCurrentGroupTTSReply([second], pages, target),
+    false,
+    "Conversation /continue replaces the queued take",
+  );
+  assert.equal(isCurrentGroupTTSReply([first], [[second]]), false, "deleted replies stay silent");
+  assert.equal(isCurrentGroupTTSReply([first, second], [[second]]), false, "deleted split part stays silent");
+  assert.equal(isCurrentGroupTTSReply([first], undefined), false, "a missing transcript cannot authorize speech");
+  assert.equal(isCurrentGroupTTSReply([first], [[{ ...first, activeSwipeIndex: 1 }]]), false);
+  const unrelated = new AbortController();
+  useChatStore.getState().setAbortController(chatId, unrelated);
+  assert.equal(isCurrentGroupTTSReply([second], pages, generationTargetMessageId(unrelated)), true);
+  useChatStore.getState().setAbortController(chatId, null);
+}
 assert.equal(
   shouldAutoplayGeneratedTTS({
     beforeRevision: previousTTSRevision,

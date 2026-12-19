@@ -3,6 +3,8 @@ import { filterAudioGenerationConnections, matchesAudioGenerationConnectionId } 
 import {
   worldGeneratorReads,
   gameWorldSchema,
+  gameRouteSetupConfigSchema,
+  mergeGameSetupConfigPreservingDynamicPrompt,
   normalizeGameDifficulty,
   parseWorldKit,
   readWorldSnapshot,
@@ -34,6 +36,25 @@ import { generationLevelLabel } from "./generation-level-label";
 
 export const GAME_SETUP_SHARE_FORMAT = "marinara-game-setup";
 export const GAME_SETUP_SHARE_VERSION = 1;
+
+/** A reopened game uses its latest voice, including an explicit reset, over the creation snapshot. */
+export function setupGmVoice(value: unknown): GameSetupConfig["gmVoice"] | null {
+  const voice = gameRouteSetupConfigSchema.shape.gmVoice.safeParse(value);
+  return voice.success ? (voice.data ?? null) : null;
+}
+
+/** World creation retries keep the saved world inputs. Both completion paths save or clear the GM voice. */
+export function reopenedGameSetupMetadata(
+  stored: Partial<GameSetupConfig>,
+  submitted: GameSetupConfig,
+  hasExistingGameWorld: boolean,
+) {
+  const setup = hasExistingGameWorld ? mergeGameSetupConfigPreservingDynamicPrompt(stored, submitted) : stored;
+  return {
+    gameSetupConfig: { ...setup, gmVoice: submitted.gmVoice },
+    gameGmVoice: submitted.gmVoice ?? null,
+  };
+}
 
 export interface GameSetupShareLabels {
   experienceName?: string;

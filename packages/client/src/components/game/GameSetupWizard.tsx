@@ -148,6 +148,7 @@ import {
   buildGameSetupShareFile,
   parseGameSetupShareFileJson,
   resolveGameSetupImport,
+  setupGmVoice,
 } from "../../lib/game-setup-share";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
 import { openAddConnection } from "../../lib/add-connection";
@@ -651,7 +652,7 @@ export function GameSetupWizard({
   // The picked Experience's art style (1.372); a setup file's own art style settings come first.
   const [experienceArtStylePrompt, setExperienceArtStylePrompt] = useState<string | null>(null);
   const [gmCharacterId, setGmCharacterId] = useState<string | null>(null);
-  const [gmVoice, setGmVoice] = useState<GameSetupConfig["gmVoice"] | null>(null);
+  const [gmVoice, setGmVoice] = useState(() => (isNewGame ? null : setupGmVoice(chatMetadata?.gameGmVoice)));
   const [partyCharacterIds, setPartyCharacterIds] = useState<string[]>(() =>
     Array.from(new Set(initialPartyCharacterIds.filter((id) => characters.some((character) => character.id === id)))),
   );
@@ -1517,7 +1518,7 @@ export function GameSetupWizard({
     setGmMode(config.gmMode);
     setGameIntro(config.gameIntro ?? null);
     setGmCharacterId(config.gmCharacterId ?? null);
-    setGmVoice(config.gmVoice ?? null);
+    setGmVoice(setupGmVoice(config.gmVoice));
     setPartyCharacterIds(config.partyCharacterIds);
     setPersonaId(config.personaId ?? null);
     setPlayerGoals(config.playerGoals);
@@ -1627,6 +1628,7 @@ export function GameSetupWizard({
         }),
       );
       const warnings = applySetupShareFile(shareFile);
+      if (chatMetadata?.gameGmVoice !== undefined) setGmVoice(setupGmVoice(chatMetadata.gameGmVoice));
       // This game's own ruleset and Experience are already fixed: no notice about importing them.
       setRulesetImportNotice(null);
       setExperienceImportNotice(null);
@@ -2805,7 +2807,7 @@ export function GameSetupWizard({
                       </div>
                     )}
 
-                    <GameVoicePicker gmVoice={gmVoice} onChange={setGmVoice} setup />
+                    <GameVoicePicker gmVoice={gmVoice} onChange={setGmVoice} />
 
                     {/* Party Members */}
                     <div>

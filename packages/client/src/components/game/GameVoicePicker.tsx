@@ -16,20 +16,18 @@ import { VoicePreviewButton } from "../characters/CharacterVoicePicker";
 import { buildTTSVoiceOptions, VoiceSelect } from "../panels/settings/TTSConfigCard";
 
 const ACTION_CLS =
-  "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs ring-1 transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--secondary)] disabled:cursor-not-allowed disabled:opacity-50";
 
 export function GameVoicePicker({
   npc,
   name,
   gmVoice,
-  setup = false,
   onChange,
 }: {
   npc?: GameNpc;
   /** The name the journal shows. */
   name?: string;
   gmVoice?: GameNpcVoice | null;
-  setup?: boolean;
   onChange: (voice: GameNpcVoice | null) => void;
 }) {
   const { t } = useTranslation();
@@ -81,13 +79,6 @@ export function GameVoicePicker({
 
   if (!voiceSource || !enabled) return null;
   const label = name ?? t("ui.modes.gameMasterShort");
-  const actions = cn(
-    ACTION_CLS,
-    setup
-      ? "text-[var(--foreground)] ring-[var(--border)] hover:bg-[var(--secondary)]"
-      : "text-white/70 ring-white/10 hover:bg-white/10 hover:text-white",
-  );
-
   const voiceName = (id: string) => voiceOptions.find((option) => option.id === id)?.name ?? id;
   const automaticLabel = automaticVoice
     ? t("ui.game.npcvoicepicker.automaticVoice", { voice: voiceName(automaticVoice) })
@@ -95,6 +86,17 @@ export function GameVoicePicker({
   // A voice picked on another voice model (the Voice job moved) is kept, but the automatic voice plays.
   const pickedElsewhere = Boolean(picked?.id) && !chosenVoice;
   const previewVoice = chosenVoice || automaticVoice;
+  // With no pinned connection, an explicit campaign choice uses the TTS card even when a different
+  // Audio connection is the default. Show the recipient before either preview or selection.
+  const usesCard = !npc && !narratorConnection && !config?.connectionId;
+  let recipient = t(`connections.device.ttsSource.${source}`);
+  if (usesCard && source !== "builtin" && config?.baseUrl) {
+    try {
+      recipient = new URL(config.baseUrl).host || recipient;
+    } catch {
+      // An incomplete address still has a provider label.
+    }
+  }
 
   const changeVoice = (voice: string) => {
     onChange(voice ? { id: voice, source: getTTSVoiceSourceKey(voiceSource) } : null);
@@ -109,8 +111,9 @@ export function GameVoicePicker({
         aria-controls={panelId}
         className={cn(
           "-ml-1 inline-flex min-h-8 max-w-full items-center gap-1 rounded px-1 transition-colors",
-          npc ? "text-[0.6rem] text-white/45 hover:text-white/75" : "text-xs font-medium",
-          !npc && (setup ? "text-[var(--foreground)] hover:bg-[var(--secondary)]" : "text-white/80 hover:text-white"),
+          npc
+            ? "text-[0.6rem] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+            : "text-xs font-medium text-[var(--foreground)] hover:bg-[var(--secondary)]",
         )}
       >
         <Volume2 size="0.7rem" className="shrink-0" />
@@ -122,16 +125,15 @@ export function GameVoicePicker({
         <ChevronDown size="0.7rem" className={cn("shrink-0 transition-transform", open && "rotate-180")} />
       </button>
       {pickedElsewhere && (
-        <p
-          className={
-            setup ? "text-xs text-[var(--muted-foreground)]" : "text-[0.6rem] leading-relaxed text-amber-300/80"
-          }
-        >
-          {t("ui.game.npcvoicepicker.pickedElsewhere")}
-        </p>
+        <p className="text-xs leading-relaxed text-[var(--warning)]">{t("ui.game.npcvoicepicker.pickedElsewhere")}</p>
       )}
       {open && (
         <div id={panelId} className="mt-1 space-y-1.5">
+          {usesCard && (
+            <p className="break-words text-xs text-[var(--muted-foreground)]">
+              {t("ui.game.gmVoice.recipient", { recipient })}
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-1.5">
             <div className="flex min-w-[12rem] flex-1">
               <VoiceSelect
@@ -153,10 +155,10 @@ export function GameVoicePicker({
               speaker={npc?.name ?? "GM"}
               spokenName={label}
               blocked={source === "elevenlabs" && !previewVoice}
-              className={actions}
+              className={ACTION_CLS}
             />
             {picked && (
-              <button type="button" onClick={() => onChange(null)} className={actions}>
+              <button type="button" onClick={() => onChange(null)} className={ACTION_CLS}>
                 <RotateCcw size="0.8rem" />
                 {t(npc ? "ui.game.npcvoicepicker.useAutomatic" : "ui.game.gmVoice.reset")}
               </button>

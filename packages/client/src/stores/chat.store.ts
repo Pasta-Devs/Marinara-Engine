@@ -141,6 +141,13 @@ function savePendingSpatialTransitions(m: Map<string, PendingSpatialTransitionDr
 /** #10955: each generation request's `stopId`, by the controller that stops it in this tab. */
 const generationStopIds = new WeakMap<AbortController, string>();
 
+// A continuation replaces a take even in Conversation, which has no Roleplay continuation stream.
+const generationTargets = new WeakMap<AbortController, string>();
+
+export function generationTargetMessageId(controller: AbortController): string | undefined {
+  return generationTargets.get(controller);
+}
+
 /** The `stopId` for a generation request that `controller` stops; its Stop sends the same id. */
 export function generationStopId(controller: AbortController): string {
   let stopId = generationStopIds.get(controller);
@@ -327,7 +334,7 @@ interface ChatState {
   setPendingVnReply: (chatId: string, reply: Pick<Message, "id" | "activeSwipeIndex" | "content"> | null) => void;
   setMariPhase: (chatId: string, phase: "thinking" | "updating" | "idle") => void;
   setMariDraft: (chatId: string, draft: string | null) => void;
-  setAbortController: (chatId: string, controller: AbortController | null) => void;
+  setAbortController: (chatId: string, controller: AbortController | null, targetMessageId?: string) => void;
   setBackgroundIllustration: (chatId: string, pending: boolean) => void;
   setNarrationSaved: (chatId: string, saved: boolean) => void;
   stopGeneration: (chatId?: string) => void;
@@ -594,7 +601,7 @@ export const useChatStore = create<ChatState>()(
         else pendingVnReplies.delete(chatId);
         return { pendingVnReplies };
       }),
-    setAbortController: (chatId, controller) =>
+    setAbortController: (chatId, controller, targetMessageId) =>
       set((state) => {
         const abortControllers = new Map(state.abortControllers);
         if (!controller) {
@@ -602,6 +609,7 @@ export const useChatStore = create<ChatState>()(
           return { abortControllers };
         }
 
+        if (targetMessageId) generationTargets.set(controller, targetMessageId);
         abortControllers.set(chatId, controller);
         const backgroundIllustrationChatIds = new Set(state.backgroundIllustrationChatIds);
         backgroundIllustrationChatIds.delete(chatId);

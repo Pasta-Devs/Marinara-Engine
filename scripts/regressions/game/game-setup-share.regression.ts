@@ -5,6 +5,8 @@ import {
   formatGameSetupShareText,
   parseGameSetupShareFileJson,
   resolveGameSetupImport,
+  reopenedGameSetupMetadata,
+  setupGmVoice,
   type GameSetupShareSource,
 } from "../../../packages/client/src/lib/game-setup-share.js";
 
@@ -319,3 +321,22 @@ assert.throws(
     ),
   /invalid generation parameters/u,
 );
+
+// A world already made and a retry that still has to build one both use the current GM voice.
+{
+  const original = { id: "original", source: "tts-source:openai" };
+  const picked = { id: "nova", source: "storyteller" };
+  const submitted = sharedGameSetupSource.config;
+  const stored = { ...submitted, gmVoice: original, setting: "Saved world" };
+  for (const madeWorld of [false, true]) {
+    const changed = reopenedGameSetupMetadata(stored, { ...submitted, gmVoice: picked }, madeWorld);
+    assert.deepEqual(setupGmVoice(changed.gameGmVoice), picked);
+    assert.deepEqual(changed.gameSetupConfig.gmVoice, picked);
+    assert.equal(changed.gameSetupConfig.setting, madeWorld ? submitted.setting : stored.setting);
+    const reset = reopenedGameSetupMetadata(stored, submitted, madeWorld);
+    assert.equal(reset.gameGmVoice, null);
+    assert.equal(reset.gameSetupConfig.gmVoice, undefined);
+    assert.equal(setupGmVoice(reset.gameGmVoice), null);
+  }
+  assert.equal(setupGmVoice({ source: "storyteller", id: 2 }), null);
+}

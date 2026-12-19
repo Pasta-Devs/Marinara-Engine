@@ -328,10 +328,7 @@ for (const mode of ["conversation", "roleplay", "game"] as const) {
   });
 }
 
-test("Conversation group autoplay keeps queued replies in order and skips only the reply being regenerated", async ({
-  page,
-  request,
-}) => {
+async function checkGroupAutoplay(page: Page, request: APIRequestContext, action: "regenerate" | "continue") {
   const a = await create(request, "/characters", { data: { name: "Aria", first_mes: "" } });
   const b = await create(request, "/characters", { data: { name: "Bram", first_mes: "" } });
   const chat = await create(request, "/chats", {
@@ -383,7 +380,14 @@ test("Conversation group autoplay keeps queued replies in order and skips only t
       .toBe(true);
     const queue = (id: string, characterId: string, content: string) =>
       page.evaluate(
-        ({ chatId, message }) => {
+        async ({ chatId, message }) => {
+          const { queryClient } = await import("/src/lib/query-client.ts" as string);
+          const { chatKeys } = await import("/src/lib/chat-keys.ts" as string);
+          const key = chatKeys.messages(chatId);
+          const rows = queryClient.getQueryData(key)?.pages.flat() ?? [];
+          const saved = { ...message, chatId, createdAt: new Date().toISOString(), activeSwipeIndex: 0, extra: {} };
+          // The live generation saves each row before announcing it for autoplay.
+          queryClient.setQueryData(key, { pages: [[...rows, saved]], pageParams: [undefined] });
           window.dispatchEvent(new CustomEvent("marinara:tts-autoplay-message-ready", { detail: { chatId, message } }));
         },
         { chatId: chat.id, message: { id, characterId, content, role: "assistant" } },
@@ -392,17 +396,27 @@ test("Conversation group autoplay keeps queued replies in order and skips only t
     await queue("opening", a.id, "Listen.");
     await expect.poll(() => spoken).toEqual(["aria-voice: Listen."]);
     await queue("a", a.id, "First.");
+    await queue("removed", a.id, "Deleted while waiting.");
     await queue("old-b", b.id, "Replacing this.");
     await page.evaluate(
-      async ({ chatId, id }) => {
+      async ({ chatId, id, action }) => {
+        const { queryClient } = await import("/src/lib/query-client.ts" as string);
+        const { chatKeys } = await import("/src/lib/chat-keys.ts" as string);
+        const key = chatKeys.messages(chatId);
+        const rows = queryClient
+          .getQueryData(key)
+          .pages.flat()
+          .filter((row: { id: string }) => row.id !== "removed");
+        queryClient.setQueryData(key, { pages: [rows], pageParams: [undefined] });
         const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
         const state = useChatStore.getState();
-        state.setRegenerateMessageId("old-b", chatId);
+        state.setAbortController(chatId, new AbortController(), "old-b");
+        state.setRegenerateMessageId(action === "regenerate" ? "old-b" : null, chatId);
         state.setStreamingCharacterId(id);
         state.setStreaming(true, chatId);
         await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       },
-      { chatId: chat.id, id: b.id },
+      { chatId: chat.id, id: b.id, action },
     );
     await queue("new-b", b.id, "Second.");
     release();
@@ -412,4 +426,13 @@ test("Conversation group autoplay keeps queued replies in order and skips only t
     await request.delete(`/api/chats/${chat.id}`);
     for (const id of [a.id, b.id]) await request.delete(`/api/characters/${id}`);
   }
-});
+}
+
+for (const action of ["regenerate", "continue"] as const) {
+  test(`Conversation group autoplay skips deleted replies and the target of /${action} in order`, async ({
+    page,
+    request,
+  }) => {
+    await checkGroupAutoplay(page, request, action);
+  });
+}

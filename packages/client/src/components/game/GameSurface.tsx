@@ -300,7 +300,6 @@ import {
   normalizeRpgStatPools,
   normalizeTextForMatch,
   resolveGameImageDynamicPromptEnabled,
-  mergeGameSetupConfigPreservingDynamicPrompt,
   resolveGameSetupArtStylePrompt,
   scoreMusic,
   musicAreaSlug,
@@ -354,6 +353,7 @@ import {
 } from "./GameImagePromptReviewModal";
 import { CHAT_HELP_CLOSE_EVENT, CHAT_HELP_OPEN_REQUEST_EVENT, readChatHelpEventMode } from "../../lib/chat-help-events";
 import { readSetupDismissed, writeSetupDismissed } from "../../lib/game-setup-dismissed";
+import { reopenedGameSetupMetadata } from "../../lib/game-setup-share";
 import { GameStoryboardBackgroundVisual, GameStoryboardInlineViewer } from "./GameStoryboardViewer";
 import { GameVolumeMixer } from "./GameVolumeMixer";
 import {
@@ -13346,8 +13346,13 @@ function GameSurfaceComponent({
                   !Array.isArray(chatMeta.gameSetupConfig)
                     ? (chatMeta.gameSetupConfig as Partial<GameSetupConfig>)
                     : {};
-                const effectiveSetupConfig = mergeGameSetupConfigPreservingDynamicPrompt(storedSetupConfig, config);
+                const setupMetadata = reopenedGameSetupMetadata(storedSetupConfig, config, hasExistingGameWorld);
                 try {
+                  if (!hasExistingGameWorld) {
+                    await updateChatMetadata.mutateAsync({ id: chatId, ...setupMetadata });
+                    runSetup(chatId);
+                    return;
+                  }
                   await Promise.all([
                     updateChat.mutateAsync({
                       id: chatId,
@@ -13356,8 +13361,10 @@ function GameSurfaceComponent({
                     }),
                     updateChatMetadata.mutateAsync({
                       id: chatId,
-                      gameSetupConfig: effectiveSetupConfig,
-                      gameImageDynamicPromptEnabled: resolveGameImageDynamicPromptEnabled(effectiveSetupConfig),
+                      ...setupMetadata,
+                      gameImageDynamicPromptEnabled: resolveGameImageDynamicPromptEnabled(
+                        setupMetadata.gameSetupConfig,
+                      ),
                     }),
                   ]);
                   if (mapPlan) {
@@ -13395,10 +13402,8 @@ function GameSurfaceComponent({
                     },
                   },
                 );
-              } else if (hasExistingGameWorld) {
-                void continueExistingSetup(activeChatId);
               } else {
-                runSetup(activeChatId);
+                void continueExistingSetup(activeChatId);
               }
             }}
             onCancel={dismissSetupWizard}
