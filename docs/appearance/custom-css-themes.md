@@ -95,9 +95,9 @@ Three switches below the color pickers extend the style. Each starts off and wor
 
 | Switch                  | What it applies                                                                                                                                                                                                                                                                                                      |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Apply preset font**   | The widget font, for messages, input boxes and chat controls.                                                                                                                                                                                                                                                        |
-| **Apply preset shape**  | The frame shape, for Roleplay messages (classic and visual novel), the Game dialogue box, input boxes and controls. Conversation messages keep their own shape.                                                                                                                                                      |
-| **Apply preset colors** | The border, background and text colors for those areas, including Conversation messages. Your custom colors and gradients apply too. Quoted dialogue keeps each character's or persona's own Dialogue Highlight Color. A message made of HTML, such as an agent's styled card, keeps the text colors it sets itself. |
+| **Use widget font in chat**   | The widget font, for messages, input boxes and chat controls.                                                                                                                                                                                                                                                        |
+| **Use widget shape in chat**  | The frame shape, for Roleplay messages (classic and visual novel), the Game dialogue box, input boxes and controls. Conversation messages keep their own shape.                                                                                                                                                      |
+| **Use widget colors in chat** | The border, background and text colors for those areas, including Conversation messages. Your custom colors and gradients apply too. Quoted dialogue keeps each character's or persona's own Dialogue Highlight Color. A message made of HTML, such as an agent's styled card, keeps the text colors it sets itself. |
 
 The history buttons (**Load More**, **Show older**) follow the switches like other chat controls. In Game Mode they also cover side remarks, HUD widgets, the map panel, character sheets, logs, the Inventory, combat panels and dialogs. Professor Mari can create custom themes for these areas too.
 
@@ -132,7 +132,7 @@ The theme editor has a collapsible **CSS Variable Reference**. Click it to see t
 | `--sidebar-border`             | Sidebar border            |
 | `--marinara-shell-edge-border` | Left and right shell edge |
 | `--destructive`                | Error and delete          |
-| `--popover`                    | Dropdown background       |
+| `--popover`                    | A few small buttons       |
 | `--accent`                     | Hover highlights          |
 
 A theme can set any CSS variable Marinara uses, not only these. Some effects have their own variables. For example, `--marinara-theme-accent-pulse: enabled` requests the accent pulse animation.
@@ -146,8 +146,8 @@ Some variables paint more than their name in the table suggests, and Settings sw
 | The sidebar, and a panel open beside it or floating in its own window (Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents) | `--sidebar` |
 | Editor pages (character, persona, preset, lorebook, connection and agent editors) | `--sidebar` in dark mode with the Default visual theme, otherwise `--background` |
 | Cards, the boxes inside editors, and the chat controls' panels and buttons | `--card` |
-| Menus: right-click menus, lists and pickers, the chat box's menus, pop-ups and help bubbles | `--mari-menu-bg`. Unset, it falls back to `--mari-window-bg`, then to `--card` (see [Styling menus](#styling-menus)) |
-| Other small pop-up boxes, such as a chat row's preview | `--popover` |
+| Menus: right-click menus, lists and pickers, the chat box's and Professor Mari's menus, pop-ups, hints and help bubbles | `--mari-menu-bg`. Unset, it falls back to `--mari-window-bg`, then to `--card` (see [Styling menus](#styling-menus)) |
+| The answer buttons of an incoming call, and a few other small buttons that lie over something else | `--popover` |
 | Chat Settings and the other chat windows | `--mari-window-bg`. Unset, it falls back to the chat widget style's own color (the Mari and Dottore styles set one), then to `--card`. With those styles, `--card` alone doesn't repaint the windows; set `--mari-window-bg` (see [Styling chat windows and drawers](#styling-chat-windows-and-drawers)) |
 | The page behind everything | `--background` |
 
@@ -260,7 +260,7 @@ Set a variable in `:root` to change every window, or on a selector to change one
 
 ## Styling menus
 
-Right-click menus, the lists and pickers that open from a field, the menus in the chat box, emoji and other pop-ups, and the help bubbles all have the class `.mari-menu`. They look like the chat windows, so a theme that sets the `--mari-window-*` variables gets matching menus. To give menus a look of their own, set these:
+Right-click menus, the lists and pickers that open from a field, the menus in the chat box and in Professor Mari's, emoji and other pop-ups, and the help bubbles all have the class `.mari-menu`. They look like the chat windows, so a theme that sets the `--mari-window-*` variables gets matching menus. To give menus a look of their own, set these:
 
 | Variable | What it controls | Unset, it uses |
 | --- | --- | --- |
@@ -280,11 +280,11 @@ For example, this makes every menu clearer than the windows, with a stronger blu
 }
 ```
 
-- **Model for this chat** stays solid, so a busy chat background never shows through the model names. With **Apply preset colors** on, it follows `--mari-menu-bg` and `--mari-window-bg` like the other menus.
-- With **Apply preset colors** on, the chat's menus take the chat widget style's colors when the theme sets neither variable. The `--mari-chat-*` variables paint messages and input boxes, not menus.
+- **Model for this chat** stays solid, so a busy chat background never shows through the model names. With **Use widget colors in chat** on, it follows `--mari-menu-bg` and `--mari-window-bg` like the other menus.
+- With **Use widget colors in chat** on, the chat's menus take the chat widget style's colors when the theme sets neither variable. The `--mari-chat-*` variables paint messages and input boxes, not menus.
 - Where effects are reduced there is no blur, so a see-through menu background lies on the solid page color.
 - A background set for **Menus and pop-ups** in the UI Editor replaces the whole menu background, the solid ones above included. A see-through color there makes **Model for this chat** see-through too.
-- On a phone, some menus open as a sheet from the bottom of the screen. Those sheets are solid and look like the app's dialogs, so the `--mari-menu-*` variables don't reach them. Right-click menus open as a sheet too but keep their menu look. Menus that still float, such as the `/` command list, use the variables as usual.
+- On a phone, many menus open as a sheet from the bottom of the screen. They use the same variables, except that a sheet has its own rounding at the top. On iPhone and iPad most sheets have no blur, so a see-through menu background lies on the solid page color there too.
 
 ## Styling floating panels
 
@@ -315,7 +315,7 @@ Style these windows only. Never use them to hide, cover or move a control.
 
 ## Styling messages, input boxes and chat controls
 
-The three **Apply preset** switches also let a custom theme use the widget design in the rest of the chat. A theme can override each part with the variables below. Ask Professor Mari for a matching chat theme if you would rather not write CSS yourself.
+The three **Use widget … in chat** switches also let a custom theme use the widget design in the rest of the chat. A theme can override each part with the variables below. Ask Professor Mari for a matching chat theme if you would rather not write CSS yourself.
 
 | Part                                                                                                                                                                                      | Class                                        |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
@@ -326,7 +326,7 @@ The three **Apply preset** switches also let a custom theme use the widget desig
 | Unboxed Conversation message text                                                                                                                                                         | `.mari-chat-style-text`                      |
 | Chat controls, including Calls and Conversation group controls                                                                                                                            | `.mari-chat-style-control`                   |
 | History buttons: **Load More**, **Show older**, **Show newer**, **Latest**, and the Game logs' **Older**, **All** and **Show more older logs**. They also have `.mari-chat-style-control` | `.mari-chat-history-pager`                   |
-| A message made of HTML, such as an agent's styled card. Text colors set inside it are kept when **Apply preset colors** is on                                                             | `.mari-html-content`                         |
+| A message made of HTML, such as an agent's styled card. Text colors set inside it are kept when **Use widget colors in chat** is on                                                             | `.mari-html-content`                         |
 
 | Variable                                                  | What it controls                            |
 | --------------------------------------------------------- | ------------------------------------------- |
@@ -340,7 +340,7 @@ The three **Apply preset** switches also let a custom theme use the widget desig
 | `--mari-chat-control-color`, `--mari-chat-control-radius` | Chat button icon color and rounding         |
 | `--mari-chat-input-bg`                                    | Background inside editable fields           |
 
-For example, with **Apply preset font** and **Apply preset colors** on:
+For example, with **Use widget font in chat** and **Use widget colors in chat** on:
 
 ```css
 :root {
@@ -351,9 +351,9 @@ For example, with **Apply preset font** and **Apply preset colors** on:
 }
 ```
 
-Unset variables follow the widget settings and preset. The matching switch must be on for these variables to apply through the built-in styling. Conversation messages keep their own shape even when **Apply preset shape** is on. Custom themes can also target the classes directly; keep focus outlines, menus and message content outside any decorative clipping.
+Unset variables follow the widget settings and preset. The matching switch must be on for these variables to apply through the built-in styling. Conversation messages keep their own shape even when **Use widget shape in chat** is on. Custom themes can also target the classes directly; keep focus outlines, menus and message content outside any decorative clipping.
 
-Conversation bubbles stop at `32rem` by default. Set `--mari-conversation-bubble-max-width` to change that, with or without the **Apply preset** switches, for example `:root { --mari-conversation-bubble-max-width: 100%; }`. On a computer, **Custom bubble width** in **Settings → Appearance → Conversation Presentation** wins while it is on.
+Conversation bubbles stop at `32rem` by default. Set `--mari-conversation-bubble-max-width` to change that, with or without the **Use widget … in chat** switches, for example `:root { --mari-conversation-bubble-max-width: 100%; }`. On a computer, **Custom bubble width** in **Settings → Appearance → Conversation Presentation** wins while it is on.
 
 On phones, the three-dot menu expands into round buttons. Its trigger is `[data-chat-tools-menu-button]`, the open stack is `[data-chat-tools-menu]`, and each list item has `data-chat-tools-menu-item` set to its window ID. Tool buttons use `.mari-window-bubble.mari-chat-tools-button` and `data-chat-tools-menu-tool` with that same ID. The stack has no window frame; its buttons follow widget colors and button size, independently of the three switches for the rest of the chat, while keeping their round shape.
 

@@ -180,6 +180,6 @@ Open **Settings → Appearance → App Style** and scroll to **Chat widget style
 
 - **Font**, **Shape** and three color pickers below the presets mix the look. Fonts installed in Marinara appear in the font list. Choosing a preset again resets the font, shape and custom colors.
 - **Button size (px)** sets the size of movable chat buttons, from 32 to 96. An empty field keeps the default.
-- **Apply preset font**, **Apply preset shape** and **Apply preset colors** extend the style to messages, input boxes and chat controls. Each works on its own, and all start off. Conversation messages use the font and colors but keep their own shape. With **Apply preset colors** on, quoted dialogue keeps each character's or persona's own Dialogue Highlight Color.
+- **Use widget font in chat**, **Use widget shape in chat** and **Use widget colors in chat** extend the style to messages, input boxes and chat controls. Each works on its own, and all start off. Conversation messages use the font and colors but keep their own shape. With **Use widget colors in chat** on, quoted dialogue keeps each character's or persona's own Dialogue Highlight Color.
 
 These choices do not move your windows. They are saved with your app preferences and sync to browsers connected to the same server. See [Custom CSS Themes](../appearance/custom-css-themes.md#ready-made-chat-window-styles).
