@@ -188,6 +188,47 @@ const chars = {
   assert.equal(result.influences.length, 1);
   assert.equal(result.influences[0]!.inWorld, true);
   assert.equal(result.influences[0]!.sourceChatName, "DM with Raven");
+  // The reply remembers where the texts were sent, also after a regenerate reads it back (#11182).
+  const { getRoleplayConnectedInfluences } = await import("../../../packages/shared/src/types/roleplay-command.js");
+  const kept = (rows: typeof result.influences) =>
+    getRoleplayConnectedInfluences({ connectedInfluences: JSON.parse(JSON.stringify(rows)) }).map(
+      ({ characterName, private: isPrivate, groupName }) => ({ characterName, isPrivate, groupName }),
+    );
+  assert.deepEqual(kept(result.influences), [{ characterName: "Raven", isPrivate: true, groupName: undefined }]);
+  messagesByChat.galchat = [{ id: "g-reply", role: "assistant", characterId: "jessica", content: "nine?" }];
+  const fromGroup = async () =>
+    kept(
+      (
+        await injectConnectedConversationPromptBlocks({
+          chatMode: "roleplay",
+          connectedChatId: "galchat",
+          isSceneChat: false,
+          chatId: "rp2",
+          chats: {
+            async listPendingInfluences(targetChatId: string) {
+              return influences.filter((row) => row.targetChatId === targetChatId);
+            },
+            async markInfluenceConsumed() {},
+            async listNotes() {
+              return [];
+            },
+            async getById(id: string) {
+              return chatRows[id] ?? null;
+            },
+            async listMessages(chatId: string) {
+              return (messagesByChat[chatId] ?? []) as never;
+            },
+          },
+          finalMessages: [{ role: "user", content: "I wait." }],
+          influenceMode: "preview",
+          readOnly: true,
+          characterName: async (id: string) => names[id] ?? null,
+        })
+      ).influences,
+    );
+  assert.deepEqual(await fromGroup(), [{ characterName: null, isPrivate: undefined, groupName: "GalChat" }]);
+  chatRows.galchat!.metadata = { groupChatMode: "individual" };
+  assert.deepEqual(await fromGroup(), [{ characterName: "Jessica", isPrivate: undefined, groupName: "GalChat" }]);
   const prompt = finalMessages.map((message) => message.content).join("\n---\n");
   assert.match(prompt, /<story_texts>\nThese came up in Ylli's text messages with the characters \("DM with Raven"\)/);
   assert.match(prompt, /- Raven asked Ylli to come over/);

@@ -1,4 +1,5 @@
 import {
+  chatNameForHistory,
   getRoleplayArtifacts,
   getConversationSentInfluences,
   getRoleplayConnectedInfluences,
@@ -103,11 +104,18 @@ export function latestHistoryUserContent(messages: GenerationPromptMessage[]): s
   return [...messages].reverse().find((message) => message.role === "user")?.content ?? "";
 }
 
-/** `<influence>` tags and their older `[influence: …]` form, as the command parser reads them. */
-
 /** A reply's "Passed to" card as its history line (#10961). */
 export function formatSentInfluenceLine(influence: { targetChatName?: string | null; content: string }): string {
-  return `[Passed to ${influence.targetChatName ? `"${influence.targetChatName}"` : "the roleplay"}: ${influence.content}]`;
+  return `[Passed to ${influence.targetChatName ? `"${chatNameForHistory(influence.targetChatName)}"` : "the roleplay"}: ${influence.content}]`;
+}
+
+/** An influence a Roleplay reply used, as its history line: what the texts said and, like a DM, where they were sent. */
+function formatUsedInfluenceLine(influence: RoleplayConnectedInfluence): string {
+  if (!influence.inWorld)
+    return `Out-of-character note from "${influence.sourceChatName ? chatNameForHistory(influence.sourceChatName) : "the connected conversation"}": ${influence.content}`;
+  const who = influence.characterName ? ` with ${influence.characterName}` : "";
+  const group = influence.groupName ? ` in the group chat "${chatNameForHistory(influence.groupName)}"` : "";
+  return `From the ${influence.private ? "private texts" : "texts"}${who}${group}: ${influence.content}`;
 }
 
 /** What another chat reading a Roleplay reply keeps of what the reply carries; the Roleplay itself keeps all of it. */
@@ -143,7 +151,7 @@ export function conversationPromptHistoryContent(
       .map(({ activity, command, dm, index }) => ({
         index,
         offset: Math.min(getRoleplayCommandContentOffset(saved, activity), saved.length),
-        text: `[${dm.private ? "Private text" : "Text"} message from ${dm.characterName}${dm.groupName ? ` in the group chat "${dm.groupName}"` : ""}]\n${command.message.slice(0, dmMaxChars)}\n[End of text message]`,
+        text: `[${dm.private ? "Private text" : "Text"} message from ${dm.characterName}${typeof dm.groupName === "string" && dm.groupName ? ` in the group chat "${chatNameForHistory(dm.groupName)}"` : ""}]\n${command.message.slice(0, dmMaxChars)}\n[End of text message]`,
       }))
       // In reading order; DMs at the same place in the order they were sent.
       .sort((a, b) => a.offset - b.offset || a.index - b.index);
@@ -175,11 +183,7 @@ export function conversationPromptHistoryContent(
         // An influence was used once, before this reply; this keeps it remembered on later turns (#10825).
         ...getRoleplayConnectedInfluences(extra)
           .filter((influence) => !reader.keepInfluence || reader.keepInfluence(influence))
-          .map((influence) =>
-            influence.inWorld
-              ? `From the texts${influence.characterName ? ` with ${influence.characterName}` : ""}: ${influence.content}`
-              : `Out-of-character note from "${influence.sourceChatName ?? "the connected conversation"}": ${influence.content}`,
-          ),
+          .map(formatUsedInfluenceLine),
         content.trim() || !getRoleplayWhispers(extra).length ? content : "[Private whisper]",
         ...documents
           .filter((document) => document && typeof document.title === "string" && typeof document.content === "string")

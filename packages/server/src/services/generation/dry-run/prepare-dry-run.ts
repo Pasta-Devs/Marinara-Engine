@@ -38,7 +38,11 @@ import {
 import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
 import { injectConnectedConversationPromptBlocks } from "../../../routes/generate/connected-conversation-injections.js";
-import { resolveConversationConnectedChatContext } from "../../../routes/generate/conversation-connected-context.js";
+import {
+  isContextConditionOperand,
+  placeConversationPreviewContext,
+  resolveConversationPreviewContext,
+} from "../../../routes/generate/conversation-preview-context.js";
 import {
   appendSentMediaNotes,
   appendUserMediaNotes,
@@ -76,9 +80,7 @@ import { personaPromptFields, resolveChatUserIdentity } from "../../chat-user-id
 import { buildAwarenessBlock } from "../../conversation/awareness.service.js";
 import { buildImpersonateInstruction } from "../../conversation/impersonate-prompt.js";
 import { characterNameLookup } from "../../conversation/roleplay-dm-thread.js";
-import { storyLinkOf } from "../../conversation/story-link.js";
 import { collectStoryTexts } from "../../conversation/story-texts.js";
-import { buildStoryCommandsPreview } from "../conversation-command-runtime.js";
 import { linkedChatForDmPrompt } from "../roleplay-dm-command-runtime.js";
 import { resolveConversationTimeZone } from "../../conversation/timezone.js";
 import { applyAllSegmentEdits } from "../../game/segment-edits.js";
@@ -1071,6 +1073,7 @@ export async function prepareDryRun(
       : "";
   const conversationOutlets = chatMode === "conversation" ? deferConversationOutlets(conversationPromptTemplate) : null;
   let previewOutlets: Record<string, string> | undefined;
+  let previewContextBlock = "";
   // What the live route's lorebook and wardrobe keyword scans read (#10176): the history, a regenerated user
   // message (kept out of the history), and the narrator / guide direction.
   const regeneratedUserMessage = regenerateMessageId
@@ -1378,29 +1381,28 @@ export async function prepareDryRun(
     const renderedConversationPrompt = resolveMacros(
       conversationPromptTemplate.replace(/\{\{charName\}\}/g, charNameList).replace(/\{\{userName\}\}/g, personaName),
       conversationOutlets.macroContext(promptMacroContext),
-      // A block that tests an Outlet waits for the lorebook step, as in the live route.
-      { deferConditionalOperand: isOutletConditionOperand },
+      // A block that tests an Outlet or the context waits for it, as in the live route.
+      {
+        deferConditionalOperand: (operand) => isContextConditionOperand(operand) || isOutletConditionOperand(operand),
+      },
     );
-    // The story this chat belongs to and the other chats its characters are in, as the live route reads them, so
-    // Peek shows the Connected Roleplay block and awareness the reply would get (#10961).
-    // A hosted room's replies get no connected-chat context (the live route's room policy), so Peek shows none.
-    const storyLink = hostsLiveRoom(chatMeta)
-      ? null
-      : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
-    const { connectedChatBlock, commandStory } = await resolveConversationConnectedChatContext({
-      chatId,
-      connectedChatId: storyLink?.storyChatId ?? null,
-      storyKind: storyLink?.kind,
+    // The story this chat belongs to, the time its characters go by and the other chats they are in, as the live route
+    // reads them (#10961). The unsaved message counts as sent.
+    const { connectedChatBlock, contextBlock, storyCommands } = await resolveConversationPreviewContext({
+      chat,
       chatMeta,
+      characterIds,
+      primaryCharacterId: dryRunGroupChatMode === "individual" ? promptTargetCharacterId : null,
+      messages: [...allChatMessages, ...chatMessages.filter((message: any) => message.id === "__dryrun_user__")],
+      promptHistory: finalMessages,
       personaName,
+      userMessage,
       chats,
       chars,
       gameStateStore: createGameStateStorage(db),
       wrapFormat,
     });
-    const storyCommands = impersonate
-      ? null
-      : buildStoryCommandsPreview({ story: commandStory, chatMeta, personaName, wrapFormat });
+    previewContextBlock = contextBlock;
     const awarenessBlock =
       chatMeta.crossChatAwareness !== false && !regenerateMessageId && !hostsLiveRoom(chatMeta)
         ? await buildAwarenessBlock(
@@ -1431,8 +1433,14 @@ export async function prepareDryRun(
       },
       ...finalMessages,
       ...(connectedChatBlock ? [{ role: "user" as const, content: connectedChatBlock }] : []),
-      ...(storyCommands ? [{ role: "user" as const, content: storyCommands }] : []),
     ];
+    const contextPlaced = placeConversationPreviewContext(finalMessages, {
+      template: conversationPromptTemplate,
+      rendered: renderedConversationPrompt,
+      contextBlock,
+    });
+    if (!contextPlaced) finalMessages.push({ role: "user" as const, content: contextBlock });
+    if (storyCommands && !impersonate) finalMessages.push({ role: "user" as const, content: storyCommands });
   }
   if (chatMode === "game") {
     const setupConfig =
@@ -1495,7 +1503,7 @@ export async function prepareDryRun(
     conversationOutlets.settleVariables(promptMacroContext, previewOutlets);
     decodeDeferredRelocationConditionals(
       finalMessages,
-      {},
+      { context: previewContextBlock },
       conversationOutlets.scannedContext(promptMacroContext, previewOutlets),
     );
   }

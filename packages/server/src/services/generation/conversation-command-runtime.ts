@@ -228,6 +228,8 @@ const COMMANDS_INTRO = [
 /** The [influence] and [note] part of the commands list, for a prompt preview: previews leave the other commands out. */
 export function buildStoryCommandsPreview(args: {
   story: ConversationCommandStory | null;
+  /** This exchange answers a text from the Roleplay. */
+  answersRoleplayText?: boolean;
   chatMeta: Record<string, unknown>;
   personaName: string;
   wrapFormat: WrapFormat;
@@ -237,7 +239,7 @@ export function buildStoryCommandsPreview(args: {
     story: args.story,
     influenceEnabled: isConversationCommandEnabled(args.chatMeta, "influence"),
     noteEnabled: isConversationCommandEnabled(args.chatMeta, "note"),
-    answersRoleplayText: false,
+    answersRoleplayText: args.answersRoleplayText === true,
     personaName: args.personaName,
   });
   const lines = [...influence, ...(influence.length && note.length ? [""] : []), ...note];

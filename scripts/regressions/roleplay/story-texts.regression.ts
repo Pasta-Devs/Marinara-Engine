@@ -428,6 +428,55 @@ try {
   assert.match(await carriedIn(), /tell them I'm late\n\[Mia\]: will do\n\[End/);
   assert.doesNotMatch(await carriedIn(), /off topic|that film/);
 
+  // A Roleplay turn between the player's text and the reply that passes it on: the card still has both. Nothing of
+  // it enters the story before that, and a round nobody passes on never does.
+  await say(own.id, "assistant", "which one?", mia.id);
+  await say(own.id, "user", "can you bring the umbrella?");
+  await reply({ userMessage: "*I look outside.*" });
+  assert.doesNotMatch(await carriedIn(), /umbrella/);
+  await say(own.id, "assistant", "sure, bringing it", mia.id, {
+    sentInfluences: [{ influenceId: "rain", targetChatId: second.id, content: "Mia brings the umbrella." }],
+  });
+  await reply({ userMessage: "*Rain starts.*" });
+  assert.match(await carriedIn(), /bring the umbrella\?\n\[Mia\]: sure, bringing it\n\[End/);
+  assert.doesNotMatch(await carriedIn(), /that film/);
+  await say(own.id, "user", "did you see that match?");
+  await reply({ userMessage: "*I yawn.*" });
+  await say(own.id, "assistant", "what a match", mia.id);
+  await say(own.id, "user", "I'm at the door");
+  await reply({ userMessage: "*I stretch.*" });
+  await say(own.id, "assistant", "come in", mia.id, {
+    sentInfluences: [{ influenceId: "door", targetChatId: second.id, content: "Ylli is at the door." }],
+  });
+  await reply({ userMessage: "*I knock.*" });
+  assert.match(await carriedIn(), /I'm at the door\n\[Mia\]: come in\n\[End/);
+  assert.doesNotMatch(await carriedIn(), /match/);
+  assert.equal((await carriedIn()).split("umbrella?").length, 2, "carried once");
+  // Deleted, it doesn't come back, also while a newer round is still open.
+  const doorCard = (await chats.listMessages(second.id)).find((item) => item.content.includes("at the door"))!;
+  await chats.removeMessage(doorCard.id);
+  await say(own.id, "user", "nice place");
+  await reply({ userMessage: "*I look around.*" });
+  assert.doesNotMatch(await carriedIn(), /at the door|nice place/);
+
+  // A reply whose "Text from" card was saved, but not the mark on the reply, is in the story once.
+  await textFromStory(own.id, mia.id);
+  await say(own.id, "user", "did it arrive?");
+  const answered = await say(own.id, "assistant", "got your text", mia.id);
+  await say(second.id, "assistant", "[Text message from Mia to Ylli]\ngot your text\n[End of text message]", null, {
+    roleplayDmReply: {
+      chatId: own.id,
+      messageId: answered.id,
+      personaDmMessageId: "text",
+      characterId: mia.id,
+      characterName: "Mia",
+      private: true,
+    },
+  });
+  await reply({ userMessage: "*I read it.*" });
+  assert.match(await carriedIn(), /did it arrive\?/);
+  assert.doesNotMatch(await carriedIn(), /got your text/);
+
   // Both previews of a DM chat show the commands that reach the story.
   prompts.length = 0;
   const chatPreview = await app.inject({
@@ -440,6 +489,77 @@ try {
   const peek = await app.inject({ method: "POST", url: `/api/chats/${group.id}/peek-prompt`, payload: {} });
   assert.equal(peek.statusCode, 200, peek.body);
   assert.match(peek.body, /\[influence: summary=[^]*\[note: text=/);
+
+  // Both previews say what time it is, as a reply's prompt does: the real clock, and the story's while a text from it
+  // is being answered (#11182). The dry run counts its unsaved message as a round.
+  const previewOf = async (chatId: string, userMessage: string) => {
+    prompts.length = 0;
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/generate/dryRun",
+      payload: { chatId, userMessage },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    return prompts.join("\n");
+  };
+  const peekPrompt = async (chatId: string) => {
+    const response = await app.inject({ method: "POST", url: `/api/chats/${chatId}/peek-prompt`, payload: {} });
+    assert.equal(response.statusCode, 200, response.body);
+    return response.body;
+  };
+  const times = (prompt: string) => ({
+    real: prompt.split("The current time and date:").length - 1,
+    story: prompt.split("The time now is the time in the roleplay").length - 1,
+  });
+  const clock = (await chats.create({
+    ...base,
+    name: "DM with Mia",
+    mode: "conversation",
+    characterIds: [mia.id],
+  }))!;
+  await chats.patchMetadata(clock.id, { dmOriginChatId: second.id, dmTargetCharacterId: mia.id });
+  await say(clock.id, "user", "hi");
+  assert.deepEqual(times(await previewOf(clock.id, "hey")), { real: 1, story: 0 });
+  assert.deepEqual(times(await peekPrompt(clock.id)), { real: 1, story: 0 });
+  // The chat's presence window says the same, with the time on the Roleplay's tracker.
+  const { createConversationPresence } =
+    await import("../../../packages/server/src/services/conversation/conversation-presence.js");
+  const sign = async (chatId: string) => (await createConversationPresence(db).conversationStatuses(chatId))!.storyTime;
+  assert.equal(await sign(clock.id), null);
+  await textFromStory(clock.id, mia.id);
+  assert.deepEqual(await sign(clock.id), { now: null, roundsLeft: 8, roundsOnceHeard: 2 });
+  for (let round = 1; round < 8; round++) {
+    await say(clock.id, "user", `line ${round}`);
+    await say(clock.id, "assistant", `answer ${round}`, mia.id);
+  }
+  const eighth = await previewOf(clock.id, "the eighth");
+  assert.deepEqual(times(eighth), { real: 0, story: 1 });
+  await say(clock.id, "user", "the eighth");
+  assert.deepEqual(times(await peekPrompt(clock.id)), { real: 0, story: 1 });
+  assert.equal((await sign(clock.id))?.roundsLeft, 1);
+  await say(clock.id, "assistant", "answer 8", mia.id);
+  assert.equal(await sign(clock.id), null, "the next message is on real time");
+  assert.deepEqual(
+    times(await previewOf(clock.id, "the ninth")),
+    { real: 1, story: 0 },
+    "the unsaved message is round 9",
+  );
+
+  // After the eighth reply the chat is back on real time.
+  await say(clock.id, "user", "the ninth");
+
+  // A prompt that places the block itself has it once, there.
+  const placed = async (customSystemPrompt: string) => {
+    await chats.patchMetadata(clock.id, { customSystemPrompt });
+    return [await previewOf(clock.id, "hey"), await peekPrompt(clock.id)];
+  };
+  for (const prompt of await placed("Be brief. {{context}} END")) {
+    assert.deepEqual(times(prompt), { real: 1, story: 0 });
+    assert.match(prompt, /Be brief\.[^]*The current time and date:[^]*END/);
+    assert.doesNotMatch(prompt, /\{\{context/);
+  }
+  for (const prompt of await placed("Be brief. {{#if context}}NOW {{context}}{{/if}} END"))
+    assert.match(prompt, /Be brief\. NOW [^]*The current time and date:[^]*END/);
 
   // The DM chats don't read their own texts back as story events, and no other chat learns them here.
   const card = (await cards())[0]!;

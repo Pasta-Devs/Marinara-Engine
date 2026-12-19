@@ -470,6 +470,23 @@ const INFLUENCE_CLOSE_TAG = "</influence>";
 const INFLUENCE_OPEN_BRACKET = "[influence:";
 
 /**
+ * The history line for something a reply passed on (formatSentInfluenceLine). Its text may hold two levels of brackets.
+ * The name is limited and deeper brackets end the text, so a reply full of openers stays cheap (#11182).
+ */
+const COPIED_PASSED_ON = String.raw`\[Passed to (?:"[^\n]{1,200}?"|the roleplay): (?:[^[\]]|\[(?:[^[\]]|\[[^[\]]*\])*\])*\]`;
+// A line of its own goes whole. Within a line the line break stays: the next line may be another speaker's.
+const COPIED_PASSED_ON_RE = new RegExp(`^[ \\t]*${COPIED_PASSED_ON}[ \\t]*(?:\\n|$)|${COPIED_PASSED_ON}`, "gim");
+
+/**
+ * A reply without the "[Passed to …]" lines a model copied from its history (#11182). The line only reports an earlier
+ * `[influence]`, so a copy passes nothing on.
+ */
+export function stripCopiedPassedOnLines(text: string): string {
+  const stripped = text.replace(COPIED_PASSED_ON_RE, "");
+  return stripped === text ? text : stripped.trim();
+}
+
+/**
  * Where `needle` (lowercase ASCII) next starts in `text` at or after `from`, ignoring ASCII case, or -1. The offsets are
  * the text's own: lowercasing the whole text first would shift them past a character such as "İ".
  */

@@ -3,6 +3,7 @@ import {
   parseConversationReplyCommands,
   parseRoleplayDmReplyCommands,
 } from "../../packages/server/src/routes/generate/reply-commands.js";
+import { stripCopiedPassedOnLines } from "../../packages/server/src/services/conversation/character-commands.js";
 import { replaceBuiltInAgentDefinitions } from "../../packages/shared/dist/index.js";
 
 // Pins the reply command parsing moved out of generate.routes.ts (#7573).
@@ -27,6 +28,57 @@ const charInfo = [
   { id: "char-2", name: "Bob" },
 ];
 const selfieMeta = { imageGenConnectionId: "image-default" };
+
+// A "Passed to" line copied from the history is no command and no text: neither the shown reply nor the saved command
+// text keeps it, and the real commands around it still run (#11182).
+{
+  const reply = (text: string) =>
+    parseConversationReplyCommands(text, {
+      chatId: "chat-1",
+      chatMeta: selfieMeta,
+      charInfo,
+      targetCharId: "char-1",
+      speakerAttribution: false,
+    });
+  const copied = reply('on my way\n[Passed to "Café RP": Alice heads to [the old] bar.]\nsee you');
+  assert.equal(copied.text, "on my way\nsee you");
+  assert.equal(copied.changed, true);
+  assert.deepEqual(copied.commands, []);
+  const both = reply('[Passed to the roleplay: old news] here [selfie: context="bar"]');
+  assert.equal(both.text, "here");
+  assert.equal(both.commandContent, 'here [selfie: context="bar"]');
+  assert.deepEqual(
+    both.commands.map((command) => command.type),
+    ["selfie"],
+  );
+  assert.equal(reply('hey\n[Passed to "The "Big" RP": old news]\nyou').text, "hey\nyou", "quotes in the name");
+  assert.equal(reply('hey\n[Passed to "RP": Alice sent [[a map]] to Bob.]\nyou').text, "hey\nyou", "two levels");
+  assert.equal(reply('hi[Passed to "RP": old news] there').text, "hi there");
+  const selfie = (implicitSelfieText: string) =>
+    parseConversationReplyCommands("see you", {
+      chatId: "chat-1",
+      chatMeta: selfieMeta,
+      charInfo,
+      targetCharId: "char-1",
+      speakerAttribution: false,
+      implicitSelfieText,
+    }).commands.length;
+  assert.equal(selfie("I just took a selfie for you!"), 1);
+  assert.equal(selfie('[Passed to "RP": I just took a selfie for you!]'), 0, "a copied line takes no selfie");
+  // Merged group: the next speaker's line stays a line of its own.
+  for (const said of ["hey ", ""])
+    assert.equal(
+      stripCopiedPassedOnLines(`Alice: ${said}[Passed to "RP": old news]\nBob: hi`),
+      `Alice: ${said}\nBob: hi`,
+    );
+  for (const text of ["I passed to [the left]", "[Passed to you: nothing]", '[Passed to "RP": cut off'])
+    assert.deepEqual({ text: reply(text).text, changed: reply(text).changed }, { text, changed: false });
+  const started = Date.now();
+  stripCopiedPassedOnLines('[Passed to "RP": ['.repeat(20000));
+  stripCopiedPassedOnLines('[Passed to "": '.repeat(20000));
+  stripCopiedPassedOnLines('[Passed to "RP": [['.repeat(20000));
+  assert.ok(Date.now() - started < 500, "a reply full of openers costs one pass");
+}
 
 // Merged group: each speaker's selfie is credited to that speaker.
 {
