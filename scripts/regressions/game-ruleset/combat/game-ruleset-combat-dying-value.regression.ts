@@ -356,6 +356,17 @@ const foeBlock = (health = 500) =>
     ],
   }) as unknown as RulesetStatBlock;
 
+const watcher = (): RulesetStatBlock => {
+  const block = foeBlock();
+  const gaze = action("gaze", {
+    budget: "reaction",
+    autoHit: true,
+    damage: { count: 0, sides: 0, flat: 1 },
+    reaction: { on: "turn-start", at: "source" },
+  });
+  return { ...block, initiativeModifier: -5, actions: [...block.actions, gaze as never] };
+};
+
 /** Every d20 in the order given, then 10s; any other die a 3. */
 const dice = (...faces: number[]) => {
   const left = [...faces];
@@ -371,6 +382,8 @@ const fight = (
     alone?: boolean;
     heldGround?: RulesetHeldGround;
     foe?: number;
+    /** The foe answers somebody's turn starting, and goes last. */
+    watches?: true;
     board?: Partial<NonNullable<Parameters<typeof createRulesetEncounter>[0]["board"]>>;
   } = {},
 ): RulesetEncounterState => {
@@ -401,7 +414,7 @@ const fight = (
     bestiary: { spells },
     combatants: [
       ...(more.alone ? [member("a")] : [member("a"), member("b"), member("c")]),
-      { id: "foe", name: "Foe", side: "enemy", block: foeBlock(more.foe) },
+      { id: "foe", name: "Foe", side: "enemy", block: more.watches ? watcher() : foeBlock(more.foe) },
     ],
     board: {
       grid: { width: 30, height: 9, tiles: Array.from({ length: 9 }, () => Array(30).fill("plains")) },
@@ -414,6 +427,7 @@ const fight = (
     },
     ...(more.heldGround ? { heldGround: more.heldGround } : {}),
   });
+  if (more.watches) return state;
   state.order = more.alone ? ["a", "foe"] : ["a", "b", "c", "foe"];
   state.turn = state.order.length - 1;
   return state;
@@ -971,6 +985,22 @@ test("walking in dying with the first turn: that turn starts with their check, o
     ["defeat"],
   );
   assert.equal(rulesetEncounterOutcome(lost.state), "defeat");
+
+  // A fight lost as it begins makes no check: it is over.
+  for (const life of [{ dying: 3 }, { dying: 1 }]) {
+    const over = fight({ a: down(life) }, rules, { alone: true });
+    over.turn = 0;
+    assert.equal(rulesetEncounterOutcome(over), "defeat");
+    const step = rulesetStartFirstTurn(rules, over, () => assert.fail("nothing is rolled"));
+    assert.ok(step.state === over && step.events.length === 0);
+  }
+  // The reactions to a first turn's start are asked as it opens there, and after the check where one is owed.
+  const watched = (alone: boolean) => {
+    const state = fight({ a: down({ dying: 1 }) }, rules, { alone, watches: true });
+    return { opened: !!state.window, asked: !!rulesetStartFirstTurn(rules, state, dice(10)).state.window };
+  };
+  assert.deepEqual(watched(true), { opened: true, asked: true }, "lost");
+  assert.deepEqual(watched(false), { opened: false, asked: true }, "going on");
 
   // A lair acting before that turn comes first, and the check as its window closes.
   const held = fight({ a: down({ dying: 1 }) });

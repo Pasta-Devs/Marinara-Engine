@@ -60,6 +60,7 @@ import {
   rulesetClosingMove,
   rulesetCellTakenFor,
   rulesetDirectorStage,
+  rulesetBeginFight,
   rulesetFightLiveStates,
   rulesetWindowTargetOf,
   syncRulesetCombatants,
@@ -999,6 +1000,42 @@ for (const setup of [
         assert.equal(checks(), 1);
       }
     assert.ok(begun >= 4, `${begun} fights began with her turn`);
+
+    // With nobody left standing the fight is lost as it begins: no check, and the sheets stay as they were.
+    let lost = 0;
+    const fallen = { pools: { hp: { value: 0 } }, tracks: { dying: 3 }, conditions: ["unconscious"] };
+    for (const party of [fiveEParty.slice(0, 1), fiveEParty])
+      for (let seed = 1; seed <= 8; seed++)
+        for (const deploy of [false, true]) {
+          const state = started({
+            definition: valueFive,
+            cards: fiveECards,
+            partyCatalogs: spellCatalogs,
+            party,
+            enemies: [{ id: "a", name: "Thorn Lurker" }],
+            seed,
+            live: { brenna: fallen, corwin: fallen },
+            ...(deploy ? { positioned: true, deploy } : {}),
+          });
+          const fight = state.rulesetFight!;
+          // As where the Engine plays everybody: nobody is left to set them down.
+          if (fight.deploy) rulesetBeginFight(valueFive, state, fight);
+          syncRulesetCombatants(valueFive, state);
+          assert.equal(state.outcome, "defeat");
+          assert.deepEqual(
+            fight.events.filter(({ event }) => event.type === "dyingValue" || event.type === "outcome"),
+            [],
+            `seed ${seed}`,
+          );
+          for (const { id } of party)
+            assert.equal(rulesetFightLiveStates(fight)[id]!.tracks!.dying, 3, `seed ${seed}: ${id}`);
+          const turn = fight.encounter.order[fight.encounter.turn];
+          if (party.some((member) => member.id === turn)) lost++;
+          const { eventSeq } = fight;
+          assert.equal(commandRulesetCombatDirector(valueFive, state, { type: "continue" }).ok, false, "it is over");
+          assert.equal(fight.eventSeq, eventSeq);
+        }
+    assert.ok(lost >= 8, `${lost} of them opened on one of the fallen`);
   }
 
   // A companion who can mend heals the one who is down before anything else.

@@ -174,6 +174,7 @@ import type {
   RulesetCombatRoller,
   RulesetCombatSoak,
   RulesetCombatZone,
+  RulesetEncounterOutcome,
   RulesetEncounterState,
   RulesetHeldAttack,
   RulesetStatBlockAction,
@@ -8137,7 +8138,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
   // Whose turn has begun this round (1.327): the first one's, as the fight begins.
   if (first) state.acted = [first.id];
   // One dying by a value starts that turn with a roll first: `rulesetStartFirstTurn` asks after it.
-  if (first && !rulesetOwesFirstCheck(definition, first)) {
+  if (first && !rulesetOwesFirstCheck(definition, state)) {
     const waiting = [...new Set(state.order)].filter((id) => {
       const holder = rulesetCombatant(state, id);
       return holder && rulesetReactionsAt(definition, combat, state, holder, "turn-start", first.id).length > 0;
@@ -8719,9 +8720,49 @@ export function rulesetRegenerationKeptOff(
   );
 }
 
+/** Who won, if anybody has yet. A fight is over for a side when nobody on it is still standing;
+ *  victory is read first, so a last blow that takes both sides down is still a win. */
+export function rulesetEncounterOutcome(state: RulesetEncounterState): RulesetEncounterOutcome {
+  // An action may finish the other side while a fall it caused is still waiting for an answer.
+  if (state.window?.resume?.kind === "fall" || state.pendingFalls?.length) return "ongoing";
+  const enemies = state.combatants.filter((combatant) => combatant.side === "enemy");
+  const party = state.combatants.filter((combatant) => combatant.side === "party");
+  // Down at 0 while it may regenerate (1.396), a troll is not out of it yet.
+  // An object called to take no turns (1.479) keeps no side standing.
+  // Blinked away (1.506), back as their next turn starts, they are still in it.
+  // Set aside by a zone (1.533), it is still in it too.
+  // Nor one under nobody's control (1.615).
+  // Gone of its own accord and back when it likes (1.627), a Robe of Stars' wearer is still in it.
+  const out = (combatant: RulesetCombatant) =>
+    combatant.turnless ||
+    !!combatant.calledWild ||
+    (!rulesetCombatStanding(combatant) &&
+      !combatant.regrowing &&
+      !combatant.away?.blinked &&
+      !combatant.away?.setAside &&
+      !(combatant.away?.turns && combatant.away.by === combatant.id));
+  if (enemies.length > 0 && enemies.every(out)) return "victory";
+  // Nor a party member still rolling to live ("The party has fallen" as the
+  // last hero dropped, with no dying save thrown): a natural 20 gets them up, and a party all stable
+  // or dead has fallen. Where dying is a value (1.875) no check gets anybody up, and only those who may
+  // regenerate are still in it, by `regrowing`.
+  if (
+    party.length > 0 &&
+    party.every(out) &&
+    (state.dyingIsValue || !party.some((one) => one.dying && !one.stable && !one.defeated))
+  ) {
+    // Out of it with somebody gone alive (1.279): the party got away, it did not fall.
+    return party.some((combatant) => combatant.away?.left) ? "fled" : "defeat";
+  }
+  return "ongoing";
+}
+
 /** Whether whoever has the first turn starts it dying, where dying is a value, so is owed a recovery check. */
-export const rulesetOwesFirstCheck = (definition: RulesetDefinition, first: RulesetCombatant): boolean =>
-  !!rulesetDyingValue(definition) && !!first.dying && !first.stable && !first.defeated;
+export function rulesetOwesFirstCheck(definition: RulesetDefinition, state: RulesetEncounterState): boolean {
+  const first = currentRulesetActor(state);
+  if (!rulesetDyingValue(definition) || !first?.dying || first.stable || first.defeated) return false;
+  return rulesetEncounterOutcome(state) === "ongoing";
+}
 
 /** What a regeneration adds off its holder's own sheet, 0 where it cannot be worked out. */
 export function rulesetRegenerationAdd(

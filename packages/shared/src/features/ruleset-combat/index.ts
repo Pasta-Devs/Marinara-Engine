@@ -244,6 +244,7 @@ export {
   rulesetBoardProps,
   rulesetAttackNamed,
   rulesetTargetDamageKind,
+  rulesetEncounterOutcome,
 } from "./encounter.js";
 export {
   rulesetAreaCells,
@@ -438,7 +439,6 @@ export {
   rulesetLetGoOfHeld,
   rulesetReleaseHeldGround,
   type RulesetHeldGroundRelease,
-  rulesetEncounterOutcome,
   rulesetEncounterSummary,
   rulesetAtBoardEdge,
   rulesetAreaGrowth,

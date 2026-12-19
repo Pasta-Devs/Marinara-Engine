@@ -553,6 +553,25 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
           );
         is(kept([heal(1), dyingTo(0)]), dead, "cursed");
         is(kept([dyingTo(0), heal(1)]), dead, "cursed, in either order");
+        const bare = 'op="restore" amount="1"';
+        is(kept([bare, dyingTo(0)]), dead, "cursed, with health left unnamed");
+        is(kept([dyingTo(0), bare]), dead, "and in either order");
+        const off = (id: string) => `op="condition" condition="${id}" state="off"`;
+        is(kept([off("unconscious"), dyingTo(0), heal(1)]), dead, "something else taken off");
+        is(kept([heal(1), dyingTo(0), off("cursed")]), dead, "taken off too late");
+        is(kept([off("Cursed"), bare, dyingTo(0)]), { hp: 1, dead: false }, "taken off first");
+        // Nor a heal refused for anything else, or one that gives nothing back.
+        is(play({ dying: 4 }, [heal(0), dyingTo(0)]), dead, "a heal of nothing");
+        is(play({ dying: 4 }, [dyingTo(0), heal(0)]), dead, "in either order");
+        is(play({ dying: 4 }, [bare, dyingTo(0)]), { hp: 1, dead: false }, "health left unnamed is health");
+        const sealed = { pools: { hp: { value: 0, sealed: 20 } }, tracks: { dying: 4 }, conditions: ["unconscious"] };
+        const held = applySheetCommandTags(`[sheet: who="Mara" ${dyingTo(0)}] [sheet: who="Mara" ${heal(1)}]`, {
+          definition: rules,
+          cards: [{ name: "Mara", build: body }],
+          playerName: "Mara",
+          live: { [KEY]: sealed } as never,
+        });
+        is(stands(held.live[KEY]), dead, "only a rest gives it back");
         is(
           kept(['op="condition" condition="cursed" state="off"', dyingTo(0), heal(1)]),
           { hp: 1, dead: false },

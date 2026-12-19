@@ -478,6 +478,9 @@ export function applySheetCommandTags(
       readRulesetLive(ctx.definition, card.build, live[normalizeCharacterLookupName(card.name)], card.items).tracks,
       op.track,
     )?.id === id;
+  /** A pool left out is health's, where the ruleset keeps health in a pool. */
+  const withHealthPool = (op: RulesetSheetOp): RulesetSheetOp =>
+    "pool" in op && !op.pool && healthPoolOf !== undefined ? { ...op, pool: healthPoolOf } : op;
   const healsHealth = (card: SheetCommandCard, op: RulesetSheetOp) =>
     (op.op === "restore" || op.op === "temp") &&
     healthPoolOf !== undefined &&
@@ -655,36 +658,46 @@ export function applySheetCommandTags(
   {
     const wiped = new Set<string>();
     const healed = new Set<string>();
-    /** Healed with something on them that keeps every heal off, where dying is a value. */
-    const barred = new Set<string>();
-    const lifted = new Set<string>();
+    /** Sheets with the conditions the reply has taken off by then, for trying a heal on. */
+    const tried = new Map<string, unknown>();
     // A command past what one reply may hold is refused, so it raises nobody and rests nobody.
     for (const match of [...content.matchAll(createSheetCommandTagRegex())].slice(0, MAX_SHEET_COMMANDS)) {
       const parsed = parseSheetCommandTagBody(match[1] ?? "");
       if (!parsed.op || parsed.sheet !== undefined) continue;
-      if (parsed.op.op === "use") castsToo = true;
+      const op = withHealthPool(parsed.op);
+      if (op.op === "use") castsToo = true;
       const targets = findTargets(parsed.who);
       if ("refusal" in targets) continue;
-      const op = parsed.op;
       const wanted = op.op === "rest" ? op.rest.trim().toLowerCase() : undefined;
       const rest = wanted
         ? ctx.definition.rests.find((one) => one.id === wanted || one.label.trim().toLowerCase() === wanted)
         : undefined;
       for (const card of targets.cards) {
         const key = normalizeCharacterLookupName(card.name);
+        const tries = () =>
+          applyRulesetSheetOp(
+            ctx.definition,
+            card.build,
+            tried.has(key) ? tried.get(key) : live[key],
+            op,
+            undefined,
+            card.items,
+          );
         if (clearsDying(card, op)) wiped.add(key);
-        if (op.op === "restore" && healsHealth(card, op)) {
-          const kept =
-            dyingValue && applyRulesetSheetOp(ctx.definition, card.build, live[key], op, undefined, card.items);
-          (kept && !kept.ok && kept.reason === "cannot-heal" ? barred : healed).add(key);
+        if (dyingValue && op.op === "condition" && !op.active) {
+          const off = tries();
+          if (off.ok) tried.set(key, off.live);
         }
-        if (op.op === "condition" && !op.active) lifted.add(key);
+        // Where dying is a value, a heal that will be refused or gives nothing back raises nobody.
+        if (op.op === "restore" && healsHealth(card, op)) {
+          const result = dyingValue ? tries() : undefined;
+          if (!result || (result.ok && (healthAt(card, result.live) ?? 0) > 0)) healed.add(key);
+        }
         if (rest && !restedAlready(key, rest.id))
           restsTaken.set(key, new Set([...(restsTaken.get(key) ?? []), rest.id]));
       }
     }
-    // A heal that will be refused raises nobody, unless the reply takes off what is in its way.
-    for (const key of wiped) if (healed.has(key) || (barred.has(key) && lifted.has(key))) revived.add(key);
+    for (const key of wiped) if (healed.has(key)) revived.add(key);
   }
 
   // The healing items each character uses in this reply, which the Engine heals them with after the
@@ -771,12 +784,9 @@ export function applySheetCommandTags(
     if ("refusal" in targets) return record(named, { ok: false, reason: targets.refusal });
     if (numbered && parsed.badValue !== undefined) return record(named, { ok: false, reason: "bad-amount" });
 
-    // A pool left out is health's, where the ruleset keeps health in a pool.
-    const health = ctx.definition.combat?.health;
-    const healthPool = health && "pool" in health ? health.pool : undefined;
-    if ("pool" in parsed.op && !parsed.op.pool && !healthPool)
+    if ("pool" in parsed.op && !parsed.op.pool && !healthPoolOf)
       return record(named, { ok: false, reason: "unknown-pool" });
-    const op = "pool" in parsed.op && !parsed.op.pool ? { ...parsed.op, pool: healthPool! } : parsed.op;
+    const op = withHealthPool(parsed.op);
     // The saved reply says which pool it was.
     parsed.op = op;
     // Damage or a spend whose `now` is what the sheet already reads was already paid: by the fight
