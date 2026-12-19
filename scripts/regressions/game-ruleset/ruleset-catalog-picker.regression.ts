@@ -286,6 +286,18 @@ assert.match(
   /mechanics\.spendsMany\(budget=Action,count=2\)/u,
 );
 assert.doesNotMatch(formatCatalogMechanics({ kind: "attack", actions: 1 } as never, labels, keyed), /spendsMany/u);
+assert.equal(
+  formatCatalogMechanics(
+    { kind: "attack", targetsPerCostStep: 1, targetsPerCostStepsEvery: 2 } as never,
+    labels,
+    keyed,
+  ),
+  "kind.attack · mechanics.targetsPerInterval(count=1,steps=2)",
+);
+assert.equal(
+  formatCatalogMechanics({ kind: "attack", targetsPerCostStep: 2 } as never, labels, keyed),
+  "kind.attack · mechanics.targetsPerStep(count=2)",
+);
 // Lists that spend different budgets name none for an entry that names none; lists that agree name theirs.
 {
   const budgets = ["Beat", "Answer"].map((label) => ({ id: label.toLowerCase(), label, per: "turn", count: 1 }));

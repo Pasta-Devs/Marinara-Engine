@@ -1314,10 +1314,28 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
           else sheet = open;
         }
       }
-      if (closed.length > 0)
-        adjustments.push(
-          `${opponent.name}: ${closed.map((name) => `"${name}"`).join(", ")} ${closed.length === 1 ? "is" : "are"} not open to an invented opponent in this ruleset, so dropped.`,
+      const entryNames = (names: string[]) =>
+        new Set(
+          names.flatMap((name) => [name, name.replace(/\s*\([^)]*\)\s*$/, "")].map((one) => one.trim().toLowerCase())),
         );
+      if (closed.length > 0) {
+        const rejected = closed.map((name) => `"${name}"`).join(", ");
+        adjustments.push(
+          `${opponent.name}: ${rejected} ${closed.length === 1 ? "is" : "are"} not open to an invented opponent in this ruleset, so dropped.`,
+        );
+        if (numbersOnly) {
+          const denied = entryNames(closed);
+          // blockFromCreature prunes missing sequence steps and their dependent hits. With no
+          // standalone action left, use the same tier fallback as a proposal without numbers.
+          numbersOnly.actions = numbersOnly.actions.filter((action) => !denied.has(action.name.trim().toLowerCase()));
+          if (
+            !numbersOnly.actions.some((action) => !action.sequence) &&
+            !numbersOnly.spellcasting &&
+            !numbersOnly.mountCarries
+          )
+            proposed = null;
+        }
+      }
       if (Object.values(sheet.lists ?? {}).some((rows) => rows.length > 0)) {
         // A spell it has no entry for is the writer's own word for a strike, as its weapons are.
         const struck = (one: NonNullable<RulesetFightOpponent["attacks"]>[number]) =>
@@ -1333,11 +1351,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
           // A spell also written among its numbers is cast from its entry, with that entry's save and
           // area, not thrown as the attack written beside it (an Archlich's
           // Cone of Cold rolled to hit).
-          const cast = new Set(
-            given.flatMap((name) =>
-              [name, name.replace(/\s*\([^)]*\)\s*$/, "").trim()].map((one) => one.toLowerCase()),
-            ),
-          );
+          const cast = entryNames(given);
           const kept = numbersOnly.actions.filter(
             (action) => action.signature || !cast.has(action.name.trim().toLowerCase()),
           );

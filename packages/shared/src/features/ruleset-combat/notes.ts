@@ -115,6 +115,8 @@ export const RULESET_FIGHT_NOTES = {
   notOnSheetMany: "{{names}} are not on this ruleset's sheet, so dropped.",
   noCatalogOne: "{{names}} is in no catalog of this ruleset, so it does nothing in a fight.",
   noCatalogMany: "{{names}} are in no catalog of this ruleset, so they do nothing in a fight.",
+  notInventedMany: "{{names}} are not open to an invented opponent in this ruleset, so dropped.",
+  notInventedOne: "{{names}} is not open to an invented opponent in this ruleset, so dropped.",
   notOpenOne: "{{names}} is not open to a sheet with {{reason}} in this ruleset, so dropped.",
   notOpenMany: "{{names}} are not open to a sheet with {{reason}} in this ruleset, so dropped.",
   poolsMade: "Made a {{field}} {{value}}, so its spells have the pools they are paid out of.",

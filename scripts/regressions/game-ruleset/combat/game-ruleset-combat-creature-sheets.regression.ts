@@ -1986,6 +1986,25 @@ const spellbook = parsedOrThrow(
     }
   }
 
+  // A closed spell can also be present as a damaging numeric action or inside a sequence.
+  {
+    const lash = { ...plainNumbers.actions[0], id: "lash", name: "Spark Lash" };
+    const attacks = [{ name: "Jab" }, { name: "Spark Lash", spell: true }];
+    const combo = {
+      id: "combo",
+      name: "Combo",
+      budget: "action",
+      sequence: [{ action: "lash" }, { action: "jab", ifHit: 0 }],
+    };
+    for (const actions of [[...plainNumbers.actions, lash, combo], [lash, combo], [lash]]) {
+      const result = sheetless(closed, attacks, { ...plainNumbers, actions });
+      const names = who(result.encounter, "mage").actions.map((action) => action.label);
+      assert.ok(names.includes("Jab"), names.join(", "));
+      assert.ok(!names.includes("Spark Lash") && !names.includes("Combo"), names.join(", "));
+      assert.ok(result.adjustments.some((line) => line.includes('"Spark Lash" is not open')));
+    }
+  }
+
   // A spell named beside its attacks gives it no sheet when the list it lands on is closed: the drop
   // is said, and nothing says it was given a sheet for what it lost.
   for (const proposed of [plainNumbers, undefined]) {
