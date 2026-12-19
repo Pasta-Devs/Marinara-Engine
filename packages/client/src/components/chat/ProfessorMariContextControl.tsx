@@ -153,7 +153,7 @@ export function ProfessorMariContextControl({
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--muted-foreground)] transition-colors hover:bg-foreground/[0.06] hover:text-[var(--foreground)]"
             aria-label={t("navigation.common.close")}
           >
             <X size="0.875rem" />
@@ -240,7 +240,7 @@ export function ProfessorMariContextControl({
               setOpen(false);
               onViewAttachedContext();
             }}
-            className="mt-2 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[var(--foreground)] transition-colors hover:bg-[var(--accent)]"
+            className="mt-2 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[var(--foreground)] transition-colors hover:bg-foreground/[0.06]"
           >
             <FileText size="0.8125rem" className="shrink-0 text-[var(--muted-foreground)]" />
             <span className="min-w-0 flex-1">{t("ui.chat.homeprofessormarichat.contextControlViewDetails")}</span>

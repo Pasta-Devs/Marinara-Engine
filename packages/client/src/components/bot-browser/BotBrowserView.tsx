@@ -2749,7 +2749,7 @@ export function BotBrowserView() {
                         "flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-xs transition-colors",
                         p.id === sourceId
                           ? "mari-chrome-accent-surface mari-accent-animated font-semibold"
-                          : "hover:bg-[var(--accent)]",
+                          : "hover:bg-foreground/[0.06]",
                       )}
                     >
                       {/* A fixed-width icon column keeps every name aligned, whatever glyph a source uses. */}

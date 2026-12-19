@@ -652,7 +652,7 @@ export function ChatGallery({
                         type="button"
                         role="menuitem"
                         onClick={() => void handleIllustrate()}
-                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors hover:bg-[var(--accent)]"
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors hover:bg-foreground/[0.06]"
                       >
                         <Paintbrush size="0.875rem" className="shrink-0 text-[var(--primary)]" />
                         <span className="truncate">{localizeUi("ui.chat.chatgallery.baseIllustrator")}</span>
@@ -664,7 +664,7 @@ export function ChatGallery({
                         type="button"
                         role="menuitem"
                         onClick={() => void handleIllustrate(agent.id)}
-                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors hover:bg-[var(--accent)]"
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors hover:bg-foreground/[0.06]"
                       >
                         <Bot size="0.875rem" className="shrink-0 text-[var(--primary)]" />
                         <span className="truncate">{agent.name}</span>

@@ -34,7 +34,7 @@ export function ImageInfoPopover({ node, onClose }: { node: TreeNode; onClose: (
           type="button"
           aria-label={localizeUi("capabilities.actions.close")}
           onClick={onClose}
-          className="rounded-md p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
+          className="rounded-md p-1 text-[var(--muted-foreground)] transition-colors hover:bg-foreground/[0.06] hover:text-[var(--foreground)]"
         >
           <X size="0.875rem" />
         </button>

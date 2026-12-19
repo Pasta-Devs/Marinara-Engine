@@ -201,7 +201,7 @@ export function CardTagsField({
                   "flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-xs transition-colors",
                   index === activeSuggestionIndex
                     ? "bg-[var(--primary)]/10 text-[var(--primary)]"
-                    : "text-[var(--foreground)] hover:bg-[var(--secondary)]",
+                    : "text-[var(--foreground)] hover:bg-foreground/[0.06]",
                 )}
               >
                 <span className="min-w-0 truncate">{tag}</span>

@@ -1699,8 +1699,8 @@ export function CharacterScheduleEditorModal({
                                         className={cn(
                                           "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[0.6875rem] max-sm:text-[13px] transition-colors",
                                           selected
-                                            ? "bg-[var(--accent)] text-[var(--foreground)]"
-                                            : "text-[var(--popover-foreground)] hover:bg-[var(--accent)]",
+                                            ? "bg-foreground/10 text-[var(--foreground)]"
+                                            : "text-[var(--popover-foreground)] hover:bg-foreground/[0.06]",
                                         )}
                                       >
                                         <span className={cn("h-2 w-2 shrink-0 rounded-full", option.className)} />

@@ -792,8 +792,8 @@ export function LorebookEntryRow({
                     className={cn(
                       "flex w-full items-start gap-1.5 rounded-md px-1.5 py-1.5 text-left transition-colors focus:outline-none focus:ring-1 focus:ring-[var(--ring)]",
                       selected
-                        ? "bg-[var(--accent)] text-[var(--foreground)]"
-                        : "text-[var(--popover-foreground)] hover:bg-[var(--accent)]",
+                        ? "bg-foreground/10 text-[var(--foreground)]"
+                        : "text-[var(--popover-foreground)] hover:bg-foreground/[0.06]",
                     )}
                   >
                     <span className={cn("mt-1 h-2 w-2 shrink-0 rounded-full", STATUS_DOT_COLOR[status])} />
@@ -952,7 +952,7 @@ export function LorebookEntryRow({
                 <button
                   type="button"
                   onClick={() => setShowMobileControls(false)}
-                  className="rounded px-1.5 py-0.5 text-[0.625rem] text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
+                  className="rounded px-1.5 py-0.5 text-[0.625rem] text-[var(--muted-foreground)] hover:bg-foreground/[0.06] hover:text-[var(--foreground)]"
                 >
                   {localizeUi("lorebook.editor.batch.done")}
                 </button>

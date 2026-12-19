@@ -3874,9 +3874,14 @@ html[data-mari-ios-webkit] :is([data-component="RightPanelMobile"], [data-compon
   color: var(--marinara-editor-muted);
 }
 
-.mari-editor-navigation-menu-item:hover,
+/* A shade of the text, like the rows of the pickers, so it fits a theme's own menu color. */
+.mari-editor-navigation-menu-item:hover {
+  background: color-mix(in srgb, var(--marinara-editor-text) 6%, transparent);
+  color: var(--marinara-editor-text);
+}
+
 .mari-editor-navigation-menu-item[aria-checked="true"] {
-  background: var(--marinara-editor-control-bg-hover);
+  background: color-mix(in srgb, var(--marinara-editor-text) 10%, transparent);
   color: var(--marinara-editor-text);
 }
 
