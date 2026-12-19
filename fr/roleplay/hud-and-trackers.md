@@ -147,6 +147,8 @@ C'est utile quand tu as déjà une image du personnage, par exemple sur son entr
 
 Marinara enregistre une copie, tu peux donc supprimer l'original plus tard. Pour les fiches de personnage, l'image est aussi un portrait propre à la scène, et **Revert to card portrait** ramène celui de la fiche.
 
+Tant qu'un personnage est affiché avec un sprite d'expression, la grande carte n'a pas de bouton de téléversement et ne montre pas l'image que tu as choisie. Désactive **Use expression sprites for tracker portraits** pour l'y voir.
+
 ### Réglages du Tracker Panel
 
 Ouvre **Settings → Appearance** (Paramètres → Apparence), ouvre le groupe **Roleplay** et trouve la section **Tracker Panel**.

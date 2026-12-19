@@ -147,6 +147,8 @@ Activa **Rewrite portrait prompts with AI** (Reescribir los prompts de retrato c
 
 Marinara guarda una copia, así que después puedes borrar el original. En las tarjetas de personaje, la imagen también es un retrato para la escena, y **Revert to card portrait** recupera el de la tarjeta.
 
+Mientras un personaje se muestra con un sprite de expresión, la tarjeta grande no tiene botón de subida y no muestra la imagen que elegiste. Desactiva **Use expression sprites for tracker portraits** para verla ahí.
+
 ### Ajustes del Tracker Panel
 
 Abre **Settings → Appearance** (Configuración → Apariencia), abre el grupo **Roleplay** y busca la sección **Tracker Panel**.

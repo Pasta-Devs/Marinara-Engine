@@ -147,6 +147,8 @@ Character Tracker 에이전트 설정에서 **Rewrite portrait prompts with AI**
 
 Marinara는 사본을 저장하므로 원본은 나중에 삭제해도 됩니다. 캐릭터 카드라면 이 그림도 장면별 초상화이며, **Revert to card portrait**를 클릭하면 카드 자체의 초상화로 되돌아갑니다.
 
+캐릭터가 표정 스프라이트로 표시되는 동안에는 큰 카드에 업로드 버튼이 없고, 고른 그림도 표시되지 않습니다. 큰 카드에서 그림을 보려면 **Use expression sprites for tracker portraits**를 끄세요.
+
 ### Tracker Panel 설정
 
 **Settings → Appearance**를 열고 **Roleplay**(롤플레이) 그룹을 연 다음 **Tracker Panel** 섹션을 찾으세요.

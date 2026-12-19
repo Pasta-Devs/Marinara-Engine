@@ -147,6 +147,8 @@ Das ist praktisch, wenn du schon ein Bild des Charakters hast, zum Beispiel an s
 
 Marinara speichert eine Kopie, du kannst das Original also später löschen. Bei Charakterkarten ist auch dieses Bild ein Porträt für die Szene, und **Revert to card portrait** bringt das Porträt der Karte zurück.
 
+Solange ein Charakter mit einem Ausdrucks-Sprite angezeigt wird, hat die große Karte keine Upload-Schaltfläche und zeigt das ausgewählte Bild nicht. Schalte **Use expression sprites for tracker portraits** aus, um es dort zu sehen.
+
 ### Einstellungen des Tracker Panels
 
 Öffne **Settings → Appearance**, klapp die Gruppe **Roleplay** auf und such den Abschnitt **Tracker Panel**.

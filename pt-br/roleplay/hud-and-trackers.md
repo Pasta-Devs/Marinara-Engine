@@ -147,6 +147,8 @@ Use isto quando você já tem uma imagem do personagem, por exemplo na entrada d
 
 O Marinara salva uma cópia, então você pode excluir o original depois. Nos cards de personagem, a imagem também é um retrato para a cena, e **Revert to card portrait** traz de volta o retrato do card.
 
+Enquanto um personagem é exibido com um sprite de expressão, o cartão grande não tem botão de upload e não mostra a imagem que você escolheu. Desative **Use expression sprites for tracker portraits** para vê-la ali.
+
 ### Configurações do Tracker Panel
 
 Abra **Settings → Appearance**, abra o grupo **Roleplay** e encontre a seção **Tracker Panel**.

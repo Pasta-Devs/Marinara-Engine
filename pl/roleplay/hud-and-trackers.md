@@ -147,6 +147,8 @@ Przydaje się to, gdy masz już obraz postaci, na przykład przy jej wpisie w lo
 
 Marinara zapisuje kopię, więc oryginał można później usunąć. W przypadku kart postaci ten obraz też jest portretem dla danej sceny, a **Revert to card portrait** przywraca portret z karty.
 
+Dopóki postać jest pokazywana ze sprite'em wyrazu twarzy, duża karta nie ma przycisku wgrywania i nie pokazuje wybranego obrazu. Wyłącz **Use expression sprites for tracker portraits**, żeby go tam zobaczyć.
+
 ### Ustawienia Tracker Panel
 
 Otwórz **Settings → Appearance** (ustawienia, wygląd), rozwiń grupę **Roleplay** i znajdź sekcję **Tracker Panel**.

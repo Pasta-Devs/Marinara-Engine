@@ -147,6 +147,8 @@ Character Tracker 有了图像连接后，角色的大卡片就能生成新肖�
 
 Marinara 会保存一份副本，所以之后可以删除原图。对于角色卡，这张图片同样是当前场景专用的肖像，点击 **Revert to card portrait** 就能换回角色卡自己的肖像。
 
+角色用表情立绘显示时，大卡片上没有上传按钮，也不会显示你选择的图片。要在大卡片上看到它，请关闭 **Use expression sprites for tracker portraits**。
+
 ### Tracker Panel 设置
 
 打开 **Settings → Appearance**(设置 → 外观)，展开 **Roleplay** 分组，找到 **Tracker Panel** 部分。

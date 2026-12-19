@@ -147,6 +147,8 @@ Character Trackerのエージェント設定で**Rewrite portrait prompts with A
 
 Marinaraはコピーを保存するので、元の画像はあとで削除してもかまいません。キャラクターカードの場合は、この画像もシーンごとのポートレートになり、**Revert to card portrait**でカード自体のポートレートに戻せます。
 
+キャラクターが表情スプライトで表示されている間は、大きいカードにアップロードボタンがなく、選んだ画像も表示されません。大きいカードに表示するには、**Use expression sprites for tracker portraits**をオフにします。
+
 ### Tracker Panelの設定
 
 **Settings → Appearance**(設定 → 外観)を開き、**Roleplay**グループを開いて、**Tracker Panel**セクションを探します。
