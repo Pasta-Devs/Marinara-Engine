@@ -2238,6 +2238,28 @@ const spellbook = parsedOrThrow(
       if (positioned) assert.ok(options.includes("Blink"), options.join(", "));
     }
 
+    // A shape change needs a playable form, whether named directly or found in the bestiary.
+    const shifting = structuredClone(closed);
+    const beast = bestiariesOf(shifting).creatures!.find((entry) => entry.id === "cinder-hound")!;
+    beast.creature!.speeds = { fly: 30 };
+    const from = { catalog: "creatures", filters: { kind: "Beast" } };
+    const into = ["creatures/nobody"];
+    for (const [forms, available] of [
+      [{ into }, false],
+      [{ into, from: { catalog: "absent" } }, false],
+      [{ into, from, without: [{ speed: "fly" }] }, false],
+      [{ into, from }, true],
+      [{ into: ["creatures/cinder-hound"] }, true],
+    ] as const) {
+      const shift = { id: "shift", name: "Change Shape", budget: "action", self: true, forms };
+      const { encounter, adjustments } = sheetless(shifting, attacks, { ...plainNumbers, actions: [lash, shift] });
+      assert.ok(!adjustments.some((line) => line.includes("could not be read")), adjustments.join("; "));
+      const turn = { ...encounter, turn: encounter.order.indexOf("mage") };
+      const options = priced(shifting, turn, who(encounter, "mage")).map((way) => way.option.label);
+      assert.equal(options.includes(shift.name), available, JSON.stringify(forms));
+      assert.equal(options.includes("Jab"), !available, JSON.stringify(forms));
+    }
+
     // The summon stays available for later, but can replace a strike only where it can be used.
     const hound = { creature: "creatures/cinder-hound", count: { flat: 1 } };
     const indoor = { indoors: true };
@@ -2308,6 +2330,25 @@ const spellbook = parsedOrThrow(
         );
     }
 
+    // A numeric block pays zero steps. An unresolved fixed call leaves the strike itself usable.
+    const stepped = { ...hound, fromStep: 1 };
+    const call = { id: "call", name: "Call Hounds", budget: "action" };
+    for (const [action, needsStrike] of [
+      [{ ...call, calls: { options: [stepped, { ...hound, fromStep: 2 }] } }, true],
+      [{ ...call, calls: { options: [stepped, indoors] } }, true],
+      [{ ...call, calls: { options: [stepped, outdoors] } }, false],
+      [{ ...claws, calls: missing }, false],
+      [{ ...claws, calls: indoors }, true],
+      [{ ...claws, calls: { options: [missing, indoors] } }, true],
+    ] as const) {
+      const { encounter, adjustments } = sheetless(closed, attacks, { ...plainNumbers, actions: [lash, action] });
+      assert.ok(!adjustments.some((line) => line.includes("could not be read")), adjustments.join("; "));
+      const turn = { ...encounter, turn: encounter.order.indexOf("mage") };
+      const options = priced(closed, turn, who(encounter, "mage")).map((way) => way.option.label);
+      assert.equal(options.includes("Jab"), needsStrike, JSON.stringify(action));
+      if (!needsStrike) assert.ok(options.includes(action.name), options.join(", "));
+    }
+
     // An empty action cannot suppress a strike. Its other effects can survive the clamp.
     const heal = { id: "mend", name: "Mend", budget: "action", heal: { flat: 3 }, targets: "ally" };
     const root = { condition: "restrained", duration: { rounds: 1 } };
@@ -2335,6 +2376,25 @@ const spellbook = parsedOrThrow(
     assert.equal(held.block?.health, 39);
     assert.ok(held.defense < 70 && over.adjustments.some((line) => line.includes("Defense 70 was lowered")));
 
+    // A sequence can still matter after takeoff. Its spell step cannot bind to a replacement strike.
+    const swoop = {
+      id: "swoop",
+      name: "Swoop",
+      budget: "action",
+      whileFlying: true,
+      sequence: [{ action: "strike" }, { action: claws.id }],
+    };
+    const flight = sheetless(closed, attacks, {
+      ...plainNumbers,
+      actions: [{ ...lash, id: "strike" }, { ...claws, whileFlying: true }, swoop],
+    });
+    const flier = who(flight.encounter, "mage");
+    assert.ok(flier.actions.some((one) => one.label === "Jab"));
+    assert.deepEqual(
+      flier.block?.actions.find((one) => one.id === "swoop")?.sequence?.map((step) => step.action),
+      ["claws"],
+    );
+
     // Only one slot opened. A second weapon hint must not displace a surviving reaction.
     const reactions = Array.from({ length: RULESET_CLAMP_MAX_ACTIONS - 1 }, (_, index) => ({
       ...parry,
@@ -2347,6 +2407,17 @@ const spellbook = parsedOrThrow(
     });
     const retained = who(crowded.encounter, "mage").actions.map((action) => action.label);
     assert.ok(retained.includes("Jab") && reactions.every(({ name }) => retained.includes(name)), retained.join(", "));
+    // If all slots are occupied, one usable strike takes priority and the normal cap reports the cut.
+    const full = sheetless(closed, [...attacks, { name: "Kick" }], {
+      ...plainNumbers,
+      actions: [lash, ...reactions, parry],
+    });
+    const capped = who(full.encounter, "mage").actions.map((action) => action.label);
+    assert.deepEqual(capped, retained);
+    assert.ok(
+      full.adjustments.some((line) => line.includes("Only the first 6 of 7 actions were kept.")),
+      full.adjustments.join("; "),
+    );
   }
 
   // A spell named beside its attacks gives it no sheet when the list it lands on is closed: the drop

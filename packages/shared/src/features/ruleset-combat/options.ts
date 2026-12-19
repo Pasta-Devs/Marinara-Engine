@@ -102,6 +102,7 @@ import {
   rulesetDamageMinimum,
   rulesetCombatEffects,
   rulesetCatalogWhereReads,
+  rulesetHasOpeningForm,
   rulesetDefiableConditions,
   rulesetDefiance,
   rulesetDefying,
@@ -137,7 +138,7 @@ import {
   rulesetWithPurchasedMovement,
   rulesetModeRuleHolds,
   RULESET_INDOOR_PLACES,
-  rulesetCanCallCreature,
+  rulesetOpeningCall,
   rulesetCallWhereHolds,
   rulesetConditionLeft,
   rulesetIgnoredByCreature,
@@ -495,7 +496,6 @@ function hasBlockEffect(action: RulesetStatBlockAction, hasBoard: boolean): bool
     action.applies?.length ||
     (action.save && (action.slaysOnFailedSave || action.dropsOnFailedSave)) ||
     action.dismisses ||
-    action.calls ||
     action.forms ||
     action.zone ||
     action.teleport ||
@@ -523,10 +523,11 @@ export function rulesetHasOpeningAction(
     !where?.notLight?.some((light) => rulesetLightMatches(place?.light, light));
   return block.actions.some((action) => {
     if (action.onDeath || action.sequence || action.reaction || action.signature || action.lair) return false;
-    if (!actionDoesSomething(action) || !hasBlockEffect(action, hasBoard)) return false;
-    if (action.dyingOnly || action.targetHolds || action.calls?.atCorpse) return false;
-    if (action.calls && !rulesetCanCallCreature(definition, bestiary, action.calls, canCall)) return false;
+    if (!actionDoesSomething(action) || action.dyingOnly || action.targetHolds) return false;
+    const call = action.calls && rulesetOpeningCall(definition, bestiary, action.calls, canCall);
+    if (call === "blocked" || (call !== "available" && !hasBlockEffect(action, hasBoard))) return false;
     if (action.inShape && !action.inShape.includes("own")) return false;
+    if (action.forms && !rulesetHasOpeningForm(definition, bestiary, action.forms)) return false;
     if (action.whileFlying && !rulesetStartsAirborne(block)) return false;
     if (action.teleport && !hasBoard && !action.teleport.leaves && !rulesetDoesMoreThanTeleport(action)) return false;
     const budget = combat.economy.budgets.find((entry) => entry.id === action.budget);

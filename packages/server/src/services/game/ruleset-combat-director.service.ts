@@ -1370,8 +1370,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         const clamped = block && clampRulesetStatBlock(definition, block, opponent.tier ?? numbersOnly.tier).block;
         const place = input.positioned && combat.distance ? rulesetBoardPlace(input) : undefined;
         if (!clamped || !rulesetHasOpeningAction(definition, clamped, input.bestiary, place)) {
-          // Keep conditional actions for later, without reattaching a broken sequence to a new strike.
-          const kept = new Set(clamped?.actions.filter((one) => !one.sequence && !one.onDeath).map((one) => one.id));
+          // Keep conditional actions and their surviving sequences. The final clamp trims lost steps.
+          const kept = new Set(clamped?.actions.filter((one) => !one.onDeath).map((one) => one.id));
           numbersOnly.actions = numbersOnly.actions.filter((action) => kept.has(action.id));
           proposed = null;
         }
@@ -1421,10 +1421,11 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         if (!numbersOnly) adjustments.push(`${opponent.name} was built from the numbers of ${built.tier.label}.`);
         const { health, defense, initiativeModifier, actions } = built.block;
         const kept = numbersOnly?.actions ?? [];
-        // Extra weapon names must not push surviving actions or a death effect past the cap.
+        // Reserve one usable strike even on a full block. The ordinary clamp reports that cut.
+        // Extra weapon names can only use spare slots.
         const room = RULESET_CLAMP_MAX_ACTIONS - kept.length - (numbersOnly?.onDeath ? 1 : 0);
-        // A written action can be called "strike", but its id cannot contain a hyphen.
-        for (const strike of actions) if (kept.some((one) => one.id === strike.id)) strike.id = `tier-${strike.id}`;
+        // Written ids cannot contain a hyphen. A sequence that lost "strike" must not bind to its replacement.
+        if (kept.length) for (const strike of actions) strike.id = `tier-${strike.id}`;
         proposed = {
           success: true,
           data: {

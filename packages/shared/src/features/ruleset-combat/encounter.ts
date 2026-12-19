@@ -7157,24 +7157,22 @@ function calledCreature(definition: RulesetDefinition, catalogs: RulesetCatalogE
   return entry && block ? { block, name: entry.label, creature } : null;
 }
 
-/** Check the same creatures and catalog choices that the encounter turns into playable calls. */
-export function rulesetCanCallCreature(
+/** A missing fixed call drops out of the action. A required choice with no playable mode blocks it. */
+export function rulesetOpeningCall(
   definition: RulesetDefinition,
   bestiary: RulesetCatalogEntriesById,
   calls: NonNullable<RulesetStatBlockAction["calls"]>,
   allowed: (where?: RulesetCallWhere) => boolean,
-): boolean {
+): "dropped" | "blocked" | "available" {
   const catalogs = callableCatalogs(definition, bestiary);
-  if (!calls.options)
-    return (
-      !!calls.creature &&
-      !!calls.count &&
-      allowed(calls.onlyWhere) &&
-      !!calledCreature(definition, catalogs, calls.creature)
-    );
+  if (!calls.options) {
+    if (!calls.creature || !calls.count || !calledCreature(definition, catalogs, calls.creature)) return "dropped";
+    return !calls.atCorpse && allowed(calls.onlyWhere) ? "available" : "blocked";
+  }
   const action: Partial<RulesetCombatAction> = { callsOf: { options: calls.options } };
   fillCatalogCallsAsWritten(definition, action, catalogs);
-  return !!action.modes?.some((mode) => mode.call && allowed(mode.call.onlyWhere));
+  // A numeric block has no spell slot to pay for extra steps.
+  return action.modes?.some(({ call }) => call && !call.fromStep && allowed(call.onlyWhere)) ? "available" : "blocked";
 }
 
 function fillCatalogCalls(
@@ -7362,7 +7360,26 @@ function fillShapeForms(
   for (const [catalogId, entries] of Object.entries(combatant.sheet?.catalogs ?? {})) {
     catalogs[catalogId] = [...(catalogs[catalogId] ?? []), ...entries];
   }
-  const sheet = combatant.sheet;
+  action.modes = [...shapeModes(definition, catalogs, forms, combatant)];
+  if (forms.upTo?.targetLevel) action.formCap = { filter: forms.upTo.filter, targetLevel: forms.upTo.targetLevel };
+}
+
+/** A sheetless opponent needs at least one of the forms its menu would offer. */
+export function rulesetHasOpeningForm(
+  definition: RulesetDefinition,
+  bestiary: RulesetCatalogEntriesById,
+  forms: NonNullable<RulesetStatBlockAction["forms"]>,
+): boolean {
+  return !shapeModes(definition, callableCatalogs(definition, bestiary), forms).next().done;
+}
+
+function* shapeModes(
+  definition: RulesetDefinition,
+  catalogs: RulesetCatalogEntriesById,
+  forms: NonNullable<RulesetCombatAction["formsOf"]>,
+  combatant?: RulesetCombatant,
+): Generator<RulesetCombatMode> {
+  const sheet = combatant?.sheet;
   let evaluated: ReturnType<typeof evaluateRulesetSheetLive> | undefined;
   const read = (ref: RulesetValueRef) =>
     sheet
@@ -7375,12 +7392,11 @@ function fillShapeForms(
             sheet.build,
             sheet.live,
             sheet.items,
-            combatant.abilityConditions,
+            combatant?.abilityConditions,
           )),
         )
       : 0;
   const cap = forms.upTo?.at && sheet ? read(forms.upTo.at) : undefined;
-  const modes: RulesetCombatMode[] = [];
   // Named ones first, then every match of the catalog `from` reads (1.401), each once.
   const refs = [...(forms.into ?? [])];
   for (const ref of forms.from ? rulesetCatalogMatches(catalogs, forms.from) : []) {
@@ -7397,7 +7413,7 @@ function fillShapeForms(
     // A way of moving it may not have yet: no flying before druid level 8.
     if (forms.without?.some((bar) => (block.speeds?.[bar.speed] ?? 0) > 0 && !(bar.unless && read(bar.unless) > 0)))
       continue;
-    modes.push({
+    yield {
       id: `form-${catalogId}-${entryId}`,
       label: entry.label,
       form: {
@@ -7406,10 +7422,8 @@ function fillShapeForms(
         block,
         ...(rank !== undefined ? { rank } : {}),
       },
-    });
+    };
   }
-  action.modes = modes;
-  if (forms.upTo?.targetLevel) action.formCap = { filter: forms.upTo.filter, targetLevel: forms.upTo.targetLevel };
 }
 
 /** Whether a catalog entry's filter reads as a `where` says (1.414): its word, its number, or one of
