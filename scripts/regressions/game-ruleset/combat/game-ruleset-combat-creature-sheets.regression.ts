@@ -2031,6 +2031,54 @@ const spellbook = parsedOrThrow(
     }
   }
 
+  // A named weapon remains a strike even when a spell with the same label would be dropped.
+  {
+    const lash = { ...plainNumbers.actions[0], id: "lash", name: "Spark Lash" };
+    const numeric = { ...plainNumbers, actions: [...plainNumbers.actions, lash] };
+    const written = { tier: "cr_1", sheet: build({ fields: proposedSheet.fields }), actions: numeric.actions };
+    for (const proposed of [numeric, written]) {
+      const dropped = sheetless(closed, undefined, proposed);
+      assert.ok(!who(dropped.encounter, "mage").actions.some((action) => action.label === lash.name));
+      assert.equal(
+        dropped.adjustments.filter((line) => line.includes('"Spark Lash" is not open')).length,
+        1,
+        dropped.adjustments.join("; "),
+      );
+    }
+    for (const name of [lash.name, "Spark Lash (Fire)"]) {
+      const weapon = { name };
+      const spell = { name, spell: true, area: true, description: "A cone of lightning", legendary: 1 };
+      for (const proposed of [
+        undefined,
+        { ...written, actions: [{ ...lash, name }] },
+        { ...numeric, actions: [{ ...lash, name }] },
+      ]) {
+        const armed = sheetless(closed, [weapon], proposed);
+        assert.ok(who(armed.encounter, "mage").actions.some((action) => action.label === name));
+        assert.ok(!armed.adjustments.some((line) => line.includes("not open")), armed.adjustments.join("; "));
+        const mixed = sheetless(closed, [spell, weapon], proposed);
+        assert.equal(who(mixed.encounter, "mage").actions.filter((action) => action.label === name).length, 1);
+        assert.equal(
+          mixed.adjustments.filter((line) => line.includes("not open")).length,
+          1,
+          mixed.adjustments.join("; "),
+        );
+        assert.ok(!mixed.adjustments.some((line) => line.includes("breath or an area")), mixed.adjustments.join("; "));
+      }
+      const boss = sheetless(
+        closed,
+        [spell, { name: "Jab" }],
+        { ...written, actions: [{ ...lash, name }] },
+        { boss: true, points: 2, tier: "cr_3" },
+      );
+      const names = who(boss.encounter, "mage").actions.map((action) => action.label);
+      assert.ok(
+        names.some((label) => label.includes("Jab")) && !names.some((label) => label.includes(lash.name)),
+        [names.join(", "), ...boss.adjustments].join(" | "),
+      );
+    }
+  }
+
   // A suffix can be part of a name in its own right. Only the fire spell is closed.
   {
     const bolts = structuredClone(closed);

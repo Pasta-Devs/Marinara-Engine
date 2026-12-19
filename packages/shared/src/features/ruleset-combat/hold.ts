@@ -464,9 +464,10 @@ export function rulesetUninventedLists(definition: RulesetDefinition): Set<strin
 export function dropRulesetUninventedLists(
   definition: RulesetDefinition,
   proposed: RulesetSheetBuild,
-): { sheet: RulesetSheetBuild; adjusted: string[] } {
+): { sheet: RulesetSheetBuild; adjusted: string[]; droppedNames: string[] } {
   const sheet = structuredClone(proposed);
   const adjusted: string[] = [];
+  const droppedNames: string[] = [];
   for (const listId of rulesetUninventedLists(definition)) {
     const rows = sheet.lists[listId];
     if (!rows?.length) continue;
@@ -476,12 +477,13 @@ export function dropRulesetUninventedLists(
       const name = nameColumn ? row[nameColumn] : undefined;
       return typeof name === "string" && name.trim() ? name.trim() : `a row of ${list?.label ?? listId}`;
     });
+    droppedNames.push(...names);
     sheet.lists[listId] = [];
     adjusted.push(
       `${listed(names)} ${names.length === 1 ? "is" : "are"} not open to an invented opponent in this ruleset, so dropped.`,
     );
   }
-  return { sheet, adjusted };
+  return { sheet, adjusted, droppedNames };
 }
 
 type Nature = "offense" | "support" | "control" | "meta" | "other";

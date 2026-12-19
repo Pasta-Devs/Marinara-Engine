@@ -1188,7 +1188,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
   const untagged = (text: string) => text.replace(/\s*\[[^\]]*\]\s*/gu, " ").trim() || text;
   // The lists an opponent the Game Master invents never holds, nor answers from.
   const uninvented = rulesetUninventedLists(definition);
-  for (const opponent of enemies) {
+  for (const original of enemies) {
+    const opponent = { ...original };
     opponentName = opponent.name;
     // By the reference the Game Master named, then by the opponent's own name, and no further: a
     // fight built on a near miss is worse than one the Engine says it could not build.
@@ -1281,45 +1282,62 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     // defense and saves, with Ray of Frost, Chill Touch and Blight as its spells, only swung its staff),
     // which keeps the numbers it was written with.
     const numbersOnly = proposed?.success && !proposed.data.sheet ? proposed.data : undefined;
-    // Entries whose rows would all go on a list closed to invented opponents, dropped by name: no
-    // strike from a tier's numbers carries one of those names either.
     const plainName = (name: string) => name.replace(/\s*\([^)]*\)\s*$/, "").trim();
     const entryKey = (name: string) => name.trim().toLowerCase();
-    const namedEntries = (opponent.attacks ?? [])
-      .filter((attack) => (attack.kind || attack.spell) && !attack.reaction)
-      .map((one) => one.name);
+    const attacks = opponent.attacks ?? [];
+    const namedEntries = attacks.filter((one) => (one.kind || one.spell) && !one.reaction).map((one) => one.name);
+    const weaponNames = new Set(
+      attacks.filter((one) => !one.reaction && !one.kind && !one.spell).map((one) => entryKey(one.name)),
+    );
     const empty = rulesetSheetBuildSchema.parse({});
     const matches = new Map<string, string>();
-    const denied = new Set<string>();
+    const closedEntries = new Map<string, string>();
     const names = new Set(namedEntries);
-    // A numeric strike can repeat an entry on a written sheet, even without a separate spell hint.
-    if (uninvented.size) {
-      if (proposed?.success) for (const action of proposed.data.actions) names.add(action.name);
-      for (const attack of opponent.attacks ?? []) if (!attack.reaction) names.add(attack.name);
+    // A numeric action can repeat a spell without a separate hint. A declared weapon is its own strike.
+    if (uninvented.size && proposed?.success) {
+      for (const action of proposed.data.actions) if (!weaponNames.has(entryKey(action.name))) names.add(action.name);
+      // A hinted weapon may add an open catalog row to a sheet. Never add a closed spell in its place.
+      if (proposed.data.sheet) for (const attack of attacks) if (!attack.reaction) names.add(attack.name);
     }
     // Probe an empty sheet so a duplicate row cannot mask its list. Placement tries open lists first.
     for (const name of names) {
       const plain = plainName(name);
-      const weapon = opponent.attacks?.some(
-        (one) => !one.reaction && !one.kind && !one.spell && entryKey(one.name) === entryKey(name),
-      );
-      for (const candidate of plain && plain !== name && !weapon ? [name, plain] : [name]) {
+      for (const candidate of plain && plain !== name ? [name, plain] : [name]) {
         const match = rulesetProposedSheetWithEntries(definition, empty, [candidate], input.bestiary);
         if (match.missing.length) continue;
-        if (Object.keys(match.sheet.lists).some((id) => uninvented.has(id))) {
-          denied.add(entryKey(name));
-          denied.add(entryKey(candidate));
-        } else matches.set(name, candidate);
+        if (Object.keys(match.sheet.lists).some((id) => uninvented.has(id)))
+          closedEntries.set(entryKey(name), candidate);
+        else matches.set(name, candidate);
         break;
       }
     }
-    // Filter before pricing legendary actions. Block conversion prunes dependent sequence steps.
-    if (denied.size && proposed?.success)
-      proposed.data.actions = proposed.data.actions.filter(({ name }) => !denied.has(entryKey(name)));
+    // Filter the spell hint itself before area conversion, tier fallback or either boss purchase.
+    // The local copy keeps the original encounter proposal intact.
+    const rejected = new Set<string>();
+    const keep = (name: string) => {
+      const match = closedEntries.get(entryKey(name));
+      if (!match) return true;
+      rejected.add(match);
+      return false;
+    };
+    if (closedEntries.size) {
+      opponent.attacks = attacks.filter((one) => one.reaction || (!one.kind && !one.spell) || keep(one.name));
+      if (proposed?.success)
+        proposed.data.actions = proposed.data.actions.filter(
+          ({ name }) => weaponNames.has(entryKey(name)) || keep(name),
+        );
+    }
+    const reportRejected = (rows: string[] = []) => {
+      const reported = new Set(rows.map(entryKey));
+      const closed = [...rejected].filter((name) => !reported.has(entryKey(name)));
+      if (!closed.length) return;
+      const labels = closed.map((name) => `"${name}"`).join(", ");
+      adjustments.push(
+        `${opponent.name}: ${labels} ${closed.length === 1 ? "is" : "are"} not open to an invented opponent in this ruleset, so dropped.`,
+      );
+    };
     const strikeNames = () =>
-      (opponent.attacks ?? [])
-        .filter((one) => !one.reaction && !one.kind && !denied.has(entryKey(one.name)))
-        .map((one) => one.name);
+      (opponent.attacks ?? []).filter((one) => !one.reaction && !one.kind).map((one) => one.name);
     if ((!proposed || numbersOnly) && definition.combat?.threat?.tiers?.length) {
       // A name its points buy below, lent by a creature of this ruleset, is given there ("no entry called Frightening Gaze" said beside "may spend points on ... Frightening Gaze").
       const boughtLater = (name: string) =>
@@ -1329,8 +1347,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
           (one) => one.name === name && !one.reaction && !one.spell && (one.legendary ?? 0) > 0,
         ) &&
         !!rulesetBestiaryActionNamed(definition, input.bestiary, name);
-      const closed = namedEntries.filter((name) => denied.has(entryKey(name)));
-      const missing = namedEntries.filter((name) => !matches.has(name) && !denied.has(entryKey(name)));
+      const missing = namedEntries.filter((name) => !matches.has(name) && !closedEntries.has(entryKey(name)));
       const given = namedEntries.filter((name) => matches.has(name));
       const sheet = rulesetProposedSheetWithEntries(
         definition,
@@ -1338,13 +1355,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         given.map((name) => matches.get(name)!),
         input.bestiary,
       ).sheet;
-      if (closed.length > 0) {
-        const rejected = closed.map((name) => `"${name}"`).join(", ");
-        adjustments.push(
-          `${opponent.name}: ${rejected} ${closed.length === 1 ? "is" : "are"} not open to an invented opponent in this ruleset, so dropped.`,
-        );
-      }
-      if (numbersOnly && denied.size) {
+      if (numbersOnly && rejected.size) {
         const block = rulesetProposedStatBlock(definition, numbersOnly);
         if (!block?.actions.some((action) => !action.sequence && !action.onDeath) && !numbersOnly.mountCarries)
           proposed = null;
@@ -1352,7 +1363,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       if (given.length) {
         // A spell it has no entry for is the writer's own word for a strike, as its weapons are.
         const struck = (one: NonNullable<RulesetFightOpponent["attacks"]>[number]) =>
-          !one.reaction && !one.kind && !denied.has(entryKey(one.name)) && (!one.spell || missing.includes(one.name));
+          !one.reaction && !one.kind && (!one.spell || missing.includes(one.name));
         const weapons = (opponent.attacks ?? []).filter(struck).map((one) => one.name);
         const unknown = missing.filter((name) => !weapons.includes(name));
         if (numbersOnly) {
@@ -1417,9 +1428,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     // bestiary's legendary actions are (a legendary Archmage's Ray of Frost
     // and Chill Touch at a cost of 1 were never cast): its spells as a lich's Cantrip, at the least any of
     // them was priced, and a strike as itself. Never a spell of a slot between turns (a CR 4 boss cast Finger of Death and upcast Fireballs as legendary actions).
-    const pricedOut = (opponent.attacks ?? []).filter(
-      (one) => !one.reaction && (one.legendary ?? 0) > 0 && !denied.has(entryKey(one.name)),
-    );
+    const pricedOut = (opponent.attacks ?? []).filter((one) => !one.reaction && (one.legendary ?? 0) > 0);
     if (proposed?.success && opponent.boss && (opponent.points ?? 0) > 0 && pricedOut.length > 0) {
       const points = Math.min(20, opponent.points!);
       const data = proposed.data;
@@ -1625,7 +1634,9 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       // So does every other attack its writer named that this ruleset has as one of its entries (a cult priest's Mace and a druid's Quarterstaff, written beside its sheet
       // rather than in it, which it then fought without). A name it has nowhere is the writer's own
       // word for one of the sheet's attacks.
-      const attackNames = (opponent.attacks ?? []).filter((attack) => !attack.reaction).map((attack) => attack.name);
+      const attackNames = (opponent.attacks ?? [])
+        .filter((attack) => !attack.reaction && !closedEntries.has(entryKey(attack.name)))
+        .map((attack) => attack.name);
       const armed = rulesetProposedSheetWithEntries(definition, proposed.data.sheet, attackNames, input.bestiary).sheet;
       const placed = rulesetProposedSheetWithEntries(definition, armed, reactionNames, input.bestiary);
       const trial = readProposedRulesetSheet(definition, placed.sheet, input.bestiary).sheet;
@@ -1665,6 +1676,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       // A list the ruleset closes to invented opponents is never theirs, boss or not.
       const uninvented = dropRulesetUninventedLists(definition, read.sheet);
       uninvented.adjusted.forEach(said);
+      reportRejected(uninvented.droppedNames);
       // A boss is the Game Master's to write in full, as the exception it may be. Anything else keeps
       // only what the ruleset opens to its sheet (a Sorcerer's spells, not every spell) and has the
       // choices it left open filled by its temperament and competence, without another model call.
@@ -1760,6 +1772,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       if (tier) heldToTier.set(opponent.id, tier);
       continue;
     }
+    reportRejected();
     if (proposed?.success) {
       const block = rulesetProposedStatBlock(definition, proposed.data);
       if (block) {
