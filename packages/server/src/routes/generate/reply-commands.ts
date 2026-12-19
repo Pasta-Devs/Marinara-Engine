@@ -4,6 +4,7 @@ import {
   parseCharacterCommands,
   parseCharacterCommandsBySpeaker,
   parseDirectMessageCommands,
+  stripCopiedPassedOnLines,
   stripGalleryTags,
   type CharacterCommand,
   type DirectMessageCommand,
@@ -45,7 +46,10 @@ export function parseConversationReplyCommands(
     latestUserMessage?: string | null;
   },
 ) {
-  let changed = false;
+  // Before anything else, so neither the shown text nor the saved command text keeps it.
+  const written = text;
+  text = stripCopiedPassedOnLines(written);
+  let changed = text !== written;
   let commands: CharacterCommand[] = [];
   let commandCharacterIds: (string | null)[] | null = null;
   let commandContent: string | null = null;
