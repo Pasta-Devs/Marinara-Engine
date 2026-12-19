@@ -120,6 +120,7 @@ export {
   RULESET_INVENTED_CASTER_MOST,
   holdRulesetSheetHealth,
   readProposedRulesetSheet,
+  rulesetCanPaySheetEntry,
   restrictRulesetSheetEntries,
   rulesetProposedSheetWithEntries,
   rulesetUninventedLists,

@@ -179,7 +179,7 @@ import {
   rulesetSheetDead,
   rulesetCardCreaturesByName,
   readProposedRulesetSheet,
-  planRulesetUse,
+  rulesetCanPaySheetEntry,
   rulesetProposedSheetWithEntries,
   restrictRulesetSheetEntries,
   RULESET_PROPOSED_SHEET_REPLACES,
@@ -1659,7 +1659,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       // A reaction its writer named that this ruleset has as one of its entries rather than a
       // bestiary's (a cult mage's Counterspell, a spell in the SRD, never
       // countered) goes on its sheet as that entry, which the fight then casts as it casts any.
-      const reactionNames = (opponent.attacks ?? [])
+      let reactionNames = (opponent.attacks ?? [])
         .filter((attack) => attack.reaction && !rulesetBestiaryReaction(definition, input.bestiary, attack.name))
         .map((attack) => attack.name);
       // So does every other attack its writer named that this ruleset has as one of its entries (a cult priest's Mace and a druid's Quarterstaff, written beside its sheet
@@ -1676,40 +1676,21 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       );
       for (const name of full) fullEntries.add(name);
       for (const name of fullEntries) said(`The lists for "${name}" were full, so it was left off the sheet.`);
-      const placed = rulesetProposedSheetWithEntries(definition, armed, reactionNames, input.bestiary);
-      const trial = readProposedRulesetSheet(definition, placed.sheet, input.bestiary).sheet;
-      // Whether a fresh sheet could pay for it, at its own price or out of a bigger pool of the family.
-      const paysWith = (name: string, pool?: string) => {
-        const plan = planRulesetUse(definition, trial, {}, input.bestiary, {
-          op: "use",
-          name,
-          ...(pool ? { pool } : {}),
-        });
-        if (!plan.ok) return false;
-        let live: unknown = {};
-        for (const step of plan.steps) {
-          const result = applyRulesetSheetOp(definition, trial, live, step.op);
-          if (!result.ok) return false;
-          live = result.live;
-        }
-        return true;
-      };
-      const pays = (name: string) =>
-        paysWith(name) ||
-        definition.sheet.live.pools.some((pool) => pool.group !== undefined && paysWith(name, pool.id));
-      const unpaid = reactionNames.filter((name) => !placed.missing.includes(name) && !pays(name));
-      const named =
-        unpaid.length > 0
-          ? rulesetProposedSheetWithEntries(
-              definition,
-              armed,
-              reactionNames.filter((name) => !unpaid.includes(name)),
-              input.bestiary,
-            )
-          : placed;
-      for (const name of reactionNames)
-        if (!named.missing.includes(name) && !unpaid.includes(name)) onSheet.add(name.toLowerCase());
-      const read = readProposedRulesetSheet(definition, named.sheet, input.bestiary);
+      let placed = rulesetProposedSheetWithEntries(definition, armed, reactionNames, input.bestiary);
+      let read = readProposedRulesetSheet(definition, placed.sheet, input.bestiary);
+      // Removing an unpaid reaction can free a row for another. Check each new placement before
+      // suppressing its once-per-fight fallback. Each retry removes at least one candidate.
+      while (reactionNames.length) {
+        const remaining = reactionNames.filter(
+          (name) =>
+            placed.missing.includes(name) || rulesetCanPaySheetEntry(definition, read.sheet, input.bestiary, name),
+        );
+        if (remaining.length === reactionNames.length) break;
+        reactionNames = remaining;
+        placed = rulesetProposedSheetWithEntries(definition, armed, reactionNames, input.bestiary);
+        read = readProposedRulesetSheet(definition, placed.sheet, input.bestiary);
+      }
+      for (const name of reactionNames) if (!placed.missing.includes(name)) onSheet.add(name.toLowerCase());
       read.adjusted.forEach(said);
       // A list the ruleset closes to invented opponents is never theirs, boss or not.
       const uninvented = dropRulesetUninventedLists(definition, read.sheet);

@@ -1994,6 +1994,41 @@ const spellbook = parsedOrThrow(
     }
   }
 
+  // An unpaid reaction frees the only row. Its replacement must pass the same payment check.
+  {
+    const limited = structuredClone(spellbook);
+    limited.sheet.lists.find((list) => list.id === "spells")!.maxItems = 1;
+    const entries = limited.catalogs!.find((catalog) => catalog.id === "spells")!.entries!;
+    const hex = entries.find((entry) => entry.id === "hex-counter")!;
+    const ward = structuredClone(hex);
+    ward.id = "ward";
+    ward.label = "Ward";
+    ward.rows![0]!.values.name = ward.label;
+    entries.push(ward);
+    const attacks = [hex, ward].map(({ label }) => ({ name: label, reaction: "counter" as const }));
+    for (const [slots, level] of [
+      [0, 1],
+      [1, 1],
+      [1, 2],
+    ] as const) {
+      // The first reaction needs two charges or a higher slot. One lower slot can pay only for Ward.
+      hex.mechanics!.cost![0]!.amount = level === 1 ? 2 : 1;
+      hex.mechanics!.cost![0]!.pool = level === 1 ? "slots_1" : "slots_2";
+      hex.rows![0]!.values.level = level;
+      const sheet = { fields: { class: "Sorcerer", level: 5, spellcasting_ability: "int", slots_max_1: slots } };
+      const result = sheetless(limited, attacks, { tier: "cr_1", sheet }, { boss: true });
+      const mage = who(result.encounter, "mage");
+      const rows = mage.sheet!.build.lists.spells?.map((row) => row.name) ?? [];
+      assert.deepEqual(rows, slots ? ["Ward"] : [], result.adjustments.join("; "));
+      for (const { name } of attacks) {
+        const actions = mage.actions.filter((action) => action.label === name);
+        assert.equal(actions.length, 1, name);
+        assert.equal(!!actions[0]!.innate, !rows.includes(name), name);
+        assert.ok(planRulesetCombatCost(limited, mage, actions[0]!), name);
+      }
+    }
+  }
+
   // A closed spell can also be present as a damaging numeric action or inside a sequence.
   {
     const lash = { ...plainNumbers.actions[0], id: "lash", name: "Spark Lash" };
@@ -2661,6 +2696,15 @@ const spellbook = parsedOrThrow(
       assert.ok(result.adjustments.some((line) => line.includes('"Swift" is not open')));
       assert.deepEqual(mage.sheet!.build.lists.features?.map((row) => row._catalog) ?? [], open ? ["gifts/swift"] : []);
       assert.equal(mage.initiativeMode, open ? "advantage" : undefined);
+    }
+    // A catalog can feed both lists without this entry granting a row on both.
+    const lists = { features: [{ name: "Quick", _catalog: "gifts/swift" }] };
+    for (const grantsFeature of [true, false]) {
+      if (!grantsFeature) swift.catalogs!.find((catalog) => catalog.id === "gifts")!.entries![0]!.rows!.pop();
+      const result = sheetless(swift, undefined, { tier: "cr_1", sheet: { lists } });
+      const mage = who(result.encounter, "mage");
+      assert.equal(mage.sheet!.build.lists.features?.[0]?._catalog, grantsFeature ? "gifts/swift" : undefined);
+      assert.equal(mage.initiativeMode, grantsFeature ? "advantage" : undefined);
     }
   }
 

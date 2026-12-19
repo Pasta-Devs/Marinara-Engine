@@ -105,7 +105,7 @@ function entryFor(
     const entry = feeding.some((catalog) => catalog.id === catalogId)
       ? catalogs[catalogId]?.find((candidate) => candidate.id === mark.slice(slash + 1))
       : undefined;
-    if (entry) return { catalogId, entry };
+    if (entry?.rows?.some((own) => own.list === list.id)) return { catalogId, entry };
   }
   const nameColumn = nameColumnOf(list);
   const name = nameColumn ? row[nameColumn.id] : undefined;
@@ -691,6 +691,37 @@ function healthField(definition: RulesetDefinition, poolId: string): Extract<Rul
  *  legendary Elminster or Daurgothoth level entity or literal Deity". */
 export const RULESET_INVENTED_CASTER_MOST = 6;
 
+/** Can a fresh sheet use this entry at its own cost or with a higher slot in the same family? */
+export function rulesetCanPaySheetEntry(
+  definition: RulesetDefinition,
+  build: RulesetSheetBuild,
+  catalogs: RulesetCatalogEntriesById,
+  label: string,
+): boolean {
+  const pools = definition.sheet.live.pools;
+  const plan = planRulesetUse(definition, build, {}, catalogs, { op: "use", name: label });
+  if (!plan.ok) return false;
+  const spent = plan.steps.find((step) => step.op.op === "spend")?.op as { pool: string } | undefined;
+  const own = pools.find((pool) => pool.id === spent?.pool);
+  const rungs = own?.group !== undefined ? pools.filter((pool) => pool.group === own.group) : [];
+  // Out of its own pool or a bigger one of the family, as `capRulesetCasterSheet` reads it.
+  return [undefined, ...rungs.slice(rungs.indexOf(own!) + 1).map((pool) => pool.id)].some((pool) => {
+    const tried = planRulesetUse(definition, build, {}, catalogs, {
+      op: "use",
+      name: label,
+      ...(pool ? { pool } : {}),
+    });
+    if (!tried.ok) return false;
+    let live: unknown = {};
+    for (const step of tried.steps) {
+      const result = applyRulesetSheetOp(definition, build, live, step.op);
+      if (!result.ok) return false;
+      live = result.live;
+    }
+    return true;
+  });
+}
+
 /**
  * An invented caster sent with none of the pools its spells are paid out of (5e's spell slots: a
  * sheet with no class level, cast Chill Touch for 11 rounds with its
@@ -734,30 +765,7 @@ export function raiseRulesetCasterPools(
     );
   if (open(proposed)) return { sheet: proposed, adjusted: [] };
   const paidFor = (build: RulesetSheetBuild) =>
-    wanted.filter(({ label }) => {
-      const pools = definition.sheet.live.pools;
-      const plan = planRulesetUse(definition, build, {}, catalogs, { op: "use", name: label });
-      if (!plan.ok) return false;
-      const spent = plan.steps.find((step) => step.op.op === "spend")?.op as { pool: string } | undefined;
-      const own = pools.find((pool) => pool.id === spent?.pool);
-      const rungs = own?.group !== undefined ? pools.filter((pool) => pool.group === own.group) : [];
-      // Out of its own pool or a bigger one of the family, as `capRulesetCasterSheet` reads it.
-      return [undefined, ...rungs.slice(rungs.indexOf(own!) + 1).map((pool) => pool.id)].some((pool) => {
-        const tried = planRulesetUse(definition, build, {}, catalogs, {
-          op: "use",
-          name: label,
-          ...(pool ? { pool } : {}),
-        });
-        if (!tried.ok) return false;
-        let live: unknown = {};
-        for (const step of tried.steps) {
-          const result = applyRulesetSheetOp(definition, build, live, step.op);
-          if (!result.ok) return false;
-          live = result.live;
-        }
-        return true;
-      });
-    }).length;
+    wanted.filter(({ label }) => rulesetCanPaySheetEntry(definition, build, catalogs, label)).length;
   // The words the sheet says of itself: its text and choice fields, and its rows' text.
   const said = [
     ...Object.values(proposed.fields),
