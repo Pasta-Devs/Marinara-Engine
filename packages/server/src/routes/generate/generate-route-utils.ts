@@ -1119,8 +1119,20 @@ function indexTrackerCardNames(cards: readonly TrackerCharacterCardIdentity[]) {
 }
 
 /**
+ * Whether an old id of a row alone means this card, whatever the name beside it: one the server gave out, or one that
+ * spells a name of the card ("mara_vex"). Another id the model made up ("guard") may be anybody's.
+ */
+function isTrackerCardOldId(id: unknown, card: TrackerCharacterCardIdentity): id is string {
+  const slug = trackerIdentitySlug(id);
+  return (
+    isTrackerNpcId(id) ||
+    (!!slug && [card.name, ...(card.nameAliases ?? [])].some((name) => trackerIdentitySlug(name) === slug))
+  );
+}
+
+/**
  * Cards by the old ids their rows remember, keyed by slug, the form drifted ids are compared in: `idAliases`, and on a
- * history row every NPC id it merged.
+ * history row every id it merged.
  */
 function indexTrackerCardsByOldId(
   rows: ReadonlyArray<Record<string, unknown>>,
@@ -1131,9 +1143,8 @@ function indexTrackerCardsByOldId(
     const card = cardsById.get(trackerCharacterIdKey(row));
     if (!card) continue;
     const aliases = Array.isArray(row.idAliases) ? row.idAliases : [];
-    for (const alias of [...aliases, ...trackerCharacterFormerIds(row).filter(isTrackerNpcId)]) {
-      const key = trackerIdentitySlug(alias);
-      if (key) cardsByOldId.set(key, card);
+    for (const alias of [...aliases, ...trackerCharacterFormerIds(row)]) {
+      if (isTrackerCardOldId(alias, card)) cardsByOldId.set(trackerIdentitySlug(alias), card);
     }
   }
   return cardsByOldId;
@@ -1736,9 +1747,7 @@ export function collectLatestTrackerCharacters<Snapshot extends { presentCharact
     const characterId = trackerCharacterIdKey(row) ? row.characterId : ids[0];
     if (!characterId) return { row, snapshot };
     const { idAliases: _own, formerIds: _stray, ...rest } = row;
-    // An alias alone makes a row the card, whatever its name, so an id the model made up ("guard") can't become one.
-    const ownIds = cardsById.has(trackerCharacterIdKey(row)) ? ids.filter(isTrackerNpcId) : ids;
-    const idAliases = withTrackerIdAlias([...ownIds, ...modelIds], undefined, characterId);
+    const idAliases = withTrackerIdAlias([...ids, ...modelIds], undefined, characterId);
     const formerIds = [...new Set(ids)].filter((id) => id !== characterId);
     return {
       row: {
@@ -1853,7 +1862,7 @@ export function handOverTrackerNpcsToCards(input: {
     const aliases = withTrackerIdAlias(
       [
         ...(Array.isArray(cardRow?.idAliases) ? cardRow.idAliases : []),
-        ...(Array.isArray(npc.idAliases) ? npc.idAliases : []),
+        ...(Array.isArray(npc.idAliases) ? npc.idAliases.filter((id) => isTrackerCardOldId(id, card)) : []),
       ],
       from,
       card.id,

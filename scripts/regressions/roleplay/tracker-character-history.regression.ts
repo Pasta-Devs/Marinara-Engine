@@ -298,6 +298,20 @@ await runNamedCases([
         assert.equal(row!.name, "Guard");
         assert.equal(row!.avatarPath, undefined);
       }
+      // Nor when the NPC they once were had it: in the turn of the handover, and with a card row that already has it.
+      const stored = npc("g", "Mara Vex", { idAliases: ["guard"] });
+      for (const scene of [[stored], [{ ...stored, characterId: "card-mara" }]]) {
+        const { characters, handover } = applyTurn([newcomer], scene, [], { cards: [mara] });
+        assert.ok(isMinted(characters[0]!.characterId));
+        assert.equal(characters[0]!.name, "Guard");
+        assert.equal(handover.previousCharacters[0]!.characterId, "card-mara");
+      }
+      const handedOver = applyTurn([], [stored], [], { cards: [mara] }).handover.previousCharacters;
+      const merged = resolveTrackerRowsUpdate({ updates: [newcomer] }, handedOver, "characterId")!;
+      assert.deepEqual(
+        merged.map((row) => (row as Row).name),
+        ["Mara Vex", "Guard"],
+      );
       // Nor does it fold an old guard into the card that remembers it.
       const card = { characterId: "card-mara", name: "Mara Vex", idAliases: ["npc-a", "guard"] };
       assert.deepEqual(idsOf(historyOf([[card], [{ characterId: "Guard", name: "Guard" }]], [mara])), [
