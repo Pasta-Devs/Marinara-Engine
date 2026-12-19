@@ -6389,6 +6389,7 @@
   "generationParameters.level.max": "Max",
   "generationParameters.level.maximum": "Maximum",
   "generationParameters.level.medium": "Medium",
+  "generationParameters.level.minimal": "Minimal",
   "generationParameters.level.xhigh": "Extra high",
   "generationParameters.preset.hint": "Starting settings for chats using this preset, with context and output limits controlled in Connections or Chat Settings.",
   "generationParameters.providerDefaultLevel": "Provider default: {{level}}",
