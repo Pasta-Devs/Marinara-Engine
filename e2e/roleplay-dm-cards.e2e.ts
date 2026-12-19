@@ -408,8 +408,11 @@ test("A DM chat shows when it is on the roleplay's time", async ({ page, request
     });
     expect(state.ok(), await state.text()).toBeTruthy();
 
+    await addMessage(request, conversation.id, "long day. tea?", {}, "assistant", raven.id);
+
     await openChat(page, conversation.id, "dark");
     await expect(pill).toContainText("Raven");
+    await expect(page.getByText("long day. tea?").last()).toBeVisible();
     await page.screenshot({ path: info.outputPath("story-time-off.png"), animations: "disabled" });
     await expect(clock).toHaveCount(0);
 
@@ -418,6 +421,7 @@ test("A DM chat shows when it is on the roleplay's time", async ({ page, request
     for (const theme of ["light", "dark"] as const) {
       await openChat(page, conversation.id, theme);
       await expect(clock).toBeVisible();
+      await expect(page.getByText("you left your scarf here").last()).toBeVisible();
       await pill.click();
       await expect(panel).toContainText("On the roleplay's time: 4:05 PM, Friday");
       await expect(panel).toContainText("For up to 8 more rounds, or 2 once the roleplay hears back.");

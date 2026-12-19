@@ -545,6 +545,7 @@ try {
     "the unsaved message is round 9",
   );
 
+  // After the eighth reply the chat is back on real time.
   await say(clock.id, "user", "the ninth");
 
   // A prompt that places the block itself has it once, there.

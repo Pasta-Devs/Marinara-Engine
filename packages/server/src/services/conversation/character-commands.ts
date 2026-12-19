@@ -471,9 +471,11 @@ const INFLUENCE_OPEN_BRACKET = "[influence:";
 
 /**
  * The history line for something a reply passed on (formatSentInfluenceLine). Its text may hold one level of brackets.
- * No part can match what the next one does, so a reply full of openers costs one pass (#11182).
+ * The name is limited and nested brackets end the text, so a reply full of openers stays cheap (#11182).
  */
-const COPIED_PASSED_ON_RE = /\[Passed to (?:"[^"\n]{1,200}"|the roleplay): (?:[^[\]]|\[[^[\]]*\])*\][ \t]*\n?/gi;
+const COPIED_PASSED_ON = String.raw`\[Passed to (?:"[^\n]{1,200}?"|the roleplay): (?:[^[\]]|\[[^[\]]*\])*\][ \t]*`;
+// A line of its own goes whole. Within a line the line break stays: the next line may be another speaker's.
+const COPIED_PASSED_ON_RE = new RegExp(`^[ \\t]*${COPIED_PASSED_ON}(?:\\n|$)|${COPIED_PASSED_ON}`, "gim");
 
 /**
  * A reply without the "[Passed to …]" lines a model copied from its history (#11182). The line only reports an earlier

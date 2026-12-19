@@ -51,10 +51,18 @@ const selfieMeta = { imageGenConnectionId: "image-default" };
     both.commands.map((command) => command.type),
     ["selfie"],
   );
+  assert.equal(reply('hey\n[Passed to "The "Big" RP": old news]\nyou').text, "hey\nyou", "quotes in the name");
+  // Merged group: the next speaker's line stays a line of its own.
+  for (const said of ["hey ", ""])
+    assert.equal(
+      stripCopiedPassedOnLines(`Alice: ${said}[Passed to "RP": old news]\nBob: hi`),
+      `Alice: ${said}\nBob: hi`,
+    );
   for (const text of ["I passed to [the left]", "[Passed to you: nothing]", '[Passed to "RP": cut off'])
     assert.deepEqual({ text: reply(text).text, changed: reply(text).changed }, { text, changed: false });
   const started = Date.now();
   stripCopiedPassedOnLines('[Passed to "RP": ['.repeat(20000));
+  stripCopiedPassedOnLines('[Passed to "": '.repeat(20000));
   assert.ok(Date.now() - started < 500, "a reply full of openers costs one pass");
 }
 
