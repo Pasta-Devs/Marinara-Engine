@@ -527,7 +527,7 @@ export async function prepareDryRun(
     !regenerateMessageId &&
     !hostsLiveRoom(chatMeta) &&
     chatMeta.sceneStatus !== "active" &&
-    (rawUserMessage.trim() || chatMessages.at(-1)?.role !== "user")
+    (rawUserMessage.trim() || allChatMessages.at(-1)?.role !== "user")
   ) {
     const { rows } = await collectStoryTexts({
       roleplay: chat,

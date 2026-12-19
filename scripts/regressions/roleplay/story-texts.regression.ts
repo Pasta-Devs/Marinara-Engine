@@ -278,23 +278,21 @@ try {
 
   // When saving stops after the card and before the cursor, the next turn doesn't add the same text again.
   await say(group.id, "user", "said once");
-  await assert.rejects(
-    carryStoryTexts({
-      roleplayId: roleplay.id,
-      chats: {
-        getById: chats.getById.bind(chats),
-        list: chats.list.bind(chats),
-        listMessages: chats.listMessages.bind(chats),
-        createMessage: chats.createMessage.bind(chats),
-        patchMetadata: async () => {
-          throw new Error("disk full");
-        },
+  const { length: saved } = await carryStoryTexts({
+    roleplayId: roleplay.id,
+    chats: {
+      getById: chats.getById.bind(chats),
+      list: chats.list.bind(chats),
+      listMessages: chats.listMessages.bind(chats),
+      createMessage: chats.createMessage.bind(chats),
+      patchMetadata: async () => {
+        throw new Error("disk full");
       },
-      characterName: async () => "Raven",
-      personaName: async () => "Ylli",
-    }),
-    /disk full/,
-  );
+    },
+    characterName: async () => "Raven",
+    personaName: async () => "Ylli",
+  });
+  assert.equal(saved, 1, "the open chat still gets the card that was saved");
   await turn({ userMessage: "*I nod.*" });
   assert.equal((await cards()).filter((row) => row.content.includes("said once")).length, 1);
 
@@ -303,6 +301,45 @@ try {
   await say(group.id, "user", "during a scene");
   await turn({ userMessage: "*I look around.*" });
   assert.equal((await cards()).length, 6);
+
+  // The first text of a new DM chat, written while a reply failed, waits for the next turn and isn't forgotten by then.
+  // Connecting also leaves out what the chat said before.
+  const second = (await chats.create({ ...base, name: "Second RP", mode: "roleplay", characterIds: [raven.id] }))!;
+  const thread = (await chats.create({ ...base, name: "Raven", mode: "conversation", characterIds: [raven.id] }))!;
+  const carriedIn = async () =>
+    (await chats.listMessages(second.id))
+      .filter((item) => getRoleplayChatTexts(extraOf(item)) !== null)
+      .map((item) => item.content)
+      .join("\n");
+  const reply = async (payload: Record<string, unknown>) => {
+    await pause();
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/generate/",
+      payload: { chatId: second.id, ...payload },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+  };
+  await chats.patchMetadata(second.id, { roleplayDmCommandsEnabled: true });
+  await chats.patchMetadata(thread.id, { dmOriginChatId: second.id, dmTargetCharacterId: raven.id });
+  await say(second.id, "user", "*I knock.*");
+  await say(thread.id, "user", "the first text");
+  await reply({});
+  assert.equal(await carriedIn(), "");
+  await reply({ userMessage: "*I knock again.*" });
+  assert.match(await carriedIn(), /the first text/);
+  const old = (await chats.create({ ...base, name: "Old chat", mode: "conversation", characterIds: [raven.id] }))!;
+  await say(old.id, "user", "from before the link");
+  const connected = await app.inject({
+    method: "POST",
+    url: `/api/chats/${second.id}/connect`,
+    payload: { targetChatId: old.id },
+  });
+  assert.equal(connected.statusCode, 200, connected.body);
+  await say(old.id, "user", "from after the link");
+  await reply({ userMessage: "*I wait.*" });
+  assert.match(await carriedIn(), /from after the link/);
+  assert.doesNotMatch(await carriedIn(), /from before the link/);
 
   // Both previews of a DM chat show the commands that reach the story.
   prompts.length = 0;

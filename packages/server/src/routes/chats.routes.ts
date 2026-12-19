@@ -1489,11 +1489,15 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (req.params.id === targetChatId) {
       return reply.status(400).send({ error: "Cannot connect a chat to itself" });
     }
+    await startStoryTexts({
+      before: [chat, target],
+      after: [
+        { ...chat, connectedChatId: target.id },
+        { ...target, connectedChatId: chat.id },
+      ],
+      chats: storage,
+    });
     await storage.connectChats(req.params.id, targetChatId);
-    const [linkedChat, linkedTarget] = [await storage.getById(chat.id), await storage.getById(target.id)];
-    if (linkedChat && linkedTarget) {
-      await startStoryTexts({ before: [chat, target], after: [linkedChat, linkedTarget], chats: storage });
-    }
     return { connected: true, chatId: req.params.id, targetChatId };
   });
 

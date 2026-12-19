@@ -33,7 +33,10 @@ import { injectIdentityFallbackMessages } from "../../../packages/server/src/ser
 import { resolveConversationConnectedChatContext } from "../../../packages/server/src/routes/generate/conversation-connected-context.js";
 import { scopeIndividualGroupMessagesForTarget } from "../../../packages/server/src/services/generation/prompt-message-scope.js";
 import { resolveCharacterAdvancedPromptIds } from "../../../packages/server/src/services/prompt/macro-context.js";
-import { filterEnabledConversationCommands } from "../../../packages/server/src/services/generation/conversation-command-runtime.js";
+import {
+  buildStoryCommandsPreview,
+  filterEnabledConversationCommands,
+} from "../../../packages/server/src/services/generation/conversation-command-runtime.js";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 import "../fixtures/regression-agent-definitions.js";
 
@@ -538,6 +541,14 @@ const cases: RegressionCase[] = [
         assert.equal(roleplay.commandStory?.mode, "roleplay");
         assert.equal(roleplay.commandStory?.inWorld, false);
         assert.equal(game.commandStory?.mode, "game");
+        const opening = { xml: /^<commands>/, markdown: /^## commands/, none: /^Here are your optional/ }[wrapFormat];
+        for (const { commandStory } of [roleplay, game]) {
+          const commands =
+            buildStoryCommandsPreview({ story: commandStory, chatMeta: {}, personaName: "Mari", wrapFormat }) ?? "";
+          assert.match(commands, opening);
+          assert.match(commands, /\[influence: summary=[^]*\[note: text=/);
+          if (wrapFormat === "xml") assert.match(commands, /<\/commands>$/);
+        }
         if (wrapFormat === "xml") {
           assert.match(roleplay.connectedChatBlock, /^<connected_roleplay>/);
           assert.match(roleplay.connectedChatBlock, /<recent_messages>/);
@@ -783,9 +794,13 @@ const cases: RegressionCase[] = [
       for (const block of [inStory("6:02 AM, 14 May"), inStory(null)]) {
         assert.doesNotMatch(block, /01:54|current time and date|schedule today|offline|sleep/u);
       }
-      // The real schedule's bedtime isn't the story's either.
-      assert.doesNotMatch(inStory("noon", "good_night"), /night|winding down/u);
-      assert.match(inStory("noon", "good_night"), /What prompted this message: /u);
+      // What the real schedule prompts isn't the story's either.
+      for (const intent of ["good_night", "meal_break", "after_busy", "came_back_online"]) {
+        assert.match(
+          inStory("noon", intent),
+          /What prompted this message: You have a free moment and thought of the user\./u,
+        );
+      }
     },
   },
   {

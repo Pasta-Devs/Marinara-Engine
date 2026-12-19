@@ -1590,16 +1590,17 @@ export function createGenerationRunner(
       !input.regenerateMessageId &&
       !input.continueMessageId &&
       !roomPolicy &&
-      earlyMeta.sceneStatus !== "active" &&
-      // Retrying a failed reply answers the message already there: cards would land below it, so they wait a turn.
-      (input.userMessage ||
-        input.attachments?.length ||
-        input.pendingSpatialTransition ||
-        (await chats.listMessages(input.chatId).catch(releaseActiveGenerationAndRethrow)).at(-1)?.role !== "user")
+      earlyMeta.sceneStatus !== "active"
     ) {
       try {
         carriedStoryTexts = await carryStoryTexts({
           roleplayId: input.chatId,
+          // Retrying a failed reply answers the message already there: cards would land below it, so they wait a turn.
+          defer:
+            !input.userMessage &&
+            !input.attachments?.length &&
+            !input.pendingSpatialTransition &&
+            (await chats.listMessages(input.chatId)).at(-1)?.role === "user",
           chats,
           characterName: characterNameLookup(chars),
           personaName: async () =>

@@ -124,12 +124,12 @@ export function buildConversationCurrentContextBlock(args: {
     latestVisiblePromptTurn?.role === "assistant" && !args.userMessage?.trim()
       ? `No new message from ${args.personaName} was sent in this request; this is a proactive/autonomous turn. Do not write ${args.personaName}'s side of the conversation.`
       : null;
-  // Good morning and good night come from the real schedule, so on the story's time they are a plain check-in.
-  const isRealTimeGreeting = autonomousIntentKey === "good_morning" || autonomousIntentKey === "good_night";
+  // Good night, a meal break or a busy stretch come from the real schedule: on the story's time they are a check-in.
   const intentHint = isMessageIntent(autonomousIntentKey)
-    ? getIntentHint(args.storyTime && isRealTimeGreeting ? "check_in" : autonomousIntentKey, {
-        followsStoryTime: args.followsStoryTime,
-      })
+    ? getIntentHint(
+        args.storyTime && autonomousIntentKey !== "long_absence_check_in" ? "check_in" : autonomousIntentKey,
+        { followsStoryTime: args.followsStoryTime || !!args.storyTime },
+      )
     : isExchangeIntent(autonomousIntentKey)
       ? getExchangeIntentHint(autonomousIntentKey)
       : "";
