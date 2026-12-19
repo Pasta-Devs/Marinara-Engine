@@ -44,6 +44,9 @@ export function trackerPortraitPickedSince(chatId: string, name: string, picksAt
  * The chat's picks with those of a tracker edit added (`npcPortraitPicks`: name to avatar path, and how long ago it was
  * picked). An edit can be sent again long after it was made, so one older than the chat's pick changes nothing. The
  * browser sends an age, not a time, so its clock does not matter.
+ * ponytail: time on the network counts as newer, so an edit held up there for seconds can beat a pick made meanwhile in
+ * another tab or message. Picking again fixes it. A server-issued pick number would remove that, at the cost of another
+ * request per pick.
  */
 export function mergeTrackerPortraitPicks(chatId: string, picks: unknown, sent: Record<string, unknown>) {
   const prefix = `/api/avatars/npc/${chatId}/`;
