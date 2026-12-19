@@ -288,6 +288,10 @@ await runNamedCases([
       for (const [history, cards] of [
         [historyOf([[npc("g", "Garrick Thum", named)]]), []],
         [historyOf([[npc("g", "Sparrow", named)]], [mara]), [mara]],
+        [
+          historyOf([[{ characterId: "card-mara", name: "Mara Vex" }], [{ ...newcomer, name: "Mara Vex" }]], [mara]),
+          [mara],
+        ],
       ] as Array<[Row[], TrackerCharacterCardIdentity[]]>) {
         const [row] = applyTurn([newcomer], [], history, { cards }).characters;
         assert.ok(isMinted(row!.characterId));
@@ -331,6 +335,9 @@ await runNamedCases([
       const history = historyOf([[npc("a", "Guard")], [npc("a", "Prisoner"), npc("b", "Guard")]]);
       assert.deepEqual(idsOf(history), ["npc-a", "npc-b"]);
       assert.deepEqual(idsOf(historyOf([[npc("a", "")], [npc("b", "")]])), ["npc-a", "npc-b"]);
+      // Nor does a name both once had make two people one.
+      const strangers = [[npc("a", "Stranger")], [npc("b", "Stranger")]];
+      assert.deepEqual(idsOf(historyOf([[npc("a", "Wren")], [npc("b", "Tom")], ...strangers])), ["npc-a", "npc-b"]);
     },
   },
   {
@@ -367,6 +374,12 @@ await runNamedCases([
       const history = historyOf([[{ characterId: "card-mara", name: "Mara Vex" }], [npc("a", "Mara Vex")]], [mara]);
       const returning = applyTurn([npc("a", "The hooded one")], [], history, { cards: [mara] }).characters;
       assert.equal(returning[0]!.characterId, "card-mara");
+      // The sixth id and older ones too, which the saved aliases have no room for.
+      const many = Array.from({ length: 8 }, (_, i) => [npc(`m${i}`, "Mara Vex")]);
+      const oldest = applyTurn([npc("m7", "The hooded one")], [], historyOf(many, [mara]), {
+        cards: [mara],
+      }).characters;
+      assert.equal(oldest[0]!.characterId, "card-mara");
       const renamed = npc("a", "Stranger");
       assert.deepEqual(idsOf(applyTurn([renamed], [renamed], history, { cards: [mara] }).characters), ["npc-a"]);
     },

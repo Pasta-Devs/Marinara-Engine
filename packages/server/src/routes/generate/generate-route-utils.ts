@@ -1118,7 +1118,10 @@ function indexTrackerCardNames(cards: readonly TrackerCharacterCardIdentity[]) {
   return { cardsByName, cardsByAlias, activeKeys };
 }
 
-/** Cards by the old ids their rows remember (`idAliases`), keyed by slug, the form drifted ids are compared in. */
+/**
+ * Cards by the old ids their rows remember, keyed by slug, the form drifted ids are compared in: `idAliases`, and on a
+ * history row every NPC id it merged.
+ */
 function indexTrackerCardsByOldId(
   rows: ReadonlyArray<Record<string, unknown>>,
   cardsById: ReadonlyMap<string, TrackerCharacterCardIdentity>,
@@ -1126,8 +1129,9 @@ function indexTrackerCardsByOldId(
   const cardsByOldId = new Map<string, TrackerCharacterCardIdentity>();
   for (const row of rows) {
     const card = cardsById.get(trackerCharacterIdKey(row));
-    if (!card || !Array.isArray(row.idAliases)) continue;
-    for (const alias of row.idAliases) {
+    if (!card) continue;
+    const aliases = Array.isArray(row.idAliases) ? row.idAliases : [];
+    for (const alias of [...aliases, ...trackerCharacterFormerIds(row).filter(isTrackerNpcId)]) {
       const key = trackerIdentitySlug(alias);
       if (key) cardsByOldId.set(key, card);
     }
@@ -1732,7 +1736,9 @@ export function collectLatestTrackerCharacters<Snapshot extends { presentCharact
     const characterId = trackerCharacterIdKey(row) ? row.characterId : ids[0];
     if (!characterId) return { row, snapshot };
     const { idAliases: _own, formerIds: _stray, ...rest } = row;
-    const idAliases = withTrackerIdAlias([...ids, ...modelIds], undefined, characterId);
+    // An alias alone makes a row the card, whatever its name, so an id the model made up ("guard") can't become one.
+    const ownIds = cardsById.has(trackerCharacterIdKey(row)) ? ids.filter(isTrackerNpcId) : ids;
+    const idAliases = withTrackerIdAlias([...ownIds, ...modelIds], undefined, characterId);
     const formerIds = [...new Set(ids)].filter((id) => id !== characterId);
     return {
       row: {
