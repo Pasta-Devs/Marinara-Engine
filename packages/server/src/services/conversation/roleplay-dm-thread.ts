@@ -44,6 +44,17 @@ export function roleplayLinkIsInWorld(roleplay: ChatRow, conversation: ChatRow):
   return parseJsonRecord(conversation.metadata)[LINKED_ROLEPLAY_IN_STORY_KEY] === true;
 }
 
+/**
+ * Whether texts from the Roleplay go to its linked Conversation: only when the link is part of the story. Otherwise they
+ * go to private chats (#11192). A running scene always texts the Conversation it started from, as it ends with it.
+ */
+export function linkTakesStoryTexts(roleplay: ChatRow, conversation: ChatRow): boolean {
+  return (
+    isRoleplayConversationLink(roleplay, conversation) &&
+    (isActiveSceneChat(roleplay) || roleplayLinkIsInWorld(roleplay, conversation))
+  );
+}
+
 /** How far back a reply thread to a Roleplay DM still counts as the current exchange. */
 const DM_THREAD_WINDOW = 10;
 
@@ -193,17 +204,19 @@ export type RoleplayDmThreadPrompt = {
 
 /**
  * The Roleplay DM this Conversation is answering, for its prompt (#10825): its linked Roleplay, or for an unlinked
- * "DM with X" thread the Roleplay it came from. Null when the last few messages aren't a reply thread to one.
+ * "DM with X" thread the Roleplay it came from. Null when the last few messages aren't a reply thread to one, or the
+ * link is out of character: older texts in such a chat are no longer an exchange in the story.
  */
 export async function describeRoleplayDmThread(args: {
-  conversation: { connectedChatId?: unknown; metadata?: unknown };
+  conversation: ChatRow;
   messages: Array<{ role?: unknown; characterId?: unknown; extra?: unknown }>;
-  getChat: (id: string) => Promise<{ id: string; mode?: string | null; name?: string | null } | null>;
+  getChat: (id: string) => Promise<(ChatRow & { name?: string | null }) | null>;
   characterName: (id: string) => Promise<string | null>;
 }): Promise<RoleplayDmThreadPrompt | null> {
   const meta = parseJsonRecord(args.conversation.metadata);
-  const linkedId = typeof args.conversation.connectedChatId === "string" ? args.conversation.connectedChatId : null;
+  const linkedId = args.conversation.connectedChatId;
   const linked = linkedId ? await args.getChat(linkedId) : null;
+  if (linked?.mode === "roleplay" && !linkTakesStoryTexts(linked, args.conversation)) return null;
   const roleplay =
     linked?.mode === "roleplay"
       ? linked

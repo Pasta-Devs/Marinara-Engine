@@ -157,19 +157,42 @@ const { injectConnectedConversationPromptBlocks } =
     "a DM that failed after its context row: a later ordinary reply is not that DM",
   );
 
-  const chatsById: Record<string, { id: string; mode: string; name: string }> = {
-    rp: { id: "rp", mode: "roleplay", name: "Night Market" },
-    group: { id: "group", mode: "conversation", name: "Group" },
+  const chatsById: Record<string, { id: string; mode: string; name: string; connectedChatId: string }> = {
+    rp: { id: "rp", mode: "roleplay", name: "Night Market", connectedChatId: "dm" },
+    group: { id: "group", mode: "conversation", name: "Group", connectedChatId: "" },
   };
+  const linkedChat = (linkedRoleplayInStory: boolean) => ({
+    id: "dm",
+    mode: "conversation",
+    connectedChatId: "rp",
+    metadata: { linkedRoleplayInStory },
+  });
   const getChat = async (id: string) => chatsById[id] ?? null;
   const characterName = async (id: string) => (id === "raven" ? "Raven" : null);
   assert.deepEqual(
-    await describeRoleplayDmThread({ conversation: { connectedChatId: "rp" }, messages: [dm], getChat, characterName }),
+    await describeRoleplayDmThread({ conversation: linkedChat(true), messages: [dm], getChat, characterName }),
     { characterName: "Raven", roleplayName: "Night Market" },
+  );
+  assert.equal(
+    await describeRoleplayDmThread({ conversation: linkedChat(false), messages: [dm], getChat, characterName }),
+    null,
+    "an out-of-character chat answers no text from the story (#11192)",
+  );
+  // A running scene texts the Conversation it started from, whatever its link to the Roleplay says.
+  assert.equal(
+    (
+      await describeRoleplayDmThread({
+        conversation: linkedChat(false),
+        messages: [dm],
+        getChat: async () => ({ ...chatsById.rp!, metadata: { sceneStatus: "active" } }),
+        characterName,
+      })
+    )?.characterName,
+    "Raven",
   );
   assert.deepEqual(
     await describeRoleplayDmThread({
-      conversation: { connectedChatId: null, metadata: { dmOriginChatId: "rp" } },
+      conversation: { id: "dm", mode: "conversation", connectedChatId: null, metadata: { dmOriginChatId: "rp" } },
       messages: [dm],
       getChat,
       characterName,
@@ -179,7 +202,7 @@ const { injectConnectedConversationPromptBlocks } =
   );
   assert.equal(
     await describeRoleplayDmThread({
-      conversation: { connectedChatId: "rp" },
+      conversation: linkedChat(true),
       messages: chatter(3),
       getChat,
       characterName,

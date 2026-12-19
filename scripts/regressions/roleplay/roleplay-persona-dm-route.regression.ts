@@ -92,7 +92,7 @@ try {
   });
   assert.ok(roleplay && conversation);
   await chats.connectChats(roleplay.id, conversation.id);
-  await chats.patchMetadata(roleplay.id, { roleplayDmCommandsEnabled: true });
+  await chats.patchMetadata(conversation.id, { linkedRoleplayInStory: true });
   const narration = await chats.createMessage({
     chatId: roleplay.id,
     role: "assistant",
@@ -267,6 +267,22 @@ try {
   assert.equal(strangerReceipt?.private, true);
   const strangerText = (await chats.listMessages(unlinked.chatId as string)).find((row) => row.role === "user");
   assert.equal(readExtra(strangerText?.extra).personaSnapshot?.name, "Ylli", "the text keeps who sent it");
+
+  // An out-of-character link (#11192): the text goes to the private chat, and there is no one place to text everyone.
+  // The linked chat's characters can still be texted.
+  await chats.patchMetadata(conversation.id, { linkedRoleplayInStory: false });
+  await chats.update(roleplay.id, { characterIds: [stranger.id] });
+  const oocRows = (await chats.listMessages(conversation.id)).length;
+  const ooc = await send({ characterId: raven.id, message: "Are we still on?" });
+  assert.equal(ooc.statusCode, 200, ooc.body);
+  assert.equal(ooc.json().linked, false);
+  assert.equal(ooc.json().chatId, first.chatId, "Raven's private chat, reused");
+  const oocEveryone = await send({ message: "Anyone up?" });
+  assert.equal(oocEveryone.statusCode, 400);
+  assert.match(oocEveryone.body, /out of character/);
+  assert.equal((await chats.listMessages(conversation.id)).length, oocRows, "nothing from the story in that chat");
+  await chats.patchMetadata(conversation.id, { linkedRoleplayInStory: true });
+  await chats.update(roleplay.id, { characterIds: [raven.id, stranger.id] });
 
   // No link at all: a plain /dm goes to the private chat.
   await chats.disconnectChat(roleplay.id);
