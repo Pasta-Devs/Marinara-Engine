@@ -3,8 +3,9 @@
 // - the notes reach it on a new reply and on a regenerate that reuses saved notes, also when the agent's Run Interval
 //   keeps it out of that run;
 // - in a group turn every replying character's selfie gets them, each told to apply them to its own subject;
-// - a built-in agent's output stays out, a long note is cut without dropping the next agent's, and group wording in a
-//   note adds no one to the picture;
+// - a built-in agent's output stays out, and so do the saved notes of an agent taken out of the chat;
+// - a long note is cut without dropping the next agent's, and group wording or a name in a note adds no one to the
+//   picture;
 // - with agents off, or no custom agent in the chat, the writer's request is the same as before.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -55,6 +56,7 @@ const chatRequests: string[] = [];
 /** The user message of each selfie prompt-writer request. */
 const writerRequests: string[] = [];
 let writerAnswer = "selfie of a person, street";
+let chatAnswer = "Here you go! [selfie]";
 const imagePrompts: string[] = [];
 const provider = await startFakeProvider((request, response, raw) => {
   const body = JSON.parse(raw);
@@ -75,7 +77,7 @@ const provider = await startFakeProvider((request, response, raw) => {
     content = agentAnswers[marker]!;
   } else {
     chatRequests.push(prompt);
-    content = "Here you go! [selfie]";
+    content = chatAnswer;
   }
   if (body.stream) {
     writeEventStream(response, [
@@ -207,6 +209,13 @@ try {
   assert.doesNotMatch(writerRequests[0]!, /BUILTIN_OUTPUT/u, "a built-in agent's output stays out of the selfie");
   await agents.update(outfit.id, { settings: { resultType: "context_injection" } });
 
+  // Taking an agent out of the chat takes its saved notes out of the next regenerate's selfie.
+  await chats.patchMetadata(solo.id, { activeAgentIds: [style.type] });
+  await turn(solo.id, firstReply.id);
+  assert.match(writerRequests[0]!, /## Style notes/u);
+  assert.doesNotMatch(writerRequests[0]!, /GREEN_RAINCOAT/u, "a removed agent's saved notes stay out of the selfie");
+  await chats.patchMetadata(solo.id, { activeAgentIds: allAgents });
+
   // A long note is cut; the next agent's survives.
   agentAnswers.AGENT_STYLE = `${"Style rule. ".repeat(1_000)}STYLE_END`;
   await turn(solo.id);
@@ -230,8 +239,7 @@ try {
     assert.match(request, /GREEN_RAINCOAT/u);
   }
 
-  // A writer echoing group wording from a note adds no one, even with Character Exchanges on.
-  writerAnswer = "group photo, everyone together";
+  // A writer echoing group wording or a name from a note adds no one, even with Character Exchanges on.
   const exchanges = await makeChat([aster.id, brin.id], {
     enableAgents: true,
     activeAgentIds: [outfit.type],
@@ -239,11 +247,22 @@ try {
     groupChatMode: "individual",
     groupResponseOrder: "sequential",
   });
-  await turn(exchanges.id);
-  assert.equal(imagePrompts.length, 2);
-  for (const prompt of imagePrompts) {
-    assert.notEqual(/Aster_LOOK/u.test(prompt), /Brin_LOOK/u.test(prompt), `one person in the picture: ${prompt}`);
+  for (const echoed of ["group photo, everyone together", "selfie between Aster's car and Brin's house"]) {
+    writerAnswer = echoed;
+    await turn(exchanges.id);
+    assert.equal(imagePrompts.length, 2);
+    for (const prompt of imagePrompts) {
+      assert.notEqual(/Aster_LOOK/u.test(prompt), /Brin_LOOK/u.test(prompt), `one person in the picture: ${prompt}`);
+    }
   }
+  // A name in the selfie's own description still counts.
+  chatAnswer = 'Here you go! [selfie: context="Aster and Brin at the beach"]';
+  await turn(exchanges.id);
+  for (const prompt of imagePrompts) {
+    assert.match(prompt, /Aster_LOOK/u);
+    assert.match(prompt, /Brin_LOOK/u);
+  }
+  chatAnswer = "Here you go! [selfie]";
   writerAnswer = "selfie of a person, street";
 
   // Nothing changes without a custom agent's notes: agents off, or none in the chat.

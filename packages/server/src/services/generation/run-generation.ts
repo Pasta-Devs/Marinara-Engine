@@ -17330,11 +17330,14 @@ export function createGenerationRunner(
                     lorebookPromptScanResult
                   )?.imageEntries,
                   // From the chat's agent list, not `resolvedAgents`: a regenerate reuses the saved notes of an agent
-                  // that its Run Interval or activation keywords keep out of this run.
+                  // that its Run Interval or activation keywords keep out of this run, but not of one taken out of
+                  // the chat since.
                   agentNotes: buildConversationSelfieAgentNotes(
                     contextInjections,
                     new Set(
-                      enabledConfigs.map((agent) => String(agent.type)).filter((type) => !builtInAgentTypes.has(type)),
+                      enabledConfigs
+                        .map((agent) => String(agent.type))
+                        .filter((type) => perChatAgentSet.has(type) && !builtInAgentTypes.has(type)),
                     ),
                   ),
                 });

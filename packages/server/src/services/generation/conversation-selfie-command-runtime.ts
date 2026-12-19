@@ -605,7 +605,8 @@ async function generateSelfie(
       // A character's selfie leaves the user out, a group shot of everyone too.
       persona: personaSubject?.reference ?? companionPersona,
       requestedNames,
-      promptText: [args.charName, args.command.context ?? "", imagePrompt].join("\n"),
+      // The writer can also repeat a name from the agents' notes ("at Cora's house"): then only the request names people.
+      promptText: [args.charName, args.command.context ?? "", agentNotes ? "" : imagePrompt].join("\n"),
       fallbackToChatCharacters: false,
       // A named group is exactly who was named, so a name in the prompt ("at Cora's house") adds no one; the budget
       // covers the whole group (the sender and up to 6 more), so no one loses their appearance or picture.
