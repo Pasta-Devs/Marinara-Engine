@@ -130,8 +130,8 @@ function portraitActionKey(chatId: string | null | undefined, characterId: strin
   return `${chatId ?? ""}\u0000${characterId}`;
 }
 
-// A side character's uploads share one file named after them, so a newer one waits for the older to finish writing.
-const pictureUploadByFile = new Map<string, Promise<unknown>>();
+// Side characters' pictures are files named after them, so saves for one name run in the order they were picked.
+const lastPictureSaveByName = new Map<string, Promise<void>>();
 
 /** Tracker edits are dropped while the game state reloads, so a finished picture waits for the reload to end. */
 function trackerReloadEnd(): Promise<void> {
@@ -285,22 +285,19 @@ export function useTrackerMutations({
       const uploadToken = ++sharedPortraitActionSerial;
       sharedPortraitActionTokenByKey.set(actionKey, uploadToken);
 
-      void (async () => {
+      const nameKey = portraitActionKey(activeChatId, character.name);
+      const earlierSave = lastPictureSaveByName.get(nameKey);
+      const save = (async () => {
         try {
           const dataUrl = await readBlobAsDataUrl(await readPicture());
           await trackerReloadEnd();
-          const fileKey = portraitActionKey(activeChatId, character.name);
-          await pictureUploadByFile.get(fileKey)?.catch(() => undefined);
+          await earlierSave;
           if (sharedPortraitActionTokenByKey.get(actionKey) !== uploadToken) return;
           if (!matchesSnapshotTarget(targetSnapshot)) return;
-          const upload = api.post<{ avatarPath: string }>(`/avatars/npc/${activeChatId}`, {
+          const response = await api.post<{ avatarPath: string }>(`/avatars/npc/${activeChatId}`, {
             name: character.name,
             avatar: dataUrl,
             ...(cardId ? { scenePortrait: true } : {}),
-          });
-          pictureUploadByFile.set(fileKey, upload);
-          const response = await upload.finally(() => {
-            if (pictureUploadByFile.get(fileKey) === upload) pictureUploadByFile.delete(fileKey);
           });
           await savePortraitPath(
             actionKey,
@@ -324,6 +321,10 @@ export function useTrackerMutations({
           }
         }
       })();
+      lastPictureSaveByName.set(nameKey, save);
+      void save.then(() => {
+        if (lastPictureSaveByName.get(nameKey) === save) lastPictureSaveByName.delete(nameKey);
+      });
     },
     [
       activeChatId,

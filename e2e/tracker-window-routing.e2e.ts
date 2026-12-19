@@ -302,6 +302,25 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
       expect((await upload).ok()).toBeTruthy();
     };
 
+    /** Picks a lorebook picture and waits until the app has read it, which is when it would upload it. */
+    const untilRead = async (pick: () => Promise<void>) => {
+      const read = page.waitForResponse(
+        (response) =>
+          response.request().resourceType() === "fetch" && response.url().includes("/api/lorebooks/entry-images/"),
+      );
+      await pick();
+      await (await read).finished();
+      // The app turns the picture into a data URL the same way, so this one finishes after it.
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve();
+            reader.readAsDataURL(new Blob(["after the picture"]));
+          }),
+      );
+    };
+
     // The lorebook opens first when it has pictures: this chat's books only, the character's own entry on top.
     await open();
     const tiles = picker.locator("button:has(img)");
@@ -359,10 +378,7 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     await tiles.filter({ hasText: /^Elara$/ }).click();
     await expect.poll(() => uploads).toBe(1);
     await open();
-    await tiles.filter({ hasText: "Elara and Thrum" }).click();
-    await expect(picker).toHaveCount(0);
-    // Time for the second to overtake the first, which it must not.
-    await page.waitForTimeout(1_000);
+    await untilRead(() => tiles.filter({ hasText: "Elara and Thrum" }).click());
     expect(uploads).toBe(1);
     const bothUploaded = page.waitForResponse(
       (response) =>
@@ -371,7 +387,6 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     finishUpload();
     expect((await bothUploaded).ok()).toBeTruthy();
     await expect.poll(savedPicture).toBe("group");
-    await page.unroute(`**/api/avatars/npc/${chat.id}`);
 
     // A pick made while the tracker reloads is saved once the reload ends.
     const setReloading = (reloading: boolean) =>
@@ -386,10 +401,8 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
       );
     await open();
     await setReloading(true);
-    await tiles.filter({ hasText: "Zed" }).click();
-    await expect(picker).toHaveCount(0);
-    await page.waitForTimeout(1_000);
-    expect(await savedPicture()).toBe("group");
+    await untilRead(() => tiles.filter({ hasText: "Zed" }).click());
+    expect(uploads).toBe(2);
     await untilUploaded(() => setReloading(false));
     await expect.poll(savedPicture).toBe("other");
 
