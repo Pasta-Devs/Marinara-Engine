@@ -217,8 +217,8 @@ export function useTrackerMutations({
       return (
         !!current &&
         current.chatId === expected.chatId &&
-        current.messageId === expected.messageId &&
-        current.swipeIndex === expected.swipeIndex
+        // A new reply carries the tracker on, and a picture on its way goes with it. Another swipe is another scene.
+        (current.messageId !== expected.messageId || current.swipeIndex === expected.swipeIndex)
       );
     },
     [activeChatId, readCurrentGameState],

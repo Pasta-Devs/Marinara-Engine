@@ -2141,34 +2141,32 @@ try {
           assert.equal(rows[0]!.portraitFocusX, 40, `${origin}: concurrent framing during fillAvatars survives save`);
           assert.equal(rows[1]!.avatarPath, picked, `${origin}: keep the NPC picture picked during a tracker run`);
 
-          // Picked on this row and then again on another message: the later one wins over the row's own. A drawn
-          // portrait reuses its file, so going back to it after another pick leaves the start's value, and still wins.
-          for (const returnsToStart of [false, true]) {
+          // Picked on this row and then again on another message. A new reply takes the latest, also when it is the
+          // picture from before the run. A retry's reply already has a row, whose own picture stays.
+          const [drawn, rowPick, otherPick] = ["porter.png", "scene-porter-12345678.png", "scene-porter-87654321.png"];
+          for (const latest of [otherPick, drawn]) {
             const { chatId: pickChatId } = await trackerChat();
             const folder = join(directory, "avatars", "npc", pickChatId);
             mkdirSync(folder, { recursive: true });
+            for (const file of [drawn, rowPick, otherPick]) writeFileSync(join(folder, file), "png");
             const url = (file: string) => `/api/avatars/npc/${pickChatId}/${file}`;
-            const [drawn, rowPick, laterPick] = [
-              "porter.png",
-              "scene-porter-12345678.png",
-              "scene-porter-87654321.png",
-            ];
-            for (const file of [drawn, rowPick, laterPick]) writeFileSync(join(folder, file), "png");
-            const remember = (file: string) =>
-              chatsStore.patchMetadata(pickChatId, { trackerNpcPortraits: { porter: file } });
-            const showRow = (avatarPath?: string) =>
+            const showRow = (file: string) =>
               gameStates.updateByMessage("msg-1", 0, pickChatId, {
-                presentCharacters: [{ ...npc, ...(avatarPath ? { avatarPath } : {}) }],
+                presentCharacters: [{ ...npc, avatarPath: url(file) }],
               } as never);
-            await remember(returnsToStart ? rowPick : laterPick);
-            await showRow(returnsToStart ? undefined : url(drawn));
+            await showRow(drawn);
+            await chatsStore.patchMetadata(pickChatId, {
+              trackerNpcPortraits: { porter: { file: latest, pickedAt: 3 } },
+            });
             const twoPicks = fakeDeps({ origin }, { chatId: pickChatId });
-            twoPicks.deps.trackers.characters.npcPortraitsAtStart = returnsToStart ? { porter: drawn } : {};
+            if (origin === "generate") {
+              twoPicks.deps.trackers.characters.npcPortraitsAtStart = { porter: { file: drawn, pickedAt: 1 } };
+            }
             let reads = 0;
             const loadBaseline = twoPicks.deps.trackers.characters.loadBaseline;
             twoPicks.deps.trackers.characters.loadBaseline = async () => {
               reads += 1;
-              if (reads === 2) await (returnsToStart ? remember(drawn) : showRow(url(rowPick)));
+              if (reads === 2) await showRow(rowPick);
               return loadBaseline();
             };
             await applyAgentResultEffect(
@@ -2178,8 +2176,8 @@ try {
             const row = (await gameStates.getByChatAndMessage(pickChatId, "msg-1", 0))!;
             assert.equal(
               JSON.parse(row.presentCharacters as string)[0].avatarPath,
-              url(returnsToStart ? drawn : laterPick),
-              `${origin}: the latest of two picks wins${returnsToStart ? " when it is the first one again" : ""}`,
+              url(origin === "generate" ? latest : rowPick),
+              `${origin}: two picks during a run, the latest being ${latest}`,
             );
           }
 

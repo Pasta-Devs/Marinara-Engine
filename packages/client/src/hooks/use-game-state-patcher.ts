@@ -18,7 +18,7 @@ export type GameStatePatchField =
   | "personaPools"
   | "fieldLocks"
   | "hiddenTrackerFields"
-  /** NPC portraits picked in this edit, name to avatar path. Only sent, never part of the shown state. */
+  /** NPC portraits picked in this edit, name to avatar path and time. Only sent, never part of the shown state. */
   | "npcPortraitPicks"
   /** Whole live ruleset sheet state for the game, keyed by normalized card name. */
   | "rulesetLive";
@@ -187,13 +187,6 @@ function mergePatchFields(earlier: GameStatePatch, later: GameStatePatch): GameS
   return merged;
 }
 
-/** A saved pick must not be sent again by a later edit: the chat may have a newer one from another message by then. */
-function withoutPortraitPicks(fields: GameStatePatch): GameStatePatch {
-  const rest = { ...fields };
-  delete rest.npcPortraitPicks;
-  return rest;
-}
-
 function requeuePatch(key: string, queued: QueuedGameStatePatch) {
   const existing = pendingPatches.get(key);
   const next = {
@@ -226,8 +219,7 @@ function queuePatch(chatId: string, field: GameStatePatchField, value: unknown) 
   const queued = pendingPatches.get(key) ?? {
     chatId,
     target,
-    // Picks still on their way stay with that request, which queues them again if it fails.
-    fields: withoutPortraitPicks(existingDurable?.fields ?? {}),
+    fields: { ...(existingDurable?.fields ?? {}) },
     revision: getNextPatchRevision(),
   };
   queued.fields = mergePatchFields(queued.fields, { [field]: value });
@@ -438,11 +430,14 @@ export function patchGameStateField(chatId: string, field: GameStatePatchField, 
   queuePatch(chatId, field, value);
 }
 
-/** Saves a picked NPC portrait, and tells the server it is a pick, so the chat can give it back when they return. */
+/**
+ * Saves a picked NPC portrait, and tells the server it is a pick, so the chat can give it back when they return. The
+ * time lets a later edit or a reload send the pick again without replacing a newer one.
+ */
 export function patchNpcPortrait(chatId: string, presentCharacters: unknown, name: string, avatarPath: string) {
   if (useGameStateStore.getState().isRefreshing) return;
   patchGameStateField(chatId, "presentCharacters", presentCharacters);
-  queuePatch(chatId, "npcPortraitPicks", { [name]: avatarPath });
+  queuePatch(chatId, "npcPortraitPicks", { [name]: { path: avatarPath, pickedAt: Date.now() } });
 }
 
 export function patchPlayerStatsField(chatId: string, field: keyof PlayerStats, value: unknown) {

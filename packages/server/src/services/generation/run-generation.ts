@@ -1062,7 +1062,7 @@ import { createGameDicePoolsStorage } from "../storage/game-dice-pools.storage.j
 import type { GameDiceTurnNotice, GenerationFallbackNotice, GenerationInfo } from "@marinara-engine/shared";
 import { applyMapUpdateCommand, parseMapUpdateCommands, withActiveGameMapMeta } from "../game/map-position.service.js";
 import { applyAllSegmentEdits } from "../game/segment-edits.js";
-import type { CharacterData, GameMap, GameNpc, Lorebook, LorebookEntry } from "@marinara-engine/shared";
+import type { CharacterData, ChatMetadata, GameMap, GameNpc, Lorebook, LorebookEntry } from "@marinara-engine/shared";
 import {
   buildConversationProfileBlocks,
   readCharacterConvoFields,
@@ -2526,7 +2526,9 @@ export function createGenerationRunner(
             : Promise.resolve(null));
       const turnHour = Number((chatMeta.gameTime as { hour?: unknown } | undefined)?.hour ?? 8) || 0;
       // Taken before the tracker baseline below is read, so a pick between the two still counts as made since.
-      const npcPortraitsAtStart = (chatMeta.trackerNpcPortraits ?? {}) as Record<string, string>;
+      const npcPortraitsAtStart = (chatMeta.trackerNpcPortraits ?? {}) as NonNullable<
+        ChatMetadata["trackerNpcPortraits"]
+      >;
       const rawSelectedGameStateSnapshotPromise = gameStateStore.getForGeneration(
         input.chatId,
         gameStateGenerationOptions,

@@ -296,10 +296,10 @@ try {
     };
     const alice = (await chatApi.panel()).presentCharacters[0];
     /** The edit the tracker sends for a picked picture. */
-    const pick = (row: { messageId: string; swipeIndex: number }, avatarPath: string) =>
+    const pick = (row: { messageId: string; swipeIndex: number }, avatarPath: string, pickedAt = Date.now()) =>
       chatApi.edit(row, {
         presentCharacters: [{ ...alice, avatarPath }],
-        npcPortraitPicks: { [alice.name]: avatarPath },
+        npcPortraitPicks: { [alice.name]: { path: avatarPath, pickedAt } },
       });
     const picked = await upload();
     await pick(target, picked);
@@ -335,7 +335,7 @@ try {
       JSON.parse((await states.getByChatAndMessage(chat.id, messageId, 0))!.presentCharacters!)[0].avatarPath;
     const lastPick = async () => {
       const metadata = (await chats.getById(chat.id))!.metadata;
-      return (typeof metadata === "string" ? JSON.parse(metadata) : metadata).trackerNpcPortraits.alice;
+      return (typeof metadata === "string" ? JSON.parse(metadata) : metadata).trackerNpcPortraits.alice.file;
     };
     const fileOf = (path: string) => path.split("/").at(-1);
 
@@ -343,7 +343,8 @@ try {
     await states.updateByMessage(a1.id, 0, chat.id, { presentCharacters: [alice] });
     const nextTarget = { messageId: next!.messageId, swipeIndex: 0 };
     const newest = await upload();
-    await pick(nextTarget, newest);
+    const newestAt = Date.now();
+    await pick(nextTarget, newest, newestAt);
     await chatApi.edit(
       { messageId: a1.id, swipeIndex: 0 },
       { presentCharacters: [{ ...alice, avatarPath: newer, mood: "tired" }] },
@@ -351,10 +352,18 @@ try {
     assert.equal(await lastPick(), fileOf(newest), "a mood edit with a filled-in picture keeps the last pick");
 
     // The tracker sends an edit again when the server saved the row but failed before the pick.
-    await chats.patchMetadata(chat.id, { trackerNpcPortraits: { alice: fileOf(newer) } });
-    await pick(nextTarget, newest);
+    await chats.patchMetadata(chat.id, {
+      trackerNpcPortraits: { alice: { file: fileOf(newer)!, pickedAt: newestAt - 1 } },
+    });
+    await pick(nextTarget, newest, newestAt);
     assert.equal(await lastPick(), fileOf(newest), "an edit sent again records its pick though the row has it");
-    await chatApi.edit(nextTarget, { npcPortraitPicks: { [alice.name]: newer.replace("scene-alice", "scene-bob") } });
+    await pick({ messageId: a1.id, swipeIndex: 0 }, newer, newestAt - 1);
+    assert.equal(await lastPick(), fileOf(newest), "an older edit sent again does not replace a newer pick");
+    await chatApi.edit(nextTarget, {
+      npcPortraitPicks: {
+        [alice.name]: { path: newer.replace("scene-alice", "scene-bob"), pickedAt: Date.now() },
+      },
+    });
     assert.equal(await lastPick(), fileOf(newest), "a picture that is not this NPC's is ignored");
 
     // A picture picked on another message while a retry runs reaches a row that has none.

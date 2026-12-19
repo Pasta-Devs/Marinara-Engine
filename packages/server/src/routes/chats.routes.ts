@@ -141,7 +141,7 @@ import {
 } from "./generate/generate-route-utils.js";
 import { resolveLorebookScopeExclusions } from "../services/lorebook/game-lorebook-scope.js";
 import { collectCapabilityLorebookClaims } from "../services/capability-packages/capability-lorebook-claims.service.js";
-import { storedTrackerPortrait, trackerPortraitPicks } from "../services/game/tracker-npc-portraits.js";
+import { mergeTrackerPortraitPicks, storedTrackerPortrait } from "../services/game/tracker-npc-portraits.js";
 import { parseLorebookWriteApprovalText } from "./generate/agent-write-approval.js";
 import { getLorebookNamingScheme, persistLorebookKeeperUpdates } from "./generate/lorebook-keeper-utils.js";
 import { clampRoleplaySummaryMaxTokens } from "../services/generation/roleplay-summary-runtime.js";
@@ -2769,15 +2769,12 @@ export async function chatsRoutes(app: FastifyInstance) {
       updated = await gameStateStore.getLatest(req.params.id);
     }
     if (!updated) return notFound(reply, "No game state found");
-    const portraitPicks = trackerPortraitPicks(req.params.id, manual ? body.npcPortraitPicks : null);
-    if (Object.keys(portraitPicks).length > 0) {
+    const portraitPicks = manual ? body.npcPortraitPicks : null;
+    if (isRecord(portraitPicks)) {
       await storage.patchMetadata(
         req.params.id,
         (current) => ({
-          trackerNpcPortraits: {
-            ...(isRecord(current.trackerNpcPortraits) ? current.trackerNpcPortraits : {}),
-            ...portraitPicks,
-          },
+          trackerNpcPortraits: mergeTrackerPortraitPicks(req.params.id, current.trackerNpcPortraits, portraitPicks),
         }),
         { metadataQueueHeld: true, touchUpdatedAt: false },
       );

@@ -4181,7 +4181,11 @@ export function useGenerate() {
         (agentType) => isBuiltInTrackerAgentType(agentType) || !isBuiltInAgentType(agentType),
       );
       setProcessingRun(agentProcessingRunId, true, chatId);
-      if (isTrackerRetry) useGameStateStore.getState().setRefreshingChat(chatId);
+      if (isTrackerRetry) {
+        useGameStateStore.getState().setRefreshingChat(chatId);
+        // The retry reads the tracker when it ends. An older read must not end the reload before that.
+        pendingVisibleGameStateRefreshes.delete(chatId);
+      }
       clearFailedAgentTypes(chatId);
       if (isActiveChat()) clearThoughtBubbles();
       let hasError = false;

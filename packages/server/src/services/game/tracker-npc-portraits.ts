@@ -17,10 +17,15 @@ function savedFile(chatId: string, slug: string, file: unknown): file is string 
   return avatars.existsSync(`${chatId}/${file}`);
 }
 
+function pickFor(name: string, picks: unknown) {
+  const pick = isRecord(picks) ? picks[normalizeTextForMatch(name)] : undefined;
+  return isRecord(pick) ? pick : undefined;
+}
+
 /** Once an NPC leaves recent tracker history they can receive a new id. Keep the last choice by name. */
 export function storedTrackerPortrait(chatId: string, name: string, picks: unknown, gameAvatar?: string) {
   const slug = npcAvatarSlug(name);
-  const file = isRecord(picks) ? picks[normalizeTextForMatch(name)] : undefined;
+  const file = pickFor(name, picks)?.file;
   const root = `/api/avatars/npc/${chatId}/`;
   if (savedFile(chatId, slug, file)) return root + file;
   if (gameAvatar) return gameAvatar;
@@ -30,23 +35,28 @@ export function storedTrackerPortrait(chatId: string, name: string, picks: unkno
 
 /** The picture picked for this NPC since a run read `picksAtStart`, if there is one. */
 export function trackerPortraitPickedSince(chatId: string, name: string, picksAtStart: unknown, picks: unknown) {
-  const key = normalizeTextForMatch(name);
-  const file = isRecord(picks) ? picks[key] : undefined;
-  if (file === (isRecord(picksAtStart) ? picksAtStart[key] : undefined)) return undefined;
-  return savedFile(chatId, npcAvatarSlug(name), file) ? `/api/avatars/npc/${chatId}/${file}` : undefined;
+  const pick = pickFor(name, picks);
+  if (!pick || pick.pickedAt === pickFor(name, picksAtStart)?.pickedAt) return undefined;
+  return savedFile(chatId, npcAvatarSlug(name), pick.file) ? `/api/avatars/npc/${chatId}/${pick.file}` : undefined;
 }
 
 /**
- * The portraits picked in a tracker edit (`npcPortraitPicks`: name to avatar path), by normalized name and file. Only
- * the edit that saves a pick lists it, so an upload that finishes late or a mood edit on an old swipe changes nothing.
+ * The chat's picks with those of a tracker edit added (`npcPortraitPicks`: name to avatar path and time). An edit can
+ * be sent again long after it was made, so one older than the chat's pick changes nothing.
+ * ponytail: the time is the browser's. A device whose clock is behind loses to a newer-looking pick until it catches
+ * up; a server-issued sequence would fix that.
  */
-export function trackerPortraitPicks(chatId: string, picks: unknown): Record<string, string> {
+export function mergeTrackerPortraitPicks(chatId: string, picks: unknown, sent: Record<string, unknown>) {
   const prefix = `/api/avatars/npc/${chatId}/`;
-  const files = new Map<string, string>();
-  for (const [name, path] of isRecord(picks) ? Object.entries(picks) : []) {
-    if (typeof path !== "string" || !path.startsWith(prefix)) continue;
-    const file = path.slice(prefix.length).split("?")[0];
-    if (savedFile(chatId, npcAvatarSlug(name), file)) files.set(normalizeTextForMatch(name), file);
+  const merged = new Map(Object.entries(isRecord(picks) ? picks : {}));
+  for (const [name, pick] of Object.entries(sent)) {
+    if (!isRecord(pick) || typeof pick.path !== "string" || !pick.path.startsWith(prefix)) continue;
+    if (typeof pick.pickedAt !== "number" || !Number.isFinite(pick.pickedAt)) continue;
+    const file = pick.path.slice(prefix.length).split("?")[0];
+    if (!savedFile(chatId, npcAvatarSlug(name), file)) continue;
+    const pickedAt = Math.min(pick.pickedAt, Date.now());
+    if (Number(pickFor(name, picks)?.pickedAt ?? 0) > pickedAt) continue;
+    merged.set(normalizeTextForMatch(name), { file, pickedAt });
   }
-  return Object.fromEntries(files);
+  return Object.fromEntries(merged) as Record<string, { file: string; pickedAt: number }>;
 }

@@ -3,6 +3,7 @@ import type {
   AgentResult,
   CharacterTrackerField,
   CharacterStat,
+  ChatMetadata,
   GameMap,
   GameNpc,
   LorebookEntry,
@@ -173,7 +174,7 @@ export interface CharacterTrackerTarget {
    * of its own to show a pick made while it was written, so one that changed since then wins. Retry omits this: its
    * reply already has a row, and that row's own picture stays.
    */
-  npcPortraitsAtStart?: Record<string, string>;
+  npcPortraitsAtStart?: ChatMetadata["trackerNpcPortraits"];
   /** The Character Tracker agent's settings (auto-generate avatars, image connection, outfit). */
   settings: Record<string, unknown> | null;
   /** Fields disabled when the run started, so mid-run re-enables still preserve omitted values on custom-only runs (#10266). */

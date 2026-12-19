@@ -461,7 +461,7 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     // The chat remembers the pick, so Elara gets it back after a long absence.
     const rememberedPick = async () => {
       const { metadata } = await (await request.get(`/api/chats/${chat.id}`)).json();
-      return (typeof metadata === "string" ? JSON.parse(metadata) : metadata).trackerNpcPortraits?.elara;
+      return (typeof metadata === "string" ? JSON.parse(metadata) : metadata).trackerNpcPortraits?.elara?.file;
     };
     await expect.poll(rememberedPick).toBe(uploaded.split("/").at(-1));
 
@@ -501,6 +501,68 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     expect((await shownSwipe()).swipeIndex).toBe(firstSwipe + 1);
     await showSwipe(firstSwipe);
 
+    // A reply that arrives while a picture uploads takes the tracker with it, and the picture too.
+    const finishUnderReply = holdNextUpload();
+    await open();
+    await tiles.filter({ hasText: "Elara and Thrum" }).click();
+    await expect.poll(() => uploads).toBe(3);
+    const reply = await request.post(`/api/chats/${chat.id}/messages`, {
+      data: { role: "assistant", content: "Elara nods." },
+    });
+    expect(reply.ok()).toBeTruthy();
+    const { id: replyId } = await reply.json();
+    await page.evaluate(async (messageId) => {
+      const { useGameStateStore } = await import("/src/stores/game-state.store.ts" as string);
+      const store = useGameStateStore.getState();
+      store.setGameState({ ...store.current, messageId, swipeIndex: 0 });
+    }, replyId);
+    const carried = await untilUploaded(finishUnderReply);
+    await expect.poll(() => savedPortrait()).toEqual({ path: carried, picture: "group" });
+
+    if (!isMobile) {
+      // A read left over from the last reply ends during a retry. An empty answer must not clear the tracker.
+      const held = () => {
+        let release = () => {};
+        const until = new Promise<void>((resolve) => (release = resolve));
+        return { release, until };
+      };
+      const oldRead = held();
+      const retry = held();
+      await page.route("**/api/generate", (route) =>
+        route.fulfill({ contentType: "text/event-stream", body: 'data: {"type":"done","data":null}\n\n' }),
+      );
+      await page.route(
+        `**${stateUrl}`,
+        async (route) => {
+          await oldRead.until;
+          await route.fulfill({ json: null });
+        },
+        { times: 1 },
+      );
+      await page.route(
+        "**/api/generate/retry-agents",
+        async (route) => {
+          await retry.until;
+          await route.fallback();
+        },
+        { times: 1 },
+      );
+      const oldRequest = page.waitForRequest(`**${stateUrl}`);
+      await page.getByRole("textbox", { name: /^Write/ }).fill("Hello.");
+      await page.getByRole("button", { name: "Send", exact: true }).click();
+      await oldRequest;
+      const retryRequest = page.waitForRequest("**/api/generate/retry-agents");
+      await panel.getByRole("button", { name: "Re-run character tracker" }).click();
+      await retryRequest;
+      const oldAnswer = page.waitForResponse(`**${stateUrl}`);
+      oldRead.release();
+      await (await oldAnswer).finished();
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 250)));
+      expect(await shownSwipe()).toEqual({ swipeIndex: 0, isRefreshing: true });
+      retry.release();
+      await expect.poll(async () => (await shownSwipe()).isRefreshing).toBe(false);
+    }
+
     // A picture whose read never ends does not hold up the next pick.
     let stalled = false;
     await page.route("**/api/lorebooks/entry-images/**", async (route) => {
@@ -520,7 +582,7 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     );
     await expect(picker).toHaveCount(0);
     await expect.poll(savedPicture).toBe("upload");
-    expect(uploads).toBe(3);
+    expect(uploads).toBe(4);
 
     // A picture that cannot be read leaves the old one and says so.
     await page.route("**/api/lorebooks/entry-images/**", (route) => route.abort());

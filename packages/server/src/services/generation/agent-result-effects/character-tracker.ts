@@ -278,8 +278,7 @@ async function applyPresentCharacters(
     // Read now, not when the run started: a picture can be picked while the agent answers.
     const readPicks = async () =>
       parseChatMetadata((await deps.chats.getById(deps.chatId))?.metadata).trackerNpcPortraits;
-    const picksWhenFilled = steps.fillAvatars ? await readPicks() : undefined;
-    if (steps.fillAvatars) fillAvatars(characters, cardCharacterIds, deps, picksWhenFilled);
+    if (steps.fillAvatars) fillAvatars(characters, cardCharacterIds, deps, await readPicks());
 
     deps.signal?.throwIfAborted();
     // Refresh before saving so concurrent scene-portrait changes, framing edits, and lock renames survive.
@@ -308,10 +307,7 @@ async function applyPresentCharacters(
         if (isManualTrackerCharacterId(character.characterId)) continue;
         if (cardCharacterIds.has(String(character.characterId))) continue;
         const name = (character.name as string) ?? "";
-        // A drawn portrait reuses its file, so the latest pick can match the start again after another was filled in.
-        const picked =
-          trackerPortraitPickedSince(deps.chatId, name, target.npcPortraitsAtStart, picks) ??
-          trackerPortraitPickedSince(deps.chatId, name, picksWhenFilled, picks);
+        const picked = trackerPortraitPickedSince(deps.chatId, name, target.npcPortraitsAtStart, picks);
         if (picked) character.avatarPath = picked;
       }
     }

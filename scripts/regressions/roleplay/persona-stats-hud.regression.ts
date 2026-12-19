@@ -240,7 +240,7 @@ for (const surface of surfaces) {
   for (const marker of Object.values(markers)) assert.ok(!hiddenMarkup.includes(marker), "all fields can be hidden");
 }
 
-// A picked NPC portrait is sent as a pick once: again after a failed save, never with a later edit once it is saved.
+// A picked NPC portrait keeps its time when it is sent again, so the server can tell it from a newer pick.
 {
   const chatId = "npc-picks";
   const npcs = [{ characterId: "npc-a", name: "Alice", mood: "calm" }];
@@ -257,19 +257,24 @@ for (const surface of surfaces) {
     while (sent.length < count && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 5));
     assert.equal(sent.length, count, "the edit was sent");
   };
+  const picksIn = (index: number) =>
+    sent[index]!.npcPortraitPicks as Record<string, { path: string; pickedAt: number }>;
   const edit = (mood: string) => patchGameStateField(chatId, "presentCharacters", [{ ...npcs[0], mood }]);
   try {
     useGameStateStore.setState({ current: createEmptyGameState(chatId), isRefreshing: false });
     patchNpcPortrait(chatId, npcs, "Alice", "first.png");
     const firstFlush = flushGameStatePatch(chatId);
     await requests(1);
-    assert.deepEqual(sent[0]!.npcPortraitPicks, { Alice: "first.png" });
+    const { path, pickedAt } = picksIn(0).Alice!;
+    assert.equal(path, "first.png");
+    assert.ok(Math.abs(Date.now() - pickedAt) < 60_000, "a pick has its time");
     edit("tired");
     answer(200);
     await firstFlush;
     const moodFlush = flushGameStatePatch(chatId);
     await requests(2);
-    assert.equal("npcPortraitPicks" in sent[1]!, false, "a later edit does not send a saved pick again");
+    // The queue keeps an unconfirmed pick, which a reload would otherwise lose.
+    assert.deepEqual(picksIn(1), picksIn(0), "an edit made before the pick was confirmed repeats it unchanged");
     answer(200);
     await moodFlush;
 
@@ -281,7 +286,8 @@ for (const surface of surfaces) {
     await assert.rejects(failedFlush);
     const againFlush = flushGameStatePatch(chatId);
     await requests(4);
-    assert.deepEqual(sent[3]!.npcPortraitPicks, { Alice: "second.png", Bob: "bob.png" }, "a failed pick is sent again");
+    assert.deepEqual(picksIn(3).Alice, picksIn(2).Alice, "a failed pick is sent again unchanged");
+    assert.equal(picksIn(3).Bob!.path, "bob.png", "with a pick made meanwhile");
     answer(200);
     await againFlush;
   } finally {
