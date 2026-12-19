@@ -1,0 +1,284 @@
+// What is texted in a story's DM chats joins the Roleplay's history (#11157), through the real routes: one row per chat
+// at the start of the next turn, before the player's message, with only what is new and not already in the story.
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const dir = mkdtempSync(join(tmpdir(), "marinara-story-texts-"));
+process.env.DATA_DIR = dir;
+process.env.FILE_STORAGE_DIR = join(dir, "storage");
+process.env.NODE_ENV = "test";
+process.env.MARINARA_LITE = "true";
+process.env.LOG_LEVEL = "silent";
+const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
+const Fastify = requireServer("fastify") as typeof import("fastify").default;
+const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
+const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { characterDataSchema } = await import("../../../packages/shared/src/schemas/character.schema.js");
+const { STORY_TEXT_ROW_EXTRA, getRoleplayChatTexts, normalizeAdvancedMemorySettings, readRoleplayChatTexts } =
+  await import("../../../packages/shared/src/index.js");
+const { roleplayRowEvent } = await import("../../../packages/server/src/services/conversation/chat-events.js");
+const { selectAdvancedMemoryMessages } = await import("../../../packages/server/src/services/advanced-memory.js");
+
+const extraOf = (row: { extra?: unknown }) =>
+  (typeof row.extra === "string" ? JSON.parse(row.extra) : (row.extra ?? {})) as Record<string, any>;
+const pause = () => new Promise((done) => setTimeout(done, 5));
+
+const prompts: string[] = [];
+const provider = createServer(async (req, res) => {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(Buffer.from(chunk));
+  const body = JSON.parse(Buffer.concat(chunks).toString());
+  prompts.push((body.messages as Array<{ content: string }>).map((message) => message.content).join("\n---\n"));
+  const content = "*The rain goes on.*";
+  if (body.stream) {
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    res.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\n`);
+    res.end(
+      `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
+    );
+  } else {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(
+      JSON.stringify({ choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }] }),
+    );
+  }
+});
+
+const db = await getDB();
+const chats = createChatsStorage(db);
+const app = Fastify();
+app.decorate("db", db);
+app.setErrorHandler((await import("../../../packages/server/src/middleware/error-handler.js")).errorHandler);
+await app.register(generateRoutes, { prefix: "/api/generate" });
+try {
+  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
+  const address = provider.address();
+  assert.ok(address && typeof address === "object");
+  const connection = await createConnectionsStorage(db).create({
+    name: "Local fixture",
+    provider: "custom",
+    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    model: "fixture",
+    apiKey: "fixture",
+    maxContext: 16384,
+    maxContextSource: "server",
+  });
+  assert.ok(connection);
+  const characters = createCharactersStorage(db);
+  const raven = (await characters.create(characterDataSchema.parse({ name: "Raven" })))!;
+  const mia = (await characters.create(characterDataSchema.parse({ name: "Mia" })))!;
+  const ylli = (await characters.createPersona({ persona: { name: "Ylli", description: "The player." } }))!;
+  const base = { connectionId: connection.id, promptPresetId: null };
+  const roleplay = (await chats.create({
+    ...base,
+    name: "Café RP",
+    mode: "roleplay",
+    characterIds: [raven.id, mia.id],
+    personaId: ylli.id,
+  }))!;
+  const group = (await chats.create({
+    ...base,
+    name: "GalChat",
+    mode: "conversation",
+    characterIds: [raven.id, mia.id],
+  }))!;
+  const direct = (await chats.create({
+    ...base,
+    name: "DM with Raven",
+    mode: "conversation",
+    characterIds: [raven.id],
+  }))!;
+  await chats.connectChats(roleplay.id, group.id);
+  await chats.patchMetadata(roleplay.id, { roleplayDmCommandsEnabled: true });
+  await chats.patchMetadata(direct.id, { dmOriginChatId: roleplay.id, dmTargetCharacterId: raven.id });
+
+  const say = async (
+    chatId: string,
+    role: "user" | "assistant",
+    content: string,
+    characterId: string | null = null,
+    extra: Record<string, unknown> = {},
+  ) => {
+    await pause();
+    return (await chats.createMessage({ chatId, role, characterId, content, extra }))!;
+  };
+  const turn = async (payload: Record<string, unknown>) => {
+    await pause();
+    prompts.length = 0;
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/generate/",
+      payload: { chatId: roleplay.id, ...payload },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    return response.body;
+  };
+  const cards = async () =>
+    (await chats.listMessages(roleplay.id)).filter((row) => getRoleplayChatTexts(extraOf(row)) !== null);
+
+  // Texts from before the story's last reply are old news; the first turn doesn't pull them in.
+  await say(direct.id, "user", "an old text");
+  await say(roleplay.id, "assistant", "*Raven leaves the café.*");
+
+  // What the story already has stays out: the narrator's DM, the player's /dm, a reply with its own card. So does
+  // what nobody in the story may read: hidden texts, and command-only rows.
+  await say(direct.id, "assistant", "narrator dm", raven.id, { roleplayDmOrigin: { sourceChatId: roleplay.id } });
+  await say(direct.id, "assistant", "carded reply", raven.id, {
+    roleplayDmReplyCard: { chatId: roleplay.id, messageId: "card" },
+  });
+  await say(direct.id, "assistant", "hidden from the AI", raven.id, { hiddenFromAI: true });
+  await say(direct.id, "assistant", "hidden from Mia", raven.id, { hiddenFromAICharacterIds: [mia.id] });
+  await say(direct.id, "assistant", "command only", raven.id, { commandOnly: true });
+  await say(direct.id, "user", "did you get home?");
+  await say(direct.id, "assistant", "yeah. door's open if you want", raven.id, {
+    sentInfluences: [
+      { influenceId: "i", targetChatId: roleplay.id, targetChatName: "Café RP", content: "Raven left the door open." },
+    ],
+  });
+  await say(group.id, "assistant", "Raven: movie night?\nMia: only if I pick", raven.id);
+
+  // A dry run reads them without saving anything.
+  prompts.length = 0;
+  const preview = await app.inject({
+    method: "POST",
+    url: "/api/generate/dryRun",
+    payload: { chatId: roleplay.id, userMessage: "*I head over.*" },
+  });
+  assert.equal(preview.statusCode, 200, preview.body);
+  assert.ok(
+    prompts.some((prompt) => /door's open if you want[^]*I head over/.test(prompt)),
+    prompts.join("\n"),
+  );
+  assert.equal((await cards()).length, 0, "a preview saves nothing");
+
+  const stream = await turn({ userMessage: "*I head over.*" });
+  const history = await chats.listMessages(roleplay.id);
+  assert.deepEqual(
+    history.map(({ role, content }) => ({ role, content })),
+    [
+      { role: "assistant", content: "*Raven leaves the café.*" },
+      {
+        role: "system",
+        content:
+          "[Text messages between Ylli and Raven]\n[Ylli]: did you get home?\n[Raven]: yeah. door's open if you want\n[End of text messages]",
+      },
+      {
+        role: "system",
+        content:
+          '[Text messages in the group chat "GalChat"]\n[Raven]: movie night?\n[Mia]: only if I pick\n[End of text messages]',
+      },
+      { role: "user", content: "*I head over.*" },
+      { role: "assistant", content: "*The rain goes on.*" },
+    ],
+  );
+  assert.deepEqual(getRoleplayChatTexts(extraOf(history[1]!)), {
+    chatId: direct.id,
+    chatName: "DM with Raven",
+    private: true,
+    characterId: raven.id,
+    characterName: "Raven",
+  });
+  assert.equal(
+    readRoleplayChatTexts(history[1]!.content),
+    "Ylli: did you get home?\nRaven: yeah. door's open if you want",
+  );
+  assert.ok(stream.indexOf(history[1]!.id) < stream.indexOf(history[3]!.id), "the open chat gets the cards first");
+  const told = prompts.find((prompt) => prompt.includes("I head over"))!;
+  assert.ok(told.indexOf("door's open if you want") > told.indexOf("Raven leaves the café"), told);
+  assert.ok(told.indexOf("door's open if you want") < told.indexOf("I head over"), told);
+
+  // Nothing new, no card; a card the player deleted doesn't come back, and later turns still read the other one.
+  await chats.removeMessage(history[1]!.id);
+  await turn({ userMessage: "*I knock.*" });
+  assert.equal((await cards()).length, 1);
+  assert.ok(prompts.some((prompt) => prompt.includes("movie night?") && !prompt.includes("door's open")));
+
+  // A regenerate is the same turn again: a text written since waits for the next one.
+  await say(direct.id, "user", "still up?");
+  const lastReply = (await chats.listMessages(roleplay.id)).at(-1)!;
+  await turn({ regenerateMessageId: lastReply.id });
+  assert.equal((await cards()).length, 1);
+
+  // A long exchange: the newest messages, and how many are missing.
+  for (let index = 1; index <= 24; index++) await say(direct.id, "user", `text ${index}`);
+  await turn({ userMessage: "*I wait.*" });
+  const long = (await cards()).at(-1)!.content.split("\n");
+  assert.equal(long[1], "(5 earlier left out)");
+  assert.equal(long[2], "[Ylli]: text 5");
+  assert.equal(long.length, 23);
+  await turn({ userMessage: "*Still waiting.*" });
+  assert.equal((await cards()).length, 2, "the ones left out don't drip in later");
+
+  // An out-of-character link is no part of the story, and what was said meanwhile doesn't enter it afterwards.
+  await chats.patchMetadata(roleplay.id, { roleplayDmCommandsEnabled: false });
+  await say(group.id, "user", "ooc: I loved that scene");
+  await turn({ userMessage: "*I sit down.*" });
+  await chats.patchMetadata(roleplay.id, { roleplayDmCommandsEnabled: true });
+  await turn({ userMessage: "*I stand up.*" });
+  assert.equal((await cards()).length, 2);
+  await say(group.id, "user", "on my way");
+  await turn({ userMessage: "*I leave.*" });
+  assert.match((await cards()).at(-1)!.content, /\[Ylli\]: on my way/);
+
+  // A scene is its own story.
+  await chats.patchMetadata(roleplay.id, { sceneStatus: "active" });
+  await say(group.id, "user", "during a scene");
+  await turn({ userMessage: "*I look around.*" });
+  assert.equal((await cards()).length, 3);
+
+  // The DM chats don't read their own texts back as story events, and no other chat learns them here.
+  const card = (await cards())[0]!;
+  for (const chatId of [group.id, "another-chat"]) {
+    const event = await roleplayRowEvent(card, {
+      reader: { chatId, characterIds: new Set([raven.id]) },
+      personaName: "Ylli",
+      characterName: async () => "Raven",
+      chatInfo: async () => null,
+    });
+    assert.equal(event, null);
+  }
+
+  // Advanced Memory reads text rows as story; other system rows stay out, so do text rows from before the marker.
+  const row = (id: string, extra: Record<string, unknown>) => ({
+    id,
+    chatId: roleplay.id,
+    role: "system",
+    characterId: null,
+    content: "text",
+    activeSwipeIndex: 0,
+    createdAt: "2026-12-19T00:00:00.000Z",
+    extra: JSON.stringify(extra),
+  });
+  const selected = selectAdvancedMemoryMessages(
+    [
+      row("texts", extraOf(card)),
+      row("dm", { ...STORY_TEXT_ROW_EXTRA, roleplayPersonaDm: {} }),
+      row("old-dm", { roleplayPersonaDm: {} }),
+      row("notice", {}),
+    ] as never,
+    normalizeAdvancedMemorySettings({}),
+    [raven.id],
+    false,
+  );
+  assert.deepEqual(
+    selected.map(({ id }) => id),
+    ["texts", "dm"],
+  );
+} finally {
+  await app.close();
+  provider.closeAllConnections();
+  await new Promise<void>((done) => provider.close(() => done()));
+  await closeDB();
+  rmSync(dir, { recursive: true, force: true });
+}
+
+console.log("story texts regression passed");
+process.exit(0);

@@ -1,0 +1,223 @@
+// The texts of a story's DM chats, back in the story (#11157). When the player takes a Roleplay turn, what was written
+// since the last one in its in-world linked Conversation and in the private DM chats it opened becomes one saved row
+// per chat, before the player's message. It is story history like any other row, so later turns, summaries and memories
+// read it too.
+//
+// A row is a snapshot: later edits, deletes and swipes in the DM chat don't change it.
+import {
+  STORY_TEXT_ROW_EXTRA,
+  formatRoleplayChatTexts,
+  type RoleplayChatTexts,
+  type RoleplayChatTextsExtra,
+} from "@marinara-engine/shared";
+
+import { appendSentMediaNotes, appendUserMediaNotes } from "../../routes/generate/conversation-prompt-formatting.js";
+import { readPersonaSnapshotName } from "../../routes/generate/generate-route-utils.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
+import { parseExtra, type PromptAttachment } from "../generation/prompt-attachments.js";
+import { parseChatCharacterIdsForDm } from "../generation/roleplay-dm-utils.js";
+import { conversationRowEvents, formatChatEventLine, readerMaySee } from "./chat-events.js";
+import { roleplayLinkIsInWorld } from "./roleplay-dm-thread.js";
+import { storyLinkOf } from "./story-link.js";
+
+/** The newest messages one row carries, as many as the Conversation reads of its Roleplay. */
+export const STORY_TEXTS_MAX_MESSAGES = 20;
+export const STORY_TEXTS_MESSAGE_CHARS = 500;
+/** Roleplay metadata: per DM chat, when the last message already carried (or looked at) was written. */
+const CURSORS_KEY = "storyTextCursors";
+
+type ChatRow = {
+  id: string;
+  mode?: string | null;
+  name?: string | null;
+  connectedChatId?: string | null;
+  characterIds?: unknown;
+  metadata?: unknown;
+  createdAt?: string;
+};
+type MessageRow = {
+  id: string;
+  role?: unknown;
+  characterId?: unknown;
+  content?: unknown;
+  extra?: unknown;
+  createdAt: string;
+};
+
+export type StoryTextsStore = {
+  getById(chatId: string): Promise<ChatRow | null>;
+  list(): Promise<ChatRow[]>;
+  listMessages(chatId: string): Promise<MessageRow[]>;
+};
+
+export type StoryTextsRow = { content: string; extra: RoleplayChatTextsExtra };
+
+/** The chats whose messages are texts in this story: its in-world linked Conversation and the private DM chats it opened. */
+async function storyTextChats(roleplay: ChatRow, chats: StoryTextsStore): Promise<ChatRow[]> {
+  const linked = roleplay.connectedChatId ? await chats.getById(roleplay.connectedChatId) : null;
+  const privateChats = (await chats.list()).filter((chat) => {
+    const link = storyLinkOf(chat);
+    return link?.kind === "private" && link.storyChatId === roleplay.id;
+  });
+  return [...(linked && roleplayLinkIsInWorld(roleplay, linked) ? [linked] : []), ...privateChats];
+}
+
+/** When the story's last reply was written, or when the story began. */
+async function lastReplyAt(roleplay: ChatRow, chats: StoryTextsStore, fallback: string): Promise<string> {
+  const rows = await chats.listMessages(roleplay.id);
+  for (let index = rows.length - 1; index >= 0; index--) {
+    const row = rows[index]!;
+    if (row.role === "assistant" || row.role === "narrator") return row.createdAt;
+  }
+  return roleplay.createdAt ?? fallback;
+}
+
+/** A text the story already holds: the narrator's DM, the player's /dm, or a reply with its own "Text from" card. */
+function isAlreadyInStory(extra: Record<string, unknown>, roleplayId: string): boolean {
+  return (
+    parseJsonRecord(extra.roleplayDmOrigin).sourceChatId === roleplayId ||
+    parseJsonRecord(extra.roleplayDmReplyCard).chatId === roleplayId
+  );
+}
+
+/**
+ * The rows this turn adds to the Roleplay, oldest chat activity first, and the cursors to save with them. Reads only,
+ * so a prompt preview can show the rows without saving anything.
+ */
+export async function collectStoryTexts(args: {
+  roleplay: ChatRow;
+  chats: StoryTextsStore;
+  characterName: (characterId: string) => Promise<string | null>;
+  /** The Roleplay's persona, for texts that don't carry their own. */
+  personaName: () => Promise<string>;
+}): Promise<{ rows: StoryTextsRow[]; cursors: Record<string, string> }> {
+  const { roleplay, chats, characterName } = args;
+  const saved = parseJsonRecord(parseJsonRecord(roleplay.metadata)[CURSORS_KEY]);
+  // Only chats that are the story's now keep a cursor: one whose link was out of character for a while starts afresh,
+  // so what was said meanwhile never enters the story.
+  const cursors: Record<string, string> = {};
+  const found: Array<{ at: string; row: StoryTextsRow }> = [];
+  const storyCast = new Set(parseChatCharacterIdsForDm(roleplay.characterIds));
+  let floor: string | null = null;
+  let personaName: string | null = null;
+
+  for (const chat of await storyTextChats(roleplay, chats)) {
+    const messages = await chats.listMessages(chat.id);
+    const last = messages.at(-1);
+    if (!last) continue;
+    cursors[chat.id] = last.createdAt;
+    const cursor = saved[chat.id];
+    // The first time, only what is newer than the story's last reply: an old chat doesn't flood the story.
+    const since: string =
+      typeof cursor === "string" ? cursor : (floor ??= await lastReplyAt(roleplay, chats, last.createdAt));
+    const fresh = messages.filter((message) => {
+      const extra = parseExtra(message.extra) as Record<string, unknown>;
+      return (
+        message.createdAt > since &&
+        (message.role === "user" || message.role === "assistant") &&
+        extra.commandOnly !== true &&
+        !isAlreadyInStory(extra, roleplay.id) &&
+        // Hidden from one of the story's characters, it stays out: the story is written for all of them.
+        readerMaySee(message, { chatId: roleplay.id, characterIds: storyCast })
+      );
+    });
+    if (fresh.length === 0) continue;
+
+    const castIds = parseChatCharacterIdsForDm(chat.characterIds);
+    const memberNames = (await Promise.all(castIds.map(characterName))).filter((name): name is string => !!name);
+    personaName ??= await args.personaName();
+    const spoken: string[][] = [];
+    for (const message of fresh) {
+      const extra = parseExtra(message.extra) as Record<string, unknown>;
+      const attachments = Array.isArray(extra.attachments) ? (extra.attachments as PromptAttachment[]) : undefined;
+      const sender = readPersonaSnapshotName(extra) ?? personaName;
+      const text = String(message.content ?? "");
+      const content =
+        message.role === "user"
+          ? appendUserMediaNotes(text, attachments, sender)
+          : appendSentMediaNotes(text, attachments, attachments, memberNames);
+      const events = await conversationRowEvents(
+        { ...message, content },
+        { personaName: sender, characterName, memberNames },
+      );
+      const lines = events
+        // What someone said; a card for something passed on is not a text.
+        .filter((event) => event.speaker !== null)
+        .map((event) =>
+          formatChatEventLine({
+            ...event,
+            text:
+              event.text.length > STORY_TEXTS_MESSAGE_CHARS
+                ? `${event.text.slice(0, STORY_TEXTS_MESSAGE_CHARS)}…`
+                : event.text,
+          }),
+        );
+      if (lines.length > 0) spoken.push(lines);
+    }
+    if (spoken.length === 0) continue;
+
+    const isPrivate = storyLinkOf(chat)?.kind === "private";
+    const name = chat.name?.trim() || null;
+    const texts: RoleplayChatTexts = {
+      chatId: chat.id,
+      chatName: name,
+      private: isPrivate,
+      // A 1:1 chat is "Texts with Raven", a group "Texts in GalChat".
+      characterId: castIds.length === 1 ? castIds[0]! : null,
+      characterName: castIds.length === 1 ? (memberNames[0] ?? null) : null,
+    };
+    found.push({
+      at: last.createdAt,
+      row: {
+        content: formatRoleplayChatTexts({
+          personaName,
+          characterName: texts.characterName,
+          chatName: name,
+          lines: spoken.slice(-STORY_TEXTS_MAX_MESSAGES).flat(),
+          leftOut: Math.max(0, spoken.length - STORY_TEXTS_MAX_MESSAGES),
+        }),
+        extra: { ...STORY_TEXT_ROW_EXTRA, roleplayChatTexts: texts },
+      },
+    });
+  }
+  found.sort((a, b) => a.at.localeCompare(b.at));
+  return { rows: found.map(({ row }) => row), cursors };
+}
+
+/** Saves this turn's texts in the Roleplay and returns the new rows. Runs before the player's message is saved. */
+export async function carryStoryTexts<Saved>(args: {
+  roleplayId: string;
+  chats: StoryTextsStore & {
+    createMessage(input: {
+      chatId: string;
+      role: "system";
+      characterId: null;
+      content: string;
+      extra: Record<string, unknown>;
+    }): Promise<Saved | null>;
+    patchMetadata(id: string, patch: Record<string, unknown>, opts: { touchUpdatedAt: boolean }): Promise<unknown>;
+  };
+  characterName: (characterId: string) => Promise<string | null>;
+  personaName: () => Promise<string>;
+}): Promise<Saved[]> {
+  const roleplay = await args.chats.getById(args.roleplayId);
+  if (!roleplay || roleplay.mode !== "roleplay") return [];
+  const { rows, cursors } = await collectStoryTexts({ ...args, roleplay });
+  const created: Saved[] = [];
+  for (const row of rows) {
+    const message = await args.chats.createMessage({
+      chatId: roleplay.id,
+      role: "system",
+      characterId: null,
+      content: row.content,
+      extra: { ...row.extra },
+    });
+    if (message) created.push(message);
+  }
+  const before = parseJsonRecord(parseJsonRecord(roleplay.metadata)[CURSORS_KEY]);
+  const ids = new Set([...Object.keys(before), ...Object.keys(cursors)]);
+  if ([...ids].some((id) => before[id] !== cursors[id])) {
+    await args.chats.patchMetadata(roleplay.id, { [CURSORS_KEY]: cursors }, { touchUpdatedAt: false });
+  }
+  return created;
+}

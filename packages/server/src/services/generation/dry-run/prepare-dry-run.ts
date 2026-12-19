@@ -77,6 +77,7 @@ import { buildAwarenessBlock } from "../../conversation/awareness.service.js";
 import { buildImpersonateInstruction } from "../../conversation/impersonate-prompt.js";
 import { characterNameLookup } from "../../conversation/roleplay-dm-thread.js";
 import { storyLinkOf } from "../../conversation/story-link.js";
+import { collectStoryTexts } from "../../conversation/story-texts.js";
 import { linkedChatForDmPrompt } from "../roleplay-dm-command-runtime.js";
 import { resolveConversationTimeZone } from "../../conversation/timezone.js";
 import { applyAllSegmentEdits } from "../../game/segment-edits.js";
@@ -515,6 +516,46 @@ export async function prepareDryRun(
     currentLocation: capabilityPromptLocation(ownerSpatialProjection, chatMode),
   });
   const lorebookTokenBudget = resolveDryRunLorebookTokenBudget(chatMeta);
+  // The DM texts a real turn would add to the story first (#11157), shown without saving them.
+  if (
+    chatMode === "roleplay" &&
+    !impersonate &&
+    !regenerateMessageId &&
+    !hostsLiveRoom(chatMeta) &&
+    chatMeta.sceneStatus !== "active"
+  ) {
+    const { rows } = await collectStoryTexts({
+      roleplay: chat,
+      chats,
+      characterName: characterNameLookup(chars),
+      personaName: async () =>
+        (
+          await resolveChatUserIdentity(chars, {
+            id: chatId,
+            personaId: chat.personaId,
+            personaCharacterId: chat.personaCharacterId,
+            mode: chatMode,
+          })
+        )?.name ?? "User",
+    });
+    chatMessages = [
+      ...chatMessages,
+      ...rows.map(
+        (row, index) =>
+          ({
+            id: `__dryrun_story_texts_${index}__`,
+            chatId,
+            role: "system",
+            characterId: null,
+            content: row.content,
+            extra: JSON.stringify(row.extra),
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            activeSwipeIndex: 0,
+          }) as any,
+      ),
+    ];
+  }
   if (!impersonate && rawUserMessage.trim()) {
     chatMessages = [
       ...chatMessages,

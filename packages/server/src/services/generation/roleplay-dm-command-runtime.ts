@@ -1,4 +1,5 @@
 import {
+  STORY_TEXT_ROW_EXTRA,
   formatRoleplayDmReplyText,
   readRoleplayTextEnvelope,
   formatRoleplayPersonaDmText,
@@ -402,6 +403,7 @@ export async function sendPersonaRoleplayDm(args: {
       characterId: null,
       content: formatRoleplayPersonaDmText(args.personaName, args.characterName, text),
       extra: {
+        ...STORY_TEXT_ROW_EXTRA,
         roleplayPersonaDm: {
           chatId: targetChat.id,
           messageId: sent.id,
@@ -667,7 +669,7 @@ export async function syncPersonaDmReplyCard(
     role: "system",
     characterId: null,
     content,
-    extra: card,
+    extra: { ...STORY_TEXT_ROW_EXTRA, ...card },
   });
   if (typeof created?.id === "string") {
     await chats.updateMessageExtra(args.replyMessageId, {

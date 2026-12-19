@@ -197,7 +197,7 @@ const { injectConnectedConversationPromptBlocks } =
     inWorld.prompt,
     /<story_texts>\nThese came up in Ylli's text messages with the characters \("Texts with Raven"\)/,
   );
-  assert.match(inWorld.prompt, /The texts that led to it, for context only/);
+  assert.doesNotMatch(inWorld.prompt, /led to it/, "the story's texts are in its history (#11157)");
   assert.match(inWorld.prompt, /<story_notes>\nLasting facts from Ylli's text messages/);
   assert.ok(
     !inWorld.prompt.includes("<ooc_influences>") && !inWorld.prompt.includes("out-of-character"),

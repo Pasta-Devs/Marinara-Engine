@@ -772,6 +772,7 @@ import { appendConversationCustomAssetAdvertisements } from "../../routes/genera
 import { injectConnectedConversationPromptBlocks } from "../../routes/generate/connected-conversation-injections.js";
 import { resolveConversationConnectedChatContext } from "../../routes/generate/conversation-connected-context.js";
 import { storyChatIdOf, storyLinkOf } from "../conversation/story-link.js";
+import { carryStoryTexts } from "../conversation/story-texts.js";
 import { characterNameLookup, describeRoleplayDmThread } from "../conversation/roleplay-dm-thread.js";
 import {
   buildConversationCurrentContextBlock,
@@ -1580,6 +1581,38 @@ export function createGenerationRunner(
       travel?: ResolvedSpatialTravel;
     } | null = null;
 
+    // What was texted in the story's DM chats since the last turn joins its history first (#11157), so the player's
+    // message and the reply come after it. Only for a new turn, and never in a scene or a hosted room.
+    let carriedStoryTexts: Array<NonNullable<Awaited<ReturnType<typeof chats.createMessage>>>> = [];
+    if (
+      requestChatMode === "roleplay" &&
+      !input.impersonate &&
+      !input.regenerateMessageId &&
+      !input.continueMessageId &&
+      !roomPolicy &&
+      earlyMeta.sceneStatus !== "active"
+    ) {
+      try {
+        carriedStoryTexts = await carryStoryTexts({
+          roleplayId: input.chatId,
+          chats,
+          characterName: characterNameLookup(chars),
+          personaName: async () =>
+            (
+              await resolveChatUserIdentity(chars, {
+                id: input.chatId,
+                personaId: chat.personaId,
+                personaCharacterId: chat.personaCharacterId,
+                mode: requestChatMode,
+              })
+            )?.name ?? "User",
+        });
+      } catch (error) {
+        // The turn goes on without them; the cursor hasn't moved, so the next turn brings them.
+        logger.warn(error, "[story-texts] Could not add new DM texts to Roleplay %s", input.chatId);
+      }
+    }
+
     // Save user message — skip for impersonate (no real user message to save)
     if (!input.impersonate && (input.userMessage || input.attachments?.length || input.pendingSpatialTransition)) {
       // Commit game state: lock in the game state the user was seeing
@@ -1894,6 +1927,7 @@ export function createGenerationRunner(
     activeGeneration.backendUrl = localAbortAddress({ ...conn, baseUrl });
 
     startSseReply(reply, { "X-Accel-Buffering": "no" });
+    for (const row of carriedStoryTexts) sendSseEvent(reply, { type: "message_saved", data: row });
     if (currentTurnUserMessage) {
       // Let the client replace its optimistic row before the user can edit it.
       sendSseEvent(reply, { type: "message_saved", data: currentTurnUserMessage });

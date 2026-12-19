@@ -193,6 +193,8 @@ export async function injectConnectedConversationPromptBlocks(args: {
           influenceLines.push(`- ${row.content}`);
           if (
             chatMode !== "roleplay" ||
+            // The story's own texts are in its history (#11157); only an out-of-character chat needs the excerpt.
+            row.inWorld ||
             !withExcerpts.has(row.id) ||
             !(await fromStoryChat(row.sourceChatId, row.anchorMessageId))
           )
@@ -236,10 +238,7 @@ export async function injectConnectedConversationPromptBlocks(args: {
             excerpt.push(`    [${speaker}]: ${clipped.replace(/\s*\n\s*/g, " ")}`);
           }
           if (excerpt.length > 0)
-            influenceLines.push(
-              `  The ${row.inWorld ? "texts" : "messages"} that led to it, for context only (not new events):`,
-              ...excerpt,
-            );
+            influenceLines.push(`  The messages that led to it, for context only (not new events):`, ...excerpt);
         }
         return influenceLines;
       };
