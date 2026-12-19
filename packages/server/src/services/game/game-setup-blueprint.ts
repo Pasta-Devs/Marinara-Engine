@@ -2,6 +2,7 @@
 // tolerantly as it can be: a model writes what it writes, and one value past a cap would otherwise
 // fail the whole parse and drop the blueprint.
 import { z } from "zod";
+import { findMissingGameSetupFields } from "@marinara-engine/shared";
 
 /** A string held to `max` characters: a longer one is cut at the last word that fits, never refused
  *  (one encounter principle over 160 characters dropped a blueprint). */
@@ -103,3 +104,10 @@ export const gameSetupBlueprintSchema = z.object({
     })
     .optional(),
 });
+
+export function validateGameSetupPayload(setupData: Record<string, unknown>): string | null {
+  const missing = findMissingGameSetupFields(setupData);
+  return missing.length > 0
+    ? `Setup generation incomplete — missing: ${missing.join(", ")}. Try again or repair the JSON manually.`
+    : null;
+}

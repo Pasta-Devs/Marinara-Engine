@@ -116,6 +116,7 @@ test("mobile character reordering keeps Settings still and restores scrolling", 
       touchPoints: [{ x: edge.x + edge.width / 2, y: edge.y + edge.height / 2 }],
     });
     await expect(preview).toBeVisible();
+    // A fixed wait: the held drag must not scroll Settings in this time.
     await page.waitForTimeout(200);
     expect(
       await scroller.evaluate((el) => el.scrollTop),

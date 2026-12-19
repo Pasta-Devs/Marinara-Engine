@@ -519,12 +519,14 @@ test("Game spends the sighted pool in order and leaves an overflowed check for t
     expect(extra.gameDiceTurn?.poolOverflow).toBe(1);
 
     // The gate. An overflowed check is left sparse and the client must not roll it live:
-    // doing so would bypass the queue and make the notice below a false statement.
+    // doing so would bypass the queue and make the notice below a false statement. A fixed wait: no roll may
+    // come in this time.
     await page.waitForTimeout(1500);
     expect(liveRolls).toEqual([]);
 
     await page.reload();
     await revealReply(narration, "Count your chances.", "You move along the crates");
+    // The same fixed wait after the reload.
     await page.waitForTimeout(1500);
     expect(liveRolls).toEqual([]);
 

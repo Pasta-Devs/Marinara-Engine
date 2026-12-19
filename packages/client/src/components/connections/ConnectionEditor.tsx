@@ -1407,6 +1407,7 @@ export function ConnectionEditor({
     accountId,
     onSaved,
     t,
+    connectionId,
     connectionDetailId,
     localName,
     localProvider,
@@ -3016,7 +3017,11 @@ export function ConnectionEditor({
         {saveError && <p className="text-xs text-[var(--destructive)]">{saveError}</p>}
         {dirty && (
           <Button
-            onClick={() => void handleSave().catch(() => {})}
+            onClick={() =>
+              void handleSave().catch(() => {
+                // handleSave already put the error in saveError, shown under the fields.
+              })
+            }
             disabled={editorBusy}
             variant="primary"
             className="text-xs disabled:opacity-50"

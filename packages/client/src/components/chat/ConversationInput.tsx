@@ -30,6 +30,7 @@ import { useGenerate } from "../../hooks/use-generate";
 import { useThemedPlaceholder } from "../../hooks/use-themed-placeholder";
 import { useApplyRegex } from "../../hooks/use-apply-regex";
 import { useCreateMessage, useDeleteMessage, useUpdateMessageExtra, useChat, chatKeys } from "../../hooks/use-chats";
+import { invalidateChatMessages, invalidateChatRecords } from "../../lib/chat-keys";
 import { useConnections } from "../../hooks/use-connections";
 import { characterKeys, ensureCharacterAndPersonaLists } from "../../hooks/use-characters";
 import {
@@ -822,7 +823,10 @@ export function ConversationInput({
           prepareUserMessage(text, () =>
             toast.error(localizeUi("ui.chat.chatinput.failedToTranslateMessagePostingOriginal")),
           ),
-        invalidate: () => qc.invalidateQueries({ queryKey: chatKeys.all }),
+        invalidate: (linkedChatIds = []) => {
+          invalidateChatRecords(qc, [activeChatId]);
+          for (const chatId of [activeChatId, ...linkedChatIds]) invalidateChatMessages(qc, chatId);
+        },
         invalidateCharacter: (characterId) => qc.invalidateQueries({ queryKey: characterKeys.detail(characterId) }),
         dismissFeedback: (text) => setFeedback((current) => (current === text ? null : current)),
         characterNames: activeCharacterNames,
@@ -1028,7 +1032,10 @@ export function ConversationInput({
           prepareUserMessage(text, () =>
             toast.error(localizeUi("ui.chat.chatinput.failedToTranslateMessagePostingOriginal")),
           ),
-        invalidate: () => qc.invalidateQueries({ queryKey: chatKeys.all }),
+        invalidate: (linkedChatIds = []) => {
+          invalidateChatRecords(qc, [submittingChatId]);
+          for (const chatId of [submittingChatId, ...linkedChatIds]) invalidateChatMessages(qc, chatId);
+        },
         invalidateCharacter: (characterId) => qc.invalidateQueries({ queryKey: characterKeys.detail(characterId) }),
         dismissFeedback: (text) => setFeedback((current) => (current === text ? null : current)),
         characterNames: activeCharacterNames,
@@ -1993,7 +2000,7 @@ export function ConversationInput({
       {mentionCompletions.length > 0 && (
         <div
           data-chat-input-popup="mentions"
-          className="mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-0 right-0 mb-1 overflow-hidden rounded-xl border border-foreground/10 bg-[var(--card)] shadow-xl backdrop-blur-xl"
+          className="mari-menu mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-0 right-0 mb-1 overflow-hidden"
         >
           {mentionCompletions.map((name, i) => (
             <button
@@ -2018,7 +2025,7 @@ export function ConversationInput({
       {emojiCompletions.length > 0 && (
         <div
           data-chat-input-popup="emoji-completions"
-          className="mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-0 right-0 mb-1 max-h-56 overflow-y-auto rounded-xl border border-foreground/10 bg-[var(--card)] shadow-xl backdrop-blur-xl sm:left-[2%] sm:right-[2%]"
+          className="mari-menu mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-0 right-0 mb-1 max-h-56 overflow-y-auto sm:left-[2%] sm:right-[2%]"
         >
           {emojiCompletions.map((em, i) => (
             <button

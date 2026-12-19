@@ -2694,7 +2694,7 @@ function RoleplaySetupWizard({
           }
         }
       } catch {
-        /* ignore */
+        // The greeting is extra: a broken card or a failed save must not stop adding the character.
       }
     },
     [characters, chat.id, createMessage, queryClient],

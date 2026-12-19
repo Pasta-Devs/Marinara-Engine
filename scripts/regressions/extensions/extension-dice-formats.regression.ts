@@ -5,7 +5,7 @@ import type {
   PersonalClientExtensionRuntime,
   PersonalExtension,
 } from "../../../packages/shared/src/types/personal-extension.js";
-import { browserWorkerSource } from "../../../packages/server/src/routes/personal-extensions.routes.js";
+import { browserWorkerSource } from "../../../packages/server/src/services/extensions/personal-extension-sources.js";
 import {
   listPersonalExtensionDiceFormats,
   registerPersonalExtensionDiceFormat,

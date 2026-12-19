@@ -23,7 +23,7 @@ import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
 import { fileInfoSync, linkInfoSync, readTextFileSync } from "../../platform/files.js";
 import { embeddingPictureFromFile, PictureRetryDelays } from "../embedding-pictures.js";
-import { localEmbed } from "../local-embedder.js";
+import { localEmbed } from "../../platform/local-models/local-embedder.js";
 import {
   calibrateLorebookSimilarity,
   cosineSimilarity,

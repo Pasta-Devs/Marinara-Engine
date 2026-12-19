@@ -905,10 +905,7 @@ export function EmojiPicker({
       initialFocusRef={searchRef}
       panelAttributes={{ "data-emoji-picker": true }}
       // Without the shared fade-in, as before.
-      className={cn(
-        "flex h-[22rem] max-h-[352px] w-[21rem] flex-col overflow-hidden rounded-xl border-foreground/10 animate-none!",
-        popupClassName,
-      )}
+      className={cn("flex h-[22rem] max-h-[352px] w-[21rem] flex-col overflow-hidden animate-none!", popupClassName)}
     >
       {content}
     </Popover>

@@ -3,6 +3,9 @@ import { filterAudioGenerationConnections, matchesAudioGenerationConnectionId } 
 import {
   worldGeneratorReads,
   gameWorldSchema,
+  gameRouteSetupConfigSchema,
+  mergeGameSetupConfigPreservingDynamicPrompt,
+  resolveGameImageDynamicPromptEnabled,
   normalizeGameDifficulty,
   parseWorldKit,
   readWorldSnapshot,
@@ -34,6 +37,30 @@ import { generationLevelLabel } from "./generation-level-label";
 
 export const GAME_SETUP_SHARE_FORMAT = "marinara-game-setup";
 export const GAME_SETUP_SHARE_VERSION = 1;
+
+/** A reopened game uses its latest voice, including an explicit reset, over the creation snapshot. */
+export function setupGmVoice(value: unknown, initialVoice?: unknown): GameSetupConfig["gmVoice"] | null {
+  const voice = gameRouteSetupConfigSchema.shape.gmVoice.safeParse(value === undefined ? initialVoice : value);
+  return voice.success ? (voice.data ?? null) : null;
+}
+
+/** World creation retries keep the saved world inputs. Only a local edit can replace the Journal voice. */
+export function reopenedGameSetupMetadata(
+  stored: Partial<GameSetupConfig>,
+  submitted: GameSetupConfig,
+  hasExistingGameWorld: boolean,
+  gmVoiceEdited: boolean,
+) {
+  const setup = hasExistingGameWorld ? mergeGameSetupConfigPreservingDynamicPrompt(stored, submitted) : stored;
+  const gameSetupConfig = { ...setup, gmVoice: gmVoiceEdited ? submitted.gmVoice : stored.gmVoice };
+  return {
+    gameSetupConfig,
+    ...(gmVoiceEdited ? { gameGmVoice: submitted.gmVoice ?? null } : {}),
+    ...(hasExistingGameWorld
+      ? { gameImageDynamicPromptEnabled: resolveGameImageDynamicPromptEnabled(gameSetupConfig) }
+      : {}),
+  };
+}
 
 export interface GameSetupShareLabels {
   experienceName?: string;
@@ -421,6 +448,8 @@ function parseShareConfig(value: unknown): GameSetupConfig {
 
 function normalizeShareConfig(config: GameSetupConfig): GameSetupConfig {
   let normalized = { ...config, difficulty: normalizeGameDifficulty(config.difficulty) };
+  // A GM voice can change where narration is sent. Keep it local on both export and import.
+  delete normalized.gmVoice;
   if (config.spatialMapDraftSize !== undefined || config.spatialMapTargetLocationCount !== undefined) {
     const options = resolveGameSpatialMapDraftOptions(config.spatialMapDraftSize, config.spatialMapTargetLocationCount);
     normalized = {

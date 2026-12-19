@@ -7855,6 +7855,27 @@ function carriesContestDc862(document: unknown): boolean {
   });
 }
 
+/** Builder grant chains (1.871): an `entries.add` or `entries.choose` grant whose entries' own grants apply
+ *  (`applyGrants`), an `entries.add` grant that `stacks`, or a training grant that raises earlier choices
+ *  (`trained.fromChoices`). A `$comment` is dropped before the ruleset is read, so what one holds is never a
+ *  key. */
+function carriesGrantChains871(value: unknown, depth = 0): boolean {
+  if (!value || depth > 40) return false;
+  if (Array.isArray(value)) return value.some((one) => carriesGrantChains871(one, depth + 1));
+  const record = plainRecord(value);
+  if (!record) return false;
+  const grants = plainRecord(record.grants);
+  if (grants) {
+    if (plainRecord(grants.trained)?.fromChoices !== undefined) return true;
+    const entries = plainRecord(grants.entries);
+    const given = (list: unknown, keys: string[]) =>
+      Array.isArray(list) && list.some((one) => keys.some((key) => plainRecord(one)?.[key] !== undefined));
+    if (given(entries?.add, ["applyGrants", "stacks"]) || given(entries?.choose, ["applyGrants"])) return true;
+  }
+  const { $comment: _comment, ...read } = record;
+  return featureValues(read).some((one) => carriesGrantChains871(one, depth + 1));
+}
+
 /** A bestiary creature's wild-encounter keys (1.863): `habitats` or `wild` on a catalog entry's `creature`. A
  *  `$comment` is dropped before the ruleset is read, so what one holds is never a key. */
 function carriesCreatureWild863(value: unknown, depth = 0): boolean {
@@ -8721,7 +8742,7 @@ function capabilityPackageInstallIssueFor(
   if (!declaresApi(76) && (economy || emptyBudget)) {
     return "A ruleset whose conditions change the action economy, or with a budget of no count, requires schemaVersion 2 and capabilityApi 1.76 or newer";
   }
-  // Sheet migrations, 1.77 (C6e-0): a new key on the strict sheet.
+  // Sheet migrations, 1.77: a new key on the strict sheet.
   if (!declaresApi(77) && plainRecord(ruleset?.sheet)?.migrations !== undefined) {
     return "A ruleset whose sheet says how older sheets read on it requires schemaVersion 2 and capabilityApi 1.77 or newer";
   }
@@ -8735,11 +8756,11 @@ function capabilityPackageInstallIssueFor(
   if (!declaresApi(77) && sharedRest) {
     return "A ruleset whose rest shares a pool group's fraction requires schemaVersion 2 and capabilityApi 1.77 or newer";
   }
-  // Starting gear, 1.78 (P1-6): a new key on the strict items block.
+  // Starting gear, 1.78: a new key on the strict items block.
   if (!declaresApi(78) && plainRecord(ruleset?.items)?.startingGear !== undefined) {
     return "A ruleset with starting gear requires schemaVersion 2 and capabilityApi 1.78 or newer";
   }
-  // Seller honesty, 1.79 (P1-7): risky items and fakes in any catalog, and a seller that is not honest.
+  // Seller honesty, 1.79: risky items and fakes in any catalog, and a seller that is not honest.
   const sellers = plainRecord(plainRecord(ruleset?.items)?.market)?.sellers;
   const dishonest = Array.isArray(sellers) && sellers.some((seller) => plainRecord(seller)?.honest !== undefined);
   if (!declaresApi(79) && (carriesHonesty || dishonest)) return HONESTY_ISSUE;
@@ -9026,6 +9047,19 @@ function capabilityPackageInstallIssueFor(
     plainRecord(plainRecord(plainRecord(ruleset)?.combat)?.economy)?.movementCosts !== undefined
   ) {
     return 'A ruleset whose walking costs an action ("economy.movementCosts") requires schemaVersion 2 and capabilityApi 1.864 or newer';
+  }
+  // Gathering and recipes for the world map, 1.870: strict keys on `items`, which only the ruleset itself writes.
+  const items870 = plainRecord(plainRecord(ruleset)?.items);
+  if (!declaresApi(870) && (items870?.gathering !== undefined || items870?.recipes !== undefined)) {
+    return 'A ruleset with gathering lines ("items.gathering") or recipes ("items.recipes") requires schemaVersion 2 and capabilityApi 1.870 or newer';
+  }
+  // Supplies, 1.873: a strict key on `items`, which only the ruleset itself writes.
+  if (!declaresApi(873) && items870?.supplies !== undefined) {
+    return 'A ruleset with supplies ("items.supplies") requires schemaVersion 2 and capabilityApi 1.873 or newer';
+  }
+  // Builder grant chains, 1.871: strict keys on a catalog entry's grants, inline or in a catalog file.
+  if (!declaresApi(871) && inRulesetOrCatalogs(carriesGrantChains871)) {
+    return 'A ruleset whose builder grants apply the given entries\' own grants ("applyGrants"), give an entry once per source ("stacks") or raise earlier choices ("fromChoices") requires schemaVersion 2 and capabilityApi 1.871 or newer';
   }
   if (!declaresApi(220) && carriesBorrowedCatalog215(ruleset)) {
     return "A ruleset with a catalog borrowed from another ruleset requires schemaVersion 2 and capabilityApi 1.220 or newer";

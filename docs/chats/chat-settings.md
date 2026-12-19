@@ -60,7 +60,7 @@ Which sections you see depends on the chat mode. The **Impersonate** section is 
 - **Connected chats**: Links a chat to another. See [Connected Chats](connected-chats.md).
 - **Lorebooks**: Attaches world facts. See [Lorebooks Overview](../lorebooks/overview.md).
 - **Summaries**: Reviews and creates summaries. See [Memory Recall and Chat Summaries](../agents/memory.md#summaries-in-roleplay). (Where summaries apply.)
-- **Active context**: Shows the lorebooks and context active in this chat. See [Token Budgets and Recursion](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context).
+- **Active context**: Shows the lorebooks, Chat Summary entries and other context active in this chat. See [Token Budgets and Recursion](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context) and [See which summaries a reply used](../agents/memory.md#see-which-summaries-a-reply-used).
 - **Agents**: Turns on helpers. See [Agents: AI Helpers for Your Chats](../agents/agents-overview.md).
 - **Agent activity**: Shows what agents did. Re-run trackers, retry or stop agents, clear trackers. See [Agent activity](../roleplay/getting-started.md#agent-activity). (Roleplay, with agents or Advanced Memory on.)
 - **Author's Notes**: A note the model reads every turn. See [Author's Notes](../roleplay/getting-started.md#authors-notes). (Roleplay.)

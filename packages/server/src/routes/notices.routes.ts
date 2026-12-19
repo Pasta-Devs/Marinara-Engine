@@ -9,7 +9,7 @@ import { getMarinaraNoticesUrlSetting, isMarinaraNoticesEnabled } from "../confi
 import { isAdminAuthorized } from "../middleware/privileged-gate.js";
 import { getRequestAccess } from "../middleware/ip-allowlist.js";
 import { isBasicAuthSatisfied } from "../middleware/basic-auth.js";
-import { compareVersions } from "./updates.routes.js";
+import { compareVersions } from "../services/updates/update-check.js";
 import { MARINARA_NOTICES_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { createDispatcher } from "../utils/security.js";
 import { createNoticesHostLookup } from "../platform/notices-host-lookup.js";

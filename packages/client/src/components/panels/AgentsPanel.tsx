@@ -136,6 +136,7 @@ import { useConnections } from "../../hooks/use-connections";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { Select } from "../ui/Select";
 import { PanelSection } from "../ui/PanelSection";
+import { IconPacksSection } from "./IconPacksSection";
 import { PanelVirtualList } from "./PanelVirtualList";
 import { COARSE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { isJsonRecord } from "@marinara-engine/shared";
@@ -1493,6 +1494,7 @@ export function AgentsPanel() {
       )}
 
       <TilePacksSection />
+      <IconPacksSection />
 
       {selectionMode && (
         <SelectionActionBar

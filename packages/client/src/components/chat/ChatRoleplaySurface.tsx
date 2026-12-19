@@ -44,10 +44,19 @@ import {
   type WardrobeSpriteLink,
   type ChatSummaryContextSources,
 } from "@marinara-engine/shared";
-import { BookOpen, FileText, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, User, Puzzle } from "lucide-react";
+import {
+  BookOpen,
+  FileText,
+  ChevronUp,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  User,
+  Puzzle,
+  ScrollText,
+} from "lucide-react";
 import { cn } from "../../lib/utils";
 import { useRenderTimer } from "../../lib/perf-diagnostics";
-import { getConnectedChatDisplayName } from "../../lib/chat-display";
 import { playConfiguredNotificationPing } from "../../lib/notification-sound";
 import { rememberBoundedSetValue } from "../../lib/bounded-set";
 import { useChatContextMenuActions } from "./ChatContextQuickPickers";
@@ -76,7 +85,14 @@ import {
 import { useGameStateStore } from "../../stores/game-state.store";
 import { useChatComposerFocused, useChatKeyboardOpen } from "../../hooks/use-visual-viewport-chat-bottom";
 import { useChatRowsMeasured } from "../../hooks/use-chat-rows-measured";
-import { useActiveLorebookEntries, useLorebooks } from "../../hooks/use-lorebooks";
+import {
+  activeChatSummaryCount,
+  hasActiveChatSummaryContent,
+  useActiveChatSummaries,
+  useActiveLorebookEntries,
+  useLorebooks,
+} from "../../hooks/use-lorebooks";
+import { requestChatSummaryOpen } from "../../lib/chat-floating-ui-events";
 import { usePresetFull, usePresets } from "../../hooks/use-presets";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
@@ -258,6 +274,10 @@ const AuthorNotesPanel = lazy(async () => {
 const ActiveLorebookEntriesContent = lazy(async () => {
   const module = await import("./ChatRoleplayPanels");
   return { default: module.ActiveLorebookEntriesContent };
+});
+const ActiveChatSummaryContent = lazy(async () => {
+  const module = await import("./ActiveChatSummaryContent");
+  return { default: module.ActiveChatSummaryContent };
 });
 
 /** Warms the parts a roleplay chat shows when it opens, so the first open needs no second round of downloads. */
@@ -694,7 +714,7 @@ function resolveChatSummaryInjectionHintKey(
   return "chat.summary.injectionHint.disabledGroup";
 }
 
-/** Roleplay's Active Context: the cards, lorebooks and preset in use (a Chat Settings drawer). */
+/** Roleplay's Active Context: the cards, lorebooks, Chat Summary entries and preset in use (a Chat Settings drawer). */
 function ActiveContextLinksPanel({
   chat,
   chatMeta,
@@ -713,6 +733,7 @@ function ActiveContextLinksPanel({
     chat?.id ?? null,
     !!chat?.id,
   );
+  const { data: activeChatSummaries } = useActiveChatSummaries(chat?.id ?? null, !!chat?.id);
 
   if (!chat) return null;
 
@@ -735,11 +756,13 @@ function ActiveContextLinksPanel({
     current.push(entry);
     triggeredEntriesByLorebook.set(entry.lorebookId, current);
   }
+  const showChatSummary = hasActiveChatSummaryContent(activeChatSummaries);
   const hasLinks =
     characterIds.length > 0 ||
     visibleLorebookIds.length > 0 ||
     triggeredEntries.length > 0 ||
     skippedLorebookEntries.length > 0 ||
+    showChatSummary ||
     !!promptPresetId;
 
   if (!hasLinks) {
@@ -752,6 +775,7 @@ function ActiveContextLinksPanel({
   const openCharacter = (id: string) => useUIStore.getState().openCharacterDetail(id);
   const openLorebook = (id: string) => useUIStore.getState().openLorebookDetail(id);
   const openPreset = (id: string) => useUIStore.getState().openPresetDetail(id);
+  const summaryCharacters = chatCharIds.map((id) => ({ id, name: characterMap.get(id)?.name ?? id }));
 
   const itemClassName =
     "marinara-chat-popover__item flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-[var(--marinara-chat-chrome-panel-text)] transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg-hover)] hover:text-[var(--marinara-chat-chrome-highlight-text)]";
@@ -784,6 +808,17 @@ function ActiveContextLinksPanel({
             </button>
           );
         })}
+        {showChatSummary && activeChatSummaries && (
+          <button type="button" className={itemClassName} onClick={() => requestChatSummaryOpen(chat.id)}>
+            <ScrollText size="0.8125rem" className={iconClassName} />
+            <span className="min-w-0 flex-1 truncate">{t("chat.settings.summary")}</span>
+            {(activeChatSummaries.status !== "estimate" || activeChatSummaries.entries.length > 0) && (
+              <span className="shrink-0 text-[0.625rem] text-foreground/45">
+                {t("chat.toolbar.summaryInUse", { count: activeChatSummaryCount(activeChatSummaries) })}
+              </span>
+            )}
+          </button>
+        )}
         {(activeLorebookScanLoading || visibleLorebookIds.length > 0) && (
           <div className="mt-2 border-t border-[var(--marinara-chat-chrome-panel-divider)] pt-2">
             <Suspense
@@ -795,6 +830,13 @@ function ActiveContextLinksPanel({
               }
             >
               <ActiveLorebookEntriesContent chatId={chat.id} />
+            </Suspense>
+          </div>
+        )}
+        {showChatSummary && (
+          <div className="mt-2 border-t border-[var(--marinara-chat-chrome-panel-divider)] pt-2">
+            <Suspense fallback={null}>
+              <ActiveChatSummaryContent chatId={chat.id} characters={summaryCharacters} />
             </Suspense>
           </div>
         )}
@@ -838,7 +880,8 @@ function RoleplayDrawerLoading({ label }: { label: string }) {
 type RoleplaySurfaceProps = {
   activeChatId: string;
   chat: ChatData | null | undefined;
-  allChats: Array<{ id: string; name: string; metadata?: string | Record<string, unknown> | null }> | undefined;
+  /** The linked chat's name, when this chat is linked to another. */
+  connectedChatName: string | undefined;
   chatMeta: Record<string, any>;
   chatMode: string;
   isRoleplay: boolean;
@@ -976,7 +1019,7 @@ type RoleplaySurfaceProps = {
 export function ChatRoleplaySurface({
   activeChatId,
   chat,
-  allChats,
+  connectedChatName,
   chatMeta,
   chatMode,
   isRoleplay,
@@ -1164,9 +1207,6 @@ export function ChatRoleplaySurface({
   const streamedMessageId = useChatStore((s) => s.streamedMessageIds.get(activeChatId) ?? null);
   const hasMobileDraftInput = useChatStore((s) => phoneLayout && s.hasCurrentInput);
   const hasLiveStream = isStreaming;
-  const linkedChatName = chat?.connectedChatId
-    ? getConnectedChatDisplayName(allChats?.find((c) => c.id === chat.connectedChatId))
-    : undefined;
   const chatBackgroundBlur = useUIStore((s) => s.chatBackgroundBlur);
   // The stock black backdrop is a dark-mode default; in Light mode the theme's own background shows instead.
   const lightTheme = useUIStore((s) => s.theme === "light");
@@ -2789,7 +2829,7 @@ export function ChatRoleplaySurface({
       ))}
       {chat?.connectedChatId && (
         <ChatConnectedChatWindow
-          name={linkedChatName}
+          name={connectedChatName}
           onSwitch={() => useChatStore.getState().setActiveChatId(chat.connectedChatId!)}
           phoneSlot={phoneSlotOffset}
         />

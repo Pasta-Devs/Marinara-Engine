@@ -7,6 +7,7 @@ import { Check, FileImage, Folder, FolderOpen, Minus, MoreHorizontal } from "luc
 import type { TreeNode } from "../../hooks/use-game-assets";
 import type { GameAssetSelectionStatus } from "../../lib/game-asset-selection";
 import { formatBytes, formatDate } from "../../lib/format";
+import { activateRowFromKey } from "../../lib/activate-row-from-key";
 import { gameAssetFileUrl } from "../../lib/game-asset-urls";
 import { CATEGORY_ICONS } from "./constants";
 import { FileIcon, isImage } from "./utils";
@@ -158,11 +159,19 @@ export function AssetGrid({
             return (
               <div
                 key={node.path}
+                role="button"
+                tabIndex={0}
                 onContextMenu={(e) => onContextMenu(e, node)}
                 onClick={() => {
                   if (node.type === "folder") onNavigateFolder(node.path);
                   else onSelectFile(node);
                 }}
+                onKeyDown={(event) =>
+                  activateRowFromKey(event, () => {
+                    if (node.type === "folder") onNavigateFolder(node.path);
+                    else onSelectFile(node);
+                  })
+                }
                 className={
                   kitFolders
                     ? cn("ov-ga__card group", isSelected && "is-selected", node.type === "folder" && "is-folder")
@@ -287,11 +296,19 @@ export function AssetGrid({
         return (
           <div
             key={node.path}
+            role="button"
+            tabIndex={0}
             onContextMenu={(e) => onContextMenu(e, node)}
             onClick={() => {
               if (node.type === "folder") onNavigateFolder(node.path);
               else onSelectFile(node);
             }}
+            onKeyDown={(event) =>
+              activateRowFromKey(event, () => {
+                if (node.type === "folder") onNavigateFolder(node.path);
+                else onSelectFile(node);
+              })
+            }
             className={
               `group grid ${gridColsClass} items-center gap-3 rounded-lg px-3 py-2 transition-colors ` +
               (isSelected ? "bg-[var(--primary)]/10" : "hover:bg-[var(--accent)]")

@@ -76,7 +76,10 @@ assert.equal(
   "A missing selected character identity must not fall back to the global Persona",
 );
 
-const generateSource = readFileSync(join(repositoryRoot, "packages/server/src/routes/generate.routes.ts"), "utf8");
+const generateSource = readFileSync(
+  join(repositoryRoot, "packages/server/src/services/generation/run-generation.ts"),
+  "utf8",
+);
 const dryRunSource = readFileSync(
   join(repositoryRoot, "packages/server/src/services/generation/dry-run/prepare-dry-run.ts"),
   "utf8",
@@ -99,7 +102,7 @@ const markerExpanderSource = readFileSync(
   "utf8",
 );
 const extensionSource = readFileSync(
-  join(repositoryRoot, "packages/server/src/routes/personal-extensions.routes.ts"),
+  join(repositoryRoot, "packages/server/src/services/extensions/personal-extension-sources.ts"),
   "utf8",
 );
 const chatAreaSource = readFileSync(join(repositoryRoot, "packages/client/src/components/chat/ChatArea.tsx"), "utf8");

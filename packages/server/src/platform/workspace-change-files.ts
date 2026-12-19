@@ -346,8 +346,9 @@ export function readWorkspaceText(path: string) {
   return readFile(path, "utf8");
 }
 
-export function writeWorkspaceText(path: string, text: string) {
-  return writeFile(path, text, "utf8");
+/** A new file gets `mode` (as the umask allows); an existing file keeps its own. */
+export function writeWorkspaceText(path: string, text: string, mode?: number) {
+  return writeFile(path, text, mode === undefined ? "utf8" : { encoding: "utf8", mode });
 }
 
 export function removeWorkspaceFile(path: string) {

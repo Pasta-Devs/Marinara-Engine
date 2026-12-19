@@ -155,6 +155,7 @@ function formatPeekTrackerContextBlock(args: {
   activeAgentIds: string[];
   characterFieldsOff: readonly CharacterTrackerField[];
   personaFieldSettings: Awaited<ReturnType<typeof loadPersonaStatsFieldSettings>>;
+  presentRange?: string | null;
 }): string | null {
   return buildCommittedTrackerContextBlock({
     chatEnableAgents: args.chatEnableAgents,
@@ -165,16 +166,22 @@ function formatPeekTrackerContextBlock(args: {
     wrapFormat: args.wrapFormat,
     characterFieldsOff: args.characterFieldsOff,
     personaFieldSettings: args.personaFieldSettings,
+    presentRange: args.presentRange,
   });
 }
 
-function toPeekPromptMessages(
-  messages: Array<{
-    role: "system" | "user" | "assistant";
-    content: string;
-    contextKind?: "prompt" | "history" | "injection";
-  }>,
-): Array<{ role: string; content: string }> {
+type PeekMessage = {
+  role: "system" | "user" | "assistant";
+  content: string;
+  contextKind?: "prompt" | "history" | "injection";
+};
+
+function insertPeekContextBlock(messages: PeekMessage[], content: string | null): void {
+  if (!content) return;
+  messages.splice(findTrackerContextInsertIndex(messages), 0, { role: "user", content, contextKind: "injection" });
+}
+
+function toPeekPromptMessages(messages: PeekMessage[]): Array<{ role: string; content: string }> {
   return appendNonLeadingSystemMessagesToLastUser(messages).map((message) => ({
     role: message.role,
     content: message.content,
@@ -986,6 +993,8 @@ export async function peekChatPrompt(
                 }),
               })
             : null;
+        // Like a reply: the present message range goes in the context block before the newest message.
+        const presentRange = activeChatSummaryLayout?.presentRange ?? null;
         const activeChatSummaryReaders =
           activeChatSummary || activeChatSummaryLayout
             ? mergedChatSummaryReaders({
@@ -1016,7 +1025,10 @@ export async function peekChatPrompt(
             resolveContent: resolvePromptMacros,
             resolveDecisions: lorebookDecisions,
           });
-          let messages: Parameters<typeof toPeekPromptMessages>[0] = [...mappedMessages];
+          let messages: Parameters<typeof toPeekPromptMessages>[0] = mappedMessages.map((message) => ({
+            ...message,
+            contextKind: "history" as const,
+          }));
           // The character cards and persona a send adds when no preset places them, with the send's own helper.
           injectIdentityFallbackMessages({
             messages: messages as GenerationPromptMessage[],
@@ -1060,6 +1072,17 @@ export async function peekChatPrompt(
             undefined,
             activeChatSummaryReaders,
             activeChatSummaryLayout,
+          );
+          insertPeekContextBlock(
+            messages,
+            buildCommittedTrackerContextBlock({
+              chatEnableAgents: false,
+              activeAgentIds: [],
+              latestGameState: null,
+              chatMetadata: chatMeta,
+              wrapFormat: normalizePromptWrapFormat(null),
+              presentRange,
+            }),
           );
           await withPackageContext(messages, lorebookResult);
           return {
@@ -1371,7 +1394,6 @@ export async function peekChatPrompt(
               if (personaFields.scenario && !alreadyInPrompt(personaFields.scenario))
                 fieldParts.push(wrapContent(resolvePromptMacros(personaFields.scenario), "scenario", wrapFormat, 2));
             }
-            // Include enabled RPG attributes
             if (personaStats?.rpgStats?.enabled) {
               fieldParts.push(
                 wrapContent(
@@ -1422,7 +1444,7 @@ export async function peekChatPrompt(
           impersonate: false,
           impersonateBlockAgents: false,
         });
-        if (chatEnableAgents && activeAgentIds.length > 0) {
+        if ((chatEnableAgents && activeAgentIds.length > 0) || presentRange) {
           const [gameSnapshot, beholderRun, characterFieldsOff] = await Promise.all([
             readGameSnapshot(),
             activeAgentIds.includes("beholder")
@@ -1440,15 +1462,9 @@ export async function peekChatPrompt(
             activeAgentIds,
             characterFieldsOff,
             personaFieldSettings,
+            presentRange,
           });
-
-          if (contextBlock) {
-            assembled.messages.splice(findTrackerContextInsertIndex(assembled.messages), 0, {
-              role: "user",
-              content: contextBlock,
-              contextKind: "injection",
-            });
-          }
+          insertPeekContextBlock(assembled.messages, contextBlock);
         }
 
         await withPackageContext(assembled.messages, assembled.lorebookScanResult, wrapFormat);

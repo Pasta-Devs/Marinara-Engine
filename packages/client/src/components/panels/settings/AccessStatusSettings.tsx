@@ -172,7 +172,7 @@ export function AdminAccessHeading() {
         align="center"
         role="dialog"
         aria-label={helpLabel}
-        className="w-62 bg-[var(--popover)] px-3 py-2 text-xs leading-relaxed font-normal text-[var(--popover-foreground)]"
+        className="w-62 px-3 py-2 text-xs leading-relaxed font-normal"
       >
         <p>
           <Trans

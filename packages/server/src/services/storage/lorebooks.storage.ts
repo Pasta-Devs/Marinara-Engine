@@ -1078,7 +1078,6 @@ export function createLorebooksStorage(db: DB) {
           if (activeLorebookMatchesFilters(b, filters)) return true;
           // Belongs to one of the active characters or the player, by either link list (#10015)
           if (lorebookLinkedToCards(b, [...(filters.characterIds ?? []), filters.personaId])) return true;
-          // Belongs to this chat
           if (b.chatId && b.chatId === filters.chatId) return true;
           return false;
         });

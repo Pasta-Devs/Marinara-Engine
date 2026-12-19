@@ -52,7 +52,13 @@ const settingsPanelSource = readSource("../../../packages/client/src/components/
 const clientHooksSource = readSource("../../../packages/client/src/hooks/use-personal-extensions.ts");
 const clientImportSource = readSource("../../../packages/client/src/lib/personal-extension-import.ts");
 const localizationSource = readSource("../../../packages/client/src/localization/locales/en.json");
-const routeSource = readSource("../../../packages/server/src/routes/personal-extensions.routes.ts");
+const routeSource = [
+  "../../../packages/server/src/routes/personal-extensions.routes.ts",
+  "../../../packages/server/src/services/extensions/personal-extension-sources.ts",
+  "../../../packages/server/src/services/extensions/personal-extension-context.ts",
+]
+  .map(readSource)
+  .join("\n");
 const runtimeSource = readSource(
   "../../../packages/server/src/services/extensions/personal-server-extension-runtime.ts",
 );
@@ -514,7 +520,7 @@ try {
 // sandbox (e.g. reintroduce innerHTML or leak DOM/network to the extension).
 {
   const { browserWorkerSource, fullPageExtensionSource, sandboxDocument } =
-    await import("../../../packages/server/src/routes/personal-extensions.routes.js");
+    await import("../../../packages/server/src/services/extensions/personal-extension-sources.js");
   const uiExtension = {
     id: "ui-demo",
     name: "UI Demo",
@@ -900,7 +906,7 @@ try {
   assert.equal(fullPageDocument.documentElement.dataset.fullPageProof, undefined);
 
   const { createPersonalExtensionRecordContext } =
-    await import("../../../packages/server/src/routes/personal-extensions.routes.js");
+    await import("../../../packages/server/src/services/extensions/personal-extension-context.js");
   const recordContext = createPersonalExtensionRecordContext({
     capabilities: ["read_active_characters", "read_active_persona"],
     characters: [

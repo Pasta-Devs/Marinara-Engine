@@ -9,6 +9,7 @@ import { useState, useRef, useCallback, useEffect, useMemo, type ReactNode } fro
 import { AvatarImage } from "../characters/AvatarImage";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
+import { activateRowFromKey } from "../../lib/activate-row-from-key";
 import {
   fetchAllPersonaPages,
   flattenPersonaPages,
@@ -892,17 +893,12 @@ export function PersonasPanel() {
                       }
                       openPersonaDetail(pid);
                     }}
-                    onKeyDown={(e) => {
-                      if (e.target !== e.currentTarget) return;
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        if (selectionMode) {
-                          toggleSelection(pid);
-                          return;
-                        }
-                        openPersonaDetail(pid);
-                      }
-                    }}
+                    onKeyDown={(event) =>
+                      activateRowFromKey(event, () => {
+                        if (selectionMode) toggleSelection(pid);
+                        else openPersonaDetail(pid);
+                      })
+                    }
                     draggable={nativePersonaDragEnabled}
                     onContextMenu={(event) => {
                       if (personaContextMenu.open(event, { id: pid, name: p.name })) return;
@@ -1232,6 +1228,14 @@ export function PersonasPanel() {
                   openPersonaDetail(persona.id);
                 }
               }}
+              onKeyDown={(event) =>
+                activateRowFromKey(event, () => {
+                  if (selectionMode) toggleSelection(persona.id);
+                  else openPersonaDetail(persona.id);
+                })
+              }
+              role="button"
+              tabIndex={0}
               draggable={nativePersonaDragEnabled}
               onContextMenu={(event) => {
                 if (personaContextMenu.open(event, { id: persona.id, name: persona.name })) return;

@@ -14,7 +14,7 @@ import {
   keepPartyTemperaments,
   withCardTemperament,
 } from "../../packages/server/src/services/game/party-temperament.service.js";
-import { applyGeneratedGameCharacterCards } from "../../packages/server/src/routes/game.routes.js";
+import { applyGeneratedGameCharacterCards } from "../../packages/server/src/services/game/game-party-roster.js";
 
 const unit = (id: string, aiHints?: Parameters<typeof withKeptTemperament>[0]) => ({
   id,

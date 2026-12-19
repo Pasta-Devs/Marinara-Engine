@@ -17,7 +17,7 @@ const picker = read("../../packages/client/src/components/connections/Connection
 const access = read("../../packages/client/src/components/modals/create-connection/AccessStep.tsx");
 const connections = read("../../packages/server/src/routes/connections.routes.ts");
 const presence = read("../../packages/server/src/routes/generate/conversation-presence-runtime.ts");
-const generation = read("../../packages/server/src/routes/generate.routes.ts");
+const generation = read("../../packages/server/src/services/generation/run-generation.ts");
 const services = read("../../packages/client/src/components/modals/create-connection/shared.tsx");
 const models = read("../../packages/client/src/components/modals/create-connection/ModelsStep.tsx");
 

@@ -398,7 +398,7 @@ export function LorebookEditor() {
   const lorebooksQuery = useLorebooks();
   const { data: rawLorebooks } = lorebooksQuery;
   const { data: rawEntries, refetch: refetchEntries } = useLorebookEntries(lorebookId);
-  const { data: rawFolders } = useLorebookFolders(lorebookId);
+  const { data: rawFolders, isError: foldersFailed } = useLorebookFolders(lorebookId);
   const { data: rawCharacters } = useCharacters();
   const { data: rawPersonas } = usePersonas();
   const updateLorebook = useUpdateLorebook();
@@ -1307,24 +1307,44 @@ export function LorebookEditor() {
     [entries, folders, lorebookId, overhaulMobile],
   );
 
-  // Open the entry an opener asked for, e.g. one just made from selected chat text (#6899). Read from the store, not
-  // once at mount, so Ctrl+K to an entry (or "Add to lorebook") also works while this lorebook is already open
-  // (QC Nov 22 AX3).
-  const initialEntryId = useUIStore((s) => s.lorebookDetailInitialEntryId);
+  // Open the entry an opener asked for, e.g. one just made from selected chat text (#6899) or an Active Context row.
+  // The editor stays mounted while it is open, so it watches the request and clears it once handled: asking again,
+  // for this lorebook or another one, is then a new request it sees (#11134).
+  const requestedEntryId = useUIStore((s) => s.lorebookDetailInitialEntryId);
+  // The open entry drawer's unsaved form (Professor Mari's review and the leave gate read it too).
+  const entryDraftRef = useRef<LorebookEntryDraft | null>(null);
+  // A jump that waited for a save runs with the editor as it is then, not as it was when the save began.
+  const jumpToEntryRef = useRef(jumpToEntry);
+  jumpToEntryRef.current = jumpToEntry;
   useEffect(() => {
-    if (!initialEntryId || isLoading || !entries.some((entry) => entry.id === initialEntryId)) return;
-    useUIStore.getState().consumeLorebookInitialEntry();
-    jumpToEntry(initialEntryId);
-  }, [entries, initialEntryId, isLoading, jumpToEntry]);
-  // F7: a deep link (e.g. the reply checkup's "lorebook budget" row) asked for a specific Overview field.
-  const initialFieldRef = useRef(useUIStore.getState().lorebookDetailInitialField);
+    const target = requestedEntryId ? entries.find((entry) => entry.id === requestedEntryId) : undefined;
+    // An entry in a folder waits for the folders too, or a collapsed parent would keep it hidden. If they fail to
+    // load, it jumps anyway rather than leave the request waiting.
+    if (!target || isLoading || (target.folderId && !rawFolders && !foldersFailed)) return;
+    useUIStore.setState({ lorebookDetailInitialEntryId: null });
+    // Opening another entry closes the open one's drawer, so save its edits first. If they don't save, stay on it:
+    // the drawer keeps the draft for another try.
+    const draft = entryDraftRef.current;
+    if (!draft || draft.entryId === target.id) {
+      jumpToEntry(target.id);
+      return;
+    }
+    void draft.flush().then((saved) => {
+      if (saved && useUIStore.getState().lorebookDetailId === lorebookId) jumpToEntryRef.current(target.id);
+    });
+  }, [entries, foldersFailed, isLoading, jumpToEntry, lorebookId, rawFolders, requestedEntryId]);
+  // A deep link (e.g. the reply checkup's "lorebook budget" row) asked for a specific Overview field. Watched and
+  // cleared like the entry request above, so an editor that is already open still moves to it (#11134).
+  const requestedField = useUIStore((s) => s.lorebookDetailInitialField);
   useEffect(() => {
-    const field = initialFieldRef.current;
-    if (!field || isLoading || activeTab !== "overview") return;
-    initialFieldRef.current = null;
-    const target = contentRef.current?.querySelector<HTMLElement>(`[data-lorebook-field="${CSS.escape(field)}"]`);
-    if (target) scrollToElement(target);
-  }, [activeTab, isLoading, contentRef, scrollToElement]);
+    if (!requestedField || isLoading) return;
+    const target = contentRef.current?.querySelector<HTMLElement>(
+      `[data-lorebook-field="${CSS.escape(requestedField)}"]`,
+    );
+    if (!target) return;
+    useUIStore.setState({ lorebookDetailInitialField: null });
+    scrollToElement(target);
+  }, [requestedField, isLoading, contentRef, scrollToElement]);
   const entryNameById = useMemo(() => new Map(entries.map((entry) => [entry.id, entry.name])), [entries]);
   const activeChatForTest = useMemo(
     () =>
@@ -2102,7 +2122,6 @@ export function LorebookEditor() {
   // Prof. Mari and the lorebook's fields, as in the Character editor. An entry's fields anchor as
   // `entries.<entryId>.<key>` and belong to the entry's own record, so the entries are members here.
   const entryIds = useMemo(() => new Set(entries.map((entry) => entry.id)), [entries]);
-  const entryDraftRef = useRef<LorebookEntryDraft | null>(null);
   // A field of a closed entry: open the entry first (clears the search, unfolds its folders).
   const mariRevealPath = useUIStore((s) => s.mariRevealField?.path);
   const revealEntryId = mariRevealPath ? /^entries\.([^.]+)\./.exec(mariRevealPath)?.[1] : undefined;

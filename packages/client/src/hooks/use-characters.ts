@@ -13,7 +13,6 @@ import { api, ApiError } from "../lib/api-client";
 import { forgetDeletedEditorItem } from "./use-editor-leave-save";
 import { closeSpriteGeneratorsFor } from "../components/ui/SpriteGeneratorHost";
 import { isSpriteImageFile } from "../lib/sprite-folder-import";
-import { chatKeys } from "./use-chats";
 import { regexKeys } from "./use-regex-scripts";
 import { applyGroupEdits, type CachedGroup, type GroupEdit } from "../lib/character-group-cache";
 import {
@@ -59,6 +58,7 @@ import type { GalleryTagKind } from "@marinara-engine/shared";
 import { galleryImageUploadForm, type GalleryImageUploadInput } from "../lib/gallery-image-upload";
 import { commitFolderParent, withPendingParents, type PendingFolderMove } from "../lib/folder-tree";
 import { readBlobAsDataUrl } from "../lib/read-file";
+import { invalidateChatRecords } from "../lib/chat-keys";
 export type { GalleryImageUploadMetadata } from "../lib/gallery-image-upload";
 
 type TrackerCardPaintConfig = Omit<TrackerCardColorConfig, "statIcons">;
@@ -561,7 +561,8 @@ export function useDeleteCharacter() {
       qc.invalidateQueries({ queryKey: characterKeys.list() });
       qc.invalidateQueries({ queryKey: characterKeys.summariesRoot() });
       qc.invalidateQueries({ queryKey: characterKeys.groups });
-      qc.invalidateQueries({ queryKey: chatKeys.all });
+      // The server takes the card out of every chat's members and Game party.
+      invalidateChatRecords(qc);
       // Its scoped regex scripts are deleted with it.
       qc.invalidateQueries({ queryKey: regexKeys.all });
     },

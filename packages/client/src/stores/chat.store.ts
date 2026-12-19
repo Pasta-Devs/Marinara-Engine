@@ -101,7 +101,7 @@ function loadDrafts(): Map<string, string> {
       return new Map(JSON.parse(legacyRaw));
     }
   } catch {
-    /* ignore */
+    // Blocked storage or a damaged entry: start with no drafts.
   }
   return new Map();
 }
@@ -134,7 +134,7 @@ function saveDraft(chatId: string, text: string | undefined) {
     saveChatEntry(DRAFTS_KEY, chatId, text);
     sessionStorage.removeItem(DRAFTS_KEY);
   } catch {
-    /* ignore */
+    // Blocked or full storage: drafts last for this visit only.
   }
 }
 
@@ -165,6 +165,13 @@ function savePendingSpatialTransition(chatId: string, draft: PendingSpatialTrans
 
 /** #10955: each generation request's `stopId`, by the controller that stops it in this tab. */
 const generationStopIds = new WeakMap<AbortController, string>();
+
+// A continuation replaces a take even in Conversation, which has no Roleplay continuation stream.
+const generationTargets = new WeakMap<AbortController, string>();
+
+export function generationTargetMessageId(controller: AbortController): string | undefined {
+  return generationTargets.get(controller);
+}
 
 /** The `stopId` for a generation request that `controller` stops; its Stop sends the same id. */
 export function generationStopId(controller: AbortController): string {
@@ -352,7 +359,7 @@ interface ChatState {
   setPendingVnReply: (chatId: string, reply: Pick<Message, "id" | "activeSwipeIndex" | "content"> | null) => void;
   setMariPhase: (chatId: string, phase: "thinking" | "updating" | "idle") => void;
   setMariDraft: (chatId: string, draft: string | null) => void;
-  setAbortController: (chatId: string, controller: AbortController | null) => void;
+  setAbortController: (chatId: string, controller: AbortController | null, targetMessageId?: string) => void;
   setBackgroundIllustration: (chatId: string, pending: boolean) => void;
   setNarrationSaved: (chatId: string, saved: boolean) => void;
   stopGeneration: (chatId?: string) => void;
@@ -625,7 +632,7 @@ export const useChatStore = create<ChatState>()(
         else pendingVnReplies.delete(chatId);
         return { pendingVnReplies };
       }),
-    setAbortController: (chatId, controller) =>
+    setAbortController: (chatId, controller, targetMessageId) =>
       set((state) => {
         const abortControllers = new Map(state.abortControllers);
         if (!controller) {
@@ -633,6 +640,7 @@ export const useChatStore = create<ChatState>()(
           return { abortControllers };
         }
 
+        if (targetMessageId) generationTargets.set(controller, targetMessageId);
         abortControllers.set(chatId, controller);
         const backgroundIllustrationChatIds = new Set(state.backgroundIllustrationChatIds);
         backgroundIllustrationChatIds.delete(chatId);
@@ -673,7 +681,9 @@ export const useChatStore = create<ChatState>()(
             ? [streamingChatId]
             : [...abortControllers.keys()];
       for (const targetChatId of new Set(targetIds)) {
-        void abortGenerationForChat(targetChatId, abortControllers.get(targetChatId)).catch(() => {});
+        void abortGenerationForChat(targetChatId, abortControllers.get(targetChatId)).catch(() => {
+          // The local stream is already cut; telling the server is best-effort.
+        });
       }
       // Stop also ends a Conversation reply's lines still showing one by one: the rest shows at once (p11-04).
       for (const targetChatId of new Set([...targetIds, ...(chatId ? [] : activeChatId ? [activeChatId] : [])]))
@@ -1172,7 +1182,9 @@ export const useChatStore = create<ChatState>()(
       chatNotificationSources.clear();
       const { abortControllers } = useChatStore.getState();
       for (const [chatId, controller] of abortControllers) {
-        void abortGenerationForChat(chatId, controller).catch(() => {});
+        void abortGenerationForChat(chatId, controller).catch(() => {
+          // The local stream is already cut; telling the server is best-effort.
+        });
       }
       clearAllNotificationTimers();
       currentInputSnapshot = "";
@@ -1225,7 +1237,7 @@ export const useChatStore = create<ChatState>()(
         localStorage.removeItem(DRAFTS_KEY);
         sessionStorage.removeItem(DRAFTS_KEY);
       } catch {
-        /* ignore */
+        // Blocked storage: there is nothing to remove.
       }
     },
   })),

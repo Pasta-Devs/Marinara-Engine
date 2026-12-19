@@ -125,7 +125,7 @@ export function withCanonicalCardExtensions<T>(data: T, currentExtensions: unkno
 }
 
 /**
- * A card save (`PATCH /characters/:id`) stored as the persona route stored it, in both libraries (#10015 D4d-2a): a
+ * A card save (`PATCH /characters/:id`) stored as the persona route stored it, in both libraries (#10015): a
  * blank optional text clears its key (a stored `""` would count as an edit and make a version), name aliases are
  * cleaned, and tracker colours keep the stored portrait framing. Only the tracker route moves the framing; an
  * editor's copy of the colours may predate it.
@@ -202,7 +202,7 @@ export function refusedCardExtensionWrite(currentValue: unknown, patchValue: unk
     const parsed = changed(key) ? schema.safeParse(legacyPersonaValue(key, patch[key])) : null;
     if (parsed && !parsed.success) return issueMessage(key, parsed.error);
   }
-  // Checked as the persona route checks them (#10015 D4d-2a): the persona editor saves through this route too. Only
+  // Checked as the persona route checks them (#10015): the persona editor saves through this route too. Only
   // on a save to an existing card, so a create or import keeps taking the stats an older card carries.
   if (currentValue === undefined) return null;
   const personaStats = changed("personaStats") ? cardPersonaStatsSchema.safeParse(patch.personaStats) : null;

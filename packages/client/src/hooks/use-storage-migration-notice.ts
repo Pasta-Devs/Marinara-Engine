@@ -51,7 +51,10 @@ export function useAcknowledgeStorageMigrationNotice() {
       qc.setQueryData(storageMigrationNoticeKeys.notice, null);
     },
     onError: (error) => {
-      console.warn("Failed to acknowledge the storage migration notice; it will reappear next launch.", error);
+      console.warn(
+        "[storage] Failed to acknowledge the storage migration notice; it will reappear next launch.",
+        error,
+      );
     },
   });
 }

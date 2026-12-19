@@ -34,7 +34,6 @@ export interface ActivatedEntry {
   rawContent?: string;
   /** The same resolution as entry.content with its card ID macros as written, when the resolver keeps them. */
   referenceContent?: string;
-  /** Which key(s) matched */
   matchedKeys: string[];
   /** Every mechanism that activated this entry in this generation. */
   activationSources: LorebookActivationSource[];
@@ -113,21 +112,18 @@ function evaluateSchedule(schedule: LorebookSchedule | null, gameState: GameStat
   if (!schedule) return true;
   if (!gameState) return true;
 
-  // Check active times
   if (schedule.activeTimes.length > 0 && gameState.time) {
     const currentTime = String(gameState.time).toLowerCase();
     const matches = schedule.activeTimes.some((t) => currentTime.includes(t.toLowerCase()));
     if (!matches) return false;
   }
 
-  // Check active dates
   if (schedule.activeDates.length > 0 && gameState.date) {
     const currentDate = String(gameState.date).toLowerCase();
     const matches = schedule.activeDates.some((d) => currentDate.includes(d.toLowerCase()));
     if (!matches) return false;
   }
 
-  // Check active locations
   if (schedule.activeLocations.length > 0 && gameState.location) {
     const currentLoc = String(gameState.location).toLowerCase();
     const matches = schedule.activeLocations.some((l) => currentLoc.includes(l.toLowerCase()));

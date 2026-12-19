@@ -160,9 +160,19 @@ A picked voice belongs to the voice model it was picked on. If you pick another 
 You pick who runs the game on the setup page, under **Party**, in the **Game Master** field. The mode is set when you create the game.
 
 - **Standalone GM** (default): Marinara builds a GM for you. The setup page describes it as "A snarky narrator running the show". You need no character card.
-- **Character GM**: one of your own character cards is the GM. The model acts as that character while still running the game. Pick this for a specific narrator voice.
+- **Character GM**: one of your own character cards is the GM. The model acts as that character while still running the game. Pick this for that character’s storytelling style.
 
 If this is your first game, use **Standalone GM**.
+
+### GM voice
+
+With [text to speech](../media/tts-setup.md) on, you can choose a narrator for either GM mode. The voice applies to automatic narration and **Play voice-over** in this campaign, including later sessions. NPCs keep their own voices.
+
+1. Select **GM voice** on the **Party** step of setup. In an existing game, open **Session → Journal → Timeline** and select **GM voice**.
+2. Pick a voice from the narrator's voice list.
+3. Select **Preview** to hear it.
+
+Select **Use global narrator** to follow your voice settings again. If you switch the narrator to another voice source, the game uses the global narrator until you switch back or pick a new voice.
 
 ## Reference: ruleset inventory
 

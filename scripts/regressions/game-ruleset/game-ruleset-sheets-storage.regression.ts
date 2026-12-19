@@ -8,8 +8,6 @@
  * what holds for any ruleset: a usable key, an object, and the 64 KB cap.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import {
   capImportedRulesetSheets,
   characterDataSchema,
@@ -22,6 +20,7 @@ import {
   storedRulesetSheetsSchema,
   updateCharacterSchema,
 } from "../../../packages/shared/src/index.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
 const store = makeTempStore("ruleset-sheets");
@@ -30,8 +29,7 @@ try {
   const { normalizeNativeCharacterData } =
     await import("../../../packages/server/src/services/import/marinara.importer.js");
 
-  const exampleUrl = new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url);
-  const parsedExample = parseRulesetDefinition(JSON.parse(readFileSync(fileURLToPath(exampleUrl), "utf8")));
+  const parsedExample = parseRulesetDefinition(JSON.parse(fiveEText));
   assert.ok(parsedExample.ok);
   const fiveE = parsedExample.definition;
 

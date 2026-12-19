@@ -20,8 +20,8 @@ import {
   decodeMultiplayerInvite,
   encodeMultiplayerInvite,
 } from "../../../packages/server/src/services/multiplayer/service.js";
-import { requestMultiplayerPeer } from "../../../packages/server/src/services/multiplayer/peer-client.js";
-import { startMultiplayerPeerServer } from "../../../packages/server/src/services/multiplayer/peer-server.js";
+import { requestMultiplayerPeer } from "../../../packages/server/src/platform/multiplayer/peer-client.js";
+import { startMultiplayerPeerServer } from "../../../packages/server/src/platform/multiplayer/peer-server.js";
 import { projectRoomSnapshot, record } from "../../../packages/server/src/services/multiplayer/room-projection.js";
 import {
   projectMultiplayerGame,

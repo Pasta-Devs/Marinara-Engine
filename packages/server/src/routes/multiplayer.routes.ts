@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
@@ -21,8 +20,8 @@ import { MultiplayerService } from "../services/multiplayer/service.js";
 import { MultiplayerError } from "../services/multiplayer/room-store.js";
 import { multiplayerGuestDocument } from "../services/multiplayer/guest-document.js";
 import { readTextFile } from "../platform/files.js";
-import { parseRoomGameConfig } from "./game.routes.js";
-import { WORLD_SHARE_FILE_MAX_BYTES } from "@marinara-engine/shared";
+import { parseRoomGameConfig } from "../services/multiplayer/game-runtime.js";
+import { bytesToBase64Url, WORLD_SHARE_FILE_MAX_BYTES } from "@marinara-engine/shared";
 import { notFound } from "../utils/not-found.js";
 
 function participantAction(body: unknown) {
@@ -149,7 +148,10 @@ export async function multiplayerRoutes(app: FastifyInstance, options: { service
       readTextFile(new URL("../../../client/dist/multiplayer/guest.js", import.meta.url)),
       readTextFile(new URL("../../../client/dist/multiplayer/guest.css", import.meta.url)),
     ]);
-    const document = multiplayerGuestDocument({ javascript, css }, randomBytes(24).toString("base64url"));
+    const document = multiplayerGuestDocument(
+      { javascript, css },
+      bytesToBase64Url(crypto.getRandomValues(new Uint8Array(24))),
+    );
     return reply.headers(document.headers).send(document.html);
   });
 }

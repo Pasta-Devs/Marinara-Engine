@@ -2,7 +2,7 @@
 // Covers the tool-call round trip through WorkspaceCommands, the Permissions Mode floors, abort, the classic
 // default and fallback, the closed tool set, replay metadata, the per-turn review and the real prompt builder.
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire, syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -443,7 +443,7 @@ try {
     );
     assert.deepEqual((await lorebooks.getEntry(duke.id))?.keys, keys);
     // A read that still shows Duke cannot prove the model's claim that it deleted him. The run tried no change, so the
-    // words stay, with no hidden repair, and the reply carries the notice flag (#8711).
+    // self-attributed deletion must be withheld without a hidden repair. Keep the audit flag.
     const falseDeletion = await start(
       "unsupported deletion claim",
       [
@@ -467,7 +467,7 @@ try {
     await falseDeletion.done;
     assert.equal(requests.length, 2, "no repair request");
     const deletionReply = await lastAssistant(created.chat.id);
-    assert.equal(deletionReply?.content, "I deleted Duke Gunterlie.");
+    assert.equal(deletionReply?.content, "I can’t verify that I made that change.");
     assert.equal(deletionReply?.extra.mariNothingChanged, true);
     assert.ok(await lorebooks.getEntry(duke.id), "a read-only run never deleted the entry");
     const deleted = await start(
@@ -670,7 +670,7 @@ try {
     const savedAgain = await lastAssistant(held.chat.id);
     assert.equal(savedAgain?.extra.mariDeferredMutations, true);
     assert.match(JSON.stringify(savedAgain?.extra.mariHeldChanges), /armed-b\.txt/u);
-    // An armed run that only CLAIMS it is done, with no call, tried no change: its words stay and the reply carries the
+    // An armed run that only CLAIMS it is done, with no call, tried no change. Withhold the unsupported claim and keep the
     // notice flag (#8711).
     const claim = await start(
       "pi armed claim",
@@ -683,7 +683,7 @@ try {
     armed = false;
     assert.equal(requests.length, 1);
     const armedReply = await lastAssistant(held.chat.id);
-    assert.equal(armedReply?.content, "I have updated armed2.txt for you.");
+    assert.equal(armedReply?.content, "I can’t verify that I made that change.");
     assert.equal(armedReply?.extra.mariNothingChanged, true);
   }
 
@@ -746,7 +746,7 @@ try {
     await readOnly.done;
     assert.equal(requests.length, 2, "no repair request");
     const readOnlyReply = await lastAssistant(readOnly.chat.id);
-    assert.equal(readOnlyReply?.content, "Held for your review — the change card is ready.");
+    assert.equal(readOnlyReply?.content, "I can’t verify that I made that change.");
     assert.equal(readOnlyReply?.extra.mariNothingChanged, true);
   }
 
@@ -835,14 +835,11 @@ try {
     }
   }
 
-  // (g) #8711: a closing answer of a run that tried no change keeps her words exactly, with no hidden repair. When a
-  // claim check flags them, the reply carries the nothingChanged flag the client shows as its localized note, which is
-  // never her text or her history. Narration beside a command, and a run that tried a change (a shell command, a failed
+  // (g) #8711: a flagged closing answer keeps drafts and explanations. Direct false success reports
+  // are corrected without a second model call. The nothingChanged flag remains diagnostic metadata.
+  // Narration beside a command, and a run that tried a change (a shell command, a failed
   // or a held change), are repaired as before. Both runtimes.
   {
-    const enLocale = new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url);
-    const notice = (JSON.parse(readFileSync(enLocale, "utf8")) as Record<string, string>)["mari.reply.nothingChanged"];
-    assert.ok(notice, "the client has the note's English line");
     const draftList = [
       "Here are 12 short item descriptions you can paste into another screen:",
       ...Array.from({ length: 11 }, (_, index) =>
@@ -855,16 +852,17 @@ try {
     // The issue's step 5: asked whether her reply format could confuse the review system, she explains the flow.
     const step5 =
       "Possibly. If a reply that made no change says a change is held for your review, or that a change card is ready, the check replaces it. In Manual mode, every edit is held for your approval until you press Accept.";
-    const closing: Array<[text: string, flagged: boolean]> = [
+    const correction = "I can’t verify that I made that change.";
+    const closing: Array<[text: string, flagged: boolean, expected?: string]> = [
       [draftList, true],
       ['A reply like "The entry is created and the card was updated." reads as a finished change.', false],
       ["```text\nstatus: it is saved\nThe change is held for your review.\n```\nThat block is only an example.", false],
       ["> Your changes are saved.\n\nThat line is a quote.", false],
       ["In Accept edits mode, each change is applied right away and a change card is added under my reply.", true],
       [step5, true],
-      ["Done! Your greeting has been updated.", true],
-      ["Yes, it's saved.", true],
-      ["Sure, I've staged the rename for your review.", true],
+      ["Done! Your greeting has been updated.", true, correction],
+      ["Yes, it's saved.", true, correction],
+      ["Sure, I've staged the rename for your review.", true, correction],
     ];
     const answer = (runtime: "pi" | "classic", text: string, calls: Call[] = []) =>
       runtime === "pi"
@@ -884,7 +882,7 @@ try {
     const historyService = makeService(false);
     for (const runtime of ["pi", "classic"] as const) {
       mode = "auto";
-      for (const [text, flagged] of closing) {
+      for (const [text, flagged, expected = text] of closing) {
         const label = `${runtime}: ${text.slice(0, 40)}`;
         const run = await start(
           `closing ${label}`,
@@ -894,11 +892,22 @@ try {
         await run.done;
         assert.equal(requests.length, 1, `${label}: no hidden repair`);
         const saved = await lastAssistant(run.chat.id);
-        assert.equal(saved?.content, text, `${label}: her words, exactly`);
+        assert.equal(saved?.content, expected, label);
         assert.equal(saved?.extra.mariNothingChanged, flagged || undefined, label);
         assert.equal(flagEvents(run.events), flagged ? 1 : 0, `${label}: the stream carries the flag too`);
       }
       // The next run reads her words as she wrote them, with no notice in them.
+      const draft = "Farewell, traveller.\n\n> Keep this letter.\n\n~~~text\nI saved the best for last.\n~~~";
+      const mixed = await start(
+        "draft and unsupported claim",
+        [answer(runtime, draft + "\n\nI saved it to the file.")],
+        runtime,
+      );
+      await mixed.done;
+      const savedDraft = await lastAssistant(mixed.chat.id);
+      assert.equal(savedDraft?.content, draft + "\n\nI can’t verify that I made that change.");
+      assert.equal(savedDraft?.extra.mariNothingChanged, true);
+      assert.equal(requests.length, 1);
       const flagged = await start(`flagged history ${runtime}`, [answer(runtime, "Yes, it's saved.")], runtime);
       await flagged.done;
       const next = await start(
@@ -910,9 +919,11 @@ try {
         "Thanks.",
       );
       await next.done;
-      const history = JSON.stringify(requests[0]!.messages);
-      assert.ok(history.includes("Yes, it's saved."), `${runtime}: her words are in her history`);
-      assert.ok(!history.includes(notice), `${runtime}: the notice is not`);
+      const history = requests[0]!.messages.findLast((message) => message.role === "assistant");
+      assert.ok(history);
+      const spoken = runtime === "classic" ? JSON.parse(history.content).say : history.content;
+      assert.equal(spoken, correction, `${runtime}: history cannot repeat an unsupported success`);
+      assert.doesNotMatch(JSON.stringify(requests[0]!.messages), /No change was made or held in this reply/u);
 
       // Narration beside a real command is still repaired as a step claim.
       const blockedText = "I've created entry A. Now let me check entry B.";
@@ -1476,7 +1487,7 @@ try {
     assert.equal(status.runtimeActive, "pi");
   }
 
-  // An answer that ends on a question with no chips gets one chips-only round; its words and other calls are dropped.
+  // A question by itself must not trigger a second provider call.
   {
     mode = "auto";
     const { events, chat, done } = await start("chip round", [
@@ -1487,9 +1498,9 @@ try {
       ]),
     ]);
     await done;
-    assert.equal(requests.length, 2, "one chips-only round");
-    assert.ok(events.some((event) => event.type === "suggestions"));
-    assert.equal(existsSync(join(workspaceDir, "chip-round.txt")), false, "no work runs in the chips-only round");
+    assert.equal(requests.length, 1);
+    assert.ok(!events.some((event) => event.type === "suggestions"));
+    assert.equal(existsSync(join(workspaceDir, "chip-round.txt")), false);
     assert.equal((await lastAssistant(chat.id))?.content, "Do you want a short version or a long one?");
   }
 
@@ -1974,11 +1985,11 @@ try {
     const system = requests[0]!.messages.find((message) => message.role === "system")?.content ?? "";
     assert.match(system, /<workspace_tools>/u);
     assert.match(system, /There is no JSON frame/u);
-    assert.match(system, /write “The opening is ready.” and call suggestions/u);
+    assert.match(system, /call suggestions alongside the final answer/u);
     assert.doesNotMatch(system, /<suggestions>|<tool_call>/u);
-    assert.match(system, /a turn with no tool call ends the run/u);
+    assert.match(system, /A turn without a call ends the run/u);
     assert.match(system, /peek-prompt/u);
-    assert.match(system, /named subject/u);
+    assert.match(system, /named a subject/u);
     assert.doesNotMatch(system, /workspace_command_protocol/u);
     // #8375: the per-turn lines (currentTime, this turn's decisions) are not in the system prompt: they go into the
     // history at the context depth (default 2: above her last reply and this run's message), so the system prompt and

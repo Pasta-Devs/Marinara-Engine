@@ -19,7 +19,7 @@ import { findFileInfoSync, makeFolderSync } from "../../platform/files.js";
 import { openMediaStore } from "../../platform/media-store.js";
 import { getSharp } from "../../utils/sharp.js";
 import { embeddingPictureFromFile } from "../embedding-pictures.js";
-import { localEmbed } from "../local-embedder.js";
+import { localEmbed } from "../../platform/local-models/local-embedder.js";
 import { cosineSimilarity } from "../lorebook/embeddings.js";
 import {
   DEFAULT_LOCAL_MEMORY_EMBEDDING_SPACE_ID,

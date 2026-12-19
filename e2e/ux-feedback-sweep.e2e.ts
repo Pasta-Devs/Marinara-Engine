@@ -264,7 +264,8 @@ test("UX sweep: Character Voice names a same-name card's voice and keeps typing 
     await input.fill("abc");
     await expect.poll(() => heldSaves.length).toBe(1);
     await input.pressSequentially("d");
-    // The next save waits for the held one, so the server gets the saves in the order they were made.
+    // The next save waits for the held one, so the server gets the saves in the order they were made. A fixed wait:
+    // no second save may go out in this time.
     await page.waitForTimeout(1_000);
     expect(heldSaves).toHaveLength(1);
     // The first save lands and is refetched while the second is held; the typed "abcd" must outlive that "abc".

@@ -597,7 +597,6 @@ export async function agentsRoutes(app: FastifyInstance) {
     return storage.getEchoMessages(req.params.chatId);
   });
 
-  /** Clear all echo chamber messages for a chat. */
   app.delete<{ Params: { chatId: string } }>("/echo-messages/:chatId", async (req, reply) => {
     await storage.clearEchoMessages(req.params.chatId);
     return reply.status(204).send();

@@ -969,7 +969,7 @@ export function createCombatDirector(input: {
     s.marinara = createMarinaraDirectorState(input.marinara, s.seed);
     if (input.marinaraPlace) {
       s.marinara.place = input.marinaraPlace;
-      // The seed the fight's loot rolls with (combat-director.routes.ts), so a steal named now is what it pays.
+      // The seed the fight's loot rolls with (combat-director-session.ts), so a steal named now is what it pays.
       s.marinara.lootSeed = `${s.id}:${s.seed}:loot`;
     }
     // Bosses act on the timeline like everyone else; extra actions come from their own skills.

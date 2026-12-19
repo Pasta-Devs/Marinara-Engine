@@ -353,3 +353,42 @@ assert.doesNotMatch(macros.feedback ?? "", /^\{\{prompt\}\} - /m);
   const failMatch = matchSlashCommand("/dm Raven hi", { mode: "roleplay" })!;
   await assert.rejects(failMatch.command.execute(failMatch.args, failing), /The text couldn't be sent\. Try again\./);
 }
+
+// /hide and /unhide also refresh the Roleplays whose "Text from" cards the server rewrote with the reply.
+{
+  const realFetch = globalThis.fetch;
+  let hiddenNow = false;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const body =
+      (init?.method ?? "GET") === "GET"
+        ? [{ id: "m1", extra: { hiddenFromAI: hiddenNow } }]
+        : url.endsWith("/bulk-hidden")
+          ? { updated: 1, syncedStoryChatIds: ["story"] }
+          : { id: "m1", syncedStoryChatId: "story" };
+    return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+  }) as typeof fetch;
+  const refreshed: Array<readonly string[] | undefined> = [];
+  const ctx = {
+    chatId: "convo",
+    mode: "roleplay",
+    characters: [{ id: "raven", name: "Raven" }],
+    characterNames: ["Raven"],
+    invalidate: (linkedChatIds?: readonly string[]) => void refreshed.push(linkedChatIds),
+  } as unknown as SlashCommandContext;
+  const run = async (line: string) => {
+    const match = matchSlashCommand(line, { mode: "roleplay" });
+    assert.ok(match, `${line} must match`);
+    await match.command.execute(match.args, ctx);
+  };
+  try {
+    await run("/hide 1");
+    await run('/hide 1 "Raven"');
+    hiddenNow = true;
+    await run("/unhide 1");
+    await run("/hide 1");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  assert.deepEqual(refreshed, [["story"], ["story"], ["story"], undefined], "a /hide with nothing to hide names none");
+}

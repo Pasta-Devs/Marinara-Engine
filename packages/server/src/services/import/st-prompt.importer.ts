@@ -230,7 +230,6 @@ export async function importSTPreset(
   const variableGroups = detectVariableGroups(preset.prompts ?? []);
   const samplers = readSTPresetParameters(raw);
 
-  // Create the preset
   const created = await storage.create(
     {
       // Its own name and no description: where it came from is a tag ("Imported", "ST").
@@ -288,7 +287,6 @@ export async function importSTPreset(
     const isBracket = /^[┌└┎┖⌈⌊⌜⌞]/.test(entry.name);
     if (isBracket && !entry.content?.trim()) continue;
 
-    // Map ST marker identifiers to our marker types
     const mappedMarkerConfig = entry.marker ? mapSTMarkerConfig(entry.identifier, worldInfoLayout.split) : null;
 
     // Deduplicate consolidated markers — if we already emitted a marker of

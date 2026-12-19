@@ -71,6 +71,7 @@
     4a0. Stacking Layers ................ --mari-layer-* z-index tokens
     4a1. Professor Mari ................. @import ./mari.css (kept in place for the cascade)
     4a2. Floating Windows & Drawers ..... .mari-window, .mari-drawer, --mari-window-*
+    4a3. Menus .......................... .mari-menu, --mari-menu-*
     5.  Base Reset & Body ................. border reset, body defaults
     6.  Custom Cursors .................... Y2K SVG cursors
     7.  Scrollbars ........................ retro scrollbar styling
@@ -710,8 +711,8 @@
   color: var(--marinara-chat-chrome-button-text-active);
 }
 
-/* Windows take these colours from --mari-window-* so custom themes can override them. */
-[data-marinara-chat-chrome-accent-mode="gradient"] .marinara-chat-popover:not(.mari-window) {
+/* Windows and menus take these colours from --mari-window-* and --mari-menu-* so custom themes can override them. */
+[data-marinara-chat-chrome-accent-mode="gradient"] .marinara-chat-popover:not(.mari-window, .mari-menu) {
   border-color: var(--marinara-chat-chrome-panel-border);
   background: var(--marinara-chat-chrome-panel-bg);
 }
@@ -1422,6 +1423,94 @@
   }
 }
 
+/* ─────────────────────────────────────────────
+   4a3. MENUS
+   Every floating menu (right-click menus, popovers, pickers, the chat box's menus, help bubbles) takes its surface
+   from `.mari-menu`, so menus opened side by side match each other and the floating windows. Don't add a background,
+   border, radius, shadow or blur utility next to it.
+   Variables: set them on :root for every menu, or on a selector such as .mari-context-menu. Unset, a menu wears what
+   the theme gives its windows, and then the token shown.
+     --mari-menu-bg               --mari-window-bg, then var(--marinara-chat-chrome-panel-bg) (the theme's --card)
+     --mari-menu-text             --mari-window-text, then var(--foreground)
+     --mari-menu-border           --mari-window-border, then var(--marinara-chat-chrome-panel-border)
+     --mari-menu-radius           --mari-window-radius, then calc(var(--radius) + 0.25rem)
+     --mari-menu-shadow           --mari-window-shadow, then 0 25px 50px -12px rgb(0 0 0 / 0.4)
+     --mari-menu-backdrop-filter  --mari-window-backdrop-filter, then blur(12px)
+   ───────────────────────────────────────────── */
+@property --mari-menu-color {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --mari-menu-image {
+  syntax: "<image>";
+  inherits: false;
+  initial-value: linear-gradient(transparent, transparent);
+}
+
+@layer components {
+  /* The page color as the root sees it. Pickers and Settings point --background at their own, see-through panel color. */
+  :root {
+    --mari-menu-page: var(--marinara-app-background-color, var(--background));
+  }
+
+  .mari-menu {
+    --mari-menu-source: var(--mari-menu-bg, var(--mari-window-bg, var(--marinara-chat-chrome-panel-bg)));
+    --mari-menu-paint: var(--mari-menu-source);
+    /* Resolved here and handed to the rows below: a --foreground that names itself would be a cycle. */
+    --mari-menu-ink: var(--mari-menu-text, var(--mari-window-text, var(--foreground)));
+    /* The grays: Tailwind's utilities read --color-foreground and --color-muted-foreground, which :root has already
+       resolved to the app's colors, and --muted-foreground is made for the app's background. They change only when a
+       theme sets the text color of its menus or windows; without one, --mari-menu-own-muted is invalid and the fallback
+       below applies. */
+    --mari-menu-utility-ink: var(--mari-menu-text, var(--mari-window-text, var(--color-foreground)));
+    --mari-menu-app-muted: var(--muted-foreground);
+    --mari-menu-own-muted: color-mix(
+      in srgb,
+      var(--mari-menu-text, var(--mari-window-text)) 40%,
+      var(--mari-menu-app-muted)
+    );
+    border: 1px solid var(--mari-menu-border, var(--mari-window-border, var(--marinara-chat-chrome-panel-border)));
+    border-radius: var(--mari-menu-radius, var(--mari-window-radius, calc(var(--radius) + 0.25rem)));
+    background: var(--mari-menu-paint);
+    color: var(--mari-menu-ink);
+    box-shadow: var(--mari-menu-shadow, var(--mari-window-shadow, 0 25px 50px -12px rgb(0 0 0 / 0.4)));
+    -webkit-backdrop-filter: var(--mari-menu-backdrop-filter, var(--mari-window-backdrop-filter, blur(12px)));
+    backdrop-filter: var(--mari-menu-backdrop-filter, var(--mari-window-backdrop-filter, blur(12px)));
+  }
+
+  .mari-menu > * {
+    --foreground: var(--mari-menu-ink);
+    --color-foreground: var(--mari-menu-utility-ink);
+    --muted-foreground: var(--mari-menu-own-muted, var(--mari-menu-app-muted));
+    --color-muted-foreground: var(--mari-menu-own-muted, var(--mari-menu-app-muted));
+    /* The message menus' headings, grips and pins: the chat chrome's tones, or those of a theme's own menu text. */
+    --mari-menu-tone: var(--mari-menu-text, var(--mari-window-text, var(--marinara-chat-chrome-text)));
+    --marinara-chat-message-action-text: color-mix(in srgb, var(--mari-menu-tone) 40%, transparent);
+    --marinara-chat-message-action-text-hover: color-mix(in srgb, var(--mari-menu-tone) 70%, transparent);
+  }
+
+  /* Without blur, whatever lies under a see-through menu stays readable through it. So a menu that skips the blur, or
+     loses it to reduced effects, lays its paint on the opaque page. A theme's paint may be a color or a gradient: each
+     registered property below takes the one it can hold and stays transparent for the other. Menus marked
+     .mari-chat-solid-surface (the model chooser) are solid too, unless Apply preset colors is on: then
+     chat-widget-surfaces.css paints them. */
+  .mari-menu--solid,
+  html:not([data-chat-widget-apply-colors="true"]) .mari-menu.mari-chat-solid-surface,
+  html[data-marinara-reduced-effects="true"] .mari-menu {
+    --mari-menu-color: var(--mari-menu-source);
+    --mari-menu-image: var(--mari-menu-source);
+    --mari-menu-paint:
+      var(--mari-menu-image), linear-gradient(var(--mari-menu-color), var(--mari-menu-color)),
+      linear-gradient(var(--mari-menu-page), var(--mari-menu-page)), var(--marinara-page-backing, var(--mari-menu-page));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Chat Settings search and Quick Access mark the setting they opened for a moment (#9955). */
+/* Inset, so a full-width section header inside the scrolling area keeps all four sides. */
 [data-chat-settings-found] {
   outline: 2px solid var(--mari-window-focus-ring, var(--mari-widget-accent, var(--primary)));
   outline-offset: -2px;
@@ -4862,10 +4951,6 @@ html:not(.mari-home-widget-drag-active) .mari-home-feed-grid > .mari-home-empty-
     --mari-home-professor-pad: 0.65rem;
   }
 
-  .mari-home-professor-widget [data-home-professor-description] {
-    -webkit-line-clamp: 5;
-  }
-
   .mari-home-professor-widget [data-home-professor-action] svg {
     display: none;
   }
@@ -4899,24 +4984,33 @@ html:not(.mari-home-widget-drag-active) .mari-home-feed-grid > .mari-home-empty-
   }
 }
 
-/* The dated costume pack's greeting under "Ask Professor Mari": hand-lettered, slightly crooked, dripping. */
-.mari-home-professor-greeting {
-  margin: 0.4rem 0 0 0.75rem;
-  transform: rotate(-2deg);
-  color: var(--marinara-chat-chrome-button-text-active);
-  font-family: "Chalkduster", "Papyrus", "Comic Sans MS", cursive;
-  font-size: clamp(0.62rem, 2.4cqw, 0.85rem);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-shadow:
-    0 1px 0 color-mix(in oklab, currentColor 70%, transparent),
-    0 3px 2px color-mix(in oklab, currentColor 35%, transparent);
+/* Keep the entire pose visible when a widget is resized, including the crouched Raccoon. */
+.mari-home-professor-widget {
+  container-type: size;
 }
 
-/* Slice 85: the Home Mari widget blinks on a 5.6 s loop. The blink frame sits on top of the idle frame. */
+[data-home-professor-art] {
+  width: min(9.25rem, 32cqw, 67cqh, 148px);
+  aspect-ratio: 2 / 3;
+}
+
+[data-home-professor-art] img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  image-rendering: pixelated;
+}
+
+/* Hover and blink can have different silhouettes. Only one frame may be visible. */
+.mari-home-professor-hover,
 .mari-home-professor-blink {
   opacity: 0;
+}
+
+.mari-home-professor-idle,
+.mari-home-professor-blink {
   animation: mari-home-professor-blink 5.6s steps(1, end) infinite;
 }
 
@@ -4925,16 +5019,135 @@ html:not(.mari-home-widget-drag-active) .mari-home-feed-grid > .mari-home-empty-
   animation: none;
 }
 
+.mari-home-professor-idle {
+  --rest: 1;
+  --blink: 0;
+}
+
 @keyframes mari-home-professor-blink {
   0%,
-  72%,
   76%,
   100% {
-    opacity: 0;
+    opacity: var(--rest, 0);
   }
-  73%,
-  75% {
+  73% {
+    opacity: var(--blink, 1);
+  }
+}
+
+@media (hover: hover) {
+  [data-home-professor-art]:hover .mari-home-professor-hover {
     opacity: 1;
+  }
+
+  [data-home-professor-art]:hover img:not(.mari-home-professor-hover) {
+    visibility: hidden;
+  }
+}
+
+.mari-guide-decor {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mari-guide-decor img {
+  width: 100%;
+  height: 100%;
+  /* Keep the lights and floor visible, fading out behind the copy. */
+  mask-image:
+    linear-gradient(black 9%, transparent 24% 79%, black 96%), linear-gradient(to right, transparent 65%, black 75%);
+}
+
+[data-guide-holiday="halloween"] .mari-guide-decor img {
+  object-fit: cover;
+  object-position: right top;
+}
+
+[data-guide-holiday="halloween"] .mari-guide-decor {
+  background: radial-gradient(
+    ellipse at 80% 27%,
+    color-mix(in srgb, var(--rgb-violet) 46%, transparent),
+    transparent 48%
+  );
+}
+
+[data-guide-holiday="halloween"] .mari-guide-decor::after {
+  content: "";
+  position: absolute;
+  bottom: 2%;
+  right: 25%;
+  width: min(18%, 126px);
+  aspect-ratio: 480 / 276;
+  background: url("/seasonal/halloween/pumpkins.webp") center / contain no-repeat;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--rgb-orange) 25%, transparent));
+}
+
+/* Reserve the same space above the title and below the button for every Guide. */
+[data-home-professor-content] {
+  --guide-inset: min(1.45rem, 15cqh);
+  padding-block: var(--guide-inset);
+}
+
+/* A large interface font can otherwise use up the whole card before the description. */
+@container (max-height: 8.5rem) {
+  [data-home-professor-content] > :first-child {
+    font-size: min(0.625rem, 6cqw, 10cqh);
+  }
+
+  [data-home-professor-content] h2 {
+    font-size: min(1rem, 8.5cqw, 15cqh);
+    line-height: 1.2;
+  }
+
+  [data-home-professor-description] {
+    margin-block: 3cqh;
+  }
+
+  [data-home-professor-action] {
+    min-height: 0;
+    height: min(2rem, 29cqh);
+    padding-inline: 3cqw;
+    font-size: min(0.625rem, 5.5cqw, 10cqh);
+  }
+}
+
+.mari-home-professor-greeting {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  height: var(--guide-inset);
+  max-width: 100%;
+  color: var(--foreground);
+  font-size: clamp(0.62rem, 2.4cqw, 0.85rem);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.mari-home-professor-greeting img {
+  max-height: 100%;
+  width: auto;
+  max-width: min(100%, 20rem);
+  object-fit: contain;
+  object-position: left center;
+}
+
+[data-guide-holiday="halloween"] .mari-home-professor-greeting {
+  max-width: 80%;
+}
+
+[data-guide-holiday="newyearsday"] .mari-home-professor-greeting {
+  align-items: end;
+}
+
+@container (max-width: 32rem) {
+  [data-guide-holiday="halloween"] .mari-guide-decor::after {
+    right: 33%;
+    width: 13%;
   }
 }
 
@@ -5261,6 +5474,7 @@ html[data-marinara-reduced-effects="true"] .mari-home-discovery-card {
 
 /* Preserve the current Mari frame while the browser tab/window is inactive.
    App.tsx owns the single visibility/focus listener; Home only consumes it. */
+html[data-marinara-effects-paused="true"] .mari-home-professor-idle,
 html[data-marinara-effects-paused="true"] .mari-home-professor-blink,
 html[data-marinara-effects-paused="true"] .mari-professor-pixel-scene [data-part="sprite"],
 html[data-marinara-effects-paused="true"] .mari-professor-pixel-scene [data-part="screen"] span,
@@ -5298,6 +5512,7 @@ html[data-marinara-reduced-effects="true"] .game-expression-reaction__bubble,
 html[data-marinara-reduced-effects="true"] .game-expression-reaction__drop,
 html[data-marinara-reduced-effects="true"] [class^="anim-text-"],
 html[data-marinara-reduced-effects="true"] [class*=" anim-text-"],
+html[data-marinara-reduced-effects="true"] .mari-home-professor-idle,
 html[data-marinara-reduced-effects="true"] .mari-home-professor-blink,
 html[data-marinara-reduced-effects="true"] .mari-professor-pixel-scene [data-part="sprite"],
 html[data-marinara-reduced-effects="true"] .mari-professor-pixel-scene [data-part="screen"] span,
@@ -5315,6 +5530,7 @@ html[data-marinara-reduced-effects="true"] .glimmer-streaming {
 }
 
 html[data-marinara-reduced-effects="true"] [class*="backdrop-blur"],
+html[data-marinara-reduced-effects="true"] .mari-menu,
 html[data-marinara-reduced-effects="true"] .retro-card,
 html[data-marinara-reduced-effects="true"] .os-window {
   -webkit-backdrop-filter: none !important;

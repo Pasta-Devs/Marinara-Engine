@@ -109,7 +109,7 @@ export const UI_STYLE_TARGETS: readonly UiStyleTarget[] = [
   {
     id: "menus",
     labelKey: "settings.appearance.uiStyles.regions.menus",
-    selector: ':is(.mari-context-menu, .mari-chat-input-popup, [data-component="TopbarMoreMenu"])',
+    selector: ".mari-menu",
     transient: true,
   },
   {

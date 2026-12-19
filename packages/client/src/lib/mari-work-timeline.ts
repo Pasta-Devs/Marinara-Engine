@@ -1,5 +1,6 @@
 // Ordering for Professor Mari's inline work timeline. Kept out of the component so the rule that
 // decides what the user reads, and in which order, has one runnable check.
+import { mariDocSources } from "@marinara-engine/shared";
 import { stripProfessorMariSpeakerPrefix } from "./professor-mari-presentation";
 
 export type WorkTimelineItem<Tool> =
@@ -178,7 +179,9 @@ export function groupRunPhases<Tool>(
  * line you can open. Only a heading-like "Why" line followed by nothing but bullets counts.
  */
 export function splitMariAnswerWhy(content: string): { answer: string; why: string[] } {
-  const lines = content.replace(/\s+$/u, "").split("\n");
+  const footer = mariDocSources(content)?.footer;
+  const body = footer ? content.trimEnd().slice(0, -footer.length) : content;
+  const lines = body.trimEnd().split("\n");
   const heading = lines.findLastIndex((line) =>
     /^\s*(?:#{1,4}\s*)?(?:\*\*|__)?why(?: it works| this works| it matters)?\s*:?\s*(?:\*\*|__)?\s*:?\s*$/iu.test(line),
   );
@@ -187,7 +190,7 @@ export function splitMariAnswerWhy(content: string): { answer: string; why: stri
   const bullet = /^\s*(?:[-*•]|\d+[.)])\s+(.+)$/u;
   if (rest.length === 0 || !rest.every((line) => bullet.test(line))) return { answer: content, why: [] };
   return {
-    answer: lines.slice(0, heading).join("\n").trimEnd(),
+    answer: lines.slice(0, heading).join("\n").trimEnd() + (footer ? "\n\n" + footer : ""),
     why: rest.map((line) => bullet.exec(line)![1]!.trim()),
   };
 }

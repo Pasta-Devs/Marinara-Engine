@@ -558,6 +558,7 @@ function BranchGraphCanvas({
                 tabIndex={0}
                 role="img"
                 aria-label={describePoint(point)}
+                // eslint-disable-next-line marinara/focus-visible-ring -- its ring circle thickens on focus (group-focus-visible below)
                 className="group outline-none"
                 onMouseEnter={(event) => onShowPoint(point, event)}
                 onMouseLeave={onHidePoint}

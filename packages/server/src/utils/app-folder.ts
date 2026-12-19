@@ -1,4 +1,4 @@
-import { dirname, isAbsolute, join, relative, sep, win32 } from "node:path";
+import { dirname, isAbsolute, join, relative, sep, win32 } from "../platform/host-path.js";
 import { linkInfoSync, realPathSync } from "../platform/files.js";
 import { DATA_DIR } from "./data-dir.js";
 import { assertInsideDir } from "./security.js";

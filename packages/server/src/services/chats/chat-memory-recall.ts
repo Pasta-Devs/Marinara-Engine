@@ -20,7 +20,7 @@ import {
   resetMemoryRecallVectorizerCache,
   resolveMemoryRecallEmbeddingSource,
 } from "../memory-recall-embedding.js";
-import { isLocalEmbedderAvailable } from "../local-embedder.js";
+import { isLocalEmbedderAvailable } from "../../platform/local-models/local-embedder.js";
 import { isRecord } from "../../utils/large-json.js";
 import { ChatRequestError } from "./chat-request-error.js";
 import type { DB } from "../../db/connection.js";

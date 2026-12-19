@@ -1,10 +1,8 @@
 import { expect, test, type APIRequestContext, type Page, type TestInfo } from "@playwright/test";
 import { createServer } from "node:http";
-import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const sharp = createRequire(new URL("../packages/server/package.json", import.meta.url))("sharp");
 // Run only the saved-avatar case against the old client to capture the actual missing-avatar baseline.
 const baseline = process.env.NARRATOR_AVATAR_BASELINE === "true";
@@ -50,28 +48,19 @@ function fixture(request: APIRequestContext) {
 
 async function openChat(page: Page, chatId: string) {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    trackerPanelEnabled: false,
-    trackerPanelOpen: false,
-    chatHelpSeenModes: ["roleplay", "conversation", "game"],
-    appAccentPulseMode: false,
-    reduceAmbientEffects: false,
-    roleplayNarratorAvatarCycling: true,
-    roleplayAvatarStyle: "circles",
-    roleplayDisplayStyle: "classic",
-    streamingSpeed: 100,
-  });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara-active-chat-id", chatId);
-      localStorage.setItem("marinara:whats-new:seen-version", version);
+  await prepareApp(page, {
+    chatId,
+    ui: {
+      trackerPanelEnabled: false,
+      trackerPanelOpen: false,
+      appAccentPulseMode: false,
+      reduceAmbientEffects: false,
+      roleplayNarratorAvatarCycling: true,
+      roleplayAvatarStyle: "circles",
+      roleplayDisplayStyle: "classic",
+      streamingSpeed: 100,
     },
-    { chatId, version },
-  );
+  });
   await page.goto("/");
 }
 

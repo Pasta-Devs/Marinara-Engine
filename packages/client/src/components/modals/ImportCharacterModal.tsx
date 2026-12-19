@@ -68,6 +68,7 @@ import {
   type LorebookImportNote,
   type STCharacterImportResult,
 } from "../../lib/st-import-report";
+import { activateRowFromKey } from "../../lib/activate-row-from-key";
 
 interface Props {
   open: boolean;
@@ -1297,7 +1298,10 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
                 setDragOver(true);
               }}
               onDragLeave={() => setDragOver(false)}
+              role="button"
+              tabIndex={0}
               onClick={() => openFilePicker()}
+              onKeyDown={(event) => activateRowFromKey(event, openFilePicker)}
               className={`flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-8 transition-all ${
                 dragOver
                   ? "border-[var(--primary)] bg-[var(--primary)]/10"

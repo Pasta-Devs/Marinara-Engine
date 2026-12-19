@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import type { GenerationRunner } from "../../../packages/server/src/routes/generate.routes.js";
+import type { GenerationRunner } from "../../../packages/server/src/services/generation/run-generation.js";
 import { startFakeProvider, writeEventStream } from "../fixtures/fake-provider.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 

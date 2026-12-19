@@ -1,9 +1,9 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { networkInterfaces } from "node:os";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { isCapabilityInternalRouteRequest } from "../services/capability-packages/capability-route-registration.service.js";
 import { notFound } from "../utils/not-found.js";
 import { getAndroidSecretSetting } from "../config/runtime-config.js";
+import { listNetworkInterfaces } from "../platform/host-machine.js";
 
 const ANDROID_AUTH_PREFIX = "/api/android-auth";
 const ANDROID_LOGIN_PATH = "/android-login";
@@ -59,7 +59,7 @@ function isDeviceLocalIp(value: string): boolean {
   const now = Date.now();
   if (localAddressesExpiresAt <= now) {
     const refreshed = new Set<string>();
-    for (const entries of Object.values(networkInterfaces())) {
+    for (const entries of Object.values(listNetworkInterfaces())) {
       for (const entry of entries ?? []) refreshed.add(normalizeIp(entry.address));
     }
     localAddresses = refreshed;

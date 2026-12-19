@@ -125,6 +125,7 @@ import { ChatVariablesSection } from "./sections/ChatVariablesSection";
 import { ScopedRegexSection } from "./sections/ScopedRegexSection";
 import { GroupChatSection } from "./sections/GroupChatSection";
 import { GameWidgetsSection } from "./sections/GameWidgetsSection";
+import { GameIconsSection } from "./sections/GameIconsSection";
 import { SettingsProfilesSection } from "./sections/SettingsProfilesSection";
 import { ConnectedChatsSection } from "./sections/ConnectedChatsSection";
 import { AutonomousMessagingSection } from "./sections/AutonomousMessagingSection";
@@ -245,7 +246,6 @@ import {
   useUpdateChat,
   useUpdateChatMetadata,
   useCreateMessage,
-  useChats,
   useChatMessagePeek,
   useChatGroup,
   chatKeys,
@@ -506,6 +506,7 @@ const CLASSIC_CHAT_SETTINGS_ORDER = {
   background: -490,
   theme: -485,
   gallery: -480,
+  iconPack: -455,
   widgets: -450,
   impersonate: -400,
   memoryRecall: -300,
@@ -814,7 +815,6 @@ export function ChatSettingsDrawer({
   );
   const { data: allPersonas } = usePersonas();
   const { data: agentConfigs } = useAgentConfigs();
-  const { data: allChats } = useChats({ refetchOnMount: false });
   // The player card from either library (#10015). Only a player in Personas reads as a persona with this chat's
   // field alternatives: a card moved to Characters must not come back into the Personas list.
   const playerId = chatPlayerCardId(chat);
@@ -3805,7 +3805,6 @@ export function ChatSettingsDrawer({
                 chat={chat}
                 metadata={metadata}
                 chatMode={chatMode}
-                allChats={allChats as Chat[] | undefined}
                 noodleInstalled={isCapabilityPackageAvailable(installedCapabilities, "noodle")}
                 slurp2Installed={isCapabilityPackageAvailable(installedCapabilities, "slurp2")}
               />
@@ -5637,6 +5636,9 @@ export function ChatSettingsDrawer({
 
               <ChatThemeSection chat={chat} style={{ order: CHAT_SETTINGS_ORDER.theme }} />
 
+              {isGame && (
+                <GameIconsSection order={CHAT_SETTINGS_ORDER.iconPack} chatId={chat.id} choice={metadata.gameIconPack} />
+              )}
               {isGame && <GameWidgetsSection order={CHAT_SETTINGS_ORDER.widgets} chat={chat} metadata={metadata} />}
 
               {/* Memory Recall — conversation mode: placed before Function Calling by section order */}

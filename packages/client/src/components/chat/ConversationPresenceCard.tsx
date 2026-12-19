@@ -786,7 +786,7 @@ export function ConversationPresenceCard({
                       anchorRef={statusAnchorRef}
                       role="menu"
                       aria-label={localizeUi("ui.chat.conversationpresencecard.chooseConversationStatus")}
-                      className="w-[180px] rounded-lg bg-[var(--popover)] p-1 text-[var(--popover-foreground)] ring-1 ring-[var(--border)]"
+                      className="w-[180px] p-1"
                     >
                       {STATUS_OPTIONS.map((option) => {
                         const selected = (pendingStatuses[character.id] ?? character.status) === option.status;
@@ -802,7 +802,7 @@ export function ConversationPresenceCard({
                               "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[0.6875rem] transition-colors disabled:opacity-60",
                               selected
                                 ? "bg-[var(--accent)] text-[var(--foreground)]"
-                                : "text-[var(--popover-foreground)] hover:bg-[var(--accent)]",
+                                : "text-[var(--foreground)] hover:bg-[var(--accent)]",
                             )}
                           >
                             <span className={cn("h-2 w-2 shrink-0 rounded-full", statusDotClass(option.status))} />

@@ -137,6 +137,7 @@ import {
   type SpriteEffectTarget,
   type TrackerEffectTarget,
 } from "../agent-result-effects/index.js";
+import { loadCharacterPromptInfo } from "../character-prompt-context.js";
 import { parseJsonRecord } from "../../../utils/large-json.js";
 import {
   type ResolvedRetryAgent,
@@ -349,6 +350,15 @@ export async function applyRetryResultEffects(args: {
     emitGameStatePatch: (patch) => sendSseEvent(reply, { type: "game_state_patch", data: patch }),
     characters: {
       cards: agentContext.characters,
+      loadInactiveCards: () => {
+        const activeIds = new Set(agentContext.characters.map((character) => character.id));
+        return loadCharacterPromptInfo({
+          chars,
+          characterIds: parseJsonField<string[]>(chat.characterIds, []).filter((id) => !activeIds.has(id)),
+          chatMode: chat.mode,
+          chatId,
+        });
+      },
       history:
         characterTrackerHistory ??
         ((agentContext.characterTrackerHistory ?? []) as unknown as Array<Record<string, unknown>>),

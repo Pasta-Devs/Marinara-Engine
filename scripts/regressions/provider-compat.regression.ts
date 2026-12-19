@@ -699,6 +699,7 @@ try {
   assert.equal(customParametersRequestBody.tool_choice, "required");
   assert.equal(typeof customParametersRequestBody.tool_choice, "string");
 
+  // Some OpenAI-compatible gateways reject the optional "auto" string. Keep explicit choices above.
   customParametersRequestBody = null;
   await provider.chatComplete([{ role: "user", content: "tool choice default" }], {
     model: "custom-model",
@@ -706,7 +707,8 @@ try {
     tools: [testToolDefinition],
   });
   assert.ok(customParametersRequestBody);
-  assert.equal(customParametersRequestBody.tool_choice, "auto");
+  assert.equal("tool_choice" in customParametersRequestBody, false);
+  assert.deepEqual(customParametersRequestBody.tools, [testToolDefinition]);
 
   customParametersRequestBody = null;
   await provider.chatComplete([{ role: "user", content: "test explicit custom samplers" }], {

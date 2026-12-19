@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { basename } from "node:path";
+import { basename } from "../platform/host-path.js";
 import { bytesToBase64 } from "@marinara-engine/shared";
 import { z } from "zod";
 import { appErrorFields } from "../lib/app-error.js";

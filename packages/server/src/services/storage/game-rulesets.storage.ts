@@ -23,8 +23,10 @@ import {
   isCommunityRulesetId,
   parseRulesetCatalogFile,
   rulesetHangsOnRowIssues,
+  rulesetBuilderChoicesIssues,
   rulesetCatalogEntryIssues,
   type RulesetCatalogEntriesById,
+  type RulesetCatalogEntry,
   parseRulesetDefinition,
   RULESET_CATALOG_MAX_BYTES,
   RULESET_LOCALE_MAX_BYTES,
@@ -240,12 +242,18 @@ function assertStorableRuleset(input: PutGameRulesetInput): void {
   // The pools hang-ons name off list rows, now every catalog's rows are here (1.405).
   const rowIssues = rulesetHangsOnRowIssues(complete);
   if (rowIssues.length) throw new RulesetRefusedError(`The ruleset is not usable: ${rowIssues.slice(0, 5).join("; ")}`);
+  const chainsGrants = (entry: RulesetCatalogEntry) =>
+    entry.grants?.trained?.fromChoices ||
+    entry.grants?.entries?.add?.some((given) => given.applyGrants) ||
+    entry.grants?.entries?.choose?.some((choice) => choice.applyGrants);
   for (const catalog of complete.catalogs ?? []) {
     // What names entries of other catalogs: a creature's spells, an entry's amends (1.302), the
-    // weapons it conjures (1.306).
+    // weapons it conjures (1.306), the choices a grant raises and the entries whose grants it applies
+    // (1.871).
     if (
       !catalog.entries?.some(
-        (entry) => entry.creature?.spellcasting || entry.mechanics?.amends || entry.mechanics?.conjures,
+        (entry) =>
+          entry.creature?.spellcasting || entry.mechanics?.amends || entry.mechanics?.conjures || chainsGrants(entry),
       )
     )
       continue;
@@ -255,6 +263,18 @@ function assertStorableRuleset(input: PutGameRulesetInput): void {
         `The catalog "${catalog.id}" is not usable: ${issues
           .slice(0, 5)
           .map((issue) => issue.message)
+          .join("; ")}`,
+      );
+  }
+  // A catalog in the ruleset itself is checked with it, while a file it names may still be unread: once
+  // every file is here, what that check deferred is checked again.
+  if (complete.catalogs?.some((catalog) => !catalog.asset && catalog.entries?.some(chainsGrants))) {
+    const issues = rulesetBuilderChoicesIssues(complete);
+    if (issues.length)
+      throw new RulesetRefusedError(
+        `The ruleset is not usable: ${issues
+          .slice(0, 5)
+          .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
           .join("; ")}`,
       );
   }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TTS_VOICE_MAX_LENGTH } from "../types/tts.js";
 import { GAME_COMBAT_STYLE_ID_PATTERN } from "../types/game.js";
 import { TACTICAL_BATTLEFIELD_SIZES, TERRAIN_DATA } from "../features/tactical-combat/types.js";
 import { SYMBOL_DICE_NOTATION_MAX_LENGTH } from "../features/rulesets/symbol-dice-notation.js";
@@ -337,6 +338,9 @@ export const gameRouteSetupConfigSchema = z.object({
   violence: z.enum(GAME_VIOLENCE_LEVELS).optional(),
   contentBoundaries: z.string().max(GAME_CONTENT_BOUNDARIES_MAX_CHARS).nullable().optional(),
   gmCharacterId: z.string().nullable().optional(),
+  gmVoice: z
+    .object({ id: z.string().trim().min(1).max(TTS_VOICE_MAX_LENGTH), source: z.string().trim().min(1).max(200) })
+    .optional(),
   partyCharacterIds: z.array(z.string()),
   personaId: z.string().nullable().optional(),
   /** Installed package that provides this game's experience. Same shape the manifest allows for an id,

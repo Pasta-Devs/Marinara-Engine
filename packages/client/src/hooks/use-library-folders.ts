@@ -73,7 +73,7 @@ function migrateLegacyFolders(scope: LibraryFolderScope) {
     if (scopedFolders.length === 0) return;
     if (scopedFolders.length > MAX_MIGRATION_FOLDERS) {
       console.warn(
-        `Skipping legacy ${scope} folder migration because it exceeds the ${MAX_MIGRATION_FOLDERS}-folder limit.`,
+        `[library-folders] Skipping legacy ${scope} folder migration because it exceeds the ${MAX_MIGRATION_FOLDERS}-folder limit.`,
       );
       return;
     }
@@ -91,7 +91,7 @@ function migrateLegacyFolders(scope: LibraryFolderScope) {
       const remainingFolders = readLegacyFolders().filter((folder) => folder.scope !== scope);
       writeLegacyFolders(remainingFolders);
     } catch (error) {
-      console.warn("Legacy library folders migrated, but local cleanup failed.", error);
+      console.warn("[library-folders] Legacy library folders migrated, but local cleanup failed.", error);
     }
   })().catch((error) => {
     migrationPromises.delete(scope);

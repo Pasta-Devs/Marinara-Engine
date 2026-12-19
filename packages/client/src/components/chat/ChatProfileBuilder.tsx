@@ -26,7 +26,6 @@ import {
   isAgentConfigDeleted,
   isAgentManifestAvailableInChatMode,
   isRetiredBuiltInAgentId,
-  type Chat,
   type ChatMode,
   type ChatPreset,
   type ChatPresetSettings,
@@ -278,7 +277,6 @@ function ChatProfileBuilderBody({
     queryKey: backgroundKeys.all,
     queryFn: () => api.get<Array<{ filename: string; url: string }>>("/backgrounds"),
   });
-  const { data: chats } = useChats();
   const { data: agentFolders } = useLibraryFolders("agents");
   const createPreset = useCreateChatPreset();
   const saveSettings = useSaveChatPresetSettings();
@@ -288,6 +286,7 @@ function ChatProfileBuilderBody({
 
   // Only a new profile on the page can change mode; a saved profile's mode is fixed.
   const [mode, setMode] = useState<ChatMode>(initialMode);
+  const { data: chats, isPending: chatsPending } = useChats({ mode });
   const [name, setName] = useState(profile?.name ?? initialName ?? t("chat.settingsProfile.builder.defaultName"));
   const [settings, setSettings] = useState<ChatPresetSettings>(profile?.settings ?? initialSettings ?? {});
   const snapshot = JSON.stringify([name.trim(), mode, settings]);
@@ -451,11 +450,8 @@ function ChatProfileBuilderBody({
   };
 
   const modeChats = useMemo(
-    () =>
-      ((chats ?? []) as Chat[]).filter(
-        (chat) => chat.mode === mode && parseChatMetadata(chat.metadata).multiplayer == null,
-      ),
-    [chats, mode],
+    () => (chats ?? []).filter((chat) => parseChatMetadata(chat.metadata).multiplayer == null),
+    [chats],
   );
   const handleApply = async () => {
     if (!saved || busy) return;
@@ -768,7 +764,9 @@ function ChatProfileBuilderBody({
           {t("chat.settingsProfile.builder.existingChats")}
         </span>
         {modeChats.length === 0 ? (
-          <span className="text-xs text-[var(--muted-foreground)]">{t("chat.settingsProfile.builder.noChats")}</span>
+          !chatsPending && (
+            <span className="text-xs text-[var(--muted-foreground)]">{t("chat.settingsProfile.builder.noChats")}</span>
+          )
         ) : (
           <div className="flex max-h-72 flex-col gap-1 overflow-y-auto">
             {modeChats.map((chat) => (

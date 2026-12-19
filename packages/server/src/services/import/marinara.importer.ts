@@ -62,7 +62,8 @@ import { resolveLorebookEntryRole } from "./lorebook-role.js";
 import { writeFileAtomic } from "../../platform/atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
-import { createFolder, pathExists, writeFileBytes } from "../../platform/import-files.js";
+import { createFolder, pathExists } from "../../platform/import-files.js";
+import { writeFileBytes } from "../../platform/files.js";
 import { openMediaStore } from "../../platform/media-store.js";
 import { extensionFromImageMime, isAllowedImageBuffer, resolveInside } from "../../utils/security.js";
 import { logger } from "../../lib/logger.js";
@@ -1002,7 +1003,7 @@ async function importLorebookPayload(data: unknown, db: DB, tagging?: ImportTagg
           name: String(e.name ?? ""),
           content: String(e.content ?? ""),
           images: savedImages.get(e) ?? [],
-          // CodeRabbit-flagged: description, ephemeral, locked, and recursion flags
+          // Description, ephemeral, locked, and recursion flags
           // were absent from the previous map, so an exported lorebook would lose
           // these fields on re-import. Knowledge-router matching uses description,
           // ephemeral controls auto-disable countdown, locked protects entries

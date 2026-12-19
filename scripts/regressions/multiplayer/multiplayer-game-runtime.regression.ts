@@ -4,7 +4,7 @@ import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 import { createRequire } from "node:module";
 import { join } from "node:path";
-import type { GenerationRunner } from "../../../packages/server/src/routes/generate.routes.js";
+import type { GenerationRunner } from "../../../packages/server/src/services/generation/run-generation.js";
 import type { RoomGameRuntime } from "../../../packages/server/src/services/multiplayer/game-runtime.js";
 import type {
   GameInventoryItemRules,
@@ -20,7 +20,8 @@ process.env.LOG_LEVEL = "silent";
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
-const { gameRoutes, parseRoomGameConfig } = await import("../../../packages/server/src/routes/game.routes.js");
+const { gameRoutes } = await import("../../../packages/server/src/routes/game.routes.js");
+const { parseRoomGameConfig } = await import("../../../packages/server/src/services/multiplayer/game-runtime.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { gameInventoryRoutes } = await import("../../../packages/server/src/routes/game-inventory.routes.js");

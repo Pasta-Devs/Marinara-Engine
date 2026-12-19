@@ -27,7 +27,7 @@ import {
   type MultiplayerStatus,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
-import type { GenerationRunner } from "../../routes/generate.routes.js";
+import type { GenerationRunner } from "../generation/run-generation.js";
 import { createGenerationEventSink } from "../../routes/generate/sse.js";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { createChatsStorage, METADATA_WRITE_ORDINALS_KEY } from "../storage/chats.storage.js";
@@ -43,9 +43,9 @@ import {
   type RoomClaim,
 } from "./room-store.js";
 import { record, projectRoomSnapshot, MultiplayerSnapshotTooLargeError } from "./room-projection.js";
-import { requestMultiplayerPeer } from "./peer-client.js";
+import { requestMultiplayerPeer } from "../../platform/multiplayer/peer-client.js";
 import { pendingGameReply, pendingGameWrite, savedGameMessage } from "./pending-game-reply.js";
-import { startMultiplayerPeerServer, type MultiplayerPeerContext } from "./peer-server.js";
+import { startMultiplayerPeerServer, type MultiplayerPeerContext } from "../../platform/multiplayer/peer-server.js";
 import { createGameStateStorage } from "../storage/game-state.storage.js";
 import { projectRoomGameSheet, roomGameCard } from "./game-sheet.js";
 import { roomBuildRules, roomGameBuild } from "./game-progression.js";
@@ -53,7 +53,7 @@ import { roomItemControl, roomItemBook } from "./game-items.js";
 import { projectMultiplayerGame } from "./game-projection.js";
 import { projectMultiplayerFight } from "./fight-projection.js";
 import { withCombatDirectorLock } from "../game/combat-director-queue.js";
-import type { RoomFightBridge } from "../../routes/combat-director.routes.js";
+import type { RoomFightBridge } from "../game/combat-director-session.js";
 import { filterRoomGamePartyCharacterIds, hostsLiveRoom } from "./generation-policy.js";
 
 const deriveKey = promisify(scrypt);

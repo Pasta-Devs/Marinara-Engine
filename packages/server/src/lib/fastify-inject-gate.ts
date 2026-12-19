@@ -1,4 +1,4 @@
-import { AsyncLocalStorage } from "node:async_hooks";
+import { createAsyncContext } from "../platform/async-context.js";
 import type { FastifyInstance } from "fastify";
 import { logger } from "./logger.js";
 
@@ -25,7 +25,7 @@ export class InjectDuringRegistrationError extends Error {
 }
 
 type FailFastScope = { active: boolean };
-const failFastScope = new AsyncLocalStorage<FailFastScope>();
+const failFastScope = createAsyncContext<FailFastScope>();
 
 /**
  * Runs `operation` so that a held `inject()` it makes while it is running fails at once instead of waiting for the

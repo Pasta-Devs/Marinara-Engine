@@ -5,6 +5,8 @@ import { BACKUP_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { startSseKeepalive } from "./generate/sse.js";
 import { safeCompareString } from "../utils/security.js";
 import { logger } from "../lib/logger.js";
+import { getDataDir } from "../utils/data-dir.js";
+import { acquirePackageMigrationLock } from "../platform/package-file-store.js";
 import { ProfileImportRequestError } from "../services/import/profile-import-errors.js";
 import {
   parseProfileImportSelection,
@@ -322,10 +324,8 @@ export async function backupRoutes(app: FastifyInstance) {
     },
   );
 
-  // List existing backups
   app.get("/", async () => listBackupFolders());
 
-  // Delete a backup
   app.delete<{ Params: { name: string } }>("/:name", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Backup deletion" })) return;
     const { name } = req.params;
@@ -413,48 +413,53 @@ export async function backupRoutes(app: FastifyInstance) {
         throw err;
       }
     }
-    let importInput: ProfileImportInput;
-    const undoRecord = undo ? await readUndoRecord(app.db) : null;
+    // Keep an Undo archive available until its reader has finished. Read uploads outside the lock.
+    let release = undo ? await acquirePackageMigrationLock(getDataDir()) : undefined;
+    let importInput: ProfileImportInput | undefined;
+    let retainInputForPreview = false;
     /** Undo: what the last import added (not in its safety copy), removed along with putting rows back. */
     let undoRemovals: ProfileImportWrites | null = null;
-    if (undo) {
-      if (!undoRecord) {
-        return reply.status(404).send({
-          error: "No safety copy",
-          message: "There is no saved copy from before an import to put back.",
-        });
-      }
-      try {
-        ({ importInput, undoRemovals } = await readUndoImportInput(undoRecord));
-      } catch (err) {
-        if (err instanceof ProfileImportRequestError) {
-          return sendProfileImportRequestError(reply, err);
-        }
-        return sendBackupRouteError(reply, err, "Undo profile import");
-      }
-    } else if (!previewOnly && providedPreviewToken) {
-      const previewInput = await profileImportPreviews.take(providedPreviewToken);
-      if (!previewInput) {
-        return reply.status(410).send({
-          error: "Profile preview unavailable",
-          message: "Profile preview is no longer available. Select the file again before importing.",
-        });
-      }
-      importInput = previewInput;
-    } else {
-      try {
-        importInput = await readProfileImportRequest(req);
-      } catch (err) {
-        if (err instanceof ProfileImportRequestError) {
-          return sendProfileImportRequestError(reply, err);
-        }
-        const message = err instanceof Error ? err.message : "Profile import file could not be read.";
-        return reply.status(400).send({ error: "Invalid profile export", message });
-      }
-    }
-
-    let retainInputForPreview = false;
     try {
+      const undoRecord = undo ? await readUndoRecord(app.db) : null;
+      if (undo) {
+        if (!undoRecord) {
+          return reply.status(404).send({
+            error: "No safety copy",
+            message: "There is no saved copy from before an import to put back.",
+          });
+        }
+        try {
+          ({ importInput, undoRemovals } = await readUndoImportInput(undoRecord));
+        } catch (err) {
+          if (err instanceof ProfileImportRequestError) {
+            return sendProfileImportRequestError(reply, err);
+          }
+          return sendBackupRouteError(reply, err, "Undo profile import");
+        }
+      } else if (!previewOnly && providedPreviewToken) {
+        const previewInput = await profileImportPreviews.take(providedPreviewToken);
+        if (!previewInput) {
+          return reply.status(410).send({
+            error: "Profile preview unavailable",
+            message: "Profile preview is no longer available. Select the file again before importing.",
+          });
+        }
+        importInput = previewInput;
+      } else {
+        try {
+          importInput = await readProfileImportRequest(req);
+        } catch (err) {
+          if (err instanceof ProfileImportRequestError) {
+            return sendProfileImportRequestError(reply, err);
+          }
+          const message = err instanceof Error ? err.message : "Profile import file could not be read.";
+          return reply.status(400).send({ error: "Invalid profile export", message });
+        }
+      }
+
+      // Plan against the same completed copies that will be present at publication or rollback.
+      // Uploads and previews need no lock. Consuming a preview plans the import again.
+      if (!undo && !previewOnly) release = await acquirePackageMigrationLock(getDataDir());
       const envelope = importInput.envelope;
       if (!envelope || envelope.type !== "marinara_profile" || envelope.version !== 1) {
         return reply.status(400).send({ error: "Invalid profile export" });
@@ -549,7 +554,8 @@ export async function backupRoutes(app: FastifyInstance) {
         stopKeepalive();
       }
     } finally {
-      if (!retainInputForPreview) await importInput.cleanup?.();
+      release?.();
+      if (!retainInputForPreview) await importInput?.cleanup?.();
     }
   };
   const profileImportJsonBodyLimit = async (

@@ -47,6 +47,7 @@ import { useCommitSpatialOwnerTurn } from "../../hooks/use-spatial-context";
 import { useApplyRegex } from "../../hooks/use-apply-regex";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { useCreateMessage, useDeleteMessage, useUpdateMessageExtra, chatKeys } from "../../hooks/use-chats";
+import { invalidateChatMessages, invalidateChatRecords } from "../../lib/chat-keys";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { isConnectionFlagTrue } from "../../lib/connection-filters";
 import { useConnections } from "../../hooks/use-connections";
@@ -790,7 +791,10 @@ export const ChatInput = memo(function ChatInput({
         prepareUserMessage(text, () =>
           toast.error(localizeUi("ui.chat.chatinput.failedToTranslateMessagePostingOriginal")),
         ),
-      invalidate: () => qc.invalidateQueries({ queryKey: chatKeys.all }),
+      invalidate: (linkedChatIds = []) => {
+        invalidateChatRecords(qc, [activeChatId]);
+        for (const chatId of [activeChatId, ...linkedChatIds]) invalidateChatMessages(qc, chatId);
+      },
       invalidateCharacter: (characterId) => qc.invalidateQueries({ queryKey: characterKeys.detail(characterId) }),
       dismissFeedback: (text) => setFeedback((current) => (current === text ? null : current)),
       characterNames: activeCharacterNames,
@@ -1135,7 +1139,7 @@ export const ChatInput = memo(function ChatInput({
       restoreSubmittedDraft();
       const msg = error instanceof Error ? error.message : "Generation failed";
       toast.error(msg);
-      console.error("Send failed:", error);
+      console.error("[chat-input] Send failed:", error);
     }
   }, [
     contextConnections,
@@ -2006,7 +2010,7 @@ export const ChatInput = memo(function ChatInput({
                 <div
                   role="menu"
                   data-chat-input-popup="story"
-                  className="mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-1/2 z-50 mb-2 w-64 -translate-x-1/2 rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--card)] p-1 shadow-2xl"
+                  className="mari-menu mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-1/2 z-50 mb-2 w-64 -translate-x-1/2 p-1"
                 >
                   <button
                     type="button"

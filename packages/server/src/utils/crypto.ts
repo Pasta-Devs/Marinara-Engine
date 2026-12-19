@@ -1,6 +1,6 @@
 import { logger } from "../lib/logger.js";
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:crypto";
-import { join } from "node:path";
+import { join } from "../platform/host-path.js";
 import { DATA_DIR } from "./data-dir.js";
 import { getEncryptionKeyOverride } from "../config/runtime-config.js";
 import { readKeyFile, restrictKeyFile, saveNewKeyFile } from "../platform/encryption-key-file.js";
@@ -94,7 +94,6 @@ export function encryptApiKey(plaintext: string): string {
   return `${iv.toString("hex")}:${encrypted}:${authTag}`;
 }
 
-/** Decrypt an encrypted API key string. */
 export function decryptApiKey(encrypted: string): string {
   if (!encrypted) return "";
   const key = getEncryptionKey();

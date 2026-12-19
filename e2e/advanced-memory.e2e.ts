@@ -17,10 +17,9 @@ import {
   createChatSummaryEntry,
 } from "@marinara-engine/shared";
 import { chooseOption } from "./select-field.js";
-import { seedUIState } from "./ui-state-fixture.js";
 import { closeChatSettings, drawerToggle, openChatSettings, openChatSettingsTool } from "./chat-settings-tools.js";
+import { openChat as openSeededChat } from "./chat-fixture.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 test.use({ actionTimeout: 10_000 });
 
 async function captureThemes(page: Page, info: TestInfo, name: string, target?: Locator) {
@@ -90,25 +89,11 @@ async function createFixture(request: APIRequestContext) {
 }
 
 async function openChat(page: Page, chatId: string, openSettings = true) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
+  await openSeededChat(page, chatId, {
     appAccentPulseMode: false,
     reduceAmbientEffects: false,
     chatSettingsExpandedSections: { "roleplay-memory-recall": false },
   });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara-active-chat-id", chatId);
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-    },
-    { chatId, version },
-  );
-  await page.goto("/");
-  await expect(page.locator("textarea[data-chat-composer]")).toBeVisible();
   if (openSettings) await openChatSettings(page);
 }
 
@@ -376,16 +361,19 @@ test("preset editor offers one combined Recalled Scenes marker and reads the leg
     }
     await expect(editor.getByText("Recalled Scenes", { exact: true })).toBeVisible();
     await expect(editor.getByText("Recalled Messages", { exact: true })).toHaveCount(0);
-    await editor.getByRole("button", { name: "Add Section", exact: true }).click();
-    await expect(editor.getByRole("button", { name: "Recalled Scenes", exact: true })).toHaveCount(1);
+    const toolbar = editor.locator(".mari-editor-toolbar");
+    await toolbar.getByRole("button", { name: "Add Section", exact: true }).click();
+    const addSection = page.getByRole("dialog", { name: "Add Section", exact: true });
+    const recalled = addSection.locator('[data-pick-row][title="Recalled Scenes"]');
+    await expect(recalled).toHaveCount(1);
+    // The old Recalled Messages marker is the same section, so the list counts it as placed.
+    await expect(recalled).toContainText("In preset");
+    await expect(addSection.locator('[data-pick-row][title="Recalled Messages"]')).toHaveCount(0);
+    const toggle = editor.locator("[data-preset-section-toggle]");
+    await expect(toggle.and(editor.getByRole("button", { name: "Recalled Scenes", exact: true }))).toHaveCount(1);
     await expect(editor.getByRole("button", { name: "Recalled Messages", exact: true })).toHaveCount(0);
-    await captureThemes(
-      page,
-      info,
-      "combined-memory-marker",
-      editor.getByRole("button", { name: "Recalled Scenes", exact: true }).locator(".."),
-    );
-    await editor.getByRole("button", { name: "Recalled Scenes", exact: true }).click();
+    await captureThemes(page, info, "combined-memory-marker", recalled.locator(".."));
+    await recalled.click();
     await expect
       .poll(async () => {
         const saved = await (await request.get(`/api/prompts/${preset!.id}/full`)).json();
@@ -1471,6 +1459,7 @@ for (const work of ["scene-check", "summary"] as const)
       await expect(sceneCheckRun).toBeVisible();
       await expect.poll(() => statusRequests.size).toBe(0);
       const completedPolls = polls;
+      // The same five-second watch: a finished archive stays idle too.
       await page.waitForTimeout(5500);
       expect(polls).toBe(completedPolls);
       expect(providerRequests).toHaveLength(2);
@@ -2246,6 +2235,7 @@ test("Advanced Memory problems show a dot and one notice, Fix repairs them and l
     await page.reload();
     await expect(page.locator("textarea[data-chat-composer]")).toBeVisible();
     await expect(bubble.locator("[data-advanced-memory-attention]")).toBeVisible();
+    // A fixed wait: a repeated announcement would show in this time.
     await page.waitForTimeout(1500);
     await expect(page.locator("[data-sonner-toast]").filter({ hasText: "found problems" })).toHaveCount(0);
 

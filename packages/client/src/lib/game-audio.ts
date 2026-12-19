@@ -218,7 +218,9 @@ class GameAudioManager {
       }
     }
     if (this.sfxAudioContext.state === "suspended") {
-      void this.sfxAudioContext.resume().catch(() => {});
+      void this.sfxAudioContext.resume().catch(() => {
+        // Autoplay rules: the next gesture unlocks audio.
+      });
     }
     return this.sfxAudioContext;
   }
@@ -260,7 +262,9 @@ class GameAudioManager {
           // Ignore unlock cleanup failures.
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        // Autoplay rules: the next gesture tries again.
+      });
   }
 
   /** Unlock Web Audio from a user gesture, especially for mobile Safari. */
@@ -905,7 +909,10 @@ class GameAudioManager {
     this.removeGestureListener();
     if (this.mediaUnlockElement) releaseAudio(this.mediaUnlockElement);
     this.mediaUnlockElement = null;
-    if (this.sfxAudioContext) void this.sfxAudioContext.close().catch(() => {});
+    if (this.sfxAudioContext)
+      void this.sfxAudioContext.close().catch(() => {
+        // Already closed or closing.
+      });
     this.sfxAudioContext = null;
   }
 

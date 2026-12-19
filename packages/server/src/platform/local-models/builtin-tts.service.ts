@@ -32,7 +32,7 @@ import { writeFileAtomicSync } from "../atomic-write.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../data-layout.js";
 import { pcm16ToWav } from "../../utils/wav.js";
-import { resolveOnnxRuntimeBindingPath } from "../../services/local-embedder.js";
+import { resolveOnnxRuntimeBindingPath } from "./local-embedder.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
 import { getHostCapabilities } from "../host.js";
 

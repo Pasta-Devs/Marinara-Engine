@@ -469,7 +469,7 @@ export function ComposerMenu({
         gap={7}
         // Inside a submenu Escape goes back (the list's own key handler), so only the top level closes on it.
         dismiss={{ escape: path.length === 0 }}
-        className="mari-chat-style-surface mari-chat-input-popup max-h-[min(42rem,80dvh)] w-[min(19rem,calc(100vw-1rem))] rounded-xl border border-foreground/10 bg-[var(--card)] text-[var(--foreground)] shadow-xl backdrop-blur-xl"
+        className="mari-chat-style-surface mari-chat-input-popup max-h-[min(42rem,80dvh)] w-[min(19rem,calc(100vw-1rem))]"
         scrollClassName="overscroll-contain p-1.5"
       >
         {list}

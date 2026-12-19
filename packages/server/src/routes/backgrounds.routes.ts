@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { extname, basename, parse as parsePath, relative } from "node:path";
+import { extname, basename, parse as parsePath, relative } from "../platform/host-path.js";
 import { z } from "zod";
 import { makeFolderSync, pathExists } from "../platform/files.js";
 import { openMediaStore, type MediaStore } from "../platform/media-store.js";
@@ -1061,7 +1061,6 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     }
     writeOrganization(organization);
 
-    // Rebuild game asset manifest
     buildAssetManifest();
 
     // Chats showing the picture or one of its versions keep showing it under its new name.
@@ -1131,7 +1130,6 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     });
   });
 
-  // Delete a background
   app.delete("/:filename", async (req, reply) => {
     ensureDir();
     const { filename } = req.params as { filename: string };
@@ -1151,7 +1149,6 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     backgrounds.removeSync(filename);
     const removedVersions = isVersion ? [] : removeChatBackgroundVersionsOf(parsePath(filename).name, filename);
 
-    // Remove from metadata
     delete meta[filename];
     writeMeta(meta);
 
@@ -1161,7 +1158,6 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     }
     writeOrganization(organization);
 
-    // Rebuild game asset manifest
     buildAssetManifest();
 
     // Its picture vector goes with it (versions have none of their own).

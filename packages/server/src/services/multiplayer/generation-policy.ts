@@ -1,7 +1,7 @@
 import type { messages, messageSwipes, gameStateSnapshots } from "../../db/schema/index.js";
 import type { GameDicePoolRow } from "../storage/game-dice-pools.storage.js";
 import type { ChatUserIdentity } from "../chat-user-identity.js";
-import { AsyncLocalStorage } from "node:async_hooks";
+import { createAsyncContext } from "../../platform/async-context.js";
 import { CONVERSATION_COMMAND_KEYS, ROLEPLAY_COMMAND_KEYS, recordOrEmpty } from "@marinara-engine/shared";
 import { buildPartyNpcId, isPartyNpcId } from "../generation/game-party-utils.js";
 
@@ -30,7 +30,7 @@ export interface RoomGenerationPolicy extends GenerationRoomContext {
   memories: Record<string, Array<{ from: string; summary: string }>>;
 }
 
-const roomGeneration = new AsyncLocalStorage<RoomGenerationPolicy | null>();
+const roomGeneration = createAsyncContext<RoomGenerationPolicy | null>();
 export const currentRoomGeneration = (): RoomGenerationPolicy | undefined => roomGeneration.getStore() ?? undefined;
 export function runWithRoomGeneration<T>(policy: RoomGenerationPolicy | null, operation: () => T): T {
   return roomGeneration.run(policy, operation);

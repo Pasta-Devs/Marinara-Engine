@@ -6,6 +6,7 @@ import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { useState, useMemo, useCallback, useRef, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
+import { activateRowFromKey } from "../../lib/activate-row-from-key";
 import {
   usePresets,
   useDeletePreset,
@@ -1093,12 +1094,21 @@ export function PresetsPanel() {
           }}
         >
           <div
+            data-drag-surface
+            role="button"
+            tabIndex={0}
             className="flex min-w-0 flex-1 items-center gap-3"
             onClick={() => {
               if (suppressPresetClickRef.current) return;
               if (selectionMode) toggleSelection(preset.id);
               else openPresetDetail(preset.id);
             }}
+            onKeyDown={(event) =>
+              activateRowFromKey(event, () => {
+                if (selectionMode) toggleSelection(preset.id);
+                else openPresetDetail(preset.id);
+              })
+            }
           >
             {selectionMode && (
               <div

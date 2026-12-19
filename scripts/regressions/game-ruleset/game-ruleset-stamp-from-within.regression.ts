@@ -1,6 +1,5 @@
 /** A builder stamps rows from the first pick that offered the entry (1.130), once on addition. */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import {
   applyRulesetBuilder,
   defaultRulesetSheetBuild,
@@ -8,11 +7,10 @@ import {
   rulesetBuilderOptions,
   rulesetBuilderStamp,
 } from "../../../packages/shared/src/index.js";
-import { getCapabilityPackageInstallIssue, parsed } from "../fixtures/ruleset-harness.js";
+import { fiveEText, getCapabilityPackageInstallIssue, parsed } from "../fixtures/ruleset-harness.js";
 import { readPublishedRulesetSchema } from "../fixtures/ruleset-schema.js";
 
-const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
-const document = JSON.parse(read("docs/development/ruleset-5e-2014.example.json"));
+const document = JSON.parse(fiveEText);
 const spellList = document.sheet.lists.find((list: { id: string }) => list.id === "spells");
 for (const id of ["class", "class_id", "casting"]) {
   spellList.columns.push({ id, label: id, type: "text", maxLength: 80 });

@@ -15,8 +15,7 @@ import {
   useDocsSearch,
   type DocSummary,
   type DocContent,
-  type DocsIndex,
-} from "../../hooks/use-docs";
+  type DocsIndex } from "../../hooks/use-docs";
 import { usePackageDocumentation } from "../../hooks/use-capability-packages";
 import { GuideCardMount } from "../docs/GuideCard";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -475,7 +474,7 @@ export function DocsViewerModal({
       ? initialDoc && PACKAGE_GUIDE_ID_RE.test(initialDoc)
         ? initialDoc
         : "overview"
-      : (initialTarget?.path ?? savedPlaceRef.current.doc),
+      : (initialTarget?.path ?? (initialSearchTerm ? null : savedPlaceRef.current.doc)),
   );
   const [searchQuery, setSearchQuery] = useState(initialSearchTerm);
   const [debouncedQuery, setDebouncedQuery] = useState(initialSearchTerm);
@@ -489,7 +488,9 @@ export function DocsViewerModal({
   // arms, and a cached doc means no later dep change would re-fire them.
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
   const [contentEl, setContentEl] = useState<HTMLDivElement | null>(null);
-  const restoreScrollRef = useRef(!packageId && initialDoc === null && savedPlaceRef.current.doc !== null);
+  const restoreScrollRef = useRef(
+    !packageId && !initialSearchTerm && initialDoc === null && savedPlaceRef.current.doc !== null,
+  );
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQuery(searchQuery), 250);

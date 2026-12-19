@@ -333,6 +333,20 @@ test("provider model rows retain upstream routing details", async ({ page, reque
     await routed.scrollIntoViewIfNeeded();
     await expectNoHorizontalScroll(page);
     await capture(page, testInfo, "provider-upstream-details");
+    // The phone's sheet is not a menu surface.
+    if (isPhone(testInfo)) return;
+    // Under a theme that sets the text color of its windows, the route line takes the menu's gray, not the app's.
+    await page.addStyleTag({
+      content: ":root { --mari-window-bg: rgb(245 245 245); --mari-window-text: #111111; }",
+    });
+    const [route, gray] = await routed.locator("[data-model-route]").evaluate((line) => {
+      const sample = line.appendChild(document.createElement("i"));
+      sample.style.color = "var(--muted-foreground)";
+      const colors = [getComputedStyle(line).color, getComputedStyle(sample).color];
+      sample.remove();
+      return colors;
+    });
+    expect(route).toBe(gray);
   } finally {
     await cleanup();
   }

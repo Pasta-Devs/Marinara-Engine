@@ -918,11 +918,15 @@ A method throws for a path that is absolute, has an empty, `.` or `..` part, con
 
 The call returns `{ status, files, bytes, skipped }`:
 
-- `copied`: it copied every plain file, kept each file's date, and checked each copy's size and SHA-256 against the original. Links and other entries are never followed or copied; their paths are in `skipped`.
-- `nothing-to-copy`: the folder does not exist.
-- `already-done`: an earlier call copied the folder or found nothing to copy. The Engine records the outcome inside the package's folder, so the copy runs once and a backup carries the record.
+- `copied` means the Engine finished the copy. It kept the date of each file it copied and checked its size and SHA-256 against the original. `files` and `bytes` count only what it copied.
+- `nothing-to-copy` means the old folder does not exist.
+- `already-done` means a previous call finished. The Engine keeps the result in the package folder.
 
-The old folder stays where it is. Deleting it is the package's decision, once it trusts the copy. `into` must be empty, apart from the Engine's records: the copy never merges with files the package already keeps. When a copy fails its check or a file cannot be read, the call removes what it copied and its record, leaves the old folder as it was, and throws. It also throws, before it copies anything, when a file would land on a path `api.files` refuses: a name with `\` or `:`, or a `.marinara` folder at the top of the package's folder. Adopting with `into` avoids the last one. A later call starts again. If the Engine stops during a copy, the next call removes the partial copy first.
+Check `skipped` before deleting any old files. It lists paths the Engine left out, including links. The Engine leaves the old folder intact.
+
+Normally `into` must be empty apart from the Engine's records. If you imported a profile from an installation where the package had already copied its folder, the next call adds missing local files. It skips files that already exist at the destination and unchanged copies left behind by the other installation. Both appear in `skipped`, even if the call copied zero files. A later call returns the same list.
+
+If a read or a check fails, the call throws. Try again after fixing the cause. The Engine keeps restored files and retries the missing ones. It refuses paths that `api.files` cannot use, such as a name with `\` or `:` or a top-level `.marinara` folder. Choose a subfolder for `into` to avoid that last conflict.
 
 A package may adopt a folder only when all of these hold:
 
@@ -937,7 +941,7 @@ Package servers run as trusted code, so this rule catches mistakes. It is not a 
 
 #### Web routes
 
-`api.registerRoutes(routes, { prefix })` needs the `routes` permission and a prefix of `/api/<package id>` or a path below it. It registers through the same code as `registerPrivilegedRoutes`, so its routes get the same sign-in and admin-secret checks, CSRF check, body limits, error answers, `runInternalRoute` calls and restart rules. It returns a promise of a cleanup function, which the Engine also calls when the package stops. Each route is an object:
+`api.registerRoutes(routes, { prefix })` needs the `routes` permission and a prefix of `/api/<package id>` or a path below it. It registers through the same code as `registerPrivilegedRoutes`, so its routes get the same sign-in and admin-secret checks, CSRF check, body limits, error answers, `runInternalRoute` calls and restart rules. Since 1.869, a media route takes the access of the Engine's own media files instead (see [Capability API 1.869](#capability-api-1869-media-routes)). It returns a promise of a cleanup function, which the Engine also calls when the package stops. Each route is an object:
 
 | Field                          | Meaning                                                                                                                                                                      |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1040,6 +1044,31 @@ await api.registerRoutes(
   { prefix: "/api/my-package" },
 );
 ```
+
+### Capability API 1.869: media routes
+
+A route from `api.registerRoutes` needs a browser signed in with Marinara's login, this computer, or the admin secret. A page sends the admin secret with its API calls, but `<video>`, `<audio>`, `new Audio()` and `<img>` send neither the secret nor the CSRF header the remembered admin access needs. On a device that entered only the admin secret, or on a trusted network with no login, a file such a route sends gets a `403` answer, while the Engine's own avatars, gallery pictures and videos load there.
+
+Set `media: true` on a `GET` route that sends such a file. The route then takes the access the Engine's own media file routes take, such as `/api/avatars/file/<name>`: any device that may open the app may load it, and a device that may not open the app is refused as before. `HEAD` requests to the route get the same access.
+
+```js
+await api.registerRoutes(
+  [
+    {
+      method: "GET",
+      path: "/clips/:name",
+      media: true,
+      handler: (request, { params }) => api.files.serve(`clips/${params.name}`, request, { contentType: "video/mp4" }),
+    },
+  ],
+  { prefix: "/api/my-package" },
+);
+```
+
+- Only a route that sends a file for a page to load should use it. The route must not change anything, because any page the device opens can load it.
+- `media: true` on a route of any other method makes `registerRoutes` throw.
+- A path the package first registered with `registerPrivilegedRoutes` in the same Engine run keeps the admin check until the Engine restarts, because Fastify keeps the hooks of a route's first registration.
+- It is a soft seam. An Engine before 1.869 ignores `media` and keeps the admin check, so the file loads only where the package's other routes work.
 
 ## Compatibility migration
 

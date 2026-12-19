@@ -6,18 +6,8 @@ import { clickTopbarPanel } from "./topbar-navigation.js";
 import { chooseConnection } from "./connection-picker.js";
 import { chooseOption } from "./select-field.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
-
 async function prepare(page: Page, theme: "dark" | "light") {
-  await isolateSyncedUISettings(page);
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    appAccentPulseMode: false,
-    theme,
-  });
-  await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
+  await prepareApp(page, { ui: { appAccentPulseMode: false, theme } });
   await page.goto("/");
   await expect(page.locator('[data-component="AppShell"]')).toBeVisible();
 }

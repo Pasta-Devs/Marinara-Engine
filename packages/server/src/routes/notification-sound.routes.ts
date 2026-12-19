@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { extname } from "node:path";
+import { extname } from "../platform/host-path.js";
 import { openMediaStore } from "../platform/media-store.js";
 import { openFileForReading } from "../platform/files.js";
 import { logger } from "../lib/logger.js";

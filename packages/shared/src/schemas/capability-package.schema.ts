@@ -1787,7 +1787,28 @@ const capabilityPackageManifestBaseSchema = z
 //        for (such as application/zip) reaches the handler unread, held to the route's `bodyLimit`, instead of a 415.
 //        Not a soft seam: an older Engine passes no `query` or `body`, fails a handler that returns anything but a
 //        Response, and answers 415 for other types, so a package that relies on them declares 1.868. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 868 } as const);
+// 1.869: `media: true` on an `api.registerRoutes` GET route (#10605): the route takes the access the Engine's own media
+//        file routes take (such as /api/avatars/file), instead of the package routes' admin check, because <video>,
+//        <audio> and <img> send neither the admin secret nor the CSRF header. Another method with it is refused, and a
+//        path first served through registerPrivilegedRoutes keeps the check until a restart. A soft seam: an older
+//        Engine ignores the field and keeps the admin check. No permission.
+// 1.870: ruleset gathering and recipes (#11108): `items.gathering` (lines naming the loot table a world map gathering
+//        spot rolls, by the map's lands and, when they say, the kind of spot) and `items.recipes` (what the party
+//        makes at a camp or a workshop, from which of the ruleset's items, and how long it takes). What a gathered or
+//        made thing does stays its item's `use`. Not a soft seam: an Engine that cannot read them refuses the whole
+//        ruleset file, so a ruleset that uses them declares 1.870. No permission.
+// 1.871: builder grant chains (#11077). `applyGrants` on a grant's `entries.add` or `entries.choose` applies the
+//        given entries' own grants as a pick's; `stacks` on `entries.add` gives each entry once per source;
+//        `trained.fromChoices` trains what earlier skill or save choices hold to the grant's tier, never lower.
+//        A catalog step counts as writing only what its `filters` and `within` can offer, so a later step may
+//        read a field only another step's entries set. Not a soft seam: an older Engine refuses the keys, so
+//        a ruleset that uses them declares 1.871. No permission.
+// 1.873: ruleset supplies (#11130): `items.supplies`, what the party carries and uses up out on the land (food and
+//        water, light, tents, a vehicle's upkeep): which of the ruleset's items count, used per day away from town,
+//        per rest out, per hours in the dark or per map cells a vehicle goes, for each member, the party or each
+//        vehicle, more in harsh lands, and what running out does from a fixed menu plus a ruleset condition. Not a
+//        soft seam: an older Engine refuses the key, so a ruleset that uses it declares 1.873. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 873 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

@@ -21,7 +21,7 @@ import {
 import {
   applyGeneratedGameCharacterCards,
   keepFreshGameOwnedCardFields,
-} from "../../packages/server/src/routes/game.routes.js";
+} from "../../packages/server/src/services/game/game-party-roster.js";
 
 const legacy = () => ({
   gameSetupConfig: { genre: "fantasy" },

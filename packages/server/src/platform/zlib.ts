@@ -1,4 +1,5 @@
-// zlib for logic that reads PNG chunks and computes CRC-32 (#10605): Node's native CRC-32 and a bounded inflate.
+// zlib for logic that reads PNG chunks and ZIP entries and computes CRC-32 (#10605): Node's native CRC-32 and bounded
+// inflates.
 import zlib from "node:zlib";
 
 /**
@@ -10,4 +11,12 @@ export const nativeCrc32 = (zlib as { crc32?: (data: Uint8Array, value?: number)
 /** The zlib stream `data` inflated. Throws when it is malformed or inflates past `maxOutputLength` bytes. */
 export function inflateZlibSync(data: Uint8Array, maxOutputLength: number): Buffer {
   return zlib.inflateSync(data, { maxOutputLength });
+}
+
+/**
+ * The raw DEFLATE stream `data` (a ZIP entry) inflated. Throws when it is malformed or inflates past `maxOutputLength`
+ * bytes.
+ */
+export function inflateRawSync(data: Uint8Array, maxOutputLength: number): Buffer {
+  return zlib.inflateRawSync(data, { maxOutputLength });
 }

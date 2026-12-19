@@ -1,8 +1,16 @@
+import { readFileSync } from "node:fs";
 import type { BrowserContext, Page, Route } from "@playwright/test";
 import type { pickPersistedUIState } from "../packages/client/src/stores/ui.store.js";
 import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
 
 type PersistedUIState = ReturnType<typeof pickPersistedUIState>;
+/** Persisted preferences for a test to seed. */
+export type UIStateSeed = Partial<PersistedUIState>;
+
+/** The app's version, which the What's New notice compares with the last one seen. */
+export const APP_VERSION = (
+  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
+).version;
 
 /**
  * The themes for a theme loop whose tests check no colour: dark, the app's default, alone, because a light run would
@@ -14,7 +22,7 @@ const silencedContexts = new WeakSet<BrowserContext>();
 const isolatedContexts = new WeakSet<BrowserContext>();
 const syncedContexts = new WeakSet<BrowserContext>();
 
-const UI_SETTINGS_URL = "**/api/app-settings/ui";
+const UI_SETTINGS_URL = /\/api\/app-settings\/(?:ui|mari-season-[a-z]+)$/;
 // One handler for every context, so syncUISettingsWithServer can remove it. A test's own page route still answers
 // first: Playwright tries page routes before context routes.
 const serveNoSavedUISettings = (route: Route) => route.fulfill({ json: { value: "" } });
@@ -81,7 +89,7 @@ function keepAudioSilent() {
  */
 export async function seedUIState(
   page: Page | BrowserContext,
-  state: Partial<PersistedUIState>,
+  state: UIStateSeed,
   mode: "replace" | "merge" | "if-missing" = "replace",
 ) {
   // On the context, so pages a test opens later stay quiet too.
@@ -132,6 +140,40 @@ export async function seedUIState(
       },
       mode,
     },
+  );
+}
+
+/**
+ * Seed a returning user before the app loads: onboarding done, both side panels shut, every chat mode's first-visit
+ * help seen and this version's What's New read. `ui` adds to or overrides those preferences, and `mode` is
+ * seedUIState's. `chatId` opens that chat; null opens none, even after a reload.
+ */
+export async function prepareApp(
+  target: Page | BrowserContext,
+  {
+    chatId,
+    ui = {},
+    mode,
+  }: { chatId?: string | null; ui?: UIStateSeed; mode?: Parameters<typeof seedUIState>[2] } = {},
+) {
+  await seedUIState(
+    target,
+    {
+      hasCompletedOnboarding: true,
+      sidebarOpen: false,
+      rightPanelOpen: false,
+      chatHelpSeenModes: ["conversation", "roleplay", "game"],
+      ...ui,
+    },
+    mode,
+  );
+  await target.addInitScript(
+    ({ chatId, version }) => {
+      localStorage.setItem("marinara:whats-new:seen-version", version);
+      if (chatId) localStorage.setItem("marinara-active-chat-id", chatId);
+      else if (chatId === null) localStorage.removeItem("marinara-active-chat-id");
+    },
+    { chatId, version: APP_VERSION },
   );
 }
 

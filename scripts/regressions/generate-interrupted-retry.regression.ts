@@ -70,7 +70,7 @@ try {
 }
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
-const route = read("packages/server/src/routes/generate.routes.ts");
+const route = read("packages/server/src/services/generation/run-generation.ts");
 assert.match(
   route,
   /generationSignal\.aborted && !clientDisconnected && !generationOutputSettled\(reply\)\)[\s\S]{0,400}type: "error"/u,

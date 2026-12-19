@@ -181,7 +181,7 @@ export function useStatIcons({
             });
             persistedOverridesRef.current.set(chatId, nextOverrides);
           } catch (error) {
-            console.error("Failed to persist tracker stat icons", { chatId, error });
+            console.error("[tracker] Failed to persist tracker stat icons", { chatId, error });
             // Rebase queued writes on the last confirmed map so a failed whole-map
             // payload is not replayed by a later icon edit.
           }

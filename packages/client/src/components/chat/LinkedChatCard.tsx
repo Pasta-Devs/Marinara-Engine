@@ -5,7 +5,7 @@ import { getConversationSentInfluences } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { openChatAtMessage } from "../../lib/chat-insights";
 import { showConfirmDialog } from "../../lib/app-dialogs";
-import { useChats, useDeleteChatInfluence } from "../../hooks/use-chats";
+import { useChat, useDeleteChatInfluence } from "../../hooks/use-chats";
 
 /** Measures whether clamped text is cut off, again when the width changes (a rotated phone, a resized window). */
 function useClamped(text: string, expanded: boolean) {
@@ -25,8 +25,8 @@ function useClamped(text: string, expanded: boolean) {
 
 function OpenChatButton({ chatId }: { chatId: string | null }) {
   const { t } = useTranslation();
-  const { data: chats } = useChats();
-  if (!chatId || !chats?.some((chat) => chat.id === chatId)) return null;
+  const { data: chat } = useChat(chatId);
+  if (!chatId || !chat) return null;
   return (
     <button
       type="button"
@@ -168,8 +168,7 @@ export function LinkedChatNote({
 /** Above a text sent from a Roleplay with /dm: a quick way back to the story, however the story was quoted. */
 export function TextedFromRoleplayCard({ sourceChatId }: { sourceChatId: string }) {
   const { t } = useTranslation();
-  const { data: chats } = useChats();
-  const name = chats?.find((chat) => chat.id === sourceChatId)?.name?.trim();
+  const name = useChat(sourceChatId).data?.name?.trim();
   return (
     <div className="flex justify-center px-4 py-2">
       <div className="w-full max-w-xl">

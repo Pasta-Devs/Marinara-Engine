@@ -27,11 +27,11 @@ import {
   type PackageMusicSource,
 } from "../../../packages/client/src/lib/music-sources.js";
 import { executeToolCalls } from "../../../packages/server/src/services/tools/tool-executor.js";
+import { buildElevenLabsTextInput } from "../../../packages/server/src/services/audio/tts-provider.js";
 import {
-  buildElevenLabsTextInput,
   detectTTSAudioMimeType,
   resolveTTSAudioResponseContentType,
-} from "../../../packages/server/src/routes/tts.routes.js";
+} from "../../../packages/server/src/services/audio/audio-content-type.js";
 import {
   cleanTTSInputText,
   extractDialogueUtterances,

@@ -186,8 +186,8 @@ try {
 
 const sources = {
   "packages/server/src/app.ts": readFileSync(join(repositoryRoot, "packages/server/src/app.ts"), "utf8"),
-  "packages/server/src/middleware/compress-json.ts": readFileSync(
-    join(repositoryRoot, "packages/server/src/middleware/compress-json.ts"),
+  "packages/server/src/platform/compress-json.ts": readFileSync(
+    join(repositoryRoot, "packages/server/src/platform/compress-json.ts"),
     "utf8",
   ),
   "packages/server/src/middleware/rate-limit.ts": readFileSync(

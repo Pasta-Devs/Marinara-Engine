@@ -20,7 +20,7 @@ import { ProfessorMariConnectionOption, SEES_KICKER_CLASS } from "./mari-chat-he
 type MariSeesPanelProps = {
   attachedContext: MariWorkspaceContextItem[] | undefined;
   contextBudget: ProfessorMariContextBudget | null;
-  effectiveConnection: ProfessorMariConnectionOption;
+  effectiveConnection: ProfessorMariConnectionOption | null;
   handleOpenHistoryPicker: () => Promise<void>;
   handoffContext: ProfessorMariAskContext | null;
   oneShotContext: ProfessorMariAskContext | null;

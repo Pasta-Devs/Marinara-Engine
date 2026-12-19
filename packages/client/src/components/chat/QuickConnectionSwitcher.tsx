@@ -185,11 +185,9 @@ export function QuickConnectionSwitcher({
             data-quick-connection-menu
             className={cn(
               // Two panes; a fixed size keeps the menu still while a catalog loads or is filtered.
-              // The solid surface backs the translucent card with the page background (#8833).
-              "mari-chat-style-surface mari-chat-solid-surface fixed z-(--mari-layer-popup) flex h-[min(34rem,calc(100dvh-6rem))] w-[min(40rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border border-foreground/10 shadow-2xl",
-              chatMode === "roleplay"
-                ? "[--mari-chat-solid-paint:var(--card)]"
-                : "[--mari-chat-solid-paint:var(--background)]",
+              // The solid surface puts the menu's paint on the opaque page background (#8833). A theme's own menu or window
+              // background is used as it is while Apply preset colors is on.
+              "mari-menu mari-chat-style-surface mari-chat-solid-surface fixed z-(--mari-layer-popup) flex h-[min(34rem,calc(100dvh-6rem))] w-[min(40rem,calc(100vw-1rem))] flex-col overflow-hidden",
             )}
             style={pos ? { left: pos.left, top: pos.top, maxHeight: pos.maxHeight } : { visibility: "hidden" as const }}
           >

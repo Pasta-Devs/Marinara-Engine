@@ -1,6 +1,6 @@
 // Routes: Knowledge Sources (file uploads for Knowledge Retrieval agent)
 import type { FastifyInstance } from "fastify";
-import { extname, basename } from "node:path";
+import { basename, extname, relative, resolve, sep } from "../platform/host-path.js";
 import { nanoid } from "nanoid";
 import { makeFolder, makeFolderSync } from "../platform/files.js";
 import { openMediaStore } from "../platform/media-store.js";
@@ -159,7 +159,6 @@ export async function extractFileText(
   metadata?: { size: number; uploadedAt: string },
 ): Promise<string> {
   // Ensure the resolved path is within the knowledge-sources folder (defense-in-depth)
-  const { relative, resolve, sep } = await import("node:path");
   const resolved = resolve(filePath);
   const root = resolve(sources.root);
   if (resolved !== root && !resolved.startsWith(root + sep)) {
@@ -223,7 +222,6 @@ export async function extractFileText(
 }
 
 export async function knowledgeSourcesRoutes(app: FastifyInstance) {
-  // List all uploaded sources
   app.get("/", async () => {
     makeFolderSync(sources.root);
     const meta = readMeta();

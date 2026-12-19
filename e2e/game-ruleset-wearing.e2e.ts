@@ -182,14 +182,22 @@ test("a ruleset's items are placed by who can carry them, worn with Equipped, an
     await page.reload();
     await inventoryButton(page).click({ timeout: 30000 });
     await page.getByRole("button", { name: "All", exact: true }).click();
-    const from = await page.getByRole("button", { name: /^Arrows x2, carried by / }).boundingBox();
-    const onto = await slot("Arrows x9, carried by Bram").boundingBox();
+    const playerArrows = page.getByRole("button", { name: /^Arrows x2, carried by / });
+    const bramArrows = slot("Arrows x9, carried by Bram");
+    const from = await playerArrows.boundingBox();
+    const onto = await bramArrows.boundingBox();
     expect(from && onto).toBeTruthy();
     await page.mouse.move(from!.x + from!.width / 2, from!.y + from!.height / 2);
     await page.mouse.down();
-    await page.mouse.move(from!.x + from!.width / 2 + 10, from!.y + from!.height / 2, { steps: 4 });
-    await page.mouse.move(onto!.x + onto!.width / 2, onto!.y + onto!.height / 2, { steps: 12 });
-    await page.mouse.up();
+    try {
+      await page.mouse.move(from!.x + from!.width / 2 + 10, from!.y + from!.height / 2, { steps: 4 });
+      await expect(playerArrows).toHaveAttribute("aria-pressed", "true");
+      await page.mouse.move(onto!.x + onto!.width / 2, onto!.y + onto!.height / 2, { steps: 12 });
+      // WebKit can deliver mouseup before dnd-kit changes the drop target. Wait for Bram's slot to highlight.
+      await expect(bramArrows).toContainClass("ring-2");
+    } finally {
+      await page.mouse.up();
+    }
     await expect(page.getByText("Bram cannot carry Arrows.", { exact: true })).toBeVisible();
     await expect
       .poll(savedInventory)

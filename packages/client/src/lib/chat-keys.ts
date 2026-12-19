@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/react-query";
 import type { ChatMode } from "@marinara-engine/shared";
 
 // The chat and settings profile key tables live here, away from their hooks, so other hooks (presets) can
@@ -6,6 +7,9 @@ import type { ChatMode } from "@marinara-engine/shared";
 export const chatKeys = {
   all: ["chats"] as const,
   list: () => [...chatKeys.all, "list"] as const,
+  /** Under `list`, so whatever refreshes the chat list refreshes these too. */
+  listInMode: (mode: string) => [...chatKeys.list(), "mode", mode] as const,
+  counts: (by: string) => [...chatKeys.list(), "counts", by] as const,
   /** Every chat's `detail`. */
   details: () => [...chatKeys.all, "detail"] as const,
   detail: (id: string) => [...chatKeys.details(), id] as const,
@@ -23,7 +27,9 @@ export const chatKeys = {
   summaryStale: (chatId: string, entriesKey: string) =>
     [...chatKeys.messages(chatId), "summaryStale", entriesKey] as const,
   messageCount: (chatId: string) => [...chatKeys.all, "messageCount", chatId] as const,
-  swipes: (messageId: string) => [...chatKeys.all, "swipes", messageId] as const,
+  /** Every message's `swipes`. */
+  swipeLists: () => [...chatKeys.all, "swipes"] as const,
+  swipes: (messageId: string) => [...chatKeys.swipeLists(), messageId] as const,
   trash: (chatId: string) => [...chatKeys.all, "trash", chatId] as const,
   messagePeek: (chatId: string) => [...chatKeys.all, "messagePeek", chatId] as const,
   /** Under `chats`, keyed by the list's newest activity, so a new line anywhere refreshes the previews. */
@@ -40,6 +46,34 @@ export const chatKeys = {
   /** Under `group`, so anything that invalidates a group (branching, deleting) redraws its graph too. */
   branchGraph: (groupId: string) => [...chatKeys.group(groupId), "branchGraph"] as const,
 };
+
+/**
+ * Chat records changed: a name, settings, metadata, members or links, or a chat added or removed. Refreshes the lists
+ * that show chats (the sidebar's, Professor Mari's and the branch groups) and the named chats, or every chat when none
+ * are named. Messages are left alone.
+ */
+export function invalidateChatRecords(queryClient: QueryClient, chatIds?: readonly (string | null | undefined)[]) {
+  const details = chatIds
+    ? chatIds.filter((id): id is string => !!id).map((id) => chatKeys.detail(id))
+    : [chatKeys.details()];
+  return Promise.all(
+    [chatKeys.list(), chatKeys.professorMari(), chatKeys.groups(), ...details].map((queryKey) =>
+      queryClient.invalidateQueries({ queryKey }),
+    ),
+  );
+}
+
+/** One chat's messages changed: its transcript (and the summary checks under it), count, peeks and search copy. */
+export function invalidateChatMessages(queryClient: QueryClient, chatId: string) {
+  return Promise.all(
+    [
+      chatKeys.messages(chatId),
+      chatKeys.messageCount(chatId),
+      chatKeys.messagePeek(chatId),
+      chatKeys.messageSearch(chatId),
+    ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+  );
+}
 
 /** Chat Settings' message search. Its own family: `chatKeys.messageSearch` caches the same messages apart. */
 export const chatMessageSearchKeys = {

@@ -1,8 +1,9 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { isDeepStrictEqual } from "node:util";
+import { isDeepStrictEqual } from "../platform/deep-equal.js";
 import { z } from "zod";
 import {
   getRoleplayStoryInfluence,
+  MARI_PRESET_IDS,
   parseLorebookWriterOrder,
   partialInput,
   personaStatBarSchema,
@@ -18,7 +19,7 @@ import { parseJsonRecord } from "../utils/large-json.js";
 import { chatResourceRequestOptions } from "./chat-request-validation.js";
 import { logger } from "../lib/logger.js";
 import { sleep } from "../utils/sleep.js";
-import { prepareJsonResponse } from "../middleware/compress-json.js";
+import { prepareJsonResponse } from "../platform/compress-json.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { isEncryptedStoredSecret, resolveChatMetadataSecretPlaceholders } from "../utils/stored-secrets.js";
 import { deletePendingForChat } from "../services/professor-mari/workspace-pending-store.js";
@@ -30,6 +31,7 @@ import {
   validateChatVariableName,
   createChatSchema,
   createMessageSchema,
+  mariReplyIdsSchema,
   clampChatSummaryPreviousCount,
   markAutonomousUnreadSchema,
   reassignMessagePersonaSchema,
@@ -128,8 +130,8 @@ import { runHtmlArtifactCommand } from "../services/generation/html-artifact.js"
 import { readChatBranchGraph } from "../services/chat-branch-graph.js";
 import { characters, gameStateSnapshots } from "../db/schema/index.js";
 import { and, eq, inArray, isNotNull } from "../db/file-query.js";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { pathExists } from "../platform/files.js";
+import { join } from "../platform/host-path.js";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { dataPath } from "../platform/data-layout.js";
 import { singleChunk, streamExportZip } from "../utils/export-stream.js";
@@ -177,6 +179,10 @@ import {
   normalizeChatForResponse,
   omitChatListMetadata,
   chatListQueryError,
+  type ChatListQuery,
+  filterChatModes,
+  isChatCountGroup,
+  countChats,
   pageChatList,
   resolveChatCharacterIds,
   resolveEntryStateOverrides,
@@ -223,6 +229,7 @@ import {
   chatSummaryBacklog,
 } from "../services/chat-summary/summary-entries.js";
 import { summaryVectorStatus, vectorizeChatSummaries } from "../services/chat-summary/summary-vectors.js";
+import { chatSummaryActiveContext } from "../services/chat-summary/summary-active-context.js";
 import { backfillConversationSummaries, generateChatSummary } from "../services/chat-summary/summary-generation.js";
 import { staleSummaryEntryIds, resummarizeSummaryEntry } from "../services/chat-summary/summary-stale.js";
 import { peekChatPrompt, type PeekPromptBody } from "../services/prompt/peek-prompt.js";
@@ -366,9 +373,10 @@ export async function chatsRoutes(app: FastifyInstance) {
   };
 
   // List all chats
-  // No query: the whole list with complete metadata. `?limit=N&before=<updatedAt>` pages it, and `?view=list`
-  // (what the app loads) leaves out the heavy metadata in CHAT_LIST_OMITTED_METADATA_KEYS.
-  app.get<{ Querystring: { limit?: string; before?: string; view?: string } }>("/", async (req, reply) => {
+  // No query: the whole list with complete metadata. `?limit=N&before=<updatedAt>` pages it, `?view=list`
+  // (what the app loads) leaves out the heavy metadata in CHAT_LIST_OMITTED_METADATA_KEYS, and `?mode=a,b` keeps
+  // only chats in those modes.
+  app.get<{ Querystring: ChatListQuery }>("/", async (req, reply) => {
     const queryError = chatListQueryError(req.query);
     if (queryError) return reply.status(400).send({ error: queryError });
     await cleanupEmptyRoleplayDmChats();
@@ -383,7 +391,10 @@ export async function chatsRoutes(app: FastifyInstance) {
     // The full list keeps each chat's summary entries, which live in their own table (#10629); ?view=list omits them.
     const summaryEntryTexts = req.query.view === "list" ? null : await storage.summaryEntryTexts();
     const response = pageChatList(
-      chats.filter((chat) => !shouldHideProfessorMariChat(chat)),
+      filterChatModes(
+        chats.filter((chat) => !shouldHideProfessorMariChat(chat)),
+        req.query.mode,
+      ),
       req.query,
     ).map((chat) => {
       // List only public fields; stored embeddings and write counters belong to the database/export.
@@ -441,6 +452,19 @@ export async function chatsRoutes(app: FastifyInstance) {
       previews[chat.id] = { role: latest.role, characterId: latest.characterId ?? null, text };
     }
     return prepareJsonResponse(req, reply, previews);
+  });
+
+  // Counts over the same chats the list shows, for screens that need a number and not every chat.
+  // Static path — Fastify prefers it over GET /:id.
+  app.get<{ Querystring: { by?: string } }>("/counts", async (req, reply) => {
+    if (!isChatCountGroup(req.query.by))
+      return reply.status(400).send({ error: "by must be mode, package or character" });
+    await cleanupEmptyRoleplayDmChats();
+    const chats = await storage.list();
+    return countChats(
+      chats.filter((chat) => !shouldHideProfessorMariChat(chat)),
+      req.query.by,
+    );
   });
 
   // Bounded Home data. This deliberately returns one short visible-message
@@ -623,7 +647,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     });
   });
 
-  // List chats by group
   app.get<{ Params: { groupId: string } }>("/group/:groupId", async (req) => {
     const chats = await storage.listByGroup(req.params.groupId);
     return chats.filter((chat) => !shouldHideProfessorMariChat(chat)).map(normalizeChatForResponse);
@@ -674,7 +697,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     return normalizeChatForResponse(await withSummaryEntries(chat));
   });
 
-  // Create chat
   app.post("/", chatResourceRequestOptions, async (req, reply) => {
     const { playerCardId, ...parsedInput } = createChatSchema.parse(req.body);
     const player = await playerCardWrite(app.db, req.body, playerCardId);
@@ -723,7 +745,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     return normalizeChatForResponse(seeded);
   });
 
-  // Update chat
   app.patch<{ Params: { id: string } }>("/:id", chatResourceRequestOptions, async (req, reply) => {
     const { playerCardId, ...parsedData } = partialInput(createChatSchema).parse(req.body);
     const existing = await storage.getById(req.params.id);
@@ -969,7 +990,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     return updated ? normalizeChatForResponse(updated) : updated;
   });
 
-  // The quick switch and Chat Settings pick (decision 26): it applies to this chat only. A catalog model is stored
+  // The quick switch and Chat Settings pick: it applies to this chat only. A catalog model is stored
   // as an override on one of the Connection's Models (its key and endpoint); a model the library already holds
   // points the chat at that saved Model instead. The previous choices are kept for "Recent" and Undo.
   // Archive / Unarchive (owner call 18): the chat and its branches leave the normal lists, or come back.
@@ -987,7 +1008,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     const pick = chatModelPickSchema.parse(req.body);
     const existing = await storage.getById(req.params.id);
     if (!existing || isHomeProfessorMariChat(existing)) return notFound(reply, "Chat not found");
-    // "Use default" (decision 27): no Model of its own, so the chat answers through Main (as an unset chat did).
+    // "Use default": no Model of its own, so the chat answers through Main (as an unset chat did).
     let choice: ChatModelChoice | null = pick.connectionId === null ? null : (pick as ChatModelChoice);
     const special =
       !!choice && (choice.connectionId === "random" || choice.connectionId === LOCAL_SIDECAR_CONNECTION_ID);
@@ -2067,6 +2088,13 @@ export async function chatsRoutes(app: FastifyInstance) {
     },
   );
 
+  // A queued reply may no longer be in the client's loaded transcript window.
+  app.get<{ Params: { chatId: string; messageId: string } }>("/:chatId/messages/:messageId", async (req, reply) => {
+    const row = await storage.getMessage(req.params.messageId);
+    if (!row || row.chatId !== req.params.chatId) return notFound(reply, "Message not found");
+    return withoutPromptOnlyExtra([row])[0];
+  });
+
   // Total message count for a chat (lightweight, for absolute numbering)
   app.get<{ Params: { id: string } }>("/:id/message-count", async (req) => {
     return { count: await storage.countMessages(req.params.id) };
@@ -2101,6 +2129,11 @@ export async function chatsRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { id: string } }>("/:id/summaries/vector-status", async (req, reply) => {
     return answerChatRequest(reply, () => summaryVectorStatus(app.db, storage, req.params.id));
+  });
+
+  // The summaries the latest reply used, for Active Context (#11136).
+  app.get<{ Params: { id: string } }>("/:id/summaries/active", async (req, reply) => {
+    return answerChatRequest(reply, () => chatSummaryActiveContext(storage, req.params.id));
   });
 
   app.post<{ Params: { id: string }; Body: { onlyMissing?: boolean } }>(
@@ -2157,9 +2190,17 @@ export async function chatsRoutes(app: FastifyInstance) {
     });
   });
 
+  const hasMariRunFields = (extra: Record<string, unknown>) =>
+    ["mariPresetId", "mariEditRevision", "mariFailedReplacement", "mariRunStartedAt"].some((key) =>
+      Object.hasOwn(extra, key),
+    );
+
   // Create message
-  app.post<{ Params: { id: string } }>("/:id/messages", async (req) => {
+  app.post<{ Params: { id: string } }>("/:id/messages", async (req, reply) => {
     const input = createMessageSchema.parse({ ...(req.body as Record<string, unknown>), chatId: req.params.id });
+    if (hasMariRunFields(parseExtra(input.extra))) {
+      return reply.status(400).send({ error: "Professor Mari manages her own run metadata." });
+    }
     const body = req.body as Record<string, unknown>;
     const created = await withChatMetadataPatchQueue(req.params.id, async () => {
       assertSoloGameSettled(parseChatMetadata((await storage.getById(req.params.id))?.metadata));
@@ -2334,9 +2375,33 @@ export async function chatsRoutes(app: FastifyInstance) {
 
   // Edit message content
   app.patch<{ Params: { chatId: string; messageId: string } }>("/:chatId/messages/:messageId", async (req, reply) => {
-    const { content } = req.body as { content: string };
+    const { content, mariPresetId, mariReplyIds } = req.body as {
+      content: string;
+      mariPresetId?: unknown;
+      mariReplyIds?: unknown;
+    };
     if (typeof content !== "string") return reply.status(400).send({ error: "content is required" });
-    const updated = await storage.updateMessageContent(req.params.messageId, content, { authored: true });
+    const preset = MARI_PRESET_IDS.find((id) => id === mariPresetId);
+    if (mariPresetId !== undefined && !preset)
+      return reply.status(400).send({ error: "Unknown Professor Mari preset" });
+    const replies = mariReplyIdsSchema.optional().safeParse(mariReplyIds);
+    if (!replies.success || (replies.data && !preset))
+      return reply.status(400).send({ error: "Invalid Professor Mari replies" });
+    if (preset) {
+      if (!requirePrivilegedAccess(req, reply, { feature: "Professor Mari workspace" })) return;
+      const chat = await storage.getById(req.params.chatId);
+      const message = await storage.getMessage(req.params.messageId);
+      if (!chat || !isHomeProfessorMariChat(chat) || message?.chatId !== chat.id || message.role !== "user") {
+        return notFound(reply, "Professor Mari message not found");
+      }
+    }
+    const updated = await storage.updateMessageContent(req.params.messageId, content, {
+      authored: true,
+      mariPresetId: preset,
+      mariReplyIds: replies.data,
+    });
+    if (!updated && replies.data)
+      return reply.status(409).send({ error: "The Professor Mari turn changed before the edit was saved." });
     if (!updated) return notFound(reply, "Message not found");
     // An edited /dm reply edits its "Text from" card in the story too.
     if (updated.role === "assistant") {
@@ -2431,6 +2496,9 @@ export async function chatsRoutes(app: FastifyInstance) {
         const markPatch = normalizeMessageMarkPatch({ ...(req.body as Record<string, unknown>) });
         if ("error" in markPatch) return reply.status(400).send({ error: markPatch.error });
         const partial = markPatch.patch;
+        if (hasMariRunFields(partial)) {
+          return reply.status(400).send({ error: "Professor Mari manages her own run metadata." });
+        }
         if (partial.pinnedToContext === true && !isMessagePinnedToContext(message.extra)) {
           const chatRows = await storage.listMessages(req.params.chatId);
           if (chatRows.filter((row) => isMessagePinnedToContext(row.extra)).length >= MAX_PINNED_CONTEXT_MESSAGES) {
@@ -2816,7 +2884,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         const safeName = npcAvatarSlug(name);
         if (safeName) {
           const npcPath = join(NPC_AVATAR_DIR, req.params.id, `${safeName}.png`);
-          if (existsSync(npcPath)) char.avatarPath = `/api/avatars/npc/${req.params.id}/${safeName}.png`;
+          if (pathExists(npcPath)) char.avatarPath = `/api/avatars/npc/${req.params.id}/${safeName}.png`;
         }
       }
     }
@@ -2846,7 +2914,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     };
   });
 
-  // Update game state fields for a chat
   app.patch<{ Params: { id: string } }>("/:id/game-state", async (req, reply) => {
     return withChatMetadataPatchQueue(req.params.id, () => updateGameState(req, reply));
   });
@@ -3055,7 +3122,6 @@ export async function chatsRoutes(app: FastifyInstance) {
     );
   }
 
-  // Delete all game state for a chat
   app.delete<{ Params: { id: string } }>("/:id/game-state", async (req, reply) => {
     const { createGameStateStorage } = await import("../services/storage/game-state.storage.js");
     const gameStateStore = createGameStateStorage(app.db);
@@ -3079,12 +3145,10 @@ export async function chatsRoutes(app: FastifyInstance) {
 
   // Swipes
 
-  // List swipes for a message
   app.get<{ Params: { chatId: string; messageId: string } }>("/:chatId/messages/:messageId/swipes", async (req) => {
     return storage.getSwipes(req.params.messageId);
   });
 
-  // Add a swipe
   app.post<{ Params: { chatId: string; messageId: string } }>("/:chatId/messages/:messageId/swipes", async (req) => {
     const { content, silent } = req.body as { content: string; silent?: boolean };
     return storage.addSwipe(req.params.messageId, content, silent);

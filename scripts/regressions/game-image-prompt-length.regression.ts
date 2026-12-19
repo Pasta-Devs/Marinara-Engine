@@ -13,7 +13,7 @@ process.env.LOG_LEVEL = "silent";
 const { buildNpcPortraitProviderPrompt, buildBackgroundProviderPrompt, buildSceneIllustrationProviderPrompt } =
   await import("../../packages/server/src/services/game/game-asset-generation.js");
 const { createDefaultImageStyleProfileSettings } = await import("../../packages/shared/src/index.js");
-const gameRoutes = await import("../../packages/server/src/routes/game.routes.js");
+const gameImagePrompts = await import("../../packages/server/src/services/game/game-image-prompts.js");
 const credentials = { chatId: "prompt-length-proof", imgModel: "unused", imgBaseUrl: "", imgApiKey: "" };
 const styles = createDefaultImageStyleProfileSettings();
 const longPrompt = (tail: string) => `${"silver hair, pink bunny ears, layered knight uniform, ".repeat(200)}${tail}`;
@@ -174,7 +174,7 @@ try {
 
   await check("dynamic response cleanup preserves long plain and JSON prompts", () => {
     const generated = longPrompt("SANITIZED_RESPONSE_TAIL");
-    const sanitize = gameRoutes.sanitizeDynamicGameImagePromptResponse;
+    const sanitize = gameImagePrompts.sanitizeDynamicGameImagePromptResponse;
     assert.equal(typeof sanitize, "function");
     for (const response of [
       generated,
@@ -191,7 +191,7 @@ try {
   });
 
   await check("built-in director removes output caps while keeping bounded input context", async () => {
-    const messages = await gameRoutes.buildDynamicGameImagePromptMessages({
+    const messages = await gameImagePrompts.buildDynamicGameImagePromptMessages({
       request: {
         kind: "portrait",
         title: "Yunyun",

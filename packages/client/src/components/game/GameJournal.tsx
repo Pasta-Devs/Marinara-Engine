@@ -33,6 +33,8 @@ import {
 import { cn } from "../../lib/utils";
 import { GAME_WINDOW_CONTENT_CLASS } from "../../lib/chat-widget-colors";
 import { api } from "../../lib/api-client";
+import { toastError } from "../../lib/error-text";
+import { translate } from "../../localization/i18n";
 import { downloadJsonFile } from "../../lib/download-json";
 import { useWorldJournal } from "../../hooks/use-game";
 import { toast } from "sonner";
@@ -43,7 +45,8 @@ import { AnimatedText } from "./AnimatedText";
 import { GameMakeWorld } from "./GameMakeWorld";
 import { useOverworldGamesEnabled } from "../../hooks/use-world-library";
 import { StoryClockDial } from "./StoryClockDial";
-import { GameNpcVoicePicker } from "./GameNpcVoicePicker";
+import { GameVoicePicker } from "./GameVoicePicker";
+import { useUpdateChatMetadata } from "../../hooks/use-chats";
 import { GameRulesetUpdate } from "./GameRulesetUpdate";
 
 import type { GameNpc, GameNpcVoice, WorldFile, WorldJournal } from "@marinara-engine/shared";
@@ -85,6 +88,7 @@ interface Journal {
 
 interface GameJournalProps {
   chatId: string;
+  gmVoice?: GameNpcVoice | null;
   /** The game's ruleset pin (`gameRuleset`), so the Journal can offer a newer stored version of it. */
   rulesetPin?: unknown;
   npcs?: GameNpc[];
@@ -221,6 +225,7 @@ function dedupeAdjacentInventoryEntries<
 
 export function GameJournal({
   chatId,
+  gmVoice,
   rulesetPin,
   npcs,
   onClose,
@@ -239,6 +244,7 @@ export function GameJournal({
   worldKit = null,
 }: GameJournalProps) {
   const [makingWorld, setMakingWorld] = useState(false);
+  const updateMetadata = useUpdateChatMetadata({ serialize: true });
   // Overworld games locked on this server: the World tab says so and cannot make a world.
   const overworldEnabled = useOverworldGamesEnabled();
   const { t: localizeUi } = useUiTranslation();
@@ -268,7 +274,7 @@ export function GameJournal({
         setJournal(res.journal);
         if (res.playerNotes) setPlayerNotes(res.playerNotes);
       })
-      .catch(() => {});
+      .catch((error) => toastError(error, translate("ui.game.gamejournal.loadFailed")));
   }, [chatId]);
 
   const saveNotes = useCallback(
@@ -276,7 +282,9 @@ export function GameJournal({
       api
         .put(`/game/${chatId}/notes`, { notes: text })
         .then(() => setNotesSaved(true))
-        .catch(() => {});
+        .catch(() => {
+          // The label stays on Saving…, and the next edit sends the notes again.
+        });
     },
     [chatId],
   );
@@ -481,6 +489,17 @@ export function GameJournal({
         data-game-journal-scroll
         className="relative min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-y-contain p-4 [-webkit-overflow-scrolling:touch]"
       >
+        {activeTab === "all" && (
+          <GameVoicePicker
+            gmVoice={gmVoice}
+            onChange={(voice) =>
+              updateMetadata.mutate(
+                { id: chatId, gameGmVoice: voice },
+                { onError: (error) => toastError(error, localizeUi("ui.game.gmVoice.saveFailed")) },
+              )
+            }
+          />
+        )}
         {activeTab === "all" && <MarinaraLegacyUpgrade chatId={chatId} />}
         {activeTab === "all" && (
           <TimelineView
@@ -917,7 +936,7 @@ function NpcsView({
             )}
             {entry.npc?.location && <div className="mt-0.5 text-[0.6rem] text-white/30">📍 {entry.npc.location}</div>}
             {onNpcVoiceChange && (
-              <GameNpcVoicePicker
+              <GameVoicePicker
                 npc={entry.npc}
                 name={name}
                 onChange={(voice) => onNpcVoiceChange(entry.originalName, voice)}

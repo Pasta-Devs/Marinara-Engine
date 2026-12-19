@@ -38,7 +38,8 @@ import type {
 } from "@marinara-engine/shared";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
-import { createFolder, pathExists, removeFile, writeFileBytes } from "../../platform/import-files.js";
+import { createFolder, pathExists, removeFile } from "../../platform/import-files.js";
+import { writeFileBytes } from "../../platform/files.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
 import { parseJsonBytes } from "../../utils/large-json.js";
 import { openZipArchive, type ZipArchive } from "../../lib/zip-reader.js";
@@ -372,7 +373,6 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
   const avatarDataUrl = raw._avatarDataUrl as string | null;
   delete raw._avatarDataUrl;
 
-  // Extract browser source marker if present
   const botBrowserSource = raw._botBrowserSource as string | null;
   delete raw._botBrowserSource;
 
@@ -418,7 +418,6 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
   const split = options?.splitDescription ? await beforeCardWrite(() => splitCharacterDescription(data)) : null;
   let descriptionSplit: DescriptionSplitResult | null = split;
 
-  // Tag with browser source if imported from browser
   if (botBrowserSource) {
     data.extensions.botBrowserSource = botBrowserSource;
   }
@@ -1217,7 +1216,6 @@ export async function importCharX(buf: Buffer, db: DB, options?: STCharacterImpo
   const assets = cardData.assets as Array<{ type: string; uri: string; name: string; ext: string }> | undefined;
 
   if (assets && Array.isArray(assets)) {
-    // Find the main icon asset
     const mainIcon =
       assets.find((a) => a.type === "icon" && a.name === "main") ?? assets.find((a) => a.type === "icon");
 

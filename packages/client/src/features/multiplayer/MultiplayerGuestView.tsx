@@ -789,6 +789,7 @@ export function MultiplayerGuestView({ state, onAction, labels, onOpenPlayers }:
               placeholder={isGame ? labels.actionPlaceholder : labels.messagePlaceholder}
               maxLength={MULTIPLAYER_LIMITS.text}
               rows={2}
+              // eslint-disable-next-line marinara/focus-visible-ring -- the composer shell (getChatInputShellClass) rings on focus-within
               className="min-h-12 min-w-0 flex-1 resize-none bg-transparent py-1 text-base leading-relaxed outline-none placeholder:text-[var(--muted-foreground)] disabled:opacity-50 sm:text-sm"
             />
             <button

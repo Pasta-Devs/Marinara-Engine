@@ -87,6 +87,7 @@ async function layout(page: Page) {
 async function withinPane(page: Page, desktop: boolean) {
   await expect(async () => {
     const geometry = await layout(page);
+    // Unchanged over a fixed 150 ms: the layout has stopped moving.
     await page.waitForTimeout(150);
     expect(await layout(page)).toEqual(geometry);
     expect(geometry.overflow).toBeLessThanOrEqual(geometry.scrollbar);

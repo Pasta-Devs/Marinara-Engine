@@ -597,6 +597,7 @@ export function ConversationMessageGrouped({
           targetDocument={avatarContextMenu.menu.targetDocument}
           onClose={avatarContextMenu.close}
           items={avatarMenuItems}
+          chatStyle
         />
       )}
       {hooks ? <MessageTemplateSlot hook={hooks.input} createdAt={ctx.message.createdAt} /> : null}

@@ -62,9 +62,11 @@ import {
   getChatWindowDefaultSettingsKey,
   parseChatWindowDefault,
   readGameInventoryTurn,
+  PROFESSOR_MARI_ID,
   type CreateChatInput,
   type Chat,
   type CreateMessageInput,
+  type MariPresetId,
   type RoleplayCommandActivity,
   resolveScopedRegexMode,
 } from "@marinara-engine/shared";
@@ -2987,6 +2989,23 @@ export function createChatsStorage(db: DB) {
       return new Map(rows.map((row) => [row.id, row.content]));
     },
 
+    /** Call while holding the edited question's patch queue. Only the confirmed replies may follow it. */
+    async matchesMariTurn(chatId: string, questionId: string, replyIds: readonly string[]) {
+      const rows = await db
+        .select({ id: messages.id, role: messages.role, characterId: messages.characterId })
+        .from(messages)
+        .where(eq(messages.chatId, chatId))
+        .orderBy(desc(messages.createdAt), desc(messages.id))
+        .limit(replyIds.length + 1);
+      return (
+        rows[replyIds.length]?.id === questionId &&
+        replyIds.every((id, index) => {
+          const row = rows[replyIds.length - 1 - index];
+          return row?.id === id && row.role === "assistant" && row.characterId === PROFESSOR_MARI_ID;
+        })
+      );
+    },
+
     async listMessages(chatId: string) {
       const rows = await db
         .select()
@@ -3472,7 +3491,11 @@ export function createChatsStorage(db: DB) {
      * `authored`: a person typed this text in the editor, so Roleplay private tags in it become
      * commands on any message. Generated rewrites never reinterpret model text as typed tags.
      */
-    async updateMessageContent(id: string, content: string, options: { authored?: boolean } = {}) {
+    async updateMessageContent(
+      id: string,
+      content: string,
+      options: { authored?: boolean; mariPresetId?: MariPresetId; mariReplyIds?: string[] } = {},
+    ) {
       return withPatchQueue(messageExtraPatchQueues, id, async () => {
         const existing = await this.getMessage(id);
         const prepare =
@@ -3488,7 +3511,17 @@ export function createChatsStorage(db: DB) {
           ? getRoleplayCommandActivity(prepared.extra).length -
             getRoleplayCommandActivity(parseJsonRecord(existing?.extra)).length
           : 0;
-        const withActivity = (extra: Record<string, unknown>, before: string) => {
+        const mariEditRevision = existing?.role === "user" && options.mariPresetId ? newId() : undefined;
+        const editedExtra = (extra: Record<string, unknown>, before: string) => {
+          // Save both copies together. Keep Retry available until a replacement commits.
+          if (mariEditRevision) {
+            extra = { ...extra, mariPresetId: options.mariPresetId, mariEditRevision, mariFailedReplacement: null };
+            // A closed tab or a refused connection can interrupt Edit and Resend before its prompt arrives.
+            if (options.mariReplyIds) {
+              extra.mariRunError = { message: "The edited message hasn't been sent yet." };
+              extra.mariFailedReplacement = { editRevision: mariEditRevision, replyIds: options.mariReplyIds };
+            }
+          }
           const activity = getRoleplayCommandActivity(extra);
           if (!existing || before === content || !activity.some((item) => item.contentOffset !== undefined))
             return extra;
@@ -3516,7 +3549,7 @@ export function createChatsStorage(db: DB) {
           content !== (existing?.content ?? "");
 
         const messagePatch: Record<string, unknown> = { content };
-        const messageExtra = withActivity(prepared?.extra ?? existingExtra, existing?.content ?? "");
+        const messageExtra = editedExtra(prepared?.extra ?? existingExtra, existing?.content ?? "");
         if (prepared || clearCommandContent || messageExtra !== existingExtra) {
           messagePatch.extra = JSON.stringify({
             ...messageExtra,
@@ -3529,6 +3562,12 @@ export function createChatsStorage(db: DB) {
         // message while the active swipe still holds the pre-edit text — the
         // tear that used to surface only in exports and branched chats.
         return db.transaction(async () => {
+          if (
+            options.mariReplyIds &&
+            (!existing || !(await this.matchesMariTurn(existing.chatId, id, options.mariReplyIds)))
+          ) {
+            return null;
+          }
           await db.update(messages).set(messagePatch).where(eq(messages.id, id));
           if (existing) {
             await invalidateMemoryChunksFrom(db, existing.chatId, existing.createdAt);
@@ -3543,7 +3582,7 @@ export function createChatsStorage(db: DB) {
               // With typed commands the swipe takes the message's list, anchored to the message's text;
               // otherwise it keeps its own list, anchored to its own text.
               const swipeBase = { ...parseJsonRecord(activeSwipe.extra), ...prepared?.extra };
-              const swipeExtra = withActivity(
+              const swipeExtra = editedExtra(
                 swipeBase,
                 prepared || typeof activeSwipe.content !== "string" ? (existing?.content ?? "") : activeSwipe.content,
               );
@@ -4268,7 +4307,12 @@ export function createChatsStorage(db: DB) {
       }
     },
 
-    async removeMessages(ids: string[], chatId?: string, beforeDelete?: (rows: MessageRow[]) => Promise<void>) {
+    async removeMessages(
+      ids: string[],
+      chatId?: string,
+      beforeDelete?: (rows: MessageRow[]) => Promise<void>,
+      relatedMessageIds: string[] = [],
+    ) {
       if (ids.length === 0) return;
       const earliestByChat = new Map<string, string>();
       const removedEntryIds: string[] = [];
@@ -4282,7 +4326,8 @@ export function createChatsStorage(db: DB) {
         }
         await this.replayShownSwipeVariables(variables);
       };
-      const CHUNK = 500;
+      // Replacing one confirmed turn requires a single beforeDelete callback and transaction.
+      const CHUNK = relatedMessageIds.length ? ids.length : 500;
       try {
         for (let i = 0; i < ids.length; i += CHUNK) {
           const chunk = ids.slice(i, i + CHUNK);
@@ -4290,73 +4335,77 @@ export function createChatsStorage(db: DB) {
           // Per-chunk queue acquisition (#5599): each message's delete is
           // ordered against its in-flight edits; cross-chunk atomicity was
           // never promised by this bulk path.
-          const removed = await withInterruptionQueue(chunk, async (locked) => {
-            chunkVariables = newVariableReplay();
-            const condition = chatId
-              ? and(inArray(messages.id, chunk), eq(messages.chatId, chatId))
-              : inArray(messages.id, chunk);
-            const existingRows = await db.select().from(messages).where(condition);
-            // The reply and marker are saved together. Recheck under this deletion's
-            // transaction before any swipe, advancement or tracker changes are undone.
-            const owners = new Set(existingRows.map((row) => row.chatId));
-            for (const owner of owners)
-              assertRoomRepliesRemovable(parseMetadata((await this.getById(owner))?.metadata), ids);
-            // Recovery snapshots share the deletion's queues and transaction, so queued edits
-            // are captured and a failed delete cannot leave a second copy in the trash.
-            await beforeDelete?.(existingRows);
-            // Undo newest effects first when a whole interrupted exchange is removed. Only rows whose shown swipe
-            // changed something are read again, so a long history delete stays one scan.
-            const excludedAdvancementMessages = new Set<string>();
-            // Chat-variable records can sit on the shown swipe's row alone; one read per chunk finds those.
-            const shownIndexById = new Map(existingRows.map((row) => [row.id, row.activeSwipeIndex]));
-            const variablesOnSwipe = new Set(
-              (
-                await db
-                  .select()
-                  .from(messageSwipes)
-                  .where(inArray(messageSwipes.messageId, [...shownIndexById.keys()]))
-              )
-                .filter(
-                  (swipe) =>
-                    swipe.index === shownIndexById.get(swipe.messageId) &&
-                    parseJsonRecord(swipe.extra).macroVariableChanges,
+          const removed = await withInterruptionQueue(
+            chunk,
+            async (locked) => {
+              chunkVariables = newVariableReplay();
+              const condition = chatId
+                ? and(inArray(messages.id, chunk), eq(messages.chatId, chatId))
+                : inArray(messages.id, chunk);
+              const existingRows = await db.select().from(messages).where(condition);
+              // The reply and marker are saved together. Recheck under this deletion's
+              // transaction before any swipe, advancement or tracker changes are undone.
+              const owners = new Set(existingRows.map((row) => row.chatId));
+              for (const owner of owners)
+                assertRoomRepliesRemovable(parseMetadata((await this.getById(owner))?.metadata), ids);
+              // Recovery snapshots share the deletion's queues and transaction, so queued edits
+              // are captured and a failed delete cannot leave a second copy in the trash.
+              await beforeDelete?.(existingRows);
+              // Undo newest effects first when a whole interrupted exchange is removed. Only rows whose shown swipe
+              // changed something are read again, so a long history delete stays one scan.
+              const excludedAdvancementMessages = new Set<string>();
+              // Chat-variable records can sit on the shown swipe's row alone; one read per chunk finds those.
+              const shownIndexById = new Map(existingRows.map((row) => [row.id, row.activeSwipeIndex]));
+              const variablesOnSwipe = new Set(
+                (
+                  await db
+                    .select()
+                    .from(messageSwipes)
+                    .where(inArray(messageSwipes.messageId, [...shownIndexById.keys()]))
                 )
-                .map((swipe) => swipe.messageId),
-            );
-            for (const row of existingRows
-              .filter((row) => {
-                const extra = parseJsonRecord(row.extra);
-                return (
-                  extra.rulesetAdvancement ||
-                  extra.macroVariableChanges ||
-                  extra.lorebookTimingChanges ||
-                  variablesOnSwipe.has(row.id) ||
-                  receipts(row.extra).some((receipt) => !receipt.restored)
-                );
-              })
-              .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))) {
-              await hideShownSwipe(await readMessage(row.id), {
-                locked,
-                excluded: excludedAdvancementMessages,
-                variables: chunkVariables,
-              });
-              excludedAdvancementMessages.add(row.id);
-            }
-            await deleteGameStateForMessages(
-              existingRows.map((row) => row.id),
-              existingRows.map((row) => row.chatId),
-            );
-            await db.delete(messages).where(condition);
-            // Cascade only the ids this scoped deletion actually removed — a
-            // requested id excluded by the chatId filter (or nonexistent) keeps
-            // its message, so its lore must keep its anchors too.
-            return {
-              rows: existingRows,
-              // ponytail: one lore scan per 500-message chunk keeps deletion atomic;
-              // index source refs if large history deletions outgrow this path.
-              entryIds: await cascadeAgentLorebookEntriesForMessages(existingRows.map((row) => row.id)),
-            };
-          });
+                  .filter(
+                    (swipe) =>
+                      swipe.index === shownIndexById.get(swipe.messageId) &&
+                      parseJsonRecord(swipe.extra).macroVariableChanges,
+                  )
+                  .map((swipe) => swipe.messageId),
+              );
+              for (const row of existingRows
+                .filter((row) => {
+                  const extra = parseJsonRecord(row.extra);
+                  return (
+                    extra.rulesetAdvancement ||
+                    extra.macroVariableChanges ||
+                    extra.lorebookTimingChanges ||
+                    variablesOnSwipe.has(row.id) ||
+                    receipts(row.extra).some((receipt) => !receipt.restored)
+                  );
+                })
+                .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))) {
+                await hideShownSwipe(await readMessage(row.id), {
+                  locked,
+                  excluded: excludedAdvancementMessages,
+                  variables: chunkVariables,
+                });
+                excludedAdvancementMessages.add(row.id);
+              }
+              await deleteGameStateForMessages(
+                existingRows.map((row) => row.id),
+                existingRows.map((row) => row.chatId),
+              );
+              await db.delete(messages).where(condition);
+              // Cascade only the ids this scoped deletion actually removed — a
+              // requested id excluded by the chatId filter (or nonexistent) keeps
+              // its message, so its lore must keep its anchors too.
+              return {
+                rows: existingRows,
+                // ponytail: one lore scan per 500-message chunk keeps deletion atomic;
+                // index source refs if large history deletions outgrow this path.
+                entryIds: await cascadeAgentLorebookEntriesForMessages(existingRows.map((row) => row.id)),
+              };
+            },
+            relatedMessageIds,
+          );
           // Forget a deleted kept message now, so saves made while later chunks run are not compared against it.
           forgetDeletedLorebookScanKeep(removed.rows.map((row) => row.id));
           removedEntryIds.push(...removed.entryIds);

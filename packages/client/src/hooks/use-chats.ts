@@ -9,6 +9,7 @@ import { create } from "zustand";
 import {
   infiniteQueryOptions,
   keepPreviousData,
+  queryOptions,
   useQuery,
   useInfiniteQuery,
   useMutation,
@@ -52,6 +53,7 @@ import {
   mergeAgentLorebookAttachments,
   normalizeAdvancedMemorySettings,
   normalizeChatSummaryEntries,
+  type ChatMode,
   type ChatModelPick,
   type ChatUsageSummary,
 } from "@marinara-engine/shared";
@@ -297,6 +299,36 @@ export function getShownCachedMessages(qc: QueryClient, chatId: string): Message
   return hidden.size ? messages.filter((message) => !hidden.has(message.id)) : messages;
 }
 
+/** Look up only rows outside the transcript window. Do not write them into the paginated cache. */
+export async function fetchUncachedMessages(
+  qc: QueryClient,
+  chatId: string,
+  messages: readonly { id: string }[],
+  signal?: AbortSignal,
+): Promise<Message[] | null> {
+  const hidden = getHiddenMessageIds(qc, chatId);
+  if (messages.some(({ id }) => hidden.has(id))) return null;
+  const cached = qc.getQueryData<InfiniteData<Message[]>>(chatKeys.messages(chatId));
+  const missing = messages.filter(({ id }) => !findCachedMessage(cached, id));
+  if (!missing.length) return [];
+  const deadline = requestTimeoutSignal(10000, signal);
+  try {
+    const rows = await Promise.all(
+      missing.map(async ({ id }) => {
+        const row = await api.get<Message>(`/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(id)}`, {
+          signal: deadline,
+        });
+        return normalizeHydratedMessage(row);
+      }),
+    );
+    // The transcript keeps a recent edit visible. Autoplay needs both copies to agree on the same take.
+    return rows.some((row) => recentMessageContentOverride(chatId, row)) ? null : rows;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
 export function rememberRecentMessageContentEdit(
   chatId: string,
   messageId: string,
@@ -355,16 +387,18 @@ export function forgetUnchangedMessageContentEdit(
   }
 }
 
-export function preserveRecentMessageContentEdit(chatId: string, message: Message): Message {
+function recentMessageContentOverride(chatId: string, message: Message) {
   pruneRecentMessageContentEdits();
-  const normalizedMessage = normalizeHydratedMessage(message);
-  const edit = recentMessageContentEdits.get(normalizedMessage.id);
-  if (!edit || edit.chatId !== chatId) return normalizedMessage;
-  if (edit.activeSwipeIndex !== null && edit.activeSwipeIndex !== normalizedMessage.activeSwipeIndex) {
-    return normalizedMessage;
-  }
-  if (normalizedMessage.content === edit.content) return normalizedMessage;
-  return { ...normalizedMessage, content: edit.content };
+  const edit = recentMessageContentEdits.get(message.id);
+  if (!edit || edit.chatId !== chatId || edit.content === message.content) return;
+  if (edit.activeSwipeIndex !== null && edit.activeSwipeIndex !== message.activeSwipeIndex) return;
+  return edit;
+}
+
+export function preserveRecentMessageContentEdit(chatId: string, message: Message): Message {
+  const normalized = normalizeHydratedMessage(message);
+  const edit = recentMessageContentOverride(chatId, normalized);
+  return edit ? { ...normalized, content: edit.content } : normalized;
 }
 
 export function applyRecentMessageContentEditsToData(
@@ -434,21 +468,31 @@ let messageCountWaitStartedAt: number | null = null;
 const MESSAGE_COUNT_WAIT_MS = 90_000;
 const CHAT_LIST_POLL_MS = 120_000;
 
-export function useChats(options: { enabled?: boolean; refetchOnMount?: boolean | "always" } = {}) {
+// The list view leaves out heavy metadata such as summaries (#10579); open chats load it from GET /chats/:id.
+export const fetchChatList = () => api.get<Chat[]>("/chats?view=list");
+
+/** The chat list, for `useChats` and for callers that read it once. */
+export const chatListQuery = queryOptions({
+  queryKey: chatKeys.list(),
+  queryFn: fetchChatList,
+  staleTime: 10_000,
+});
+
+/** `mode` loads only that mode's chats (`GET /chats?view=list&mode=`), in the list's order. */
+export function useChats(options: { enabled?: boolean; refetchOnMount?: boolean | "always"; mode?: ChatMode } = {}) {
   const pendingNames = usePendingChatNames();
+  const { mode } = options;
   return useQuery({
-    queryKey: chatKeys.list(),
+    queryKey: mode ? chatKeys.listInMode(mode) : chatListQuery.queryKey,
     // A chat waiting out its delete Undo stays out of a refetch (back to the window, another tab's change).
-    // The list view leaves out heavy metadata such as summaries (#10579); open chats load it from GET /chats/:id.
     queryFn: () =>
-      api
-        .get<Chat[]>("/chats?view=list")
-        .then((chats) =>
-          chatsAwaitingDelete.size ? chats.filter((chat) => !chatsAwaitingDelete.has(chat.id)) : chats,
-        ),
+      (mode ? api.get<Chat[]>(`/chats?view=list&mode=${mode}`) : fetchChatList()).then((chats) =>
+        chatsAwaitingDelete.size ? chats.filter((chat) => !chatsAwaitingDelete.has(chat.id)) : chats,
+      ),
     select: (chats) => (pendingNames.size ? chats.map((chat) => withPendingName(chat, pendingNames)) : chats),
     enabled: options.enabled ?? true,
-    placeholderData: (previousData) => previousData,
+    // Another mode's chats are never shown in place of these.
+    placeholderData: mode ? undefined : (previousData) => previousData,
     // The list only changes when a chat is made, changed or removed, and every one of those here
     // refreshes it (invalidateQueries on chatKeys.list()). So opening a tab never re-downloads it
     // (~470 KB with 400 chats, which held an iPad's tap timings at 1-2 s, Nov 15). Changes from
@@ -497,6 +541,16 @@ export function useChatRowPreviews(chats: Chat[] | undefined, enabled: boolean) 
     enabled: enabled && Boolean(chats),
     placeholderData: (previousData) => previousData,
     staleTime: 30_000,
+  });
+}
+
+/** Counts over the chats the list shows (`GET /chats/counts`), for screens that need a number and not every chat. */
+export function useChatCounts(by: "mode" | "package" | "character", enabled = true) {
+  return useQuery({
+    queryKey: chatKeys.counts(by),
+    queryFn: ({ signal }) => api.get<Record<string, number>>(`/chats/counts?by=${by}`, { signal }),
+    enabled,
+    staleTime: 10_000,
   });
 }
 
@@ -1632,12 +1686,16 @@ export function useDeleteChatGroup() {
         qc.invalidateQueries({ queryKey: chatKeys.group(context.groupId) });
       }
     },
-    onSettled: (_data, _err, _input, context) => {
+    onSettled: (_data, error, _input, context) => {
       qc.invalidateQueries({ queryKey: chatKeys.list() });
       qc.invalidateQueries({ queryKey: homeFeedKeys.all });
       qc.invalidateQueries({ queryKey: chatKeys.deletedChats() });
       if (context?.groupId) {
         qc.invalidateQueries({ queryKey: chatKeys.group(context.groupId) });
+      }
+      // As for one deleted chat: a linked chat's row reads the detail, which must not keep naming a deleted chat.
+      if (!error) {
+        for (const id of context?.removedIds ?? []) qc.removeQueries({ queryKey: chatKeys.detail(id), exact: true });
       }
     },
   });
@@ -2302,6 +2360,7 @@ export function useRollingSummaryBackfill() {
             });
           }
           qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
+          qc.invalidateQueries({ queryKey: lorebookKeys.activeSummaries(chatId) });
 
           if (debugMode) {
             console.warn(`[Backfill] Batch ${i + 1} complete`);
@@ -3000,6 +3059,7 @@ export function useGenerateSummary() {
         });
       }
       qc.invalidateQueries({ queryKey: chatKeys.detail(vars.chatId) });
+      qc.invalidateQueries({ queryKey: lorebookKeys.activeSummaries(vars.chatId) });
       // The server may have hidden the tail-excluded subset; refresh the message
       // list so the hidden state shows without a manual reload.
       if (data.hideMessageIds.length > 0) {

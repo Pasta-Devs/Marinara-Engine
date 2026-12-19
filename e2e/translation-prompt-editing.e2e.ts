@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { DEFAULT_TRANSLATION_SYSTEM_PROMPT } from "../packages/shared/src/constants/defaults.js";
 import { seedUIState } from "./ui-state-fixture";
+import { createChat as createApiChat } from "./chat-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -18,9 +19,7 @@ test("Translation prompt drafts keep the caret, clear normally, and save to thei
     return typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : chat.metadata;
   };
   const createChat = async (name: string) => {
-    const response = await request.post("/api/chats", { data: { name, mode: "roleplay", characterIds: [] } });
-    expect(response.ok()).toBeTruthy();
-    const chat = await response.json();
+    const chat = await createApiChat(request, { name, mode: "roleplay" });
     chatIds.push(chat.id);
     expect(
       (

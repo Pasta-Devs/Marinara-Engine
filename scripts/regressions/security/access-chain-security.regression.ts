@@ -1,7 +1,7 @@
 // Runs the real buildApp() onRequest chain, so removing an access hook from app.ts fails here.
 // With no login, allowlist or opt-in, a remote client must be locked out of every route kind.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -16,6 +16,7 @@ process.env.MARINARA_ENV_FILE = join(dataDir, ".env");
 process.env.HOST = "0.0.0.0";
 
 const ENV_KEYS = [
+  "ADMIN_SECRET",
   "ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK",
   "BASIC_AUTH_PASS",
   "BASIC_AUTH_USER",
@@ -34,17 +35,44 @@ function resetEnv() {
 resetEnv();
 
 const { buildApp } = await import("../../../packages/server/src/app.js");
+const { registerCapabilityWebRoutes } =
+  await import("../../../packages/server/src/services/capability-packages/capability-route-registration.service.js");
 
 const REMOTE = "192.168.1.50";
 const app = await buildApp();
+// A package's media route (Capability API 1.869), as Conversation Calls serves clips, and one of its other routes.
+await registerCapabilityWebRoutes(
+  app,
+  { id: "media-pack", manifest: { id: "media-pack", name: "media-pack", permissions: ["routes"] } } as never,
+  [
+    {
+      method: "GET",
+      path: "/clip",
+      media: true,
+      handler: () => new Response("clip", { headers: { "content-type": "video/mp4" } }),
+    },
+    { method: "GET", path: "/list", handler: () => ["clip"] },
+  ],
+  { prefix: "/api/media-pack" },
+);
 await app.ready();
+
+// A 1x1 PNG, so the avatar route serves a real picture.
+const PNG_1X1 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
 function get(url: string, remoteAddress = REMOTE, headers: Record<string, string> = {}) {
   return app.inject({ method: "GET", url, remoteAddress, headers: { host: "192.168.1.20:7860", ...headers } });
 }
 
 async function assertRemoteLockedOut(label: string) {
-  for (const url of ["/api/chats", "/api/avatars/none.png", "/api/backgrounds/none.png", "/", "/no/such/path"]) {
+  for (const url of [
+    "/api/chats",
+    "/api/avatars/none.png",
+    "/api/backgrounds/none.png",
+    "/api/media-pack/clip",
+    "/",
+    "/no/such/path",
+  ]) {
     assert.equal((await get(url)).statusCode, 403, `${label}: GET ${url}`);
   }
   const generate = await app.inject({
@@ -109,6 +137,56 @@ try {
   writeFileSync(join(dataDir, ".remote-login.json"), "{ not json");
   await assertRemoteLockedOut("damaged login file");
   rmSync(join(dataDir, ".remote-login.json"));
+
+  // Each kind of device loads a package's media route exactly when it loads an avatar, without the admin secret or the
+  // CSRF header a <video> element never sends. The package's other routes keep the admin check.
+  mkdirSync(join(dataDir, "avatars"), { recursive: true });
+  writeFileSync(join(dataDir, "avatars", "mira.png"), Buffer.from(PNG_1X1, "base64"));
+  const assertMediaLikeAvatar = async (
+    label: string,
+    remoteAddress: string,
+    headers: Record<string, string>,
+    expected: { media: number; list: number },
+  ) => {
+    const avatar = await get("/api/avatars/file/mira.png", remoteAddress, headers);
+    assert.equal(avatar.statusCode, expected.media, `${label}: avatar`);
+    const clip = await get("/api/media-pack/clip", remoteAddress, headers);
+    assert.equal(clip.statusCode, avatar.statusCode, `${label}: the media route answers as the avatar does`);
+    const list = await get("/api/media-pack/list", remoteAddress, headers);
+    assert.equal(list.statusCode, expected.list, `${label}: another package route`);
+  };
+  resetEnv();
+  await assertMediaLikeAvatar("this computer", "127.0.0.1", { host: "127.0.0.1:7860" }, { media: 200, list: 200 });
+  await assertMediaLikeAvatar("remote, nothing set", REMOTE, {}, { media: 403, list: 403 });
+  Object.assign(process.env, { IP_ALLOWLIST: REMOTE });
+  await assertMediaLikeAvatar("trusted network, no login", REMOTE, {}, { media: 200, list: 403 });
+  await assertMediaLikeAvatar("outside the allowlist", "192.168.1.51", {}, { media: 403, list: 403 });
+  resetEnv();
+  Object.assign(process.env, { ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK: "true", ADMIN_SECRET: "media-route-secret" });
+  await assertMediaLikeAvatar("admin secret only", REMOTE, {}, { media: 200, list: 403 });
+  assert.equal(
+    (await get("/api/media-pack/list", REMOTE, { "x-admin-secret": "media-route-secret" })).statusCode,
+    200,
+    "admin secret only: API calls send the secret",
+  );
+  resetEnv();
+  Object.assign(process.env, { BASIC_AUTH_USER: "mari", BASIC_AUTH_PASS: "secret" });
+  await assertMediaLikeAvatar("login set, not signed in", REMOTE, {}, { media: 401, list: 401 });
+  const signedIn = await app.inject({
+    method: "POST",
+    url: "/login",
+    remoteAddress: REMOTE,
+    headers: {
+      host: "192.168.1.20:7860",
+      origin: "http://192.168.1.20:7860",
+      "sec-fetch-site": "same-origin",
+      "content-type": "application/x-www-form-urlencoded",
+    },
+    payload: new URLSearchParams({ user: "mari", password: "secret" }).toString(),
+  });
+  assert.equal(signedIn.statusCode, 303, signedIn.body);
+  const cookie = String(signedIn.headers["set-cookie"]).split(";")[0]!;
+  await assertMediaLikeAvatar("signed in with the login", REMOTE, { cookie }, { media: 200, list: 200 });
 
   // Documented limit (docs/REMOTE_ACCESS.md): a same-host relay with no forwarding headers is indistinguishable
   // from a local browser, so pin that it is treated as local.

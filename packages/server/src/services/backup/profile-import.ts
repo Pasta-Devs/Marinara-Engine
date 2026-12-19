@@ -93,27 +93,10 @@ import {
 } from "./legacy-profile-import.js";
 import { tagProfileImportRow } from "./profile-rows.js";
 
-let profileImportLifecycleTail = Promise.resolve();
-
 /** Optional private boundary of the active Long-Term Memory package's runtime service. */
 type LongTermMemoryVaultRuntime = {
   withVaultMutation?: <T>(operation: () => Promise<T>) => Promise<T>;
 };
-
-/** Serialize database replacement, asset promotion, and failure recovery as one import lifecycle. */
-async function withProfileImportLifecycleLock<T>(task: () => Promise<T>): Promise<T> {
-  const predecessor = profileImportLifecycleTail;
-  let release: () => void = () => undefined;
-  profileImportLifecycleTail = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await predecessor;
-  try {
-    return await task();
-  } finally {
-    release();
-  }
-}
 
 export type ProfileImportStats = {
   characters: number;
@@ -329,7 +312,7 @@ function profileImportTouchesLongTermMemory(assets: ReadonlyArray<{ path: string
   return assets.some((asset) => isLongTermMemoryAssetPath(asset.path));
 }
 
-export async function importProfileStorageSnapshot(
+async function importProfileStorageSnapshot(
   db: DB,
   snapshot: ProfileStorageSnapshot,
   warnings: ProfileImportWarning[],
@@ -345,6 +328,7 @@ export async function importProfileStorageSnapshot(
   restoreAt: ReadonlyMap<string, string> = new Map(),
   /** The "Tag imported" / "Tag source" checkboxes; left out, nothing is tagged. */
   importTags?: ImportTagOptions,
+  undo = false,
 ) {
   validateProfileStorageTableInputs(snapshot);
   const assetInputs = buildProfileImportAssetInputs(snapshot, readAsset, warnings, restoreAt);
@@ -539,7 +523,7 @@ export async function importProfileStorageSnapshot(
         // Imported rows arrive without a trusted account; group them by credential identity.
         await linkConnectionAccounts(tx);
 
-        await promoteStagedProfileAssets(stagedAssets);
+        await promoteStagedProfileAssets(stagedAssets, undo);
         for (const asset of stagedAssets.assets) {
           files++;
           completedItems++;
@@ -583,9 +567,7 @@ export async function importProfileStorageSnapshot(
       }
     }
   };
-  return withProfileImportLifecycleLock(() =>
-    longTermMemoryVaultMutation ? longTermMemoryVaultMutation(runProfileImport) : runProfileImport(),
-  );
+  return longTermMemoryVaultMutation ? longTermMemoryVaultMutation(runProfileImport) : runProfileImport();
 }
 
 /** The profiles Import Profile previewed, kept until the import that names their token, a discard or shutdown. */
@@ -833,6 +815,7 @@ export async function importProfile(
         // Undo puts each file back at the path the import wrote it to.
         undo ? undefined : plan.restoreAt,
         importTags,
+        undo,
       );
     } catch (error) {
       // The rollback kept the previous record, so its Undo still works. This import's copy goes,

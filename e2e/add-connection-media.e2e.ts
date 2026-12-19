@@ -504,6 +504,7 @@ test("opening an empty connection initializes once while the account refresh is 
     await refresh;
     // Let the model-list refresh render while its sibling account refresh is still deliberately held.
     await expect.poll(async () => (await rows(request)).filter((row) => row.accountId === account.id).length).toBe(1);
+    // A fixed wait: a second creation would come in this time.
     await page.waitForTimeout(350);
     expect(creations).toBe(1);
     release();

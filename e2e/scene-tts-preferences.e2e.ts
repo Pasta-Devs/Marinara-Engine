@@ -1,27 +1,10 @@
-import { expect, test } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
 import { createServer } from "node:http";
-import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, seedUIState, prepareApp } from "./ui-state-fixture.js";
 import { chooseCharacter } from "./character-picker.js";
 import { openJobSettings, ttsConfigCard } from "./connections-panel.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
-
-async function prepare(page: import("@playwright/test").Page, theme: "light" | "dark") {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(
-    page,
-    {
-      hasCompletedOnboarding: true,
-      chatHelpSeenModes: ["conversation", "roleplay", "game"],
-      sidebarOpen: false,
-      rightPanelOpen: false,
-      theme,
-    },
-    "if-missing",
-  );
-  await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), version);
-}
+const prepare = (page: Page, theme: "light" | "dark") => prepareApp(page, { ui: { theme }, mode: "if-missing" });
 
 for (const theme of ONE_THEME) {
   test(`Scene preset variables are chosen before planning the scene (${theme})`, async ({

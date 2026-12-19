@@ -295,7 +295,7 @@ try {
 
   // Generation and the prompt preview both hand the readers to every summary placement.
   const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
-  const generate = source("../../packages/server/src/routes/generate.routes.ts");
+  const generate = source("../../packages/server/src/services/generation/run-generation.ts");
   const preview = source("../../packages/server/src/services/generation/dry-run/prepare-dry-run.ts");
   const peek = source("../../packages/server/src/services/prompt/peek-prompt.ts");
   for (const [name, text] of [

@@ -1,7 +1,7 @@
 import { personaWriteFromEncoded } from "../personas/persona-card-storage.js";
-import { existsSync, lstatSync } from "node:fs";
-import { mkdir, readFile, readdir, unlink } from "node:fs/promises";
-import { basename, dirname, extname, join, resolve } from "node:path";
+import { listFolder, makeFolder, pathExists, readTextFile, removeFile } from "../../platform/files.js";
+import { basename, dirname, extname, join, resolve } from "../../platform/host-path.js";
+import { appFileEntry, readMariImageFile, unlinkedAppFile, writeAppFile } from "../../platform/mari-image-files.js";
 import {
   buildChatImageGenerationRecord,
   bytesToBase64,
@@ -86,7 +86,6 @@ import {
   resolveOwnedGalleryPath,
   unlinkGalleryFileIfUnreferenced,
 } from "../image/gallery-file-lifecycle.js";
-import { writeFileAtomic } from "../../platform/atomic-write.js";
 
 type Json = Record<string, unknown>;
 
@@ -221,9 +220,9 @@ const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 function cardGalleryFilePath(folder: "characters" | "personas", id: string, filename: string) {
   const other = folder === "characters" ? "personas" : "characters";
   const named = resolveOwnedGalleryPath(GALLERY_DIR, join(GALLERY_DIR, folder, id), filename);
-  if (!named || existsSync(named)) return named;
+  if (!named || pathExists(named)) return named;
   const moved = resolveOwnedGalleryPath(GALLERY_DIR, join(GALLERY_DIR, other, id), filename);
-  return moved && existsSync(moved) ? moved : named;
+  return moved && pathExists(moved) ? moved : named;
 }
 
 function parseArgs(args: string[]): ParsedArgs {
@@ -389,7 +388,7 @@ function uniqueFilename(dir: string, desired: string) {
   const base = basename(desired, ext);
   let candidate = desired;
   let counter = 2;
-  while (existsSync(join(dir, candidate))) {
+  while (pathExists(join(dir, candidate))) {
     candidate = `${base}_${counter}${ext}`;
     counter += 1;
   }
@@ -913,29 +912,6 @@ function parseManifest(value: string): MariImageAsset[] {
   }
 }
 
-// A write or delete acts on the file's own name in its checked real folder, so a link at that name is never followed.
-function appFileEntry(folder: string, path: string): string {
-  return join(realPathInAppFolder(folder, dirname(path)), basename(path));
-}
-
-// The file's own name in its checked real folder, refused when that name is a link, dangling or not, wherever it
-// points. The manifest and meta.json reads and every write share this, so a file a read accepts is one its write
-// accepts, and a refusal comes before any image is saved or deleted.
-function unlinkedAppFile(folder: string, path: string): string {
-  const entry = appFileEntry(folder, path);
-  if (lstatSync(entry, { throwIfNoEntry: false })?.isSymbolicLink())
-    throw new Error(`Linked app file refused: ${basename(entry)}`);
-  return entry;
-}
-
-// Writes go to a new temporary file in the checked folder, renamed into place: a link already at the name is refused,
-// and one that appears after the check is replaced by the rename, never followed.
-async function writeAppFile(folder: string, path: string, data: string | Buffer): Promise<void> {
-  const entry = unlinkedAppFile(folder, path);
-  await mkdir(dirname(entry), { recursive: true });
-  await writeFileAtomic(entry, data);
-}
-
 // The sprite catalog helpers refuse a linked owner folder; this also refuses a sprites folder linked out of the data
 // dir before they read or write the catalog in it.
 function spriteFolder(ownerId: string): string {
@@ -954,8 +930,8 @@ function galleryFolder(...names: string[]): string {
 // Refused here, by the same rule as its write, before any image is saved or deleted beside it.
 async function readManifest() {
   const path = unlinkedAppFile(PREVIEW_DIR, PREVIEW_MANIFEST_PATH);
-  if (!existsSync(path)) return [] as MariImageAsset[];
-  return parseManifest(await readFile(path, "utf8"));
+  if (!pathExists(path)) return [] as MariImageAsset[];
+  return parseManifest(await readTextFile(path));
 }
 
 export const MARI_PREVIEW_CHAT_ID = PREVIEW_CHAT_ID;
@@ -990,7 +966,7 @@ export async function readMariPreviewAssetSeed(asset: MariImageAsset): Promise<n
   try {
     const file = await findMariPreviewFile(asset.filename);
     if (!file) return undefined;
-    const buffer = await readFile(file.absolutePath);
+    const buffer = await readMariImageFile(file.absolutePath);
     return readNovelAiPngSeed(buffer) ?? undefined;
   } catch {
     return undefined;
@@ -1242,7 +1218,7 @@ async function decodeDataImage(value: string): Promise<ResolvedImage | null> {
 // An asset or app URL names its file inside an app folder, checked as written; a read follows links, so it reads the
 // real path held to that folder.
 async function imageFromFile(path: string, label: string, appFolder?: string): Promise<ResolvedImage> {
-  const buffer = await readFile(appFolder ? realPathInAppFolder(appFolder, path) : path);
+  const buffer = await readMariImageFile(appFolder ? realPathInAppFolder(appFolder, path) : path);
   const imageInfo = isAllowedImageBuffer(buffer, extname(path));
   if (!imageInfo && looksLikeSvg(buffer, path)) return svgImage(buffer, label);
   if (!imageInfo) throw new Error(`Unsupported or invalid image file: ${label}`);
@@ -1862,7 +1838,7 @@ export class MariImagesService {
       const previewFile = await findMariPreviewFile(previous.filename);
       if (previewFile) {
         try {
-          previewBuffer = await readFile(previewFile.absolutePath);
+          previewBuffer = await readMariImageFile(previewFile.absolutePath);
         } catch {
           previewBuffer = null;
         }
@@ -2383,7 +2359,7 @@ export class MariImagesService {
           ? match.filename
           : `${handle}.${source.ext}`;
       await writeAppFile(dir, join(dir, filename), source.buffer);
-      if (match && match.filename !== filename) await unlink(appFileEntry(dir, join(dir, match.filename)));
+      if (match && match.filename !== filename) await removeFile(appFileEntry(dir, join(dir, match.filename)));
       catalog.sprites[handle] = { label: match?.label ?? expression, folderId: match?.folderId ?? null };
       await writeSpriteCatalog(ownerId, catalog);
       return listSpriteCatalog(ownerId).sprites.find((sprite) => sprite.expression === handle)!;
@@ -2559,8 +2535,8 @@ export class MariImagesService {
     const appPath = appImagePathFromUrl(value);
     if (!appPath) return false;
     const path = appFileEntry(appPath.folder, appPath.path);
-    if (!existsSync(path)) return false;
-    await unlink(path);
+    if (!pathExists(path)) return false;
+    await removeFile(path);
     return true;
   }
 
@@ -2570,7 +2546,7 @@ export class MariImagesService {
     const asset = assets.find((candidate) => candidate.id === assetId || candidate.filename === assetId);
     if (!asset) throw new Error(`Preview asset not found: ${assetId}`);
     const path = appFileEntry(PREVIEW_DIR, join(PREVIEW_DIR, asset.filename));
-    if (existsSync(path)) await unlink(path);
+    if (pathExists(path)) await removeFile(path);
     await writeManifest(assets.filter((candidate) => candidate.id !== asset.id));
     return { deleted: asset };
   }
@@ -2585,7 +2561,7 @@ export class MariImagesService {
         .sprites.filter((entry) => entry.expression === sprite.expression)
         .map((entry) => entry.filename);
       if (!files.length) return { deleted: 0, files };
-      for (const file of files) await unlink(appFileEntry(dir, join(dir, file)));
+      for (const file of files) await removeFile(appFileEntry(dir, join(dir, file)));
       delete catalog.sprites[sprite.expression];
       await writeSpriteCatalog(ownerId, catalog);
       return { deleted: files.length, files };
@@ -2596,10 +2572,10 @@ export class MariImagesService {
     if (!identifier) throw new Error("background delete requires --filename <filename> or --name <name>");
     const filename = basename(identifier);
     const path = appFileEntry(BACKGROUND_DIR, join(BACKGROUND_DIR, filename));
-    if (!existsSync(path)) throw new Error(`Background not found: ${filename}`);
+    if (!pathExists(path)) throw new Error(`Background not found: ${filename}`);
     // Checked first, so a refused meta.json leaves the background in place.
     backgroundMetaFolder();
-    await unlink(path);
+    await removeFile(path);
     updateBackgroundMeta(backgroundMetaFolder(), (meta) => {
       delete meta[filename];
     });
@@ -2643,9 +2619,9 @@ export class MariImagesService {
       }
       case "backgrounds": {
         const dir = realPathInAppFolder(BACKGROUND_DIR, BACKGROUND_DIR);
-        await mkdir(dir, { recursive: true });
+        await makeFolder(dir);
         const meta = readBackgroundMeta(backgroundMetaFolder());
-        const files = (await readdir(dir)).filter((entry) => IMAGE_EXTS.has(extname(entry).toLowerCase()));
+        const files = (await listFolder(dir)).filter((entry) => IMAGE_EXTS.has(extname(entry).toLowerCase()));
         return {
           ok: true,
           mode: "read",

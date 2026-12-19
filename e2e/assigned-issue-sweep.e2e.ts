@@ -13,7 +13,6 @@ import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { chooseOption } from "./select-field.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const record = (value: any): any => (typeof value === "string" ? JSON.parse(value) : (value ?? {}));
 async function fixture(request: APIRequestContext) {
   const resources: string[] = [];
@@ -32,21 +31,7 @@ async function fixture(request: APIRequestContext) {
 }
 async function openChat(page: Page, chatId: string) {
   page.setDefaultTimeout(10_000);
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    theme: "dark",
-    chatHelpSeenModes: ["roleplay", "conversation", "game"],
-  });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara-active-chat-id", chatId);
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-    },
-    { chatId, version },
-  );
+  await prepareApp(page, { chatId, ui: { theme: "dark" } });
   await page.goto("/");
 }
 async function settings(page: Page) {

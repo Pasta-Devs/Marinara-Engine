@@ -2916,6 +2916,9 @@ export type RulesetWindowTrigger =
       place?: number;
       targetIds: string[];
       missedIds: string[];
+      /** The part that missed each of them, where the attack is made of parts and it was not
+       *  `optionId` itself: the one an answer sends elsewhere, at the place that part took. */
+      missedWith?: Record<string, RulesetMissedPart>;
       blows: Record<string, RulesetBlowKind>;
       sourceId: string;
       optionId: string;
@@ -2984,7 +2987,16 @@ export interface RulesetAttackedRecord {
   place?: number;
   targetIds: string[];
   missedIds: string[];
+  /** The use that missed each of them: a sequence's own part. */
+  missedWith?: Record<string, RulesetMissedPart>;
   blows: Record<string, RulesetBlowKind>;
+}
+
+/** The part of an attack made of parts that missed somebody, and the place in its maker's turn that
+ *  part took (1.856), absent where it took none. */
+export interface RulesetMissedPart {
+  optionId: string;
+  place?: number;
 }
 
 /** What caused a moment, as far as a reaction narrows what it answers: the catalog and entry behind
@@ -3010,6 +3022,8 @@ export interface RulesetMomentCause {
   blows?: Record<string, RulesetBlowKind>;
   /** The attack's own option, for an answer that sends it elsewhere (1.422). */
   attackOption?: string;
+  /** The part of it that missed each of them, where it was made of parts. */
+  missedWith?: Record<string, RulesetMissedPart>;
 }
 
 /** What opens a moment for one reaction: an action from an entry of one of `catalogs`, or one of
@@ -3148,6 +3162,11 @@ export interface RulesetSymbolSpendChoice {
 export interface RulesetHeldAttack {
   /** Its place among the parts of the action it belongs to, when that action is made of others. */
   part?: number;
+  /** The row a use rolled or counted its way to (1.559, 1.687), when one of those rows was held. */
+  row?: number;
+  /** The weapon a use at everybody its area catches struck with (1.428), when a blow of it was held:
+   *  the held blow lands with it even if its last use or shot went on that blow. */
+  weapon?: string;
   targetId: string;
   /** The targets still to come after this one, of the same action or part, in order. */
   rest: string[];

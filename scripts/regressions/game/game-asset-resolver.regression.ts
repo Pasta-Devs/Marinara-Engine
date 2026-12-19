@@ -22,7 +22,7 @@ const { buildAssetManifest, describeGeneratedGameAsset, GAME_ASSETS_DIR } =
   await import("../../../packages/server/src/services/game/asset-manifest.service.js");
 const { findLibraryAsset, rankAssetsByMeaning, setAssetMeaningMatchEnabled, warmAssetMeaningVectors } =
   await import("../../../packages/server/src/services/game/asset-meaning-match.service.js");
-const { resolveRoleplaySoundCue } = await import("../../../packages/server/src/routes/tts.routes.js");
+const { resolveRoleplaySoundCue } = await import("../../../packages/server/src/services/audio/roleplay-sound-cue.js");
 const { AudioGenerationConfigurationError } =
   await import("../../../packages/server/src/services/audio/generative-audio.service.js");
 const client = await import("../../../packages/client/src/lib/asset-fuzzy-match.js");

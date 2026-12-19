@@ -191,7 +191,7 @@ const runtimeSource = readFileSync(
 );
 assert.match(runtimeSource, /primaryConnectionName: args\.connection\.name,/u);
 const routeSource = readFileSync(
-  new URL("../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+  new URL("../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
   "utf8",
 );
 assert.match(routeSource, /mainFallbackNotice = notice;\s*return onFallback\(notice\);/u);

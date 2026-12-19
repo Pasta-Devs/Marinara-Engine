@@ -20,7 +20,14 @@ import {
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 type Row = Record<string, unknown>;
-type Card = { id: string; name: string; avatarPath?: string | null; nameAliases?: string[]; description?: string };
+type Card = {
+  id: string;
+  name: string;
+  avatarPath?: string | null;
+  nameAliases?: string[];
+  description?: string;
+  inactive?: boolean;
+};
 
 const mara: Card = { id: "card-mara", name: "Mara Vex", avatarPath: "/api/avatars/mara.png" };
 const maraWithAlias: Card = { ...mara, nameAliases: ["Mara"] };
@@ -364,6 +371,45 @@ await runNamedCases([
       assert.deepEqual(idsOf(rows), ["card-mari"]);
       assert.equal(rows[0]!.outfit, "red");
       assert.deepEqual(handover.fieldLocks, { [lockKey("card-mari", "outfit")]: true });
+    },
+  },
+  {
+    name: "an inactive card links by name and Other name, and takes over an NPC row saved for it (#11164)",
+    run: () => {
+      const inactive = { ...maraWithAlias, inactive: true };
+      for (const name of ["Mara Vex", "Mara"]) {
+        assert.deepEqual(idsOf(applyTurn([{ name }], [], [inactive]).rows), ["card-mara"], name);
+      }
+      const { rows } = applyTurn([{ characterId: "npc-abc", name: "Mara Vex" }], [storedMara], [inactive]);
+      assert.deepEqual(idsOf(rows), ["card-mara"]);
+      assert.deepEqual(rows[0]!.idAliases, ["npc-abc"]);
+    },
+  },
+  {
+    name: "a name an active card goes by stays with the active card when an inactive one has it too (#11164)",
+    run: () => {
+      const rival = (card: Omit<Card, "id" | "inactive">): Card => ({ id: "card-rival", inactive: true, ...card });
+      const active: Card[] = [
+        mara,
+        maraWithAlias,
+        { id: "card-mara", name: "The Vex House", description: "[CHARACTER: Mara]\n[CHARACTER: Ilse]" },
+      ];
+      const reported = ["Mara Vex", "Mara", "Mara"];
+      active.forEach((card, index) => {
+        const name = reported[index]!;
+        const alone = idsOf(applyTurn([{ name }], [], [card]).rows);
+        assert.match(String(alone[0]), /^card-mara/);
+        for (const other of [
+          rival({ name }),
+          rival({ name: "Someone", nameAliases: [name] }),
+          rival({ name: "The Docks", description: `[CHARACTER: ${name}]\n[CHARACTER: Joss]` }),
+        ]) {
+          assert.deepEqual(idsOf(applyTurn([{ name }], [], [card, other]).rows), alone, `${card.name}: ${name}`);
+        }
+      });
+      // Two inactive cards with the same name are as ambiguous as two active ones.
+      const twins = [rival({ name: "Mara" }), { ...rival({ name: "Mara" }), id: "card-twin" }];
+      assert.match(String(idsOf(applyTurn([{ name: "Mara" }], [], twins).rows)[0]), /^npc-/);
     },
   },
 ]);

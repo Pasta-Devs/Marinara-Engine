@@ -1,27 +1,22 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp } from "./ui-state-fixture.js";
+import { createChat as createApiChat } from "./chat-fixture.js";
 
 // Roleplay DMs as part of the story (#10825): the DM card where the narrator wrote it, with the sender's avatar; the
 // "From your texts" card in the Roleplay story where an influence arrived; the "From <roleplay>" and "Passed to" cards
 // in the Conversation. Each has an Open chat button to the other chat.
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 const buzz = "*Raven sits in the dim café corner. A moment later, your phone buzzes.*";
 const dmText =
   "You could just say hello like a normal person instead of lurking in doorways. It's unsettling. Also, the coffee here is terrible, bring your own next time. And the barista keeps looking at me like I owe her money. Which I don't. Probably. Anyway, I saved you the seat by the window, the one with the wobbly table you like for some reason. If you're not here in ten minutes I'm giving it to the guy with the ukulele, and you know he'll play. He only knows one song. It is not a good song, and he plays it like it owes him money too. Last week he played it eleven times in a row and the barista joined in on the chorus, which is how I know she can sing, which is somehow worse.";
 const influence = "Ylli texted Raven that he'll be at the café in ten minutes.";
 
-async function createChat(
+const createChat = (
   request: APIRequestContext,
   name: string,
   mode: "roleplay" | "conversation",
   characterIds: string[] = [],
-) {
-  const response = await request.post("/api/chats", { data: { name, mode, characterIds } });
-  expect(response.ok(), await response.text()).toBeTruthy();
-  return (await response.json()) as { id: string };
-}
+) => createApiChat(request, { name, mode, characterIds });
 
 async function addMessage(
   request: APIRequestContext,
@@ -41,26 +36,18 @@ async function addMessage(
 async function openChat(page: Page, chatId: string, theme: "light" | "dark") {
   page.setDefaultTimeout(10_000);
   page.setDefaultNavigationTimeout(30_000);
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["roleplay", "conversation"],
-    debugMode: false,
-    appAccentPulseMode: false,
-    chatSettingsMoveTipDismissed: true,
-    trackerPanelEnabled: false,
-    trackerPanelOpen: false,
-    theme,
-  });
-  await page.addInitScript(
-    ({ id, version }) => {
-      localStorage.setItem("marinara-active-chat-id", id);
-      localStorage.setItem("marinara:whats-new:seen-version", version);
+  await prepareApp(page, {
+    chatId,
+    ui: {
+      chatHelpSeenModes: ["roleplay", "conversation"],
+      debugMode: false,
+      appAccentPulseMode: false,
+      chatSettingsMoveTipDismissed: true,
+      trackerPanelEnabled: false,
+      trackerPanelOpen: false,
+      theme,
     },
-    { id: chatId, version },
-  );
+  });
   await page.goto("/");
 }
 

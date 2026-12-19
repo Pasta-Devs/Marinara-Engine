@@ -4,6 +4,7 @@ import { test, expect, type Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture";
 import { chooseOption } from "./select-field";
+import { createChat as createApiChat } from "./chat-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -523,9 +524,7 @@ test("Translator defaults wait for edits, survive reload, and apply only to futu
     return typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : chat.metadata;
   };
   const createChat = async (mode: "conversation" | "roleplay" | "game", name: string) => {
-    const response = await request.post("/api/chats", { data: { name, mode, characterIds: [] } });
-    expect(response.ok()).toBeTruthy();
-    const chat = await response.json();
+    const chat = await createApiChat(request, { name, mode });
     chatIds.push(chat.id);
     return chat;
   };

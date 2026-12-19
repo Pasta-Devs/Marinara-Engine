@@ -1,4 +1,4 @@
-import { join, extname, basename, relative, resolve, sep } from "node:path";
+import { join, extname, basename, relative, resolve, sep } from "../../platform/host-path.js";
 import { createHash } from "node:crypto";
 import { sha256Hex } from "../../utils/sha256.js";
 import { extractCharaFromPng } from "../../utils/png-chunks.js";

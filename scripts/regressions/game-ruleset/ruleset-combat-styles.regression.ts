@@ -2,29 +2,25 @@
  *  list reads and is checked, the helpers allow, refuse and fall back as the docs say, the gate asks
  *  for 1.379, and the wizard, the settings, the game surface and the server all go through it. */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import {
   BUILT_IN_GAME_COMBAT_STYLES,
   parseRulesetDefinition,
   rulesetAllowsCombatStyle,
   rulesetCombatStyle,
   rulesetCombatStyles,
-  type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
-import { getCapabilityPackageInstallIssue, manifest } from "../fixtures/ruleset-harness.js";
+import {
+  fiveEText as baseText,
+  getCapabilityPackageInstallIssue,
+  manifest,
+  parsed as parse,
+} from "../fixtures/ruleset-harness.js";
 import { readPublishedRulesetSchema } from "../fixtures/ruleset-schema.js";
 
-const readSource = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
-const baseText = readSource("docs/development/ruleset-5e-2014.example.json");
 const fixture = (styles?: unknown) => {
   const doc = JSON.parse(baseText) as Record<string, any>;
   if (styles !== undefined) doc.combat.styles = styles;
   return doc;
-};
-const parse = (doc: unknown): RulesetDefinition => {
-  const result = parseRulesetDefinition(doc);
-  assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-  return result.definition;
 };
 const issuesOf = (doc: unknown) => {
   const result = parseRulesetDefinition(doc);

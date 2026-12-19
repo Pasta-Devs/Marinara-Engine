@@ -1,23 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
+import { prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
 import { openChatSettings } from "./chat-settings-tools.js";
 import { chooseOption } from "./select-field.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
-
-async function prepare(page: Page, theme: "dark" | "light", extra: Record<string, unknown> = {}) {
-  await isolateSyncedUISettings(page);
-  await seedUIState(page, {
-    theme,
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    ...extra,
-  });
-  await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
-}
+const prepare = (page: Page, theme: "dark" | "light", ui: UIStateSeed = {}) =>
+  prepareApp(page, { ui: { theme, ...ui } });
 
 async function installKeyboardViewport(page: Page) {
   await page.addInitScript(() => {

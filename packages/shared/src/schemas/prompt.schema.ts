@@ -96,6 +96,7 @@ export const markerTypeSchema = z.enum([
   "chat_history",
   "recent_history",
   "chat_summary",
+  "older_summaries",
   "current_scene_summary",
   "recalled_scenes",
   "recalled_messages",

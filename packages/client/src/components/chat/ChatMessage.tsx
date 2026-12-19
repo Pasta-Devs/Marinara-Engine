@@ -148,7 +148,7 @@ import {
 } from "react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { chatKeys, rememberRecentMessageContentEdit, useChats } from "../../hooks/use-chats";
+import { chatKeys, rememberRecentMessageContentEdit, useChat } from "../../hooks/use-chats";
 import { useShallow } from "zustand/react/shallow";
 import { createMessageMacroResolver, MACRO_USER_FALLBACK_NAME, resolveMessageMacros } from "../../lib/chat-macros";
 import { readChatVariables } from "../../lib/state-editor/chat-variables-editor-source";
@@ -678,7 +678,7 @@ function HideFromAIAction({
         gap={7}
         role="menu"
         aria-label={localizeUi("ui.chat.hidefromaiaction.chooseWhichCharactersCannotSeeThisMessage")}
-        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)]"
+        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max"
         scrollClassName="overflow-x-hidden"
       >
         <HideFromAIChooser
@@ -821,7 +821,7 @@ function ConversationStartAction({
         gap={7}
         role="menu"
         aria-label={localizeUi("ui.chat.conversationstartaction.chooseWhoStartsHere")}
-        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)]"
+        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max"
         scrollClassName="overflow-x-hidden"
       >
         <ConversationStartChooser
@@ -2558,14 +2558,14 @@ export const ChatMessage = memo(function ChatMessage({
     },
     [characterMap],
   );
-  // Where a /dm text went is named from the chat list (#10937).
-  // Not on every row mount: older rows mount as the transcript scrolls, and invalidation still renames.
-  const { data: chatList } = useChats({ refetchOnMount: false });
-
   const extra = useMemo(() => {
     if (!message.extra) return {};
     return typeof message.extra === "string" ? JSON.parse(message.extra) : message.extra;
   }, [message.extra]);
+  // A text you sent from the story with /dm (#10937), or the reply to it (#10961), names the chat it went to.
+  const dmReply = isSystem && isRoleplay ? getRoleplayDmReply(extra) : null;
+  const personaDm = isSystem && isRoleplay ? (dmReply ?? getRoleplayPersonaDm(extra)) : null;
+  const { data: dmTargetChat } = useChat(personaDm?.chatId ?? null);
   const isConversationStart = !!extra.isConversationStart || memoryStartCharacterIds?.length === 0;
   const conversationStartForCharacterIds: string[] = extra.conversationStartForCharacterIds ?? [];
   const isHiddenFromAllAI = extra.hiddenFromAI === true;
@@ -3753,6 +3753,7 @@ export const ChatMessage = memo(function ChatMessage({
         targetDocument={avatarContextMenu.menu.targetDocument}
         onClose={avatarContextMenu.close}
         items={avatarContextMenuItems}
+        chatStyle
       />
     ) : null;
   const cycleTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -4976,11 +4977,8 @@ export const ChatMessage = memo(function ChatMessage({
     );
   }
 
-  // A text you sent from the story with /dm (#10937), or the reply to it (#10961).
-  const dmReply = isSystem && isRoleplay ? getRoleplayDmReply(extra) : null;
-  const personaDm = isSystem && isRoleplay ? (dmReply ?? getRoleplayPersonaDm(extra)) : null;
   if (personaDm) {
-    const targetChatName = chatList?.find((chat) => chat.id === personaDm.chatId)?.name?.trim();
+    const targetChatName = dmTargetChat?.name?.trim();
     const personaDmTitle = dmReply
       ? localizeUi("roleplay.linkedChat.textFrom", { name: dmReply.characterName })
       : personaDm.private
@@ -6635,13 +6633,8 @@ function MessageAudioMenu({
         dismiss={anchorRef ? { openerRef: buttonRef } : undefined}
         role="dialog"
         aria-label={label}
-        className={cn(
-          // Labelled rows like the ⋯ menu: a touch screen shows no tooltips (m2 M7).
-          "marinara-chat-popover mari-chat-style-surface mari-chat-action-panel ov-rpf-menu rounded-lg p-1.5 shadow-xl",
-          dark
-            ? "border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] text-[var(--marinara-chat-chrome-panel-title)] shadow-black/30"
-            : "border-[var(--border)] bg-[var(--popover)] text-[var(--popover-foreground)] shadow-black/20",
-        )}
+        // Labelled rows like the ⋯ menu: a touch screen shows no tooltips (m2 M7).
+        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel ov-rpf-menu p-1.5"
       >
         <div ref={contentRef} className="mari-message-actions flex flex-col items-stretch gap-1">
           {children}

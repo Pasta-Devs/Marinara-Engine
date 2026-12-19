@@ -28,6 +28,7 @@ import {
   rulesetBattleCatalogIds,
   seedRulesetBattleParty,
 } from "../../../packages/client/src/lib/ruleset-combat-bridge.js";
+import { fiveEText } from "../fixtures/ruleset-harness.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const readSource = (path: string) => readFileSync(join(repositoryRoot, path), "utf8");
@@ -45,7 +46,7 @@ function parsed(text: string, edit: (doc: Record<string, any>) => void = () => {
 
 const emberText = readSource("docs/examples/rulesets/ember-roads.json");
 const ember = parsed(emberText);
-const fiveE = parsed(readSource("docs/development/ruleset-5e-2014.example.json"));
+const fiveE = parsed(fiveEText);
 const emberEntries = ember.catalogs![0]!.entries!;
 const emberCatalogs = { knacks: emberEntries };
 
@@ -58,7 +59,10 @@ const card = (name: string, build: Record<string, unknown>) => ({
 /** The knacks rows a player would have picked, exactly as the catalog picker writes them. */
 const knackRows = (...ids: string[]) =>
   ids.flatMap((id) =>
-    rowsFromCatalogEntry("knacks", emberEntries.find((entry) => entry.id === id)!)
+    rowsFromCatalogEntry(
+      "knacks",
+      emberEntries.find((entry) => entry.id === id)!,
+    )
       .filter((row) => row.list === "knacks")
       .map((row) => row.row),
   );

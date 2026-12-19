@@ -3,6 +3,7 @@ import type { TFunction } from "i18next";
 import { AlertTriangle, ChevronDown, ChevronRight, MapPin, Sparkles } from "lucide-react";
 import { useUpdateChatMetadata } from "../../hooks/use-chats";
 import {
+  type ActiveLorebookEntry,
   type BudgetSkippedLorebookEntry,
   type ChanceSkippedLorebookEntry,
   useActiveLorebookEntries,
@@ -18,7 +19,7 @@ import { formatNumber } from "../../lib/format";
 
 type LorebookEntryStatus = "normal" | "constant" | "selective";
 
-const LOREBOOK_ENTRY_STATUS_STYLE: Record<
+export const LOREBOOK_ENTRY_STATUS_STYLE: Record<
   LorebookEntryStatus,
   { labelKey: string; dot: string; row: string; badge: string }
 > = {
@@ -44,6 +45,26 @@ const LOREBOOK_ENTRY_STATUS_STYLE: Record<
   },
 };
 
+/** The cyan look of a semantic (vector) match, on lorebook rows and recalled Chat Summary rows (#11136). */
+export const SEMANTIC_MATCH_STYLE = {
+  dot: "bg-cyan-300",
+  row: "border border-cyan-300/25 bg-cyan-400/10 hover:bg-cyan-400/15",
+  badge: "bg-cyan-400/15 text-cyan-800 ring-1 ring-cyan-300/40 dark:text-cyan-100 dark:ring-cyan-300/25",
+};
+
+/** The "Vector 0.208" chip of a semantic match; `label` is the formatted score, or null when none was kept. */
+export function SemanticScoreChip({ label }: { label: string | null }) {
+  const { t: localizeUi } = useUiTranslation();
+  return (
+    <span className="inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[0.5rem] font-semibold text-cyan-800 ring-1 ring-cyan-300/40 dark:text-cyan-100 dark:ring-cyan-300/25">
+      <Sparkles size="0.55rem" />
+      {label
+        ? localizeUi("chat.activeContext.vectorScore", { score: label })
+        : localizeUi("ui.chat.activelorebookentryrow.vector")}
+    </span>
+  );
+}
+
 function getLorebookEntryStatus(entry: { constant?: boolean; selective?: boolean }): LorebookEntryStatus {
   if (entry.constant) return "constant";
   if (entry.selective) return "selective";
@@ -57,7 +78,7 @@ function parseSemanticScore(matchedKeys: string[]): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function formatSemanticScore(score: number | null | undefined) {
+export function formatSemanticScore(score: number | null | undefined) {
   return typeof score === "number" && Number.isFinite(score) ? score.toFixed(3) : null;
 }
 
@@ -68,26 +89,7 @@ function formatActivationSource(
   return t(`chat.activeContext.source.${source}`);
 }
 
-function ActiveLorebookEntryRow({
-  entry,
-}: {
-  entry: {
-    name: string;
-    keys: string[];
-    content: string;
-    constant: boolean;
-    selective: boolean;
-    order: number;
-    lorebookId: string;
-    lorebookName: string;
-    activationSources: Array<
-      "current_location" | "keyword" | "semantic" | "constant" | "sticky" | "recursive" | "decision"
-    >;
-    matchedKeys?: string[];
-    matchType?: "keyword" | "semantic" | "constant" | "sticky" | "decision";
-    semanticScore?: number;
-  };
-}) {
+function ActiveLorebookEntryRow({ entry }: { entry: ActiveLorebookEntry }) {
   const { t: localizeUi } = useUiTranslation();
   const [expanded, setExpanded] = useState(false);
   const status = getLorebookEntryStatus(entry);
@@ -103,27 +105,30 @@ function ActiveLorebookEntryRow({
     <div
       className={cn(
         "cursor-pointer rounded-lg p-2 text-xs transition-colors",
-        isSemanticMatch ? "border border-cyan-300/25 bg-cyan-400/10 hover:bg-cyan-400/15" : statusStyle.row,
+        isSemanticMatch ? SEMANTIC_MATCH_STYLE.row : statusStyle.row,
       )}
       onClick={() => setExpanded((prev) => !prev)}
     >
       <div className="flex items-center gap-2">
-        <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", isSemanticMatch ? "bg-cyan-300" : statusStyle.dot)} />
-        {/* Two lines before it is cut: the badges and Open beside it left a phone about 160px (m1 M7). */}
-        <span className="line-clamp-2 min-w-0 font-medium text-[var(--foreground)]/80 [overflow-wrap:anywhere]">
+        <span
+          className={cn(
+            "h-1.5 w-1.5 shrink-0 rounded-full",
+            isSemanticMatch ? SEMANTIC_MATCH_STYLE.dot : statusStyle.dot,
+          )}
+        />
+        {/* The keyboard's way to expand the entry; its click goes up to the row, which toggles. Two lines before it
+            is cut: the badges and Open beside it left a phone about 160px (m1 M7). */}
+        <button
+          type="button"
+          aria-expanded={expanded}
+          className="line-clamp-2 min-w-0 cursor-pointer text-left font-medium text-[var(--foreground)]/80 [overflow-wrap:anywhere]"
+        >
           {entry.name}
-        </span>
+        </button>
         <span className={cn("shrink-0 rounded px-1 py-0.5 text-[0.5rem] font-semibold", statusStyle.badge)}>
           {localizeUi(statusStyle.labelKey)}
         </span>
-        {isSemanticMatch && (
-          <span className="inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[0.5rem] font-semibold text-cyan-800 ring-1 ring-cyan-300/40 dark:text-cyan-100 dark:ring-cyan-300/25">
-            <Sparkles size="0.55rem" />
-            {semanticScoreLabel
-              ? localizeUi("chat.activeContext.vectorScore", { score: semanticScoreLabel })
-              : localizeUi("ui.chat.activelorebookentryrow.vector")}
-          </span>
-        )}
+        {isSemanticMatch && <SemanticScoreChip label={semanticScoreLabel} />}
         {isCurrentLocation && (
           <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-sky-400/15 px-1 py-0.5 text-[0.5rem] font-semibold text-sky-800 ring-1 ring-sky-400/40 dark:text-sky-200 dark:ring-sky-400/25">
             <MapPin size="0.55rem" /> {localizeUi("ui.noodle.noodleprofilesurface.location")}
@@ -135,7 +140,7 @@ function ActiveLorebookEntryRow({
           className="min-h-8 shrink-0 rounded px-1.5 text-[0.625rem] text-[var(--muted-foreground)] hover:bg-white/10 hover:text-[var(--foreground)]"
           onClick={(event) => {
             event.stopPropagation();
-            useUIStore.getState().openLorebookDetail(entry.lorebookId);
+            useUIStore.getState().openLorebookDetail(entry.lorebookId, { initialTab: "entries", entryId: entry.id });
           }}
           aria-label={localizeUi("chat.activeContext.openEntry", {
             entry: entry.name,
@@ -220,14 +225,7 @@ function BudgetSkippedEntryRow({ entry }: { entry: BudgetSkippedLorebookEntry })
       <div className="flex items-center gap-1.5">
         {expanded ? <ChevronDown size="0.75rem" /> : <ChevronRight size="0.75rem" />}
         <span className="min-w-0 flex-1 truncate font-medium">{entry.name}</span>
-        {isSemanticMatch && (
-          <span className="inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[0.5rem] font-semibold text-cyan-800 ring-1 ring-cyan-300/40 dark:text-cyan-100 dark:ring-cyan-300/25">
-            <Sparkles size="0.55rem" />
-            {semanticScoreLabel
-              ? localizeUi("chat.activeContext.vectorScore", { score: semanticScoreLabel })
-              : localizeUi("ui.chat.activelorebookentryrow.vector")}
-          </span>
-        )}
+        {isSemanticMatch && <SemanticScoreChip label={semanticScoreLabel} />}
         <span className="shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
           ~{formatNumber(entry.estimatedTokens)}
         </span>

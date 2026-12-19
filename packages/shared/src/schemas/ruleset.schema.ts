@@ -2781,6 +2781,9 @@ const combatDiceSchema = z
  *  what a sheet already has. A column id starts with a letter, so this can never be one. */
 export const RULESET_CATALOG_ROW_KEY = "_catalog";
 
+/** The most stacked copies (1.871) one entry's grants give, counting the copies those copies give. */
+export const RULESET_BUILDER_STACKED_COPIES_MAX = 64;
+
 /** The reserved key a row carries when it stands for another entry than the one that put it there
  *  (1.493), `<catalogId>/<entryId>`: a feature's row for the spell it grants, which a fight reads
  *  its price and mechanics from, while `_catalog` still says which entry the row belongs to. */
@@ -11269,6 +11272,103 @@ const lootTableSchema = z
   })
   .strict();
 
+/** The kinds of gathering spot the Engine's world map lays out (Capability API 1.870). */
+export const RULESET_GATHER_KINDS = ["herb", "ore", "timber", "salvage", "fish"] as const;
+
+/** What a gathering spot on the world map gives (Capability API 1.870): the loot table it rolls, on
+ *  which of the map's lands (the names bestiary `habitats` use), and, when it says, only at which kinds of
+ *  spot. A spot takes the first line that fits it. */
+const gatheringLineSchema = z
+  .object({
+    table: sheetId,
+    habitats: z.array(z.enum(RULESET_WILD_HABITATS)).min(1).max(RULESET_WILD_HABITATS.length),
+    kinds: z.array(z.enum(RULESET_GATHER_KINDS)).min(1).max(RULESET_GATHER_KINDS.length).optional(),
+  })
+  .strict();
+
+/** The places the party makes things at (Capability API 1.870): a camp out on the land, or a town's
+ *  workshop. */
+export const RULESET_RECIPE_STATIONS = ["camp", "workshop"] as const;
+
+/** So many of one of the ruleset's items, in a recipe. */
+const recipePartSchema = z
+  .object({ item: rulesetItemRefSchema, count: z.number().int().min(1).max(99).default(1) })
+  .strict();
+
+/** Something the party can make (Capability API 1.870): where, from which of the ruleset's items, what
+ *  it makes and how long it takes. What the made thing does is its own item's `use`, as for any item. */
+const recipeSchema = z
+  .object({
+    id: sheetId,
+    label: label.optional(),
+    station: z.enum(RULESET_RECIPE_STATIONS),
+    inputs: z.array(recipePartSchema).min(1).max(6),
+    output: recipePartSchema,
+    /** Game minutes the making takes; the Engine's own default when left out. */
+    minutes: z.number().int().min(1).max(1440).optional(),
+  })
+  .strict();
+
+/** When a supply is used up (Capability API 1.873): each day the party spends away from a town or a
+ *  home, each rest taken out on the land, each so many hours spent in the dark (a dungeon, a cave, a
+ *  night road), or each so many map cells a vehicle goes. */
+export const RULESET_SUPPLY_USES = ["day", "rest", "dark", "distance"] as const;
+
+/** Who a supply is counted for (Capability API 1.873): every member of the party, the party as a
+ *  whole, or every vehicle it travels in. */
+export const RULESET_SUPPLY_PER = ["member", "party", "vehicle"] as const;
+
+/** What running out of a supply does (Capability API 1.873), from a fixed menu the Engine knows how to
+ *  play: `no-recovery` (rests out restore nothing), `half-rest` (they restore half), `short-sight` (the
+ *  party sees less far around it), `more-ambush` (ambushes come more often) and `no-travel` (the vehicle
+ *  the supply feeds cannot be used). */
+export const RULESET_SUPPLY_OUTS = ["no-recovery", "half-rest", "short-sight", "more-ambush", "no-travel"] as const;
+
+/** A word a travel means' name holds, matched whole: "horse", "car", "ship". */
+const supplyVehicleWord = z
+  .string()
+  .max(24)
+  .regex(/^[a-z][a-z-]*$/, "A vehicle word is lower-case letters");
+
+/** Something the party carries and uses up as it goes (Capability API 1.873): food and water, light,
+ *  a tent, a vehicle's fodder or fuel. Any of its `items` counts as it, one each. */
+const supplySchema = z
+  .object({
+    id: sheetId,
+    label: label.optional(),
+    items: z.array(rulesetItemRefSchema).min(1).max(8),
+    use: z.enum(RULESET_SUPPLY_USES),
+    per: z.enum(RULESET_SUPPLY_PER).default("member"),
+    /** How many are used each time, for each member, the party or each vehicle. */
+    count: z.number().int().min(1).max(20).default(1),
+    /** For `dark`, the hours of dark one use lasts; for `distance`, the map cells. One when left out. */
+    every: z.number().int().min(1).max(1000).optional(),
+    /** Held, never used up (a tent): a `rest` out needs `count` of it, and without them the rest
+     *  plays `out`. */
+    kept: z.boolean().optional(),
+    /** Lands where it goes faster (deserts and wastelands for food and water): `times` as many. */
+    harsh: z
+      .object({
+        habitats: z.array(z.enum(RULESET_WILD_HABITATS)).min(1).max(RULESET_WILD_HABITATS.length),
+        times: z.number().int().min(2).max(4).default(2),
+      })
+      .strict()
+      .optional(),
+    /** For `per: "vehicle"`: the travel means it feeds, by a word its name holds. */
+    vehicles: z.array(supplyVehicleWord).min(1).max(8).optional(),
+    /** What running out does: effects from the fixed menu, and a condition of the ruleset's it `puts`
+     *  on once `after` more uses have gone short (0: at once). Having the supply again takes the
+     *  effects off; the condition stays until a rest clears it. */
+    out: z
+      .object({
+        effects: z.array(z.enum(RULESET_SUPPLY_OUTS)).max(RULESET_SUPPLY_OUTS.length).default([]),
+        puts: sheetId.optional(),
+        after: z.number().int().min(0).max(30).default(0),
+      })
+      .strict(),
+  })
+  .strict();
+
 /** Which of the ruleset's items a rule or a seller means: every word it names must match. */
 const itemFilterSchema = z
   .object({ rarity: sheetId.optional(), category: sheetId.optional(), tag: sheetId.optional() })
@@ -11449,6 +11549,14 @@ const itemsSchema = z
     /** Tables a won fight's creatures and the Game Master's `[loot:]` roll. A ruleset that declares
      *  any drops its own items instead of Game Mode's native loot. */
     lootTables: z.array(lootTableSchema).max(24).optional(),
+    /** What the world map's gathering spots give (Capability API 1.870): each line a loot table for some
+     *  of the map's lands. A spot no line fits gives Game Mode's own plain things. */
+    gathering: z.array(gatheringLineSchema).max(40).optional(),
+    /** What the party can make at a camp or a workshop (Capability API 1.870). */
+    recipes: z.array(recipeSchema).max(64).optional(),
+    /** What the party carries and uses up out on the land (Capability API 1.873): food and water, light,
+     *  tents, a vehicle's upkeep. A ruleset without any leaves the party fed and lit. */
+    supplies: z.array(supplySchema).max(12).optional(),
     /** What an item the player types in becomes: a plain item, or nothing at all. */
     freeform: z.enum(["plain", "refuse"]).default("plain"),
     market: marketSchema.optional(),
@@ -12749,13 +12857,24 @@ export interface RulesetCatalogGrants {
       partialFrom?: number;
     })[];
   };
-  trained?: { skills?: string[]; saves?: string[]; choose?: RulesetBuilderTrainedChoice[]; tier?: string };
+  trained?: {
+    skills?: string[];
+    saves?: string[];
+    choose?: RulesetBuilderTrainedChoice[];
+    tier?: string;
+    fromChoices?: string[];
+  };
   sets?: Record<string, number | string | boolean>;
   itemAccess?: string[];
   entries?: {
-    add?: { catalog: string; ids: string[] }[];
+    add?: { catalog: string; ids: string[]; applyGrants?: true; stacks?: true }[];
     choose?: (RulesetBuilderChoice &
-      RulesetBuilderCatalogLimits & { catalog: string; filters?: Record<string, number | string>; ids?: string[] })[];
+      RulesetBuilderCatalogLimits & {
+        catalog: string;
+        filters?: Record<string, number | string>;
+        ids?: string[];
+        applyGrants?: true;
+      })[];
   };
 }
 const catalogGrantsSchema: z.ZodType<RulesetCatalogGrants, unknown> = z
@@ -12801,6 +12920,19 @@ const catalogGrantsSchema: z.ZodType<RulesetCatalogGrants, unknown> = z
         choose: z.array(builderTrainedChoiceSchema).min(1).max(4).optional(),
         /** The tier they are trained to: the first one above untrained when left out. */
         tier: sheetId.optional(),
+        /** Earlier skill or save choices, as `source_step/choice_id` (Capability API 1.871): whatever they
+         *  hold is trained to `tier`, never lowered, and nothing when they hold nothing. 2e's skilled
+         *  heritage at 5th level, `{ "tier": "expert", "fromChoices": ["heritage/heritage_skill"] }`. */
+        fromChoices: z
+          .array(
+            z
+              .string()
+              .max(161)
+              .regex(/^[a-z][a-z0-9_]*\/[a-z][a-z0-9_]*$/),
+          )
+          .min(1)
+          .max(20)
+          .optional(),
       })
       .strict()
       .optional(),
@@ -12818,7 +12950,20 @@ const catalogGrantsSchema: z.ZodType<RulesetCatalogGrants, unknown> = z
         /** Entries of another catalog given outright (Capability API 1.788), their rows on the sheet: an
          *  elf's Common and Elvish. A choice of the same catalog never offers them again. */
         add: z
-          .array(z.object({ catalog: sheetId, ids: z.array(z.string().max(80)).min(1).max(20) }).strict())
+          .array(
+            z
+              .object({
+                catalog: sheetId,
+                ids: z.array(z.string().max(80)).min(1).max(20),
+                /** The entries' own grants apply too (Capability API 1.871), as a pick's do. */
+                applyGrants: z.literal(true).optional(),
+                /** Each entry it gives is its own copy (Capability API 1.871): rows written again, and with
+                 *  `applyGrants` its own grants and choices, however many other grants give it too. 2e's
+                 *  Multilingual, given by both a background and a lineage. */
+                stacks: z.literal(true).optional(),
+              })
+              .strict(),
+          )
           .min(1)
           .max(6)
           .optional(),
@@ -12832,6 +12977,9 @@ const catalogGrantsSchema: z.ZodType<RulesetCatalogGrants, unknown> = z
                 count: z.number().int().min(1).max(20),
                 filters: z.record(z.string(), z.union([z.number().finite(), z.string().max(80)])).optional(),
                 ids: z.array(z.string().max(80)).min(1).max(120).optional(),
+                /** The chosen entries' own grants apply too (Capability API 1.871), as a pick's do: a
+                 *  wizard thesis's spellshape feat, with its own flag. */
+                applyGrants: z.literal(true).optional(),
               })
               .strict(),
           )
@@ -19451,6 +19599,71 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
     });
     unique(items.lootTables ?? [], at("lootTables"), "loot table");
     items.lootTables?.forEach((table, tableIndex) => checkLootTable(table, at("lootTables", tableIndex)));
+    // Gathering and recipes (1.870): a line's table is one of the block's loot tables; a recipe's items
+    // are the ruleset's own.
+    items.gathering?.forEach((line, lineIndex) => {
+      if (!items.lootTables?.some((table) => table.id === line.table)) {
+        issue(at("gathering", lineIndex, "table"), `No loot table "${line.table}"`);
+      }
+    });
+    unique(items.recipes ?? [], at("recipes"), "recipe");
+    items.recipes?.forEach((recipe, recipeIndex) => {
+      const parts: Array<[{ item: string }, PropertyKey[]]> = [
+        ...recipe.inputs.map((part, partIndex): [{ item: string }, PropertyKey[]] => [
+          part,
+          at("recipes", recipeIndex, "inputs", partIndex, "item"),
+        ]),
+        [recipe.output, at("recipes", recipeIndex, "output", "item")],
+      ];
+      for (const [part, path] of parts) {
+        const [catalogId, entryId] = part.item.split("/") as [string, string];
+        const catalog = def.catalogs?.find((each) => each.id === catalogId);
+        if (!catalog || catalog.holds !== "items") issue(path, `No item catalog "${catalogId}"`);
+        else if (
+          !layersApplied &&
+          catalog.entries &&
+          !catalog.from &&
+          !catalog.entries.some((each) => each.id === entryId && each.item)
+        ) {
+          issue(path, `No item "${entryId}" in catalog "${catalogId}"`);
+        }
+      }
+    });
+    // Supplies (1.873): their items are the ruleset's own, their condition one of its conditions; a
+    // vehicle's supply names the vehicles and is used by distance, and only a rest needs a kept one.
+    unique(items.supplies ?? [], at("supplies"), "supply");
+    const supplyConditions = new Set((def.sheet?.live?.conditions ?? []).map((one) => one.id));
+    items.supplies?.forEach((supply, supplyIndex) => {
+      supply.items.forEach((ref, refIndex) => {
+        const path = at("supplies", supplyIndex, "items", refIndex);
+        const [catalogId, entryId] = ref.split("/") as [string, string];
+        const catalog = def.catalogs?.find((each) => each.id === catalogId);
+        if (!catalog || catalog.holds !== "items") issue(path, `No item catalog "${catalogId}"`);
+        else if (
+          !layersApplied &&
+          catalog.entries &&
+          !catalog.from &&
+          !catalog.entries.some((each) => each.id === entryId && each.item)
+        ) {
+          issue(path, `No item "${entryId}" in catalog "${catalogId}"`);
+        }
+      });
+      if (supply.out.puts !== undefined && !supplyConditions.has(supply.out.puts)) {
+        issue(at("supplies", supplyIndex, "out", "puts"), `Unknown condition "${supply.out.puts}"`);
+      }
+      if ((supply.per === "vehicle") !== (supply.vehicles !== undefined)) {
+        issue(at("supplies", supplyIndex, "vehicles"), 'Only a supply "per": "vehicle" names vehicles, and it must');
+      }
+      if (supply.per === "vehicle" && supply.use !== "distance") {
+        issue(at("supplies", supplyIndex, "use"), 'A vehicle\'s supply is used by "distance"');
+      }
+      if (supply.kept && supply.use !== "rest") {
+        issue(at("supplies", supplyIndex, "kept"), 'Only a supply used at a "rest" is kept rather than used up');
+      }
+      if (supply.out.effects.length === 0 && supply.out.puts === undefined) {
+        issue(at("supplies", supplyIndex, "out"), "Running out must do something: an effect or a condition");
+      }
+    });
     // What is drawn as it is used (1.808): categories and tags the block declares.
     (["categories", "tags"] as const).forEach((key) => {
       const known = key === "categories" ? items.categories : (items.tags ?? []);
@@ -25416,24 +25629,254 @@ function builderChoicesIssues(
     return peers;
   };
   const seen = new Map<string, string>();
+  // A catalog file not read in this pass may hold a choice; so may a borrowed catalog's lender, for the
+  // steps that read it.
+  const unreadFiles = (definition.catalogs ?? []).some((catalog) => catalog.asset && !catalog.entries);
+  const lentChoice = (ref: string) => {
+    const step = steps.find((each) => each.id === ref.slice(0, ref.indexOf("/")));
+    if (step?.kind !== "catalog") return false;
+    if (catalogById.get(step.catalog)?.from) return true;
+    // Or a grant on the step's path gives entries of a borrowed catalog, whose own may not be here.
+    return chained(stepOffers(step).map((entry) => ({ catalog: step.catalog, entry }))).some(({ entry }) =>
+      [...(entry.grants?.entries?.add ?? []), ...(entry.grants?.entries?.choose ?? [])].some(
+        (given) => given.applyGrants && !!catalogById.get(given.catalog)?.from,
+      ),
+    );
+  };
+  const catalogById = new Map((definition.catalogs ?? []).map((catalog) => [catalog.id, catalog]));
+  const hasFilter = (entry: RulesetCatalogEntry, filterId: string, value: string | number) => {
+    const have = entry.filters?.[filterId];
+    return Array.isArray(have) ? typeof value === "string" && have.includes(value) : have === value;
+  };
+  // What a catalog step can offer, by its fixed `filters` and `within` (1.871): an entry it never offers
+  // is never written by it. Its `upTo`, `offeredWhen` and the sheet are read at play, so not here.
+  const offerable = new Map<string, RulesetCatalogEntry[]>();
+  const stepOffers = (step: RulesetBuilderStep, visiting = new Set<string>()): RulesetCatalogEntry[] => {
+    if (step.kind !== "catalog") return [];
+    const cached = offerable.get(step.id);
+    if (cached) return cached;
+    const entries = catalogById.get(step.catalog)?.entries ?? [];
+    const parent = step.within ? steps.find((each) => each.id === step.within!.step) : undefined;
+    // `within` names an earlier step, or the ruleset is refused already: a loop offers everything, and so
+    // does a parent whose entries are not all here yet (a file unread, a lender not yet borrowed from).
+    const parentCatalog = parent?.kind === "catalog" ? catalogById.get(parent.catalog) : undefined;
+    const parentUnread = !!parentCatalog && ((parentCatalog.asset && !parentCatalog.entries) || !!parentCatalog.from);
+    const parentIds =
+      parent && !parentUnread && !visiting.has(step.id)
+        ? new Set(stepOffers(parent, new Set([...visiting, step.id])).map((entry) => entry.id))
+        : null;
+    const offered = entries.filter(
+      (entry) =>
+        entry.variantOf === undefined &&
+        Object.entries(step.filters ?? {}).every(([filterId, value]) =>
+          [value].flat().some((one) => hasFilter(entry, filterId, one)),
+        ) &&
+        (!parentIds ||
+          [entry.filters?.[step.within!.filter]]
+            .flat()
+            .some((value) => typeof value === "string" && parentIds.has(value))),
+    );
+    offerable.set(step.id, offered);
+    return offered;
+  };
+  // The entries a grant gives whose own grants apply (1.871), in the catalogs they come from.
+  const entryIndex = new Map<string, Map<string, RulesetCatalogEntry>>();
+  const entryById = (catalogId: string, id: string) => {
+    let index = entryIndex.get(catalogId);
+    if (!index) {
+      index = new Map((catalogById.get(catalogId)?.entries ?? []).map((entry) => [entry.id, entry]));
+      entryIndex.set(catalogId, index);
+    }
+    return index.get(id);
+  };
+  const givenBy = (entry: RulesetCatalogEntry): { catalog: string; entry: RulesetCatalogEntry }[] => [
+    ...(entry.grants?.entries?.add ?? [])
+      .filter((given) => given.applyGrants)
+      .flatMap((given) =>
+        given.ids.flatMap((id) => {
+          const each = entryById(given.catalog, id);
+          return each ? [{ catalog: given.catalog, entry: each }] : [];
+        }),
+      ),
+    ...(entry.grants?.entries?.choose ?? [])
+      .filter((choice) => choice.applyGrants)
+      .flatMap((choice) => choiceCandidates(choice).map((each) => ({ catalog: choice.catalog, entry: each }))),
+  ];
+  const choiceCandidates = (choice: NonNullable<NonNullable<RulesetCatalogGrants["entries"]>["choose"]>[number]) =>
+    (catalogById.get(choice.catalog)?.entries ?? []).filter(
+      (each) =>
+        (each.rows?.length ?? 0) > 0 &&
+        each.variantOf === undefined &&
+        Object.entries(choice.filters ?? {}).every(([filterId, value]) => hasFilter(each, filterId, value)) &&
+        (!choice.ids || choice.ids.includes(each.id)),
+    );
+  // An entry and every entry its grants give in turn, each once.
+  const chained = (
+    entries: readonly { catalog: string; entry: RulesetCatalogEntry }[],
+  ): { catalog: string; entry: RulesetCatalogEntry }[] => {
+    const found = new Map(entries.map((each) => [`${each.catalog}/${each.entry.id}`, each]));
+    const queue = [...entries];
+    while (queue.length) {
+      for (const next of givenBy(queue.shift()!.entry)) {
+        const ref = `${next.catalog}/${next.entry.id}`;
+        if (found.has(ref)) continue;
+        found.set(ref, next);
+        queue.push(next);
+      }
+    }
+    return [...found.values()];
+  };
+  // The skill or save choices a `fromChoices` may name, by `source_step/choice_id`.
+  const trainedChoices = new Map<string, RulesetBuilderTrainedChoice[]>();
+  const noteChoice = (ref: string, choice: RulesetBuilderTrainedChoice) =>
+    trainedChoices.set(ref, [...(trainedChoices.get(ref) ?? []), choice]);
+  for (const step of steps) {
+    if (step.kind === "trained")
+      for (const choice of step.choose ?? []) if (choice.id) noteChoice(`${step.id}/${choice.id}`, choice);
+    if (step.kind === "catalog")
+      for (const { entry } of chained(
+        (catalogById.get(step.catalog)?.entries ?? []).map((entry) => ({ catalog: step.catalog, entry })),
+      ))
+        for (const choice of entry.grants?.trained?.choose ?? [])
+          if (choice.id) noteChoice(`${step.id}/${choice.id}`, choice);
+  }
+  const choiceIds = (choice: RulesetBuilderTrainedChoice) =>
+    choice.onDuplicate
+      ? definition.sheet[choice.what].map((entry) => entry.id)
+      : (choice.from ?? definition.sheet[choice.what].map((entry) => entry.id));
+  // Every entry a catalog step can offer, and every entry their grants give in turn: what a pick can reach.
+  const reachable = new Set(
+    steps.flatMap((step) =>
+      step.kind === "catalog"
+        ? chained(stepOffers(step).map((entry) => ({ catalog: step.catalog, entry }))).map((each) => each.entry)
+        : [],
+    ),
+  );
+  // A stacked copy applies its grants again each time it is given, so a loop of stacked grants would never
+  // end. Any other grant in a loop gives an entry the character already has, which applies once. One walk
+  // over the stacked grants finds each loop where it closes.
+  const placeOf = new Map<RulesetCatalogEntry, [number, number]>();
+  for (const [catalogIndex, catalog] of (definition.catalogs ?? []).entries())
+    for (const [index, entry] of (catalog.entries ?? []).entries()) placeOf.set(entry, [catalogIndex, index]);
+  const walked = new Map<RulesetCatalogEntry, "open" | "done">();
+  const stackedFrom = (entry: RulesetCatalogEntry) =>
+    (entry.grants?.entries?.add ?? []).flatMap((given, addIndex) =>
+      given.stacks && given.applyGrants
+        ? given.ids.flatMap((id) => {
+            const next = entryById(given.catalog, id);
+            return next ? [{ next, addIndex }] : [];
+          })
+        : [],
+    );
+  // One entry's grants give a stacked entry once: two declarations of it would write two copies and ask
+  // its choices once.
+  for (const [entry, [catalogIndex, index]] of placeOf) {
+    const stackedIds = new Set<string>();
+    (entry.grants?.entries?.add ?? []).forEach((given, addIndex) => {
+      if (!given.stacks || !given.applyGrants) return;
+      for (const id of given.ids) {
+        const ref = `${given.catalog}/${id}`;
+        if (stackedIds.has(ref))
+          add(
+            ["catalogs", catalogIndex, "entries", index, "grants", "entries", "add", addIndex, "ids"],
+            `"${ref}" is given twice by stacked grants of one entry`,
+          );
+        stackedIds.add(ref);
+      }
+    });
+  }
+  // The stacked copies each entry gives in all, through the copies it gives: a chain that fans out is
+  // bounded, since the builder applies every copy whenever the sheet changes.
+  const copiesGiven = new Map<RulesetCatalogEntry, number>();
+  // Walked with a stack of its own, so a long chain never runs out of call stack.
+  for (const start of placeOf.keys()) {
+    if (walked.has(start)) continue;
+    walked.set(start, "open");
+    const path = [{ entry: start, edges: stackedFrom(start), at: 0 }];
+    while (path.length) {
+      const top = path[path.length - 1]!;
+      const edge = top.edges[top.at++];
+      if (!edge) {
+        walked.set(top.entry, "done");
+        // Every stacked ID writes a copy. Only edges that apply grants can give further copies.
+        const direct = (top.entry.grants?.entries?.add ?? []).reduce(
+          (sum, given) => sum + (given.stacks ? given.ids.length : 0),
+          0,
+        );
+        const copies = Math.min(
+          RULESET_BUILDER_STACKED_COPIES_MAX + 1,
+          top.edges.reduce((sum, { next }) => sum + (copiesGiven.get(next) ?? 0), direct),
+        );
+        copiesGiven.set(top.entry, copies);
+        if (copies > RULESET_BUILDER_STACKED_COPIES_MAX) {
+          const [catalogIndex, index] = placeOf.get(top.entry) ?? [-1, -1];
+          add(
+            ["catalogs", catalogIndex, "entries", index, "grants", "entries", "add"],
+            `Stacked grants give more than ${RULESET_BUILDER_STACKED_COPIES_MAX} copies through this entry`,
+          );
+        }
+        path.pop();
+        continue;
+      }
+      if (walked.get(edge.next) === "open") {
+        const [catalogIndex, index] = placeOf.get(top.entry) ?? [-1, -1];
+        add(
+          ["catalogs", catalogIndex, "entries", index, "grants", "entries", "add", edge.addIndex, "stacks"],
+          "A stacked grant whose entries give back the entry that gives them never ends",
+        );
+      } else if (!walked.has(edge.next)) {
+        walked.set(edge.next, "open");
+        path.push({ entry: edge.next, edges: stackedFrom(edge.next), at: 0 });
+      }
+    }
+  }
+  type Writes = Record<"abilities" | "fields" | "skills" | "saves" | "lists", Set<string>>;
+  const ratingWritesInto = (writes: Writes) => (target: RulesetBuilderRatingTarget) => {
+    if ("ability" in target) writes.abilities.add(target.ability);
+    else if ("field" in target) writes.fields.add(target.field);
+    else if ("skill" in target) writes.skills.add(target.skill);
+    else if ("save" in target) writes.saves.add(target.save);
+    else {
+      writes.skills.add(target.bonus);
+      writes.saves.add(target.bonus);
+    }
+  };
+  // Everything a pick of `entry` may write.
+  const entryWrites = (entry: RulesetCatalogEntry, writes: Writes) => {
+    const ratingWrites = ratingWritesInto(writes);
+    const grants = entry.grants;
+    const freeRatingWrites = (target: RulesetBuilderRatingTarget) => {
+      for (const peer of freeRatingTargets(target)) ratingWrites(peer);
+    };
+    for (const grant of grants?.ratings ?? []) freeRatingWrites(grant.target);
+    for (const id of Object.keys(grants?.abilities?.add ?? {})) freeRatingWrites({ ability: id });
+    for (const choice of grants?.abilities?.choose ?? [])
+      for (const ability of definition.sheet.abilities)
+        if ((!choice.from || choice.from.includes(ability.id)) && !choice.except?.includes(ability.id))
+          freeRatingWrites({ ability: ability.id });
+    for (const id of Object.keys(grants?.sets ?? {})) freeRatingWrites({ field: id });
+    for (const what of ["skills", "saves"] as const)
+      for (const id of grants?.trained?.[what] ?? [])
+        freeRatingWrites(what === "skills" ? { skill: id } : { save: id });
+    for (const choice of grants?.trained?.choose ?? [])
+      for (const id of choiceIds(choice)) freeRatingWrites(choice.what === "skills" ? { skill: id } : { save: id });
+    for (const ref of grants?.trained?.fromChoices ?? [])
+      for (const choice of trainedChoices.get(ref) ?? [])
+        for (const id of choiceIds(choice)) freeRatingWrites(choice.what === "skills" ? { skill: id } : { save: id });
+    for (const row of entry.rows ?? []) writes.lists.add(row.list);
+    for (const choice of [...(grants?.entries?.choose ?? []), ...(grants?.entries?.add ?? [])])
+      for (const id of definition.catalogs?.find((catalog) => catalog.id === choice.catalog)?.feeds ?? [])
+        writes.lists.add(id);
+  };
   const changes = steps.map((step) => {
-    const writes = {
+    const writes: Writes = {
       abilities: new Set<string>(),
       fields: new Set<string>(),
       skills: new Set<string>(),
       saves: new Set<string>(),
       lists: new Set<string>(),
     };
-    const ratingWrites = (target: RulesetBuilderRatingTarget) => {
-      if ("ability" in target) writes.abilities.add(target.ability);
-      else if ("field" in target) writes.fields.add(target.field);
-      else if ("skill" in target) writes.skills.add(target.skill);
-      else if ("save" in target) writes.saves.add(target.save);
-      else {
-        writes.skills.add(target.bonus);
-        writes.saves.add(target.bonus);
-      }
-    };
+    const ratingWrites = ratingWritesInto(writes);
     if (step.kind === "spend")
       for (const offer of step.offers) {
         ratingWrites(offer.target);
@@ -25445,39 +25888,11 @@ function builderChoicesIssues(
     if (step.kind === "fields") for (const id of step.fields) writes.fields.add(id);
     if (step.kind === "rows" || step.kind === "mark") writes.lists.add(step.list);
     if (step.kind === "trained")
-      for (const choice of step.choose ?? [])
-        for (const id of choice.onDuplicate
-          ? definition.sheet[choice.what].map((entry) => entry.id)
-          : (choice.from ?? definition.sheet[choice.what].map((entry) => entry.id)))
-          writes[choice.what].add(id);
+      for (const choice of step.choose ?? []) for (const id of choiceIds(choice)) writes[choice.what].add(id);
     if (step.kind === "catalog") {
       if (step.field) writes.fields.add(step.field);
-      const catalog = definition.catalogs?.find((entry) => entry.id === step.catalog);
-      for (const entry of catalog?.entries ?? []) {
-        const grants = entry.grants;
-        const freeRatingWrites = (target: RulesetBuilderRatingTarget) => {
-          for (const peer of freeRatingTargets(target)) ratingWrites(peer);
-        };
-        for (const grant of grants?.ratings ?? []) freeRatingWrites(grant.target);
-        for (const id of Object.keys(grants?.abilities?.add ?? {})) freeRatingWrites({ ability: id });
-        for (const choice of grants?.abilities?.choose ?? [])
-          for (const ability of definition.sheet.abilities)
-            if ((!choice.from || choice.from.includes(ability.id)) && !choice.except?.includes(ability.id))
-              freeRatingWrites({ ability: ability.id });
-        for (const id of Object.keys(grants?.sets ?? {})) freeRatingWrites({ field: id });
-        for (const what of ["skills", "saves"] as const)
-          for (const id of grants?.trained?.[what] ?? [])
-            freeRatingWrites(what === "skills" ? { skill: id } : { save: id });
-        for (const choice of grants?.trained?.choose ?? [])
-          for (const id of choice.onDuplicate
-            ? definition.sheet[choice.what].map((entry) => entry.id)
-            : (choice.from ?? definition.sheet[choice.what].map((entry) => entry.id)))
-            freeRatingWrites(choice.what === "skills" ? { skill: id } : { save: id });
-        for (const row of entry.rows ?? []) writes.lists.add(row.list);
-        for (const choice of [...(grants?.entries?.choose ?? []), ...(grants?.entries?.add ?? [])])
-          for (const id of definition.catalogs?.find((catalog) => catalog.id === choice.catalog)?.feeds ?? [])
-            writes.lists.add(id);
-      }
+      for (const { entry } of chained(stepOffers(step).map((entry) => ({ catalog: step.catalog, entry }))))
+        entryWrites(entry, writes);
     }
     return writes;
   });
@@ -25486,20 +25901,29 @@ function builderChoicesIssues(
     if (!step.when) return;
     for (const catalog of definition.catalogs ?? [])
       for (const entry of catalog.entries ?? []) {
-        if (step.kind === "trained" && steps.find((each) => each.kind === "trained") === step)
+        if (step.kind === "trained" && steps.find((each) => each.kind === "trained") === step) {
           for (const choice of entry.grants?.trained?.choose ?? [])
-            for (const id of choice.onDuplicate
-              ? definition.sheet[choice.what].map((entry) => entry.id)
-              : (choice.from ?? definition.sheet[choice.what].map((entry) => entry.id)))
-              changes[hostIndex]![choice.what].add(id);
+            for (const id of choiceIds(choice)) changes[hostIndex]![choice.what].add(id);
+          // What a later grant raises is what the choices shown here hold (1.871).
+          for (const ref of reachable.has(entry) ? (entry.grants?.trained?.fromChoices ?? []) : [])
+            for (const choice of trainedChoices.get(ref) ?? [])
+              for (const id of choiceIds(choice)) changes[hostIndex]![choice.what].add(id);
+        }
         if (
           step.kind === "choices" &&
           steps.find((each) => each.kind === "choices" && each.catalog === step.catalog) === step
         )
           for (const choice of entry.grants?.entries?.choose ?? [])
-            if (choice.catalog === step.catalog)
+            if (choice.catalog === step.catalog) {
               for (const id of definition.catalogs?.find((each) => each.id === choice.catalog)?.feeds ?? [])
                 changes[hostIndex]!.lists.add(id);
+              // Chosen here, an entry whose grants apply writes all it grants (1.871).
+              if (choice.applyGrants && reachable.has(entry))
+                for (const given of chained(
+                  choiceCandidates(choice).map((each) => ({ catalog: choice.catalog, entry: each })),
+                ))
+                  entryWrites(given.entry, changes[hostIndex]!);
+            }
       }
   });
   steps.forEach((step, index) => {
@@ -25604,6 +26028,19 @@ function builderChoicesIssues(
           });
         }
       }
+      // An entry a grant gives whose own grants apply (1.871) offers its choices under this step too.
+      const own = new Set((catalog?.entries ?? []).map((entry) => `${step.catalog}/${entry.id}`));
+      for (const given of chained(stepOffers(step).map((entry) => ({ catalog: step.catalog, entry })))) {
+        if (own.has(`${given.catalog}/${given.entry.id}`)) continue;
+        const givenCatalog = definition.catalogs?.findIndex((each) => each.id === given.catalog) ?? -1;
+        const givenIndex = definition.catalogs?.[givenCatalog]?.entries?.indexOf(given.entry) ?? -1;
+        for (const kind of ["abilities", "trained", "entries"] as const)
+          groups.push({
+            choices: given.entry.grants?.[kind]?.choose ?? [],
+            kind,
+            path: ["catalogs", givenCatalog, "entries", givenIndex, "grants", kind, "choose"],
+          });
+      }
     }
     for (const group of groups)
       group.choices.forEach((choice, choiceIndex) => {
@@ -25621,6 +26058,31 @@ function builderChoicesIssues(
           seen.set(key, kind);
         }
       });
+    // A grant raises what an earlier skill or save choice holds (1.871), so it must name one. With a
+    // catalog file not read in this pass, or a lender not yet borrowed from, the choice may be in it: the
+    // check waits for the pass that reads every file. Its step is the ruleset's own, so it must come
+    // first either way.
+    const earlierStep = new Set(steps.slice(0, index + 1).map((each) => each.id));
+    if (step.kind === "catalog")
+      for (const entry of new Set([
+        ...(catalogById.get(step.catalog)?.entries ?? []),
+        ...chained(stepOffers(step).map((entry) => ({ catalog: step.catalog, entry }))).map((each) => each.entry),
+      ]))
+        entry.grants?.trained?.fromChoices?.forEach((ref, refIndex) => {
+          const kind = seen.get(ref);
+          const ofEarlierStep = earlierStep.has(ref.slice(0, ref.indexOf("/")));
+          if (
+            ofEarlierStep &&
+            (kind === "skills" || kind === "saves" || (kind === undefined && (unreadFiles || lentChoice(ref))))
+          )
+            return;
+          const catalogIndex = definition.catalogs?.findIndex((each) => each.entries?.includes(entry)) ?? -1;
+          const entryIndex = definition.catalogs?.[catalogIndex]?.entries?.indexOf(entry) ?? -1;
+          add(
+            ["catalogs", catalogIndex, "entries", entryIndex, "grants", "trained", "fromChoices", refIndex],
+            `No earlier skill or save choice "${ref}"`,
+          );
+        });
   });
 }
 
@@ -26191,6 +26653,14 @@ function lighterIssues(
         '"lighter" marks an attack that takes the lighter steps, so write them in combat.attackRoll.multipleAttack.lighter.steps',
       );
   });
+}
+
+/** The builder's choice and grant-chain checks (1.871) on a ruleset whose catalogs are all here, as a
+ *  store reads them once every file is in: a name deferred while a file was unread is checked now. */
+export function rulesetBuilderChoicesIssues(definition: RulesetDefinition): RulesetCatalogEntryIssue[] {
+  const issues: RulesetCatalogEntryIssue[] = [];
+  builderChoicesIssues(definition, (path, message) => issues.push({ path, message }));
+  return issues;
 }
 
 export function rulesetCatalogEntryIssues(

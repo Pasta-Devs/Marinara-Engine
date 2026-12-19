@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useMemo, useState, type Dispatch, type Set
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Download, LibraryBig, Pencil, Plus, Save, Pin, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   chatFollowsChatPreset,
   type Chat,
@@ -9,7 +10,7 @@ import {
   type ChatPreset,
   type ChatPresetSettings,
 } from "@marinara-engine/shared";
-import { useChats } from "../../../hooks/use-chats";
+import { chatListQuery, fetchChatList, useChats } from "../../../hooks/use-chats";
 import {
   useChatPresets,
   useSaveChatPresetSettings,
@@ -67,6 +68,7 @@ export function SettingsProfilesSection({
 }: SettingsProfilesSectionProps) {
   const { t: localizeUi } = useUiTranslation();
   const overhaul = useOverhaulLook();
+  const qc = useQueryClient();
   const { data: allChats } = useChats({ refetchOnMount: false });
 
   // Chat settings profiles (legacy API/type names still use "chat preset")
@@ -126,9 +128,14 @@ export function SettingsProfilesSection({
       selectedChatPreset.settings,
       activeLorebookIds,
     );
-    // Count from a fresh list so chats changed in another window are included. One try without
-    // retries, so a failing list falls back to the loaded one at once.
-    const chatList = await api.get<Chat[]>("/chats").catch(() => allChats ?? []);
+    // Count from a fresh list so chats changed in another window are included. Its own single try, not a sidebar
+    // fetch that started earlier and retries, so a failing list falls back to the loaded one at once.
+    const chatList = await fetchChatList()
+      .then((chats) => {
+        qc.setQueryData(chatListQuery.queryKey, chats);
+        return chats;
+      })
+      .catch(() => allChats ?? []);
     const followerCount = chatList.filter(
       (other) =>
         other.id !== chat.id &&
@@ -307,6 +314,7 @@ export function SettingsProfilesSection({
             }}
             autoFocus
             maxLength={120}
+            // eslint-disable-next-line marinara/focus-visible-ring -- shown only while focused (blur ends the rename), so ring-1 is its focus ring
             className="flex-1 min-w-0 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--primary)]/40"
           />
         ) : (

@@ -96,6 +96,7 @@ const INTERNAL_EXPORT_EXTRA_KEYS = new Set([
   "cachedRequestBody",
   "chatCompletionsReasoning",
   "chatSummaryFingerprint",
+  "chatSummaryScan",
   "contextInjections",
   "conversationCommandContent",
   "encryptedReasoning",

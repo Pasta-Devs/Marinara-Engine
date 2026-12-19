@@ -73,7 +73,9 @@ assert.deepEqual(
   "a generation records its target under its own chat, and both teardown paths clear it under that chat",
 );
 // Registering a controller retires the chat's target (see above), so a generation registers first, then records its own.
-const controllerAt = generateSource.indexOf("setAbortController(params.chatId, abortController);");
+const controllerAt = generateSource.indexOf(
+  "setAbortController(params.chatId, abortController, params.continueMessageId ?? params.regenerateMessageId);",
+);
 assert.ok(
   controllerAt >= 0 && controllerAt < targetCalls[0].index!,
   "a generation registers its controller before it records its target",

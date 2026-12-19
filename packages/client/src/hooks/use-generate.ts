@@ -64,7 +64,7 @@ import { isChatOnScreen, shouldNotifyReply } from "../lib/chat-on-screen";
 import { waitForPendingChatMetadataSaves } from "../lib/chat-metadata-save-barrier";
 import { agentKeys } from "./use-agents";
 import { ADVANCED_MEMORY_SETTINGS_EVENT, notifyAdvancedMemoryFailure } from "./use-advanced-memory";
-import { advancedMemoryKeys } from "../lib/chat-keys";
+import { advancedMemoryKeys, invalidateChatMessages, invalidateChatRecords } from "../lib/chat-keys";
 import type { AdvancedMemoryJob, AdvancedMemoryReceipt, AdvancedMemoryStatus } from "@marinara-engine/shared";
 import { discardPendingGameStatePatch } from "./use-game-state-patcher";
 import { spatialContextKeys } from "./use-spatial-context";
@@ -347,7 +347,9 @@ function applyAgentBackgroundChoice(chosen: string | null | undefined) {
         console.warn(`[Agent] Background "${chosen}" does not exist — skipping`);
       }
     })
-    .catch(() => {});
+    .catch(() => {
+      // Unreachable: keep the current background.
+    });
 }
 
 /** "Background generated." once the new picture has loaded, so the notice doesn't come before the picture shows. */
@@ -825,6 +827,7 @@ import {
   getShownCachedMessages,
   preserveRecentMessageContentEdit,
   rememberRecentMessageContentEdit,
+  replaceCachedMessage,
 } from "./use-chats";
 import { characterKeys, fetchAllCharacterPages } from "./use-characters";
 import { connectionKeys } from "./use-connections";
@@ -1536,7 +1539,9 @@ export function useGenerate() {
           return false;
         }
       };
-      useChatStore.getState().setAbortController(params.chatId, abortController);
+      useChatStore
+        .getState()
+        .setAbortController(params.chatId, abortController, params.continueMessageId ?? params.regenerateMessageId);
       useChatStore.getState().setPendingVnReply(params.chatId, null);
       useChatStore.getState().clearThinkingBuffer(params.chatId);
       // Kept per chat: a swipe here must not hide another chat's live reply, and returning here restores it.
@@ -2901,6 +2906,7 @@ export function useGenerate() {
             case "chat_summary": {
               // Refresh the chat detail so the summary popover picks up the new value
               qc.invalidateQueries({ queryKey: chatKeys.detail(params.chatId) });
+              qc.invalidateQueries({ queryKey: lorebookKeys.activeSummaries(params.chatId) });
               // When the server auto-hid summarized messages (opt-in token compression),
               // refresh the message list so their hidden state shows in the UI.
               const summaryData = event.data as { hiddenMessageIds?: unknown };
@@ -2975,6 +2981,28 @@ export function useGenerate() {
                   useChatStore.getState().setContinuationStream(params.chatId, { ...continuation, content: "" });
                 }
                 leadingSpeakerPrefixFilter.discard();
+                // Conversation shows the saved row while editors run. Advance that exact revision before
+                // autoplay checks the finished reply, leaving a manual edit, swipe or deletion alone.
+                const prior = rw.messageId ? persistedMessages.get(rw.messageId) : undefined;
+                if (
+                  chatModeForGeneration === "conversation" &&
+                  prior?.role === "assistant" &&
+                  useChatStore.getState().abortControllers.get(params.chatId) === abortController
+                ) {
+                  await qc.cancelQueries({ queryKey: chatKeys.messages(params.chatId), exact: true });
+                  if (useChatStore.getState().abortControllers.get(params.chatId) !== abortController) break;
+                  const rewrite = (row: Message) => applyMessageTextRewrite(row, rewrittenText, rewriteOriginalText);
+                  if (params.continueMessageId === prior.id)
+                    forgetUnchangedMessageContentEdit(params.chatId, prior, prior.content);
+                  persistedMessages.set(prior.id, rewrite(prior));
+                  qc.setQueryData<InfiniteData<Message[]>>(chatKeys.messages(params.chatId), (old) =>
+                    replaceCachedMessage(old, prior.id, (row) =>
+                      row.content === prior.content && (row.activeSwipeIndex ?? 0) === (prior.activeSwipeIndex ?? 0)
+                        ? rewrite(row)
+                        : row,
+                    ),
+                  );
+                }
                 if (holdingTextRewrite && heldTextRewriteMessage) {
                   thinkingStreamFilter.reset();
                   const textRewriteUsesLiveStream = streamingEnabled && shouldDisplayRawStream;
@@ -3504,8 +3532,8 @@ export function useGenerate() {
                 initiatorCharName: string;
               };
               toast(`${sceneData.initiatorCharName} started a scene: ${sceneData.sceneChatName}`, { icon: "🎬" });
-              // Invalidate chat list so the new scene chat appears
-              qc.invalidateQueries({ queryKey: chatKeys.all });
+              // The new scene chat appears in the list, and this chat now points at it
+              invalidateChatRecords(qc, [params.chatId]);
               // Apply background if the scene chose one
               if (sceneData.background) {
                 useUIStore
@@ -3574,12 +3602,13 @@ export function useGenerate() {
                 // A Roleplay DM that opened a new chat also wrote its Text from record onto this reply.
                 if (actionData.sourceChatId === params.chatId) linkedChatRecordsChanged = true;
                 toast(`Started ${actionData.mode} chat with ${actionData.characterName}`, { icon: "💬" });
-                qc.invalidateQueries({ queryKey: chatKeys.all });
-                if (typeof actionData.chatId === "string") {
-                  if (actionData.chatId === params.chatId) {
+                const createdChatId = typeof actionData.chatId === "string" ? actionData.chatId : null;
+                invalidateChatRecords(qc, [createdChatId]);
+                if (createdChatId) {
+                  if (createdChatId === params.chatId) {
                     invalidateCurrentMessagesIfSafe();
                   } else {
-                    qc.invalidateQueries({ queryKey: chatKeys.messages(actionData.chatId) });
+                    invalidateChatMessages(qc, createdChatId);
                   }
                 }
               } else if (
@@ -3606,11 +3635,11 @@ export function useGenerate() {
                   invalidateCurrentMessagesIfSafe();
                 }
                 if (typeof actionData.chatId === "string") {
-                  qc.invalidateQueries({ queryKey: chatKeys.all });
+                  invalidateChatRecords(qc, [actionData.chatId]);
                   if (actionData.chatId === params.chatId) {
                     invalidateCurrentMessagesIfSafe();
                   } else {
-                    qc.invalidateQueries({ queryKey: chatKeys.messages(actionData.chatId) });
+                    invalidateChatMessages(qc, actionData.chatId);
                   }
                   qc.invalidateQueries({ queryKey: lorebookKeys.active(actionData.chatId) });
                 }
@@ -4267,7 +4296,9 @@ export function useGenerate() {
               }
             }
           })
-          .catch(() => {});
+          .catch(() => {
+            // The notifications already ran in finally; a failed refresh keeps the old messages until the next one.
+          });
       }
       if (receivedContent || passiveStreamRecovered || spatialTransitionCommitted) return true;
       return await confirmDurableSubmittedUserTurn();

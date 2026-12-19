@@ -1,10 +1,12 @@
 // Connected chats in every mode. A Conversation links to a Roleplay or Game chat; a Roleplay or Game chat shows the
 // Conversation linked to it, and only a Game chat can start the link from its own side.
+import type { ComponentProps } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ArrowRightLeft, Link2, Plus, Unlink } from "lucide-react";
 import { isRoleplayCommandEnabled, type Chat, type ChatMode } from "@marinara-engine/shared";
-import { useConnectChat, useDisconnectChat, useUpdateChatMetadata } from "../../../hooks/use-chats";
+import { useChat, useChats, useConnectChat, useDisconnectChat, useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { getConnectedChatDisplayName } from "../../../lib/chat-display";
+import { ApiError } from "../../../lib/api-client";
 import { cn } from "../../../lib/utils";
 import { ChatModeIcon } from "../../../components/chat/ChatModeIcon";
 import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
@@ -42,9 +44,30 @@ interface ConnectedChatsSectionProps {
   chat: Chat;
   metadata: Record<string, any>;
   chatMode: ChatMode;
-  allChats: Chat[] | undefined;
   noodleInstalled: boolean;
   slurp2Installed: boolean;
+}
+
+/** The chats a link picker offers: other chats in its modes that are not linked yet. Mounted only while it is open. */
+function LinkPickerItems({
+  chatId,
+  modes,
+  ...listProps
+}: { chatId: string; modes: readonly ChatMode[] } & Omit<ComponentProps<typeof PickerFolderList>, "items">) {
+  // The list the app already holds; opening the picker does not fetch it again.
+  const { data: allChats } = useChats({ refetchOnMount: false });
+  return (
+    <PickerFolderList
+      {...listProps}
+      items={(allChats ?? [])
+        .filter((c) => c.id !== chatId && modes.includes(c.mode) && !c.connectedChatId)
+        .map((c) => ({
+          id: c.id,
+          label: getConnectedChatDisplayName(c),
+          icon: <ChatModeIcon mode={c.mode} size="0.75rem" className="shrink-0 text-[var(--muted-foreground)]" />,
+        }))}
+    />
+  );
 }
 
 export function ConnectedChatsSection({
@@ -52,7 +75,6 @@ export function ConnectedChatsSection({
   chat,
   metadata,
   chatMode,
-  allChats,
   noodleInstalled,
   slurp2Installed,
 }: ConnectedChatsSectionProps) {
@@ -68,7 +90,11 @@ export function ConnectedChatsSection({
   const conversationFollowRoleplayTime = metadata.conversationFollowRoleplayTime === true;
   const isConversation = chatMode === "conversation";
   const picker = LINK_PICKERS[chatMode];
-  const linked = chat.connectedChatId ? (allChats ?? []).find((c: Chat) => c.id === chat.connectedChatId) : undefined;
+  const linkedChat = useChat(chat.connectedChatId ?? null);
+  // Only a chat the server no longer has is marked as deleted, even when an earlier load is still cached; one still
+  // loading or failing to load for another reason is not.
+  const linkedMissing = linkedChat.error instanceof ApiError && linkedChat.error.status === 404;
+  const linked = linkedMissing ? undefined : linkedChat.data;
   // A Conversation may be linked to either other mode, so it names the linked chat's mode; the other modes only
   // link to a Conversation.
   const linkedMode: ChatMode = isConversation
@@ -122,14 +148,18 @@ export function ConnectedChatsSection({
         {chat.connectedChatId ? (
           <div className="flex items-center gap-2.5 rounded-lg bg-[var(--primary)]/10 px-3 py-2 ring-1 ring-[var(--primary)]/30">
             {/* Only a Conversation marks a linked chat that no longer exists. */}
-            {isConversation && !linked ? (
+            {isConversation && linkedMissing ? (
               <ArrowRightLeft size="0.875rem" className="text-[var(--primary)]" />
             ) : (
               <ChatModeIcon mode={linkedMode} size="0.875rem" className="text-[var(--primary)]" />
             )}
             <div className="min-w-0 flex-1">
               <span className="truncate text-xs font-medium">
-                {linked ? getConnectedChatDisplayName(linked) : localizeUi("ui.chat.chatsettingsdrawer.unknownChat")}
+                {linked
+                  ? getConnectedChatDisplayName(linked)
+                  : linkedMissing
+                    ? localizeUi("ui.chat.chatsettingsdrawer.unknownChat")
+                    : null}
               </span>
               <p className="text-[0.625rem] text-[var(--muted-foreground)]">
                 {!isConversation
@@ -138,7 +168,9 @@ export function ConnectedChatsSection({
                     ? linkedMode === "roleplay"
                       ? localizeUi("settings.modes.roleplay")
                       : linkedMode
-                    : localizeUi("ui.chat.chatsettingsdrawer.deleted")}
+                    : linkedMissing
+                      ? localizeUi("ui.chat.chatsettingsdrawer.deleted")
+                      : null}
               </p>
             </div>
             <button
@@ -172,20 +204,9 @@ export function ConnectedChatsSection({
                 anchorRef={connectionPicker.triggerRef}
                 onClose={connectionPicker.close}
               >
-                <PickerFolderList
-                  items={((allChats ?? []) as Chat[])
-                    .filter((c) => c.id !== chat.id && picker.modes.includes(c.mode) && !c.connectedChatId)
-                    .map((c) => ({
-                      id: c.id,
-                      label: getConnectedChatDisplayName(c),
-                      icon: (
-                        <ChatModeIcon
-                          mode={c.mode}
-                          size="0.75rem"
-                          className="shrink-0 text-[var(--muted-foreground)]"
-                        />
-                      ),
-                    }))}
+                <LinkPickerItems
+                  chatId={chat.id}
+                  modes={picker.modes}
                   folders={[]}
                   selectedIds={[]}
                   onToggle={(targetChatId) => {

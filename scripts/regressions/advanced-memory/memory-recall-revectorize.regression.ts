@@ -17,7 +17,7 @@ import {
 } from "../../../packages/server/src/services/memory-recall.js";
 import { createChatsStorage } from "../../../packages/server/src/services/storage/chats.storage.js";
 import { createConnectionsStorage } from "../../../packages/server/src/services/storage/connections.storage.js";
-import { localEmbed } from "../../../packages/server/src/services/local-embedder.js";
+import { localEmbed } from "../../../packages/server/src/platform/local-models/local-embedder.js";
 import { DATA_DIR } from "../../../packages/server/src/utils/data-dir.js";
 
 const dir = mkdtempSync(join(tmpdir(), "marinara-memory-revectorize-"));

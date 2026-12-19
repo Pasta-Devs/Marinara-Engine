@@ -260,9 +260,9 @@ export function PickerWindow({
           title={title}
           width="max-w-md"
           restoreFocusRef={anchorRef}
-          // Same accent tint over the panel colour as the desktop window below. Important, because the
-          // opaque-modal rule (.mari-modal--opaque .mari-modal-panel) sets its own background-image.
-          panelClassName={`max-sm:mt-auto ${hug ? "" : "max-sm:h-[85dvh]"} max-sm:rounded-b-none bg-[image:linear-gradient(var(--secondary),var(--secondary)),linear-gradient(var(--marinara-chat-chrome-panel-bg),var(--marinara-chat-chrome-panel-bg))]!`}
+          // Solid, like the other phone sheets.
+          opaque
+          panelClassName={`max-sm:mt-auto ${hug ? "" : "max-sm:h-[85dvh]"} max-sm:rounded-b-none`}
           contentClassName="flex flex-col !overflow-hidden !p-0"
         >
           {children}
@@ -292,11 +292,8 @@ export function PickerWindow({
       }}
       className={cn(
         // Portaled to <body>, so it re-applies the neutral chrome tokens its host (wizard, drawer) sits in;
-        // without them --secondary falls back to the theme's raw navy. That tint is translucent (it is
-        // made to sit on a panel, like the preset dropdown), so it is layered over the panel colour, blurred like
-        // every neutral panel shell. The panel colour is stacked twice (~98% opaque) so sharp lines underneath,
-        // like the wizard's footer divider, don't show through.
-        "fixed flex flex-col overflow-hidden outline-none rounded-xl border border-[var(--border)] bg-[var(--marinara-chat-chrome-panel-bg)] bg-[image:linear-gradient(var(--secondary),var(--secondary)),linear-gradient(var(--marinara-chat-chrome-panel-bg),var(--marinara-chat-chrome-panel-bg))] text-[var(--foreground)] shadow-2xl backdrop-blur-md",
+        // without them --secondary falls back to the theme's raw navy.
+        "mari-menu fixed flex flex-col overflow-hidden outline-none",
         hostLayer === "top"
           ? "z-[calc(var(--mari-layer-omnibar)+2)]"
           : hostLayer || overOmnibar

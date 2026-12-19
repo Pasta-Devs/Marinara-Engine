@@ -24,7 +24,7 @@ import {
   MoreHorizontal,
 } from "lucide-react";
 import {
-  useChatAssetBrowser,
+  useChatAssetSearch,
   useDeleteSceneVideo,
   useGalleryImages,
   useSceneVideos,
@@ -33,7 +33,6 @@ import {
   useTagGalleryImage,
   useAssignGalleryImage,
   galleryKeys,
-  type ChatAssetBrowserItem,
   type ChatImage,
   type GalleryAssignTarget,
 } from "../../hooks/use-gallery";
@@ -41,8 +40,18 @@ import { CustomEmojiTagButton } from "../ui/CustomEmojiTagButton";
 import { GalleryDescribeButton } from "../ui/GalleryDescribeButton";
 import { useSaveGalleryDescription } from "../../hooks/use-gallery-descriptions";
 import { useDismiss } from "../../hooks/use-dismiss";
+import { useDebouncedValue } from "../../hooks/use-debounced-value";
+import { flattenPaginatedItems } from "../../lib/list-pagination";
+import { PanelVirtualList } from "../panels/PanelVirtualList";
 import { ContextMenu } from "../ui/ContextMenu";
-import { groupChatImageVariants, BACKGROUND_THUMBNAIL_WIDTH, type GeneratedSceneVideo } from "@marinara-engine/shared";
+import {
+  groupChatImageVariants,
+  BACKGROUND_THUMBNAIL_WIDTH,
+  chatAssetKindLabel,
+  chatGalleryImageId,
+  type ChatAssetBrowserItem,
+  type GeneratedSceneVideo,
+} from "@marinara-engine/shared";
 import { ChatImageDeleteDialog } from "./ChatImageDeleteDialog";
 import { ChatImagePreview } from "./ChatImagePreview";
 import { GalleryJobProgress } from "./GalleryJobProgress";
@@ -97,26 +106,28 @@ interface ChatGalleryProps {
   onGetIllustrator?: () => void;
 }
 
+/** The root font size in pixels, so the gallery grid scales with the UI font. */
+const floatRemPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 const EMPTY_SCENE_VIDEOS: GeneratedSceneVideo[] = [];
 type GalleryTab = "images" | "videos";
 
-function formatAssetKind(asset: ChatAssetBrowserItem) {
-  if (asset.kind === "chat-gallery") return "Chat gallery";
-  if (asset.kind === "character-gallery") return "Character gallery";
-  if (asset.kind === "persona-gallery") return "Persona gallery";
-  if (asset.kind === "avatar") return "Avatar";
-  return "Sprite";
-}
-
 function getAssetMeta(asset: ChatAssetBrowserItem) {
-  const details = [asset.ownerName, formatAssetKind(asset)];
+  const details = [asset.ownerName, chatAssetKindLabel(asset.kind)];
   if (asset.width && asset.height) details.push(`${asset.width} x ${asset.height}`);
   return details.join(" | ");
 }
 
-function getChatGalleryImageId(asset: ChatAssetBrowserItem, chatId: string) {
-  if (asset.kind !== "chat-gallery" || asset.ownerId !== chatId) return null;
-  return asset.id.startsWith("chat-gallery:") ? asset.id.slice("chat-gallery:".length) : asset.id;
+/**
+ * Search results per row, as `grid-cols-2 @md:grid-cols-3` laid them out: three once the drawer's container (the
+ * nearest `@container`) is 28rem wide inside its padding.
+ */
+function searchResultColumns(results: HTMLElement | null): number {
+  let container = results?.parentElement ?? null;
+  while (container && getComputedStyle(container).containerType === "normal") container = container.parentElement;
+  if (!container) return 2;
+  const style = getComputedStyle(container);
+  const width = container.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  return width >= 28 * floatRemPx() ? 3 : 2;
 }
 
 export function ChatGallery({
@@ -183,38 +194,37 @@ export function ChatGallery({
   const setChatGeneratingBackground = useGalleryStore((s) => s.setChatGeneratingBackground);
   const setChatGeneratingStoryboard = useGalleryStore((s) => s.setChatGeneratingStoryboard);
   const assetSearchActive = assetSearch.trim().length > 0;
-  const { data: assetItems, isLoading: assetsLoading } = useChatAssetBrowser(chatId, assetSearchActive);
+  const debouncedAssetSearch = useDebouncedValue(assetSearch.trim(), 300);
+  const assetSearchQuery = useChatAssetSearch(chatId, assetSearchActive ? debouncedAssetSearch : "");
   const deleteImage = allImages?.find((image) => image.id === confirmDeleteId);
   const deleteStack = stacks.find((stack) => stack.versions.some((image) => image.id === confirmDeleteId));
-  const filteredAssets = useMemo(() => {
-    const query = assetSearch.trim().toLowerCase();
-    const items = assetItems ?? [];
-    if (!query) return [];
-    return items.filter((asset) =>
-      [asset.name, asset.ownerName, asset.prompt, formatAssetKind(asset)].some((value) =>
-        value.toLowerCase().includes(query),
-      ),
-    );
-  }, [assetItems, assetSearch]);
+  const filteredAssets = useMemo(
+    () => (assetSearchActive ? flattenPaginatedItems(assetSearchQuery.data?.pages) : []),
+    [assetSearchActive, assetSearchQuery.data],
+  );
+  const firstAssetPage = assetSearchActive ? assetSearchQuery.data?.pages[0] : undefined;
+  const searchResultsRef = useRef<HTMLElement | null>(null);
   const selectedImages = useMemo(
     () => images?.filter((image) => selectedImageIds.has(image.id)) ?? [],
     [images, selectedImageIds],
   );
+  // Every match's chat pictures come with the first page, so Select all and the count cover pages not loaded yet.
   const selectableImageIds = useMemo(() => {
     if (!assetSearchActive) return images?.map((image) => image.id) ?? [];
     const availableIds = new Set(images?.map((image) => image.id) ?? []);
-    return filteredAssets.flatMap((asset) => {
-      const imageId = getChatGalleryImageId(asset, chatId);
-      return imageId && availableIds.has(imageId) ? [imageId] : [];
-    });
-  }, [assetSearchActive, chatId, filteredAssets, images]);
+    return firstAssetPage?.chatImageIds.filter((imageId) => availableIds.has(imageId)) ?? [];
+  }, [assetSearchActive, firstAssetPage, images]);
   const displayedAssets = useMemo(
     () =>
-      selectingImages
-        ? filteredAssets.filter((asset) => getChatGalleryImageId(asset, chatId) !== null)
-        : filteredAssets,
+      selectingImages ? filteredAssets.filter((asset) => chatGalleryImageId(asset, chatId) !== null) : filteredAssets,
     [chatId, filteredAssets, selectingImages],
   );
+  const assetResultCount = selectingImages ? (firstAssetPage?.chatImageIds.length ?? 0) : (firstAssetPage?.total ?? 0);
+  // The last results stay up while the typed search loads, unless they were empty: then it shows as loading, not as
+  // "No matching images" for a search that has not run yet.
+  const assetSearchSettled = debouncedAssetSearch === assetSearch.trim() && !assetSearchQuery.isPlaceholderData;
+  const assetsLoading =
+    !assetSearchQuery.isError && (!assetSearchQuery.data || (!assetSearchSettled && assetResultCount === 0));
 
   const leaveImageSelection = useCallback(() => {
     setSelectingImages(false);
@@ -565,7 +575,9 @@ export function ChatGallery({
         : actionCount === 2
           ? "grid grid-cols-2 gap-2"
           : "grid gap-2";
-  const hasImages = !!images && images.length > 0;
+  const hasImages = images.length > 0;
+  // gap-2, in pixels for the virtual lists.
+  const galleryGap = floatRemPx() / 2;
   const hasVideos = sceneVideos.length > 0;
   const imageCount = images?.length ?? 0;
   const videoCount = sceneVideos.length;
@@ -585,7 +597,7 @@ export function ChatGallery({
         options={selfieCharacters.map((character) => ({ value: character.id, label: character.name }))}
         onChange={setSelectedSelfieCharacterId}
         disabled={isGeneratingSelfie || isGeneratingVideo}
-        className="min-w-0 rounded-lg bg-[var(--secondary)] px-2 py-1.5 text-[0.6875rem] text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] disabled:cursor-wait disabled:opacity-70"
+        className="min-w-0 rounded-lg bg-[var(--secondary)] px-2 py-1.5 text-[0.6875rem] text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus-visible:ring-[var(--primary)]/40 disabled:cursor-wait disabled:opacity-70"
         label={localizeUi("ui.chat.chatgallery.messageCharacter")}
       />
     ) : null;
@@ -890,13 +902,17 @@ export function ChatGallery({
         )}
 
         {assetSearchActive && (
-          <section className="space-y-2" aria-label={localizeUi("ui.chat.chatgallery.galleryImageSearchResults")}>
+          <section
+            ref={searchResultsRef}
+            className="space-y-2"
+            aria-label={localizeUi("ui.chat.chatgallery.galleryImageSearchResults")}
+          >
             <div className="flex items-center justify-between gap-3 text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
               <span className="flex min-w-0 items-center gap-2">
                 <Images size="0.75rem" className="shrink-0" />
                 <span className="truncate">{localizeUi("ui.chat.chatgallery.imageSearchResults")}</span>
               </span>
-              {!assetsLoading && <span className="shrink-0">{displayedAssets.length}</span>}
+              {!assetsLoading && <span className="shrink-0">{assetResultCount}</span>}
             </div>
 
             {assetsLoading && (
@@ -909,7 +925,7 @@ export function ChatGallery({
               </div>
             )}
 
-            {!assetsLoading && displayedAssets.length === 0 && (
+            {!assetsLoading && assetResultCount === 0 && (
               <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-[var(--border)] py-10 text-[var(--muted-foreground)]">
                 <Search size="1.5rem" className="opacity-45" />
                 <p className="text-xs">{localizeUi("ui.chat.chatgallery.noMatchingImages")}</p>
@@ -919,10 +935,23 @@ export function ChatGallery({
               </div>
             )}
 
-            {!assetsLoading && displayedAssets.length > 0 && (
-              <div className="grid grid-cols-2 gap-2 @md:grid-cols-3">
-                {displayedAssets.map((asset) => {
-                  const imageId = getChatGalleryImageId(asset, chatId);
+            {!assetsLoading && assetResultCount > 0 && (
+              <PanelVirtualList
+                listKey="chat-gallery:search"
+                count={displayedAssets.length}
+                getItemKey={(index) => displayedAssets[index]!.id}
+                estimateSize={220}
+                gap={galleryGap}
+                columns={() => searchResultColumns(searchResultsRef.current)}
+                paging={{
+                  hasNextPage: assetSearchQuery.hasNextPage,
+                  isFetchingNextPage: assetSearchQuery.isFetchingNextPage,
+                  isFetchNextPageError: assetSearchQuery.isFetchNextPageError,
+                  onNearEnd: () => void assetSearchQuery.fetchNextPage(),
+                }}
+                renderRow={(index) => {
+                  const asset = displayedAssets[index]!;
+                  const imageId = chatGalleryImageId(asset, chatId);
                   const selected = imageId ? selectedImageIds.has(imageId) : false;
                   return (
                     <button
@@ -975,8 +1004,8 @@ export function ChatGallery({
                       </span>
                     </button>
                   );
-                })}
-              </div>
+                }}
+              />
             )}
           </section>
         )}
@@ -1040,108 +1069,117 @@ export function ChatGallery({
 
             {/* Image grid */}
             {hasImages && (
-              <div className="grid grid-cols-2 gap-2">
-                {images!.map((img) => (
-                  <div
-                    key={img.id}
-                    className={cn(
-                      "mari-gallery-card group relative overflow-hidden rounded-lg bg-[var(--secondary)] transition-all hover:ring-[var(--primary)]/40 hover:shadow-lg focus-within:ring-2 focus-within:ring-[var(--primary)]",
-                      selectedImageIds.has(img.id) ? "ring-2 ring-[var(--primary)]" : "ring-1 ring-transparent",
-                    )}
-                  >
-                    {(versionCounts.get(img.id) ?? 0) > 1 && (
-                      <span
-                        id={`image-version-count-${img.id}`}
-                        className="pointer-events-none absolute left-2 top-2 z-10 inline-flex items-center gap-1 rounded-md bg-[var(--sidebar)] px-2 py-1 text-xs text-[var(--foreground)] shadow-sm"
-                        aria-label={localizeUi("chat.imageVersions.count", {
-                          count: versionCounts.get(img.id),
-                        })}
-                      >
-                        <Images size="0.875rem" />
-                        {versionCounts.get(img.id)}
-                      </span>
-                    )}
-                    {selectingImages ? (
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border shadow-lg transition-colors",
-                          selectedImageIds.has(img.id)
-                            ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
-                            : "border-white/65 bg-black/55 text-transparent hover:bg-black/75",
-                        )}
-                      >
-                        <Check size="0.9rem" />
-                      </span>
-                    ) : null}
-                    <button
-                      type="button"
-                      onClick={() => (selectingImages ? toggleImageSelection(img.id) : setLightbox(img))}
-                      className="block w-full"
-                      aria-pressed={selectingImages ? selectedImageIds.has(img.id) : undefined}
-                      aria-describedby={
-                        (versionCounts.get(img.id) ?? 0) > 1 ? `image-version-count-${img.id}` : undefined
-                      }
-                      aria-label={
-                        selectingImages
-                          ? localizeUi("ui.gallery.batch.toggleImageNamed", {
-                              name: img.prompt || localizeUi("ui.chat.pinnedmediaviewer.galleryImage"),
-                            })
-                          : localizeUi("ui.chat.chatgallery.openGalleryImage")
-                      }
+              <PanelVirtualList
+                listKey="chat-gallery:images"
+                count={images.length}
+                getItemKey={(index) => images[index]!.id}
+                estimateSize={180}
+                gap={galleryGap}
+                columns={() => 2}
+                renderRow={(index) => {
+                  const img = images[index]!;
+                  return (
+                    <div
+                      key={img.id}
+                      className={cn(
+                        "mari-gallery-card group relative overflow-hidden rounded-lg bg-[var(--secondary)] transition-all hover:ring-[var(--primary)]/40 hover:shadow-lg focus-within:ring-2 focus-within:ring-[var(--primary)]",
+                        selectedImageIds.has(img.id) ? "ring-2 ring-[var(--primary)]" : "ring-1 ring-transparent",
+                      )}
                     >
-                      <ChatImagePreview
-                        src={img.url}
-                        mobileWidth={BACKGROUND_THUMBNAIL_WIDTH}
-                        alt={img.prompt || "Gallery image"}
-                        loading="lazy"
-                        decoding="async"
-                        className="aspect-square w-full bg-[var(--secondary)] object-contain transition-transform group-hover:scale-105"
-                      />
-                    </button>
-                    {!selectingImages && (
-                      <CustomEmojiTagButton
-                        image={img}
-                        allowEmoji={false}
-                        allowBackground
-                        onApply={(patch) =>
-                          tagImage.mutate(
-                            { image: img, patch },
-                            { onError: () => toast.error(localizeUi("ui.chat.chatgallery.couldNotTag")) },
-                          )
-                        }
-                        onDescribe={(description) =>
-                          saveDescription.mutate({ imageId: img.id, description, ownerId: img.chatId })
-                        }
-                      />
-                    )}
-                    {/* One button for the picture's actions (pin, download, animate, add to a gallery, copy the
-                        prompt, delete): six buttons over every thumbnail left little picture to see and made
-                        Delete easy to hit by mistake (mobile QC m1 M9, m2 M12). */}
-                    {!selectingImages && (
+                      {(versionCounts.get(img.id) ?? 0) > 1 && (
+                        <span
+                          id={`image-version-count-${img.id}`}
+                          className="pointer-events-none absolute left-2 top-2 z-10 inline-flex items-center gap-1 rounded-md bg-[var(--sidebar)] px-2 py-1 text-xs text-[var(--foreground)] shadow-sm"
+                          aria-label={localizeUi("chat.imageVersions.count", {
+                            count: versionCounts.get(img.id),
+                          })}
+                        >
+                          <Images size="0.875rem" />
+                          {versionCounts.get(img.id)}
+                        </span>
+                      )}
+                      {selectingImages ? (
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border shadow-lg transition-colors",
+                            selectedImageIds.has(img.id)
+                              ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
+                              : "border-white/65 bg-black/55 text-transparent hover:bg-black/75",
+                          )}
+                        >
+                          <Check size="0.9rem" />
+                        </span>
+                      ) : null}
                       <button
                         type="button"
-                        onClick={(event) => {
-                          event.preventDefault();
-                          event.stopPropagation();
-                          const rect = event.currentTarget.getBoundingClientRect();
-                          setImageMenu({ image: img, x: rect.right, y: rect.bottom + 4 });
-                        }}
-                        aria-haspopup="menu"
-                        aria-expanded={imageMenu?.image.id === img.id}
-                        aria-label={localizeUi("ui.chat.chatgallery.imageActions")}
-                        title={localizeUi("ui.chat.chatgallery.imageActions")}
-                        data-gallery-image-menu
-                        className="absolute bottom-1 right-1 z-10 flex h-11 w-11 items-center justify-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white"
+                        onClick={() => (selectingImages ? toggleImageSelection(img.id) : setLightbox(img))}
+                        className="block w-full"
+                        aria-pressed={selectingImages ? selectedImageIds.has(img.id) : undefined}
+                        aria-describedby={
+                          (versionCounts.get(img.id) ?? 0) > 1 ? `image-version-count-${img.id}` : undefined
+                        }
+                        aria-label={
+                          selectingImages
+                            ? localizeUi("ui.gallery.batch.toggleImageNamed", {
+                                name: img.prompt || localizeUi("ui.chat.pinnedmediaviewer.galleryImage"),
+                              })
+                            : localizeUi("ui.chat.chatgallery.openGalleryImage")
+                        }
                       >
-                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/55 shadow-sm backdrop-blur-sm transition-colors group-hover:bg-black/70">
-                          <MoreHorizontal size="1rem" aria-hidden />
-                        </span>
+                        <ChatImagePreview
+                          src={img.url}
+                          mobileWidth={BACKGROUND_THUMBNAIL_WIDTH}
+                          alt={img.prompt || "Gallery image"}
+                          loading="lazy"
+                          decoding="async"
+                          className="aspect-square w-full bg-[var(--secondary)] object-contain transition-transform group-hover:scale-105"
+                        />
                       </button>
-                    )}
-                  </div>
-                ))}
-              </div>
+                      {!selectingImages && (
+                        <CustomEmojiTagButton
+                          image={img}
+                          allowEmoji={false}
+                          allowBackground
+                          onApply={(patch) =>
+                            tagImage.mutate(
+                              { image: img, patch },
+                              { onError: () => toast.error(localizeUi("ui.chat.chatgallery.couldNotTag")) },
+                            )
+                          }
+                          onDescribe={(description) =>
+                            saveDescription.mutate({ imageId: img.id, description, ownerId: img.chatId })
+                          }
+                        />
+                      )}
+                      {/* One button for the picture's actions (pin, download, animate, add to a gallery, copy the
+                          prompt, delete): six buttons over every thumbnail left little picture to see and made
+                          Delete easy to hit by mistake (mobile QC m1 M9, m2 M12). */}
+                      {!selectingImages && (
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            const rect = event.currentTarget.getBoundingClientRect();
+                            setImageMenu({ image: img, x: rect.right, y: rect.bottom + 4 });
+                          }}
+                          aria-haspopup="menu"
+                          aria-expanded={imageMenu?.image.id === img.id}
+                          aria-label={localizeUi("ui.chat.chatgallery.imageActions")}
+                          title={localizeUi("ui.chat.chatgallery.imageActions")}
+                          data-gallery-image-menu
+                          className="absolute bottom-1 right-1 z-10 flex h-11 w-11 items-center justify-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white"
+                        >
+                          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/55 shadow-sm backdrop-blur-sm transition-colors group-hover:bg-black/70">
+                            <MoreHorizontal size="1rem" aria-hidden />
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  );
+                }}
+              />
             )}
           </>
         )}

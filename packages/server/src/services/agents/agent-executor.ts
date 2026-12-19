@@ -1434,7 +1434,6 @@ async function executeAgentWithTools(
       };
     }
 
-    // Append assistant message with tool calls
     loopMessages.push({
       role: "assistant",
       content: result.content ?? "",
@@ -1770,7 +1769,6 @@ export async function executeAgentBatch(
       batchedAgentTypes: configs.map((config) => config.type),
     });
 
-    // Parse the batched response into individual results
     const { parsed, failed } = parseBatchResponse(configs, context, responseText, durationMs, totalTokens);
 
     logger.info(

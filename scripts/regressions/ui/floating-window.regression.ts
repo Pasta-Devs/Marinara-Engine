@@ -408,8 +408,8 @@ for (const variable of variables) {
 }
 assert.match(
   globals,
-  /\[data-marinara-chat-chrome-accent-mode="gradient"\] \.marinara-chat-popover:not\(\.mari-window\)/u,
-  "gradient chrome must not override the window variables",
+  /\[data-marinara-chat-chrome-accent-mode="gradient"\] \.marinara-chat-popover:not\(\.mari-window, \.mari-menu\)/u,
+  "gradient chrome must not override the window and menu variables",
 );
 assert.match(
   globals,

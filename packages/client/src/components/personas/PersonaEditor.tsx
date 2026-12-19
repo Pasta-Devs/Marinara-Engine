@@ -4140,6 +4140,7 @@ function PersonaStatsTab({
               name: localizeUi("ui.personas.personastatstab.name"),
               poolFallback: localizeUi("ui.personas.personastatstab.pool"),
               removePoolFallback: localizeUi("ui.personas.personastatstab.pool_51a4b13"),
+              removeAttributeFallback: localizeUi("ui.personas.personastatstab.attributeFallback"),
               poolAria: {
                 color: (value1) => localizeUi("ui.personas.personastatstab.value1Color", { value1 }),
                 value: (value1) => localizeUi("ui.personas.personastatstab.value1Value", { value1 }),

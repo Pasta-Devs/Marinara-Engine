@@ -77,6 +77,7 @@ import { buildAwarenessBlock } from "../../conversation/awareness.service.js";
 import { buildImpersonateInstruction } from "../../conversation/impersonate-prompt.js";
 import { characterNameLookup } from "../../conversation/roleplay-dm-thread.js";
 import { storyLinkOf } from "../../conversation/story-link.js";
+import { linkedChatForDmPrompt } from "../roleplay-dm-command-runtime.js";
 import { resolveConversationTimeZone } from "../../conversation/timezone.js";
 import { applyAllSegmentEdits } from "../../game/segment-edits.js";
 import type { BaseLLMProvider, ChatCompletionResult, ChatMessage } from "../../llm/base-provider.js";
@@ -821,7 +822,7 @@ export async function prepareDryRun(
             typeof message.id === "string" && message.id.length > 0 && message.id !== "__dryrun_user__",
         );
   const activeChatSummarySource = advancedMemoryEnabled
-    ? { text: null, layout: null }
+    ? { text: null, layout: null, recalledSummaries: null }
     : await resolveRoleplayChatSummaryPromptSource({
         includeHeaders: resolveEffectiveChatSummaryIncludeHeaders(
           chatMeta,
@@ -1211,10 +1212,12 @@ export async function prepareDryRun(
       conversationPromptTemplate,
       scanLorebooks,
       historyMessages: mappedMessages,
-      trackersBlock: async (trackerWrapFormat) => {
-        const snap = await readGameSnapshot();
+      presentRange: activeChatSummarySource.layout?.presentRange ?? null,
+      contextBlock: async (trackerWrapFormat, { includeTrackers, presentRange }) => {
+        const snap = includeTrackers ? await readGameSnapshot() : null;
         return buildCommittedTrackerContextBlock({
-          chatEnableAgents: dryRunChatEnableAgents,
+          presentRange,
+          chatEnableAgents: includeTrackers && dryRunChatEnableAgents,
           activeAgentIds: dryRunActiveAgentIds,
           latestGameState: snap,
           beholderState: dryRunBeholderState,
@@ -1308,6 +1311,7 @@ export async function prepareDryRun(
       chatSummary: resolvedInjectChatSummary ? activeChatSummary : null,
       chatSummaryReaders,
       chatSummaryLayout: resolvedInjectChatSummary ? activeChatSummarySource.layout : null,
+      recalledSummaries: resolvedInjectChatSummary ? activeChatSummarySource.recalledSummaries : null,
       ...(advancedMemoryEnabled ? { advancedMemory: {}, deferAdvancedMemory: true } : {}),
       runtimeAgentData,
       enableAgents: false,
@@ -1748,18 +1752,24 @@ export async function prepareDryRun(
 
   // Optional injection: tracker context (read-only snapshot)
   const resolvedInjectTrackersForRun = usePromptParts ? false : resolvedInjectTrackers;
-  if (resolvedInjectTrackersForRun) {
-    const snap = projectGameSnapshotLocation(await readGameSnapshot(), ownerSpatialProjection);
+  // Custom prompt parts place their own context block.
+  const presentRange =
+    !usePromptParts && resolvedInjectChatSummary ? activeChatSummarySource.layout?.presentRange : undefined;
+  if (resolvedInjectTrackersForRun || presentRange) {
+    const snap = resolvedInjectTrackersForRun
+      ? projectGameSnapshotLocation(await readGameSnapshot(), ownerSpatialProjection)
+      : null;
     injectCommittedTrackerContext({
       messages: finalMessages,
       wrapFormat,
       latestGameState: snap,
       beholderState: dryRunBeholderState,
       chatMetadata: chatMeta,
-      chatEnableAgents: dryRunChatEnableAgents,
+      chatEnableAgents: resolvedInjectTrackersForRun && dryRunChatEnableAgents,
       activeAgentIds: dryRunActiveAgentIds,
       characterFieldsOff: await loadCharacterTrackerFieldsOff(agentsStore),
       personaFieldSettings,
+      presentRange,
       placeSection: (agentType, content) => {
         const tokens = trackerSectionTokens.get(agentType);
         return !!tokens && replaceRuntimeAgentSection(finalMessages, tokens, content);
@@ -1943,15 +1953,22 @@ export async function prepareDryRun(
         characters: personalCharacters,
         characterId: target,
         individual,
+        merged: allCharacterIds.length > 1 && !individual,
         format: wrapFormat,
       }),
       buildRoleplayCommandsReminder({
         metadata: chatMeta,
         characterId: allCharacterIds.length === 1 || individual ? target : null,
         privateAvailable: Boolean(target) && (allCharacterIds.length === 1 || individual),
+        mergedNarrator: allCharacterIds.length > 1 && !individual,
         availableAgentIds,
         format: wrapFormat,
         characterNames: personalCharacters.map((character) => character.name),
+        noteCharacters: personalCharacters,
+        // As in generation: who is in the linked chat, since anyone else's text arrives privately.
+        linkedChat: isRoleplayCommandAllowed(chatMeta, "dm", allCharacterIds.length === 1 || individual ? target : null)
+          ? await linkedChatForDmPrompt(chats, chars, chatId)
+          : null,
         // As in generation: the characters the reply speaks as offer their Gallery pictures.
         gallery: isRoleplayCommandAllowed(chatMeta, "gallery", null)
           ? await loadGalleryPictureOffers(

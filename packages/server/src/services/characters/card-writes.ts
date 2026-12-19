@@ -50,7 +50,7 @@ import {
 } from "./card-extensions.js";
 import { refuse } from "./card-refusal.js";
 
-/** The REST contract stays the flat `Persona` until the client reads cards (#10015 D4). */
+/** The REST contract stays the flat `Persona` until the client reads cards (#10015). */
 export function personaApi(row: PersonaCardRow) {
   return projectPersona(flatPersonaRow(row));
 }

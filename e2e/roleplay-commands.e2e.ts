@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { createServer } from "node:http";
-import { readFileSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { createRequire } from "node:module";
@@ -8,10 +8,9 @@ import { chooseConnection } from "./connection-picker.js";
 import { showMessageActions } from "./message-actions.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
 import { chooseOption } from "./select-field.js";
-import { ONE_THEME, seedUIState } from "./ui-state-fixture.js";
+import { ONE_THEME, prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
 import { TONE_ACCENT } from "../packages/client/src/components/dice/dice-tone.js";
 
-const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const extra = (value: unknown): Record<string, any> => (typeof value === "string" ? JSON.parse(value) : (value ?? {}));
 const contentOf = (body: any) => body.messages.map((message: any) => message.content).join("\n");
 const sharp = createRequire(new URL("../packages/server/package.json", import.meta.url))("sharp");
@@ -456,28 +455,14 @@ test("Roleplay interruptions trim the latest message and restore its original sa
   }
 });
 
-async function openChat(page: Page, chatId: string, state = {}) {
+async function openChat(page: Page, chatId: string, ui: UIStateSeed = {}) {
   page.setDefaultTimeout(10_000);
   // The first load on a cold dev server compiles the app and can take longer than an action may.
   page.setDefaultNavigationTimeout(30_000);
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["roleplay"],
-    debugMode: false,
-    streamingSpeed: 100,
-    appAccentPulseMode: false,
-    ...state,
+  await prepareApp(page, {
+    chatId,
+    ui: { chatHelpSeenModes: ["roleplay"], debugMode: false, streamingSpeed: 100, appAccentPulseMode: false, ...ui },
   });
-  await page.addInitScript(
-    ({ id, version }) => {
-      localStorage.setItem("marinara-active-chat-id", id);
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-    },
-    { id: chatId, version },
-  );
   await page.goto("/");
 }
 

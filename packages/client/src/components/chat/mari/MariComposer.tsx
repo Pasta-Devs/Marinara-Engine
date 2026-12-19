@@ -98,8 +98,8 @@ type MariComposerProps = {
   draftSuffix: string;
   /** Where the guessed fragment starts in the draft: a guess shows only when it continues the live `@` token. */
   draftSuffixStart?: number;
-  effectiveConnection: ProfessorMariConnectionOption;
-  effectiveConnectionId: string;
+  effectiveConnection: ProfessorMariConnectionOption | null;
+  effectiveConnectionId: string | null;
   enterToSend: boolean;
   floatingTextareaRef: RefObject<HTMLTextAreaElement | null>;
   handleAttachmentUpload: (files: FileList | readonly File[] | null) => Promise<void>;

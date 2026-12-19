@@ -3589,6 +3589,7 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
     margin-inline: 0 0.6rem;
   }
 
+  .mari-answer .mari-doc-sources,
   .mari-answer .mari-run-outcome {
     clear: both;
   }
@@ -3910,6 +3911,95 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   margin-inline-start: 0.4rem;
   color: var(--foreground);
   font-weight: 550;
+}
+
+.mari-step-doc {
+  display: inline;
+  cursor: pointer;
+  color: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+  text-underline-offset: 0.18em;
+}
+
+.mari-step-doc svg {
+  display: inline;
+  vertical-align: -0.08em;
+  color: var(--muted-foreground);
+}
+
+.mari-doc-sources {
+  max-width: 36rem;
+  border-block-start: 1px solid var(--border);
+  padding-block-start: 0.65rem;
+  line-height: 1.35;
+}
+
+.mari-doc-sources[data-in-step] {
+  padding-block: 0 0.45rem;
+  border: 0;
+}
+
+.mari-doc-sources__label {
+  margin-block-end: 0.2rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.mari-doc-source,
+.mari-doc-sources__more {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.55rem;
+  margin-inline-start: -0.4rem;
+  padding: 0.38rem 0.4rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  text-align: start;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.mari-doc-source svg,
+.mari-doc-sources__more svg {
+  flex-shrink: 0;
+}
+
+.mari-doc-source__title {
+  color: var(--foreground);
+  font-weight: 550;
+}
+
+.mari-doc-source__guide {
+  display: block;
+  margin-block-start: 0.08rem;
+  font-size: 0.75rem;
+}
+
+.mari-doc-sources__more[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.mari-doc-source:is(:hover, :focus-visible),
+.mari-doc-sources__more:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+
+.mari-doc-source:is(:hover, :focus-visible) .mari-doc-source__title,
+.mari-step-doc:is(:hover, :focus-visible),
+.mari-doc-sources__more:is(:hover, :focus-visible) {
+  color: var(--primary);
+}
+
+@media (any-pointer: coarse) {
+  .mari-doc-source,
+  .mari-doc-sources__more {
+    min-height: 2.75rem;
+  }
 }
 
 /* Slice 72: a record's face - its avatar, else its initial on a tinted disc, or its type on a small tile. */

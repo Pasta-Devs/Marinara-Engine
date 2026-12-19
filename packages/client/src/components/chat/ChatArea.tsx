@@ -26,6 +26,8 @@ import {
 import { useQueries, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { finishSetupDraft, isSetupKeptForLater, isUnfinishedSetup } from "../../hooks/use-setup-drafts";
 import {
+  getHiddenMessageIds,
+  fetchUncachedMessages,
   useChatMessages,
   useChatMessageCount,
   useChat,
@@ -39,12 +41,10 @@ import {
   useSetActiveSwipe,
   useUpdateChatMetadata,
   useBranchChat,
-  useChats,
   useExportChat,
   chatKeys,
   loadOlderMessagesTo,
-  type ChatExportFormat,
-} from "../../hooks/use-chats";
+  type ChatExportFormat } from "../../hooks/use-chats";
 import { highlightJumpTarget, scrollingAncestorOf } from "../../lib/jump-highlight";
 import { useSavedMessageRegex } from "../../hooks/use-saved-message-regex";
 
@@ -165,6 +165,7 @@ import {
   findLatestTTSAutoplayMessage,
   findSplitReplyEarlierParts,
   getTTSAutoplayRevision,
+  isCurrentGroupTTSReply,
   isTTSUserMessageReady,
   nextTTSAutoplayReadingId,
   shouldAutoplayGeneratedTTS,
@@ -266,6 +267,7 @@ import { isMessageHiddenFromUser } from "../../lib/chat-message-visibility";
 import { findGroupGreetingIds, GroupGreetingIdsContext } from "../../lib/group-greetings";
 import { useStableCallback } from "../../hooks/use-stable-callback";
 import { Spinner } from "../ui/Spinner";
+import { generationTargetMessageId } from "../../stores/chat.store";
 
 function compareMessagesByCursor(left: MessageWithSwipes, right: MessageWithSwipes): number {
   const createdAtCompare = left.createdAt.localeCompare(right.createdAt);
@@ -952,11 +954,6 @@ const LocalChatArea = memo(function LocalChatArea({
     isFetched: chatDetailFetched,
     refetch: refetchChatDetail,
   } = useChat(activeChatId);
-  const { data: allChats } = useChats();
-  const listedActiveChat = useMemo(
-    () => (activeChatId ? (allChats?.find((candidate) => candidate.id === activeChatId) ?? null) : null),
-    [activeChatId, allChats],
-  );
   const readFloatingPanelAnchor = useCallback((event?: ReactMouseEvent<HTMLElement>): FloatingPanelAnchor => {
     return readChatToolbarFloatingPanelAnchor(event?.currentTarget ?? null);
   }, []);
@@ -1095,6 +1092,22 @@ const LocalChatArea = memo(function LocalChatArea({
       const listener = (event: Event) => {
         const chatId = (event as CustomEvent<{ chatId?: string }>).detail?.chatId;
         if (chatId !== useChatStore.getState().activeChatId) return;
+        // Chat Summary is Roleplay's; popped out into its own window, that window opens instead (#11136).
+        if (initialSection === "summary") {
+          const windows = useFloatingWindowStore.getState();
+          const summaryWindowId = getDrawerWindowId(CHAT_SETTINGS_WINDOW_ID, "roleplay-chat-summary");
+          if (windows.detached[summaryWindowId]) {
+            void preloadChatSettingsDrawer();
+            // Shrunk to its button, it opens from there as a click would: a window never opened has no saved place
+            // for openWindow to restore (Chat Settings' Find does the same).
+            const bubble = document.querySelector<HTMLElement>(
+              `.mari-window-bubble[data-window="${CSS.escape(summaryWindowId)}"]`,
+            );
+            if (bubble) bubble.click();
+            else windows.openWindow(summaryWindowId);
+            return;
+          }
+        }
         handleOpenSettingsPanel(undefined, { initialSection });
       };
       window.addEventListener(eventName, listener);
@@ -1294,12 +1307,11 @@ const LocalChatArea = memo(function LocalChatArea({
   );
 
   useEffect(() => {
-    if (!activeChatId || !allChats) return;
-    if (listedActiveChat) return;
+    if (!activeChatId) return;
     if (chatDetail || !chatDetailFetched) return;
     if (chatError) return;
     setActiveChatId(null);
-  }, [activeChatId, allChats, chatDetail, chatDetailFetched, chatError, listedActiveChat, setActiveChatId]);
+  }, [activeChatId, chatDetail, chatDetailFetched, chatError, setActiveChatId]);
 
   useEffect(() => {
     const handleReviewRequest = (event: Event) => {
@@ -1621,7 +1633,6 @@ const LocalChatArea = memo(function LocalChatArea({
     isStreaming,
     isLoading,
     chatDetail,
-    allChats,
     msgPages: msgData?.pages,
     messages,
     messageCountData,
@@ -1791,6 +1802,10 @@ const LocalChatArea = memo(function LocalChatArea({
     const raw = (chat as unknown as { metadata?: string | Record<string, unknown> }).metadata;
     return parseChatMetadata(raw);
   }, [chat]);
+  const { data: connectedChat } = useChat(chat?.connectedChatId ?? null);
+  const { data: activeSceneChat } = useChat(chatMeta.activeSceneChatId || null);
+  // The overhaul's chat help opens from its button and the first-run tutorial, so no chat count is asked for.
+  const chatHelpMode = readChatHelpMode(chatMode);
 
   const updateSpriteLayoutMeta = useUpdateChatMetadata({ serialize: true });
   /** The chat's per-character layout with every edit not yet shown, so edits made before React commits (two
@@ -4262,6 +4277,7 @@ const LocalChatArea = memo(function LocalChatArea({
       lastMsg: TTSAutoplayMessage,
       targetChatId: string,
       generationAtStart: TTSGenerationSnapshot | null,
+      queuedController: AbortController | undefined,
       earlierMessages: readonly TTSAutoplayMessage[] = [],
       signal?: AbortSignal,
     ) => {
@@ -4353,22 +4369,42 @@ const LocalChatArea = memo(function LocalChatArea({
           ).lines;
           return { requests: lines, text };
         };
+        const readingCancelled = async (queued: TTSAutoplayMessage[]) => {
+          const groupReply = !userMessage && mode === "conversation" && chatCharIds.length > 1;
+          // A page-size reset or a trim can evict a queued reply. Confirm only missing parts,
+          // then check live edits, pending deletes and replacement state again before playback.
+          const confirmed = groupReply ? await fetchUncachedMessages(queryClient, targetChatId, queued, signal) : [];
+          if (!confirmed) return true;
+          const state = useChatStore.getState();
+          if (signal?.aborted || cfg !== ttsConfigRef.current || state.activeChatId !== targetChatId) return true;
+          if (groupReply) {
+            // Each group member starts a new generation. Only a swipe or continuation of this very
+            // reply supersedes it. The query cache can already contain a delete or edit before React renders it.
+            const controller = state.abortControllers.get(targetChatId);
+            const replacing =
+              controller && controller !== queuedController ? generationTargetMessageId(controller) : undefined;
+            const cached = queryClient.getQueryData<InfiniteData<MessageWithSwipes[]>>(chatKeys.messages(targetChatId));
+            return !isCurrentGroupTTSReply(
+              queued,
+              [...(cached?.pages ?? []), confirmed],
+              replacing,
+              getHiddenMessageIds(queryClient, targetChatId),
+            );
+          }
+          const currentGeneration = ttsGenerationRef.current;
+          const currentMessage = findLatestTTSAutoplayMessage(messagesRef.current ?? []);
+          return (
+            (!userMessage && currentGeneration !== null && currentGeneration !== generationAtStart) ||
+            (currentMessage?.id === lastMsg.id && getTTSAutoplayRevision(currentMessage) !== targetRevision)
+          );
+        };
         // A reply split at scene breaks (#7481) is read part by part, in order, as one sequence. Its parts are
         // prepared at once so playback doesn't wait one round trip per part.
         const parts = await Promise.all(
           [...earlierMessages, lastMsg].map(async (message) => ({ message, ...(await requestsFor(message)) })),
         );
 
-        const currentGeneration = ttsGenerationRef.current;
-        const currentMessage = findLatestTTSAutoplayMessage(messagesRef.current ?? []);
-        if (
-          signal?.aborted ||
-          cfg !== ttsConfigRef.current ||
-          useChatStore.getState().activeChatId !== targetChatId ||
-          (!userMessage && currentGeneration !== null && currentGeneration !== generationAtStart) ||
-          (currentMessage?.id === lastMsg.id && getTTSAutoplayRevision(currentMessage) !== targetRevision)
-        )
-          return;
+        if (await readingCancelled(parts.map(({ message }) => message))) return;
         const chunks = parts.flatMap(({ message, requests }) =>
           requests.map((_request, index) => ({ messageId: message.id, requests, index })),
         );
@@ -4415,6 +4451,7 @@ const LocalChatArea = memo(function LocalChatArea({
       chatCharIds,
       chatMeta.roleplayDisplayStyle,
       personaInfo,
+      queryClient,
       resolvePresetVariables,
       ttsLineVolume,
     ],
@@ -4427,6 +4464,7 @@ const LocalChatArea = memo(function LocalChatArea({
       earlierMessages: readonly TTSAutoplayMessage[] = [],
     ) => {
       const epoch = ttsAutoplayEpochRef.current;
+      const queuedController = useChatStore.getState().abortControllers.get(chatId);
       const cfg = ttsConfigRef.current;
       const userMessage = message.role === "user";
       const mode = chatModeRef.current;
@@ -4469,7 +4507,14 @@ const LocalChatArea = memo(function LocalChatArea({
       const queued = ttsAutoplayTailRef.current.then(async () => {
         try {
           if (epoch !== ttsAutoplayEpochRef.current || controller?.signal.aborted) return;
-          await runTTSAutoplayMessage(message, chatId, generation, earlierMessages, controller?.signal);
+          await runTTSAutoplayMessage(
+            message,
+            chatId,
+            generation,
+            queuedController,
+            earlierMessages,
+            controller?.signal,
+          );
         } finally {
           finish();
           releaseSounds?.();
@@ -4764,14 +4809,7 @@ const LocalChatArea = memo(function LocalChatArea({
 
   // Unified layout — mode-aware rendering
   const msgPayload = (messages ?? []).map((m) => ({ role: m.role, characterId: m.characterId, content: m.content }));
-  const chatList =
-    (allChats as Array<{ id: string; name: string; metadata?: string | Record<string, unknown> }> | undefined) ?? [];
-  const connectedChatName = chat?.connectedChatId
-    ? getConnectedChatDisplayName(chatList.find((item) => item.id === chat.connectedChatId))
-    : undefined;
-  const activeSceneChat = chatMeta.activeSceneChatId
-    ? chatList.find((item) => item.id === chatMeta.activeSceneChatId)
-    : undefined;
+  const connectedChatName = chat?.connectedChatId ? getConnectedChatDisplayName(connectedChat) : undefined;
   const activeSceneMeta = parseChatMetadata(activeSceneChat?.metadata);
   const hasActiveLinkedScene = activeSceneChat && activeSceneMeta.sceneStatus === "active";
   const isSceneChat =
@@ -4844,7 +4882,6 @@ const LocalChatArea = memo(function LocalChatArea({
       onOpenChange={handleChatWindowIntroOpenChange}
     />
   );
-  const chatHelpMode = readChatHelpMode(chatMode);
   const chatHelpOverlay = chat && chatHelpMode ? <ChatHelpOverlay mode={chatHelpMode} activeChatId={chat.id} /> : null;
   const holdTip =
     chat && overhaulTouch && chatMode !== "game" ? (
@@ -5054,7 +5091,7 @@ const LocalChatArea = memo(function LocalChatArea({
             <ChatRoleplaySurface
               activeChatId={activeChatId}
               chat={chat}
-              allChats={chatList}
+              connectedChatName={connectedChatName}
               chatMeta={chatMeta}
               chatMode={chatMode}
               isRoleplay={isRoleplay}

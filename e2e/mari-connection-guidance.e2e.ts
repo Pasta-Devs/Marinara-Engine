@@ -31,11 +31,11 @@ for (const theme of ONE_THEME) {
       route.request().method() === "GET" ? route.fulfill({ json: availableConnections }) : route.continue(),
     );
     await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-    // Her connection is a server setting now.
+    let chosenId: string | null = null;
     await page.route("**/api/app-settings/feature-model-connections", (route) =>
       route.fulfill({
         json: {
-          mariConnectionId: null,
+          mariConnectionId: chosenId,
           omnibarAsideConnectionId: null,
           impersonateConnectionId: null,
           visionConnectionId: null,
@@ -106,7 +106,14 @@ for (const theme of ONE_THEME) {
       expect(created.ok()).toBeTruthy();
       const connection = await created.json();
       connectionId = connection.id;
-      availableConnections = [connection];
+      availableConnections = [{ ...connection, isDefault: "true" }];
+      // A missing selection must not spend on Main, even if it is the only available model.
+      chosenId = "deleted-connection";
+      await waitForPageFetchesToSettle(page);
+      await page.reload();
+      await openMari();
+      await expect(pane.getByRole("button", { name: "Select provider", exact: true })).toBeVisible();
+      chosenId = connectionId;
       await waitForPageFetchesToSettle(page);
       await page.reload();
       await openMari();

@@ -1,5 +1,6 @@
 import { chooseConnection } from "./connection-picker.js";
-import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { openGame } from "./game-ruleset-fight-fixture.js";
+import { expect, test, type APIRequestContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { WORLD_STARTER_KITS, parseWorldKit } from "@marinara-engine/shared";
 import { seedUIState, seedClassicLayout } from "./ui-state-fixture.js";
@@ -186,4 +187,142 @@ test("the server refuses a VN game sent with a setting kit @desktop-only", async
   });
   expect(created.status()).toBe(400);
   expect(((await created.json()) as { error?: string }).error).toContain("A VN game has no setting kit or world");
+});
+
+test("Party sets the GM voice for a new campaign", async ({ page, request }, testInfo) => {
+  const config = await (await request.get("/api/tts/config")).json();
+  await page.route("**/api/tts/config", (route) =>
+    route.fulfill({
+      json: { ...config, enabled: true, source: "builtin", connectionId: "", baseUrl: "", voice: "af_heart" },
+    }),
+  );
+  await page.route("**/api/tts/voices**", (route) =>
+    route.fulfill({ json: { voices: ["af_heart", "af_bella"], fromProvider: false } }),
+  );
+  const wizard = await mountWizard(page, testInfo);
+  await wizard.getByTestId("game-style-chooser").getByRole("radio", { name: /^VN/ }).click();
+  await stepTo(wizard, "Party");
+  await wizard.getByRole("button", { name: /^GM voice:/ }).click();
+  await expect(wizard.getByText(/GM previews and narration.*Built-in model/)).toBeVisible();
+  await wizard.getByRole("combobox", { name: "GM voice" }).click();
+  await page.getByRole("option", { name: "af_bella", exact: true }).click();
+  await expect(wizard.getByText("GM voice: af_bella")).toBeVisible();
+  await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Wizard connection" })).toHaveCount(0, {
+    timeout: 15_000,
+  });
+  await page.screenshot({ path: testInfo.outputPath("voice-setup.png") });
+  expect((await start(page, wizard)).gmVoice).toEqual({ id: "af_bella", source: "tts-source:builtin" });
+});
+
+async function unfinishedGame(request: APIRequestContext, voice?: string) {
+  const created = await request.post("/api/game/create", {
+    data: {
+      name: "Unfinished game",
+      setupConfig: {
+        genre: "Fantasy",
+        setting: "A desert island",
+        difficulty: "normal",
+        tone: "Heroic",
+        gameStyle: "classic",
+        gmMode: "standalone",
+        gmVoice: voice ? { id: voice, source: "tts-source:openai" } : undefined,
+        partyCharacterIds: [],
+      },
+    },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const { sessionChat } = await created.json();
+  return sessionChat as { id: string; metadata: string | Record<string, unknown> };
+}
+
+async function setupVoices(page: Page, request: APIRequestContext) {
+  const config = await (await request.get("/api/tts/config")).json();
+  await page.route("**/api/tts/config", (route) =>
+    route.fulfill({ json: { ...config, enabled: true, source: "openai", connectionId: "", voice: "alloy" } }),
+  );
+  await page.route("**/api/tts/voices**", (route) =>
+    route.fulfill({ json: { voices: ["alloy", "nova", "ember"], fromProvider: false } }),
+  );
+}
+
+for (const action of ["selection", "reset"] as const) {
+  test(`late setup restoration preserves a GM voice ${action} through setup import`, async ({ page, request }) => {
+    const chat = await unfinishedGame(request, "nova");
+    let release!: () => void;
+    const slow = new Promise<void>((resolve) => (release = resolve));
+    try {
+      await setupVoices(page, request);
+      await page.route("**/api/lorebooks", async (route) => {
+        await slow;
+        await route.fulfill({ json: [] });
+      });
+      await openGame(page, chat.id);
+      const wizard = page.locator('[data-component="GameSetupWizard"]');
+      await expect(wizard).toBeVisible({ timeout: 40_000 });
+      await stepTo(wizard, "Party");
+      await wizard.getByRole("button", { name: "GM voice: nova" }).click();
+      if (action === "selection") {
+        await wizard.getByRole("combobox", { name: "GM voice" }).click();
+        await page.getByRole("option", { name: "ember", exact: true }).click();
+      } else {
+        await wizard.getByRole("button", { name: "Use global narrator" }).click();
+      }
+      const edited = wizard.getByText(action === "selection" ? "GM voice: ember" : "GM voice: Automatic (alloy)");
+      await expect(edited).toBeVisible();
+      release();
+      await expect(wizard.getByText(/This game's last setup is filled in/)).toBeVisible();
+      await stepTo(wizard, "Party");
+      await expect(edited).toBeVisible();
+
+      // Even a file with a valid voice on the same provider leaves the local choice in place.
+      await wizard.getByRole("button", { name: "Back", exact: true }).click();
+      await wizard.getByRole("button", { name: "Back", exact: true }).click();
+      const meta = typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : chat.metadata;
+      await wizard.locator('input[type="file"]').setInputFiles({
+        name: "other.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(
+          JSON.stringify({
+            format: "marinara-game-setup",
+            version: 1,
+            gameName: "Imported game",
+            setup: meta.gameInitialSetup,
+          }),
+        ),
+      });
+      await expect(wizard.getByText(/other.json loaded/)).toBeVisible();
+      await stepTo(wizard, "Party");
+      await expect(edited).toBeVisible();
+      await expect(wizard.getByText("GM voice: nova")).toHaveCount(0);
+    } finally {
+      release();
+      await request.delete(`/api/chats/${chat.id}`);
+    }
+  });
+}
+
+test("switching unfinished games opens the new campaign's GM voice", async ({ page, request }) => {
+  const first = await unfinishedGame(request, "nova");
+  const second = await unfinishedGame(request);
+  try {
+    await setupVoices(page, request);
+    await openGame(page, first.id);
+    const wizard = page.locator('[data-component="GameSetupWizard"]');
+    await expect(wizard.getByText(/This game's last setup is filled in/)).toBeVisible({ timeout: 40_000 });
+    await stepTo(wizard, "Party");
+    await expect(wizard.getByText("GM voice: nova")).toBeVisible();
+    // Warm the destination cache so that a loading screen cannot unmount the previous wizard for us.
+    await page.evaluate(async (row) => {
+      const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+      const { queryClient } = await import("/src/lib/query-client.ts" as string);
+      const { chatKeys } = await import("/src/lib/chat-keys.ts" as string);
+      queryClient.setQueryData(chatKeys.detail(row.id), row);
+      useChatStore.getState().setActiveChatId(row.id);
+    }, second);
+    await expect(wizard.getByText(/This game's last setup is filled in/)).toBeVisible();
+    await stepTo(wizard, "Party");
+    await expect(wizard.getByText("GM voice: Automatic (alloy)")).toBeVisible();
+  } finally {
+    for (const chat of [first, second]) await request.delete(`/api/chats/${chat.id}`);
+  }
 });

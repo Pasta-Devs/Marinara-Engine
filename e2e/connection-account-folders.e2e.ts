@@ -2,10 +2,17 @@
 // there once a Model is added; a Model filed in a folder of its own shows there on a split copy of its card.
 import { expect, test, type APIRequestContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { hideExistingItems } from "./connections-panel.js";
+import { hideExistingItems, serveEmptyModelLists } from "./connections-panel.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
+
+// Other specs open Connections on this server. Remove models before their accounts and folders.
+const cleanup: string[] = [];
+test.afterEach(async ({ page, request }) => {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  for (const path of cleanup.splice(0).reverse()) expect.soft((await request.delete(path)).ok(), path).toBeTruthy();
+});
 
 /** Shows only what the test makes; returns helpers to make folders and accounts, then opens the panel by folder. */
 async function setup(page: Page, request: APIRequestContext, testInfo: TestInfo) {
@@ -19,6 +26,7 @@ async function setup(page: Page, request: APIRequestContext, testInfo: TestInfo)
     const folder = (await (
       await request.post("/api/connection-folders", { data: { name: `${name} ${tag}` } })
     ).json()) as { id: string; name: string };
+    cleanup.push(`/api/connection-folders/${folder.id}`);
     mine.add(folder.id);
     return folder;
   };
@@ -27,16 +35,23 @@ async function setup(page: Page, request: APIRequestContext, testInfo: TestInfo)
       data: { name: `${name} ${tag}`, provider: "openai", apiKey: "fixture-openai-key-10799", model: "" },
     });
     expect(created.status()).toBe(201);
-    const { account } = (await created.json()) as { account: { id: string; name: string } };
+    const { account, connectionId } = (await created.json()) as {
+      account: { id: string; name: string };
+      connectionId: string;
+    };
+    cleanup.push(`/api/connection-accounts/${account.id}`, `/api/connections/${connectionId}`);
     mine.add(account.id);
     return account;
   };
   const addModel = async (accountId: string, model: string) => {
     const added = await request.post(`/api/connection-accounts/${accountId}/for-model`, { data: { model } });
     expect(added.status()).toBe(201);
-    return ((await added.json()) as { connectionId: string }).connectionId;
+    const { connectionId } = (await added.json()) as { connectionId: string };
+    cleanup.push(`/api/connections/${connectionId}`);
+    return connectionId;
   };
   const open = async () => {
+    await serveEmptyModelLists(page);
     await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
     await seedUIState(page, {
       hasCompletedOnboarding: true,

@@ -44,7 +44,6 @@ import { currentWardrobeText, resolveChatSummaryMacros } from "./macro-context.j
 /** World-info positions a lorebook marker can place: position 0 (before) and position 1 (after). */
 export type LorebookMarkerPosition = "before" | "after";
 
-/** Context required for expanding markers. */
 export interface MarkerContext {
   db: DB;
   chatId: string;
@@ -85,6 +84,8 @@ export interface MarkerContext {
   chatSummaryReaders?: readonly CharacterMacroProfile[];
   /** The summary as headed entries or older/recent buckets; null keeps the one compiled `chatSummary` text. */
   chatSummaryLayout?: ChatSummaryPromptLayout | null;
+  /** The recalled older summaries, when the Older Summaries marker takes them from Chat Summary. */
+  olderSummariesLayout?: ChatSummaryPromptLayout | null;
   advancedMemory?: AdvancedMemoryPromptParts;
   wrapFormat: WrapFormat;
   /** When false, agent_data markers expand to empty strings */
@@ -161,7 +162,6 @@ export interface MarkerContext {
   cardTexts?: PromptCardTexts;
 }
 
-/** Expanded marker result. */
 export interface ExpandedMarker {
   /** Content to be inserted as the section body */
   content: string;
@@ -234,6 +234,8 @@ export async function expandMarker(
     case "chat_summary":
       if (ctx.advancedMemory) return { content: advancedMemoryMarkerContent(config.type, ctx.advancedMemory) };
       return expandChatSummary(ctx, macroOptions);
+    case "older_summaries":
+      return { content: renderSummaryLayout(ctx.olderSummariesLayout, ctx, macroOptions) };
     case "current_scene_summary":
     case "recalled_scenes":
     case "recalled_messages":
@@ -445,7 +447,6 @@ async function expandPersona(
     parts.push(...personaCardFieldParts(ctx, macroOptions));
   }
 
-  // Include RPG attributes if enabled
   if (ctx.personaStats?.rpgStats?.enabled) {
     const rpg = ctx.personaStats.rpgStats as RPGStatsConfig;
     const statsText = formatRpgStatsForPrompt(rpg, { pools: !ctx.personaPoolsLive });
@@ -667,7 +668,6 @@ export async function expandChatHistory(
   const opts = config.chatHistoryOptions ?? {};
   let messages = [...ctx.chatMessages];
 
-  // Filter system messages if configured
   if (opts.includeSystemMessages === false) {
     messages = messages.filter((m) => m.role !== "system");
   }
@@ -748,18 +748,18 @@ async function expandDialogueExamples(_config: MarkerConfig, ctx: MarkerContext)
 
 // Chat Summary
 
+function renderSummaryLayout(
+  layout: ChatSummaryPromptLayout | null | undefined,
+  ctx: MarkerContext,
+  macroOptions?: ResolveMacroOptions,
+): string {
+  return layout
+    ? renderChatSummaryLayout(layout, ctx.macroCtx, macroOptions, ctx.chatSummaryReaders, ctx.wrapFormat)
+    : "";
+}
+
 function expandChatSummary(ctx: MarkerContext, macroOptions?: ResolveMacroOptions): ExpandedMarker {
-  if (ctx.chatSummaryLayout) {
-    return {
-      content: renderChatSummaryLayout(
-        ctx.chatSummaryLayout,
-        ctx.macroCtx,
-        macroOptions,
-        ctx.chatSummaryReaders,
-        ctx.wrapFormat,
-      ),
-    };
-  }
+  if (ctx.chatSummaryLayout) return { content: renderSummaryLayout(ctx.chatSummaryLayout, ctx, macroOptions) };
   const summary = resolveChatSummaryMacros(ctx.chatSummary ?? "", ctx.macroCtx, macroOptions, ctx.chatSummaryReaders);
   return { content: sanitizePromptLeaf(summary, ctx.wrapFormat) };
 }

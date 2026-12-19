@@ -7,9 +7,9 @@
 // built-in `board/props`. Icons (1.338) and portraits (1.338) are packs of their own kind, read the same
 // way: the library's `icons` or `portraits` pack, else the built-in one. Saving, importing and removing are administrative acts behind
 // `requirePrivilegedAccess`.
-import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
-import type { FastifyInstance, FastifyReply } from "fastify";
+import { readTextFile } from "../platform/files.js";
+import { fileURLToPath } from "../platform/host-path.js";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
   ART_PACK_KINDS,
@@ -17,14 +17,18 @@ import {
   BOARD_PROPS_PACK_ID,
   TACTICAL_ENVIRONMENTS,
   boardBuiltInPackId,
+  boardIconIds,
   parseBoardPack,
   type BoardPack,
 } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
+import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import {
   BoardPackVersionConflictError,
   createGameBoardPacksStorage,
+  ICON_SELECTION,
+  iconPreviewHash,
   type GameBoardPackRow,
 } from "../services/storage/game-board-packs.storage.js";
 import { notFound } from "../utils/not-found.js";
@@ -49,7 +53,7 @@ async function builtIn(name: string): Promise<BoardPack | null> {
   if (![...TACTICAL_ENVIRONMENTS, "props", ...ART_PACK_KINDS].includes(name)) return null;
   let text: string;
   try {
-    text = await readFile(`${BUILT_IN_DIR}${name}.json`, "utf8");
+    text = await readTextFile(`${BUILT_IN_DIR}${name}.json`);
   } catch {
     return null;
   }
@@ -63,6 +67,7 @@ async function builtIn(name: string): Promise<BoardPack | null> {
 
 export async function gameBoardPacksRoutes(app: FastifyInstance) {
   const store = createGameBoardPacksStorage(app.db);
+  const settings = createAppSettingsStorage(app.db);
 
   /** A pack by id: the library's, or a built-in one named `board/<name>`. */
   const byId = async (id: string): Promise<BoardPack | null> => {
@@ -80,25 +85,33 @@ export async function gameBoardPacksRoutes(app: FastifyInstance) {
     read.set(row.id, { sha256: row.sha256, pack });
     return pack;
   };
-  /** The library's pack for an environment (or props), the first by name, else the built-in one. */
-  const forEnvironment = async (environment: string): Promise<BoardPack | null> => {
+  const library = async () => {
     const rows = await store.latest();
     // Drop what a removed or replaced version left behind.
     const live = new Set(rows.map((row) => row.id));
     for (const id of read.keys()) if (!live.has(id)) read.delete(id);
-    for (const row of rows) {
+    return rows;
+  };
+  /** The library's pack for an environment (or props), the first by name, else the built-in one. */
+  const forEnvironment = async (environment: string): Promise<BoardPack | null> => {
+    for (const row of await library()) {
       const pack = cachedPackOf(row);
       if (pack?.environment === environment) return pack;
     }
     return byId(environment === "props" ? BOARD_PROPS_PACK_ID : boardBuiltInPackId(environment));
   };
 
-  const save = async (reply: FastifyReply, pack: BoardPack, notes: string[]) => {
+  const save = async (
+    reply: FastifyReply,
+    pack: BoardPack,
+    notes: string[],
+    source: "board" | "icon-manager" = "board",
+  ) => {
     const id = localId(pack.id);
     if (!id) return reply.status(400).send({ error: "The board pack's id is too long." });
     const filed = { ...pack, id };
     try {
-      const { status, row } = await store.put(filed, JSON.stringify(filed));
+      const { status, row } = await store.put(filed, JSON.stringify(filed), source);
       logger.info("[game/board-packs] %s version %d: %s", row.packId, row.version, status);
       return { status, pack: { id: row.packId, version: row.version, name: row.name, tiles: row.tiles }, notes };
     } catch (error) {
@@ -127,21 +140,61 @@ export async function gameBoardPacksRoutes(app: FastifyInstance) {
     return { board, props };
   });
 
-  // GET /api/game-tile-packs/boards/art?kind=icons|portraits — the game's icons (1.338) or portraits
-  // (1.338): the library's pack of that kind, else the built-in `board/<kind>`; none draws as today.
+  // An absent choice keeps the original name order. A campaign that names a removed pack
+  // gets the letter fallback until it chooses another pack or the same pack is reimported.
   app.get("/art", async (req) => {
-    const { kind } = z.object({ kind: z.enum(ART_PACK_KINDS) }).parse(req.query);
+    const { kind, pack } = z.object({ kind: z.enum(ART_PACK_KINDS), pack: packIdSchema.optional() }).parse(req.query);
+    if (kind === "icons") {
+      const id = pack ?? (await settings.get(ICON_SELECTION));
+      if (id) {
+        const selected = id === "none" ? null : await byId(id);
+        return { pack: selected?.environment === kind ? selected : null };
+      }
+    }
     return { pack: await forEnvironment(kind) };
+  });
+
+  // The icon manager uses distinct paths for preview, import and removal. An older host
+  // must reject these requests instead of ignoring extra fields on a generic board write.
+  app.get("/icons", async (req, reply) => {
+    const { id } = z.object({ id: packIdSchema.startsWith("local/") }).parse(req.query);
+    const row = await store.latestOf(id);
+    const pack = row && cachedPackOf(row);
+    if (!row || pack?.environment !== "icons") return notFound(reply, "No such icon pack.");
+    return { pack, sha256: iconPreviewHash(row) };
+  });
+
+  app.put("/icons", async (req, reply) => {
+    if (!requirePrivilegedAccess(req, reply, { feature: "Default icon pack" })) return;
+    const { packId } = z.object({ packId: packIdSchema.nullable() }).parse(req.body);
+    const saved = await app.db.transaction(async (tx) => {
+      if (packId && packId !== "none") {
+        const row = await createGameBoardPacksStorage(tx).latestOf(packId);
+        if (!row || cachedPackOf(row)?.environment !== "icons") return false;
+      }
+      const selection = createAppSettingsStorage(tx);
+      if (packId) await selection.set(ICON_SELECTION, packId);
+      else await selection.remove(ICON_SELECTION);
+      return true;
+    });
+    if (!saved) return reply.status(400).send({ error: "Choose an installed icon pack." });
+    return { iconSelection: packId };
   });
 
   // GET /api/game-tile-packs/boards/library — the stored packs.
   app.get("/library", async () => ({
-    packs: (await store.latest()).map((row) => ({
-      id: row.packId,
-      name: row.name,
-      version: row.version,
-      tiles: row.tiles,
-    })),
+    iconSelection: await settings.get(ICON_SELECTION),
+    packs: (await library()).map((row) => {
+      const pack = cachedPackOf(row);
+      return {
+        id: row.packId,
+        name: row.name,
+        version: row.version,
+        tiles: row.tiles,
+        environment: pack?.environment,
+        icons: pack ? boardIconIds(pack).length : 0,
+      };
+    }),
   }));
 
   // GET /api/game-tile-packs/boards/pack?id= — a stored pack's latest version, or a built-in one.
@@ -159,11 +212,28 @@ export async function gameBoardPacksRoutes(app: FastifyInstance) {
     return read.ok ? save(reply, read.pack, read.notes) : refuse(reply, read.issues);
   });
 
-  // POST /api/game-tile-packs/boards/import — a share file.
-  app.post("/import", { bodyLimit: IMPORT_BODY_LIMIT }, async (req, reply) => {
+  const importPack = (iconsOnly: boolean) => async (req: FastifyRequest, reply: FastifyReply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Board pack import" })) return;
-    const read = parseBoardPack(z.object({ definition: z.string().min(1) }).parse(req.body).definition);
-    return read.ok ? save(reply, read.pack, read.notes) : refuse(reply, read.issues);
+    const { definition } = z.object({ definition: z.string().min(1) }).parse(req.body);
+    const read = parseBoardPack(definition);
+    if (!read.ok) return refuse(reply, read.issues);
+    if (iconsOnly && !boardIconIds(read.pack).length)
+      return refuse(reply, ["Choose an icon pack with at least one icon."]);
+    return save(reply, read.pack, read.notes, iconsOnly ? "icon-manager" : "board");
+  };
+  app.post("/import", { bodyLimit: IMPORT_BODY_LIMIT }, importPack(false));
+  app.post("/icons", { bodyLimit: IMPORT_BODY_LIMIT }, importPack(true));
+
+  app.delete("/icons", async (req, reply) => {
+    if (!requirePrivilegedAccess(req, reply, { feature: "Board pack removal" })) return;
+    const { id, sha256 } = z
+      .object({ id: packIdSchema.startsWith("local/"), sha256: z.string().regex(/^[0-9a-f]{64}$/) })
+      .parse(req.query);
+    const removed = await store.removeAll(id, sha256);
+    if (removed === null)
+      return reply.status(409).send({ error: "This pack has changed. Preview it again before removing it." });
+    if (!removed) return notFound(reply, "No such icon pack.");
+    return { removed };
   });
 
   // DELETE /api/game-tile-packs/boards?id= — every version.

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { clickTopbarChats } from "./topbar-navigation.js";
 import { seedUIState } from "./ui-state-fixture.js";
+import { nextFrames } from "./settle.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -90,7 +91,8 @@ for (const mode of ["conversation", "roleplay"] as const) {
       await expect.poll(distanceFromBottom).toBeLessThan(30);
       await expect(latest).toBeInViewport();
 
-      // Images arrive only after the old, fixed two-frame opening scroll has finished.
+      // Images arrive only after the old, fixed two-frame opening scroll has finished: a fixed wait, longer than two
+      // frames.
       await page.waitForTimeout(100);
       releaseImages();
       await expect
@@ -101,7 +103,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
             .evaluate((img: HTMLImageElement) => img.naturalWidth),
         )
         .toBe(600);
-      await page.waitForTimeout(100);
+      await nextFrames(page);
       await expect.poll(distanceFromBottom).toBeLessThan(30);
       await page.screenshot({ path: testInfo.outputPath(`${mode}-opening.png`) });
 
@@ -144,6 +146,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
         const firstMessage = element.querySelector<HTMLElement>("[data-message-id]");
         if (firstMessage) firstMessage.style.paddingBottom = "80px";
       });
+      // A fixed wait: the app must not pull the list back down in this time.
       await page.waitForTimeout(350);
       expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0);
       await clickTopbarChats(page);
@@ -170,6 +173,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
       await sidebar.locator(`[data-tour="chat-mode-${mode}"]`).click();
       await sidebar.locator(`[data-chat-id="${chatId}"]`).click();
       await expect(latest).toBeAttached();
+      // Layout stays pending for a fixed time, past the old two-frame opening scroll.
       await page.waitForTimeout(100);
       await pendingLayout.evaluate((element) => element.parentNode?.removeChild(element));
       await expect(latest).toBeInViewport();

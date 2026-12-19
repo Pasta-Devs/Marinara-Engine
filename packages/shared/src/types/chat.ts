@@ -8,6 +8,7 @@ import type { GameDicePlaceholderRecord } from "../utils/dice-placeholder.js";
 import type { GenerationGuideSource } from "../utils/generation-guide.js";
 import type { ContextFitSummary, GenerationFallbackNotice } from "./generation-integration.js";
 import type { HapticFeedbackSensitivity } from "./haptic.js";
+import type { MariReplyReplacement } from "../schemas/professor-mari-workspace.schema.js";
 import type { AgentCardContextMode, AgentTrackerDataSection } from "./agent.js";
 import type { CustomEmojiSelectionPrefs } from "../schemas/custom-emoji.schema.js";
 import type { DiceRollResult, GameDicePoolConsumption, GameDicePoolMismatch } from "./game.js";
@@ -380,6 +381,45 @@ export interface ChatSummaryEntry {
   tokenEstimate: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * Why a Chat Summary entry went into a Roleplay reply (#11136): every enabled one (Semantic retrieval off, or on but
+ * unable to choose), one of the newest it always keeps, or an older one it recalled.
+ */
+export type ChatSummaryPickReason = "always" | "recent" | "recalled";
+
+/** One Chat Summary entry a reply used, saved on the reply as `extra.chatSummaryScan.entries`. */
+export interface ChatSummaryPick {
+  id: string;
+  reason: ChatSummaryPickReason;
+  /** The calibrated similarity that recalled it; only on recalled entries. */
+  score?: number;
+}
+
+/** The Chat Summary section of a Roleplay chat's Active Context (#11136). */
+export interface ChatSummaryActiveContext {
+  /**
+   * `recorded`: what the latest reply used; `estimate`: no reply recorded it yet, so the summaries the next reply
+   * surely gets; `advanced-memory`: Advanced Memory manages them; `none`: not a Roleplay chat.
+   */
+  status: "recorded" | "estimate" | "advanced-memory" | "none";
+  /** Recalled (older) ones first, then recent, then always-sent ones, each in the Chat Summary list's order. */
+  entries: Array<{
+    id: string;
+    title: string;
+    timeframe?: string;
+    content: string;
+    privateNotes: ChatSummaryPrivateNote[];
+    /** 1-based message positions the entry covers, when known. */
+    range: { start: number; end: number } | null;
+    reason: ChatSummaryPickReason;
+    score?: number;
+    tokens: number;
+  }>;
+  totalTokens: number;
+  /** The chat's enabled summaries (what Advanced Memory manages when it is on). */
+  enabledCount: number;
 }
 
 /** A vectorized recall fragment created from one chat's messages. */
@@ -907,6 +947,8 @@ export interface ChatMetadata {
   gameGmMode?: import("./game.js").GameGmMode;
   /** Character ID used as GM (when gameGmMode is "character") */
   gameGmCharacterId?: string;
+  /** The current narration voice for this campaign. Inherited by the next session. */
+  gameGmVoice?: import("./game.js").GameNpcVoice | null;
   /** Party member IDs for the player's party; library character IDs or `npc:<slug>` tracked-NPC IDs. */
   gamePartyCharacterIds?: string[];
   /** ID of the linked party chat */
@@ -933,6 +975,8 @@ export interface ChatMetadata {
   gameCombatState?: import("./game.js").GameCombatStateSnapshot | null;
   /** Runtime override for combat presentation style (Pattern B). Takes effect next battle. */
   gameCombatStyle?: import("./game.js").GameCombatStyle;
+  /** Game art only. A local pack id, "none" for no icons, or null to follow the library default. */
+  gameIconPack?: string | null;
   /** How much of a battle is told in prose (battle narration). Absent means every blow. */
   gameCombatNarration?: import("../features/combat-narration.js").CombatNarrationMode;
   /** Live tactical (grid) battle snapshot — restored on page refresh while a tactical fight is in progress. */
@@ -1257,6 +1301,9 @@ export interface MessageExtra {
   roleplayCommandActivity?: RoleplayCommandActivity[] | null;
   /** Professor Mari workspace trace shown on the home assistant transcript. */
   mariWorkspaceTimeline?: MariWorkspaceTraceItem[] | null;
+  mariDocSources?: import("../mari-doc-sources.js").MariDocSources;
+  /** The speaker when this reply was sent. Older messages follow the current picker. */
+  mariVoiceDecision?: { preset: string; path: string; reason?: string; guideDeclined?: string };
   /** Trusted resource results from Professor Mari workspace app-data commands. */
   mariWorkspaceActionResults?: MariWorkspaceActionResult[] | null;
   /** Resource focus used for this Professor Mari exchange, retained for transcript context. */
@@ -1280,11 +1327,15 @@ export interface MessageExtra {
    * when she saved nothing), so a reload still shows it failed. `dismissed` once you close its card.
    */
   mariRunError?: { message: string; dismissed?: boolean } | null;
+  /** Identifies the exact Mari user edit being sent, including edits that only change the voice. */
+  mariEditRevision?: string;
+  /** The confirmed reply tail to retry if this replacement failed. */
+  mariFailedReplacement?: MariReplyReplacement | null;
   /** Send now reached her after steps but before any words: the text is a placeholder, shown muted. */
   mariCheckpointFiller?: boolean;
   /**
-   * #8711: a claim check flagged this reply's words in a run that tried no change. The words stay as she wrote them,
-   * and the client adds a localized note that no change was made or held. Never part of the text or her history.
+   * #8711: a claim check flagged this reply in a run that tried no change.
+   * Kept as metadata only. It stays out of the transcript and model history.
    */
   mariNothingChanged?: boolean;
   /** Per-swipe sprite expressions from the Expression Engine agent */

@@ -260,7 +260,9 @@ export function RoleplayHUD({
       .then((gs) => {
         if (!cancelled) setGameState(gs);
       })
-      .catch(() => {});
+      .catch(() => {
+        // No saved state yet, or offline: the HUD stays as it is.
+      });
     return () => {
       cancelled = true;
     };

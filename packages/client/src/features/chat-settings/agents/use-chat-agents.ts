@@ -26,6 +26,7 @@ import {
   usePackageTurnGameCommands,
 } from "../../../hooks/use-capability-packages";
 import { useUpdateChatMetadata, useChatMessagePeek, useGenerationStatus, chatKeys } from "../../../hooks/use-chats";
+import { invalidateChatRecords } from "../../../lib/chat-keys";
 import { api } from "../../../lib/api-client";
 import { trackChatMetadataSave, waitForPendingChatMetadataSaves } from "../../../lib/chat-metadata-save-barrier";
 import { createSerializedMutationQueue } from "../../../lib/serialized-mutation-queue";
@@ -988,7 +989,7 @@ export function useChatAgents({
             .getState()
             .setChatBackground(`/api/backgrounds/file/${encodeURIComponent(result.filename)}?v=${Date.now()}`);
         }
-        qc.invalidateQueries({ queryKey: chatKeys.all });
+        invalidateChatRecords(qc, [chat.id]);
         toast.success(
           localizeUi(
             part === "stencil" && result.stencil === "none"

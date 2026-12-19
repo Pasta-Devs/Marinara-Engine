@@ -8,6 +8,7 @@
 import { readdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { readTextFile } from "../platform/files.js";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import {
@@ -151,7 +152,7 @@ export async function gameTilePacksRoutes(app: FastifyInstance) {
       if (!(WORLD_ART_FAMILIES as readonly string[]).includes(family)) {
         return notFound(reply, "No built-in tile pack for that family.");
       }
-      const read = parseTilePack(await readFile(`${BUILT_IN_DIR}${family}.json`, "utf8"));
+      const read = parseTilePack(await readTextFile(`${BUILT_IN_DIR}${family}.json`));
       if (!read.ok) {
         logger.error("[game/tile-packs] The built-in %s pack does not read: %s", family, read.issues.join("; "));
         return reply.status(500).send({ error: "The built-in tile pack does not read." });

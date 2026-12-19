@@ -141,6 +141,7 @@ for (const surface of ["library", "chat settings"] as const) {
       await expect(input).toBeFocused();
       await expect(input).toHaveValue("new-primary");
       await expect(primary.locator(".mari-editor-chip")).toHaveCount(10);
+      // A fixed wait: no save may go out in this time.
       await page.waitForTimeout(1200);
       expect(patches).toBe(0);
       expect((await readEntry()).keys).toEqual(keywords("primary", 11));

@@ -9,8 +9,6 @@
  *   - Refused where too long, and gated at 1.791.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import {
   gameInventoryBearerStatus,
   gameInventoryOverLimit,
@@ -19,12 +17,10 @@ import {
   rulesetItemBook,
   type GameInventoryStack,
 } from "../../../packages/shared/src/index.js";
-import { getCapabilityPackageInstallIssue, manifest } from "../fixtures/ruleset-harness.js";
-
-const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
+import { fiveEText, getCapabilityPackageInstallIssue, manifest } from "../fixtures/ruleset-harness.js";
 
 const document = (unit?: string) => {
-  const doc = JSON.parse(read("../../../docs/development/ruleset-5e-2014.example.json")) as Record<string, any>;
+  const doc = JSON.parse(fiveEText) as Record<string, any>;
   doc.sheet.fields.push({ id: "carry_max", label: "Carry", type: "number", min: 0, max: 9999, default: 150 });
   doc.items = {
     categories: [{ id: "gear", label: "Gear" }],

@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { getCACertificates, setDefaultCACertificates } from "node:tls";
 import { setTimeout as delay } from "node:timers/promises";
 import type { MultiplayerAction, MultiplayerStoredRoom } from "@marinara-engine/shared";
-import type { GenerationRunner } from "../../../packages/server/src/routes/generate.routes.js";
+import type { GenerationRunner } from "../../../packages/server/src/services/generation/run-generation.js";
 import type { RoomGameRuntime } from "../../../packages/server/src/services/multiplayer/game-runtime.js";
 import { startFakeProvider } from "../fixtures/fake-provider.js";
 
@@ -29,7 +29,8 @@ const { getDB, closeDB } = await import("../../../packages/server/src/db/connect
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { messages } = await import("../../../packages/server/src/db/schema/index.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
-const { gameRoutes, parseRoomGameConfig } = await import("../../../packages/server/src/routes/game.routes.js");
+const { gameRoutes } = await import("../../../packages/server/src/routes/game.routes.js");
+const { parseRoomGameConfig } = await import("../../../packages/server/src/services/multiplayer/game-runtime.js");
 const { withCombatDirectorLock } = await import("../../../packages/server/src/services/game/combat-director-queue.js");
 const { MultiplayerService } = await import("../../../packages/server/src/services/multiplayer/service.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");

@@ -14,6 +14,8 @@ The screen is the ruleset's own:
 
 Every action is written to the character sheet as it lands. Closing the tab mid-fight loses nothing, and the GM is told afterwards that the numbers are settled.
 
+To check an action without using it, hover over it or press <kbd>Tab</kbd> to focus it. On a phone, tap **Inspect action** beside it. The details show the description and possible effects that the ruleset provides. Press <kbd>Esc</kbd> or tap outside to close the details.
+
 ## Take your turn
 
 1. Read the log and the panel for the round, the order and your budgets.

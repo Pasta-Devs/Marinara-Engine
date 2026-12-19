@@ -63,6 +63,7 @@ import { useOffscreenFlag } from "../../hooks/use-offscreen-flag";
 import { useAgentConfigs } from "../../hooks/use-agents";
 import { useMatchMedia } from "../../hooks/use-match-media";
 import { useDismiss } from "../../hooks/use-dismiss";
+import { useSeasonalTheme } from "../../hooks/use-seasonal-theme";
 import { useMariAppearancePack } from "../../hooks/use-mari-appearance-pack";
 import { MARI_ASSET_TIER, mariImgLoading } from "../../lib/mari-work-animations";
 import { MariHold } from "./mari/MariHold";
@@ -1068,6 +1069,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     poses: mariPoses,
     portraits: mariPortraits,
   } = useMariAppearancePack();
+  const { themeId } = useSeasonalTheme();
+  const guideHoliday = mariPackSeason === themeId ? mariPackSeason : undefined;
   const { t, i18n } = useTranslation();
   // The white logo vanishes on a light card, so Light gets Discord's own blurple one (QC Nov 28 p3-L1).
   const discordIcon =
@@ -2116,8 +2119,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                       )}
                     >
                       <img
-                        src={mariPoses.profile}
-                        {...mariImgLoading(MARI_ASSET_TIER.poses.profile)}
+                        src={mariPoses.head}
+                        {...mariImgLoading(MARI_ASSET_TIER.poses.head)}
                         width={16}
                         height={16}
                         alt=""
@@ -2230,8 +2233,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                         onClick={() => pickFromTabMenu("professor")}
                         icon={
                           <img
-                            src={mariPoses.profile}
-                            {...mariImgLoading(MARI_ASSET_TIER.poses.profile)}
+                            src={mariPoses.head}
+                            {...mariImgLoading(MARI_ASSET_TIER.poses.head)}
                             width={16}
                             height={16}
                             alt=""
@@ -2763,6 +2766,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                           className="mari-chrome-accent-frame mari-chrome-accent-panel mari-accent-animated mari-home-professor-widget relative grid h-full min-h-0 min-w-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-[minmax(0,1fr)] gap-x-[min(0.75rem,12px)] rounded-[var(--mari-home-widget-radius,1rem)] border [border-width:var(--mari-home-widget-border-width,1px)] p-(--mari-home-professor-pad) [font-family:var(--mari-home-widget-font,inherit)] [--mari-home-professor-pad:0.75rem] sm:[--mari-home-professor-pad:clamp(0.85rem,1vw,1.2rem)]"
                           data-component="HomeBrowserHub.ProfessorWidget"
                           data-mari-part="home-widget"
+                          data-guide-holiday={guideHoliday}
                         >
                           {/* At the widget's top edge like the other widgets' titles (theme-tokens.css). */}
                           <WindowTitle title={t("home.shortcuts.professorMari")} where="home-widget" />
@@ -2804,7 +2808,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                                     ? `${key}${touchSuffix}`
                                     : `${plain}${touchSuffix}`
                                   : key;
-                                return t(pick, { mod: formatShortcutKey("Mod") });
+                                const mod = formatShortcutKey("Mod");
+                                return t(pick, { mod: mariPackId === "golden" ? mod.toUpperCase() : mod });
                               })()}
                             </p>
                             <button
@@ -2822,12 +2827,24 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                               <MessageCircle size="0.8rem" className="mari-rgb-static-icon text-current" />{" "}
                               {t("home.professorMari.ask")}
                             </button>
-                            {mariPackSeason ? (
+                            {guideHoliday && (
                               <p className="mari-home-professor-greeting">
-                                {t(`home.professorMari.${mariPackId}.greeting`)}
+                                {(i18n.resolvedLanguage ?? i18n.language).startsWith("en") ? (
+                                  <img
+                                    src={`/seasonal/${guideHoliday}/guide-greeting.webp`}
+                                    alt={t(`home.professorMari.${mariPackId}.greeting`)}
+                                  />
+                                ) : (
+                                  t(`home.professorMari.${mariPackId}.greeting`)
+                                )}
                               </p>
-                            ) : null}
+                            )}
                           </div>
+                          {guideHoliday && (
+                            <div className="mari-guide-decor" aria-hidden="true">
+                              <img src={`/seasonal/${guideHoliday}/guide-decor.webp`} alt="" />
+                            </div>
+                          )}
                           {/* Slice 85: the navigator's idle portrait with its blink on top, scaled to 192 px tall
                             and standing on the card's bottom border. */}
                           <MariHold heldSrc={mariPortraits.drag} onTap={openProfessor}>
@@ -3440,7 +3457,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
               void updateCustomWidgetMutation
                 .mutateAsync(editingCustomWidget)
                 .then(() => setEditingCustomWidget(null))
-                .catch(() => {});
+                .catch(() => {
+                  // The form shows the failure (isError) and stays open.
+                });
             }}
           >
             <label className="grid gap-1 text-sm">

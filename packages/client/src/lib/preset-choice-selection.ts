@@ -34,7 +34,7 @@ export function parsePresetChoiceBlocks(rawBlocks: unknown): PresetVariableOptio
     try {
       opts = typeof cb.options === "string" ? JSON.parse(cb.options) : ((cb.options as ChoiceOption[]) ?? []);
     } catch {
-      /* empty */
+      // Malformed saved options: the block shows with none.
     }
     return {
       id: String(cb.id ?? ""),

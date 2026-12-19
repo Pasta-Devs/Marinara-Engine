@@ -219,6 +219,11 @@ export type BoardPack = z.infer<typeof boardPackSchema>;
 export type BoardPackTile = BoardPack["tiles"][string][number];
 export type BoardPackRead = { ok: true; pack: BoardPack; notes: string[] } | { ok: false; issues: string[] };
 
+/** Board packs can also carry other kinds of tiles. Count only usable icons in the library and preview. */
+export function boardIconIds(pack: BoardPack): string[] {
+  return pack.environment === "icons" ? Object.keys(pack.tiles).filter((id) => ART_ICON.test(id)) : [];
+}
+
 /**
  * A board pack read and checked before it is kept: its shape; one id per sheet; every sheet a PNG of the
  * size it states; every tile inside its sheet; an edge block four cells by four. Tiles a board does not

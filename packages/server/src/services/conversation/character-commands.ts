@@ -178,7 +178,6 @@ export interface DirectMessageCommand {
 
 export interface HapticCommand {
   type: "haptic";
-  /** Device action */
   action: HapticDeviceAction;
   /** Intensity / speed (0.0-1.0) */
   intensity?: number;

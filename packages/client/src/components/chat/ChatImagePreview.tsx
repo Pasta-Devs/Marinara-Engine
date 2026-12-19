@@ -6,7 +6,7 @@ export function ChatImagePreview({
   src,
   mobileWidth = CHAT_IMAGE_PREVIEW_WIDTH,
   ...props
-}: ImgHTMLAttributes<HTMLImageElement> & { mobileWidth?: number }) {
+}: ImgHTMLAttributes<HTMLImageElement> & { alt: string; mobileWidth?: number }) {
   const preview = src && /^\/api\/gallery\/file\/[^/?#]+\/[^/?#]+$/.test(src) ? `${src}?w=${mobileWidth}` : null;
   return (
     <picture className="contents">

@@ -223,6 +223,7 @@ try {
       gameInventory: [{ name: "Rope", quantity: 1 }],
       gameMorale: 50,
       gameSystemPrompt: "keep this",
+      gameIconPack: "none",
     };
     const { chatId, snapshot } = await seedGameChat("checkpoint metadata restore", atSave);
     const checkpointId = await createCheckpoint(chatId, snapshot);
@@ -237,6 +238,7 @@ try {
       gameJournal: { entries: ["met Mira"] },
       gameMorale: 10,
       gameSystemPrompt: "changed after the save",
+      gameIconPack: "local/orchard",
     });
 
     await loadCheckpoint(chatId, checkpointId);
@@ -247,6 +249,7 @@ try {
     assert.equal(after.gameMorale, 50);
     assert.equal(after.gameJournal, null, "a journal started after the save is cleared");
     assert.equal(after.gameSystemPrompt, "changed after the save", "settings are never rewound");
+    assert.equal(after.gameIconPack, "local/orchard", "the restored items use the campaign's current icons");
   }
 
   // ── Part 2b: the characterIds mirror of the party is rewound too ──

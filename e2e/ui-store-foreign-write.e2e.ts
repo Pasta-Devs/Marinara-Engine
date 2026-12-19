@@ -25,7 +25,6 @@ const DROPPED_BY_V74_COPY = [
   "omnibarAsideDelayMs",
   "mariEditViewMode",
   "mariUnlockedPackIds",
-  "mariSeasonOptOut",
   "conversationBackgroundImageOpacity",
   "chatWidgetPreset",
   "chatWidgetFont",
@@ -211,9 +210,7 @@ ui?.getState().setRoleplayReducedPaintEffects(true);`,
       .poll(async () => pick((await readStored(page))?.state ?? {}, Object.keys(LOCAL_SETTINGS)))
       .toEqual(LOCAL_SETTINGS);
     const saved = pick(await readPersisted(page), [...DROPPED_BY_V74_COPY, "sidebarWidth"]);
-    expect(
-      pick(saved, ["imageCharacterSheetWidth", "roleplayChatWidthPercent", "sidebarWidth"]),
-    ).toEqual({
+    expect(pick(saved, ["imageCharacterSheetWidth", "roleplayChatWidthPercent", "sidebarWidth"])).toEqual({
       imageCharacterSheetWidth: 1280,
       roleplayChatWidthPercent: 67,
       sidebarWidth: 400,

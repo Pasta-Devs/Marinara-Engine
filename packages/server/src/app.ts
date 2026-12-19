@@ -12,7 +12,7 @@ import { basicAuthHook, isBasicAuthSatisfied } from "./middleware/basic-auth.js"
 import { csrfProtectionHook } from "./middleware/csrf-protection.js";
 import { HEALTH_RATE_LIMIT, rateLimitHook } from "./middleware/rate-limit.js";
 import { securityHeadersHook } from "./middleware/security-headers.js";
-import { compressJsonHook } from "./middleware/compress-json.js";
+import { compressJsonHook } from "./platform/compress-json.js";
 import { seedDefaultPreset } from "./db/seed.js";
 import { seedProfessorMari } from "./db/seed-mari.js";
 import { seedDefaultConnection } from "./db/seed-connection.js";
@@ -205,7 +205,6 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   }
   resetTurnGameRegistry();
 
-  // Seed defaults
   await startup.phase("seed.preset", () => seedDefaultPreset(db));
   await startup.phase("seed.mari", () => seedProfessorMari(db));
   if (isAutoCreateDefaultConnectionDisabled()) {
@@ -386,7 +385,6 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   await startup.phase("capabilities.agents", () => initializeCapabilityAgentRegistry());
   await startup.phase("migrate.agent-prompts", () => migrateLegacyDefaultAgentPrompts(db));
 
-  // Server-side autonomous conversation scheduler
   startServerAutonomousScheduler(
     app,
     createMultiplayerAutonomyAdapter(
@@ -436,7 +434,6 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     );
   }
 
-  // Health Check
   app.get("/api/health", { config: { rateLimit: HEALTH_RATE_LIMIT } }, async (request, reply) => {
     // The restart sheet counts any answer after this as the new server.
     if (isRestartPending()) return reply.status(503).send({ status: "restarting" });

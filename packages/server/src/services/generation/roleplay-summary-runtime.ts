@@ -159,7 +159,8 @@ interface PositionedSummaryEntry {
   end: number;
 }
 
-function resolveSummaryEntryBounds(
+/** The 1-based message positions an entry covers, from its message ids or saved range; null when unknown. */
+export function resolveSummaryEntryBounds(
   entry: ChatSummaryEntry,
   messageOrder?: ReadonlyMap<string, number>,
 ): { start: number; end: number } | null {

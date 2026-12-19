@@ -9,7 +9,7 @@ import { sleep } from "../../utils/sleep.js";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { sha256Hex } from "../../utils/sha256.js";
 import { crc32Buffer } from "../../utils/crc32.js";
-import { inflateRawSync, inflateSync } from "node:zlib";
+import { inflateRawSync, inflateZlibSync } from "../../platform/zlib.js";
 import { WebSocket } from "undici";
 import { newId } from "../../utils/id-generator.js";
 import {
@@ -4100,7 +4100,7 @@ function decodePngTextChunk(
   if (chunkType === "zTXt") {
     if (keywordEnd + 2 > data.length || data[keywordEnd + 1] !== 0) return null;
     try {
-      const inflated = inflateSync(data.subarray(keywordEnd + 2), { maxOutputLength: maxBytes });
+      const inflated = inflateZlibSync(data.subarray(keywordEnd + 2), maxBytes);
       if (inflated.length > maxBytes) return null;
       return { keyword, text: inflated.toString("utf8"), byteLength: inflated.length };
     } catch {
@@ -4119,7 +4119,7 @@ function decodePngTextChunk(
     if (compressionFlag === 1) {
       if (compressionMethod !== 0) return null;
       try {
-        const inflated = inflateSync(payload, { maxOutputLength: maxBytes });
+        const inflated = inflateZlibSync(payload, maxBytes);
         if (inflated.length > maxBytes) return null;
         return { keyword, text: inflated.toString("utf8"), byteLength: inflated.length };
       } catch {
@@ -4301,9 +4301,7 @@ export function extractFirstFileFromZip(
     // Deflate
     const compressed = zip.slice(dataStart, dataStart + compSize);
     try {
-      const inflated = inflateRawSync(Buffer.from(compressed), {
-        maxOutputLength: Math.max(1, Math.min(maxOutputBytes, uncompSize)),
-      });
+      const inflated = inflateRawSync(Buffer.from(compressed), Math.max(1, Math.min(maxOutputBytes, uncompSize)));
       if (inflated.length !== uncompSize || inflated.length > maxOutputBytes) return null;
       return inflated;
     } catch {

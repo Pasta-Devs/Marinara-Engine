@@ -264,7 +264,7 @@ const cases: RegressionCase[] = [
     name: "Roleplay Illustrator keeps requested comic lettering out of the built-in negative prompt",
     run() {
       const generateRouteSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
         "utf8",
       );
       const retryEffectsSource = readFileSync(
@@ -1271,7 +1271,7 @@ const cases: RegressionCase[] = [
         "utf8",
       );
       const generationRoutesSource = readFileSync(
-        new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
+        new URL("../../../packages/server/src/services/generation/run-generation.ts", import.meta.url),
         "utf8",
       );
       // Retry Agents' work: the run, the agents it runs and the effects of their results.

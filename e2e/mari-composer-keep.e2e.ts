@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
 import { ONE_THEME, isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 import { chooseFiles } from "./file-chooser.js";
+import { settled } from "./settle.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -153,6 +154,103 @@ async function withFixtureProvider(request: APIRequestContext, run: (bodies: str
   }
 }
 
+test("Retry keeps the original Mari when a refused message returns to the composer", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  await page.clock.install({ time: new Date(2026, 9, 31, 12) });
+  await withFixtureProvider(request, async () => {
+    const sent: { mariPresetId: string; message: string }[] = [];
+    await page.route("**/api/professor-mari/workspace/prompt", async (route) => {
+      sent.push(route.request().postDataJSON());
+      await route.fulfill({ status: 403, json: { error: "Refused before saving" } });
+    });
+    await openApp(page);
+    await page.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().setMariAppearancePack("office");
+    });
+    await openMari(page);
+    const input = composer(page);
+    const send = mariPane(page).getByRole("button", { name: "Send to Professor Mari" });
+    await input.fill("Original");
+    await send.click();
+    await expect.poll(() => sent.length).toBe(1);
+    await expect(input).toHaveValue("Original");
+    // A fresh request must use the event choice even though the usual preset remains Office.
+    const usual = await page.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      const ui = useUIStore.getState();
+      ui.markSeasonalGreetingShown("halloween", 2026);
+      ui.setSeasonalThemesDisabled(false);
+      ui.setMariAppearancePack("safari");
+      return useUIStore.getState().mariAppearancePackId;
+    });
+    expect(usual).toBe("office");
+    await input.fill("Edited");
+    await mariPane(page).getByRole("button", { name: "Retry", exact: true }).click();
+    await expect.poll(() => sent.length).toBe(2);
+    await expect(input).toHaveValue("Edited");
+    await input.fill("Fresh");
+    await send.click();
+    await expect.poll(() => sent.length).toBe(3);
+    expect(sent.map(({ mariPresetId, message }) => [mariPresetId, message])).toEqual([
+      ["office", "Original"],
+      ["office", "Edited"],
+      ["safari", "Fresh"],
+    ]);
+    await expect(input).toHaveValue("Fresh");
+  });
+});
+
+test("Retry follows the queue or the saved turn when regeneration advances", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  await withFixtureProvider(request, async () => {
+    await openApp(page);
+    await openMari(page);
+    const pane = mariPane(page);
+    await composer(page).fill("Describe the character picker");
+    await pane.getByRole("button", { name: "Send to Professor Mari" }).click();
+    const regenerate = pane.getByRole("button", { name: "Regenerate", exact: true }).last();
+    await expect(regenerate).toBeVisible();
+    const text = "Next question";
+    const queue = { type: "queue_next", data: { id: "queued", text } };
+    // These turns are missing from the fixture transcript, just like an unsuccessful checkpoint reload.
+    for (const event of [
+      queue,
+      { type: "queue_next", data: { ...queue.data, userMessageId: "saved" } },
+      { type: "checkpoint", data: { ids: ["queued"], text, userMessageId: "saved" } },
+    ]) {
+      const path = "**/api/professor-mari/workspace/prompt";
+      await page.route(
+        path,
+        (route) =>
+          route.fulfill({
+            contentType: "text/event-stream",
+            body: [event, { type: "error", data: "Connection interrupted" }]
+              .map((item) => "data: " + JSON.stringify(item) + "\n\n")
+              .join(""),
+          }),
+        { times: 1 },
+      );
+      await regenerate.click();
+      await page.getByRole("button", { name: "Regenerate", exact: true }).last().click();
+      const retry = pane.getByRole("button", { name: "Retry", exact: true });
+      await expect(retry).toBeVisible();
+      await page.route(path, (route) => route.fulfill({ status: 403, json: { error: "Retry captured" } }), {
+        times: 1,
+      });
+      const sent = page.waitForRequest(path);
+      await retry.click();
+      const payload = (await sent).postDataJSON();
+      expect(payload.message).toBe(text);
+      expect(payload.replacement).toBeUndefined();
+      expect(payload.pendingMessageId).toBe(event === queue ? "queued" : undefined);
+      expect(payload.existingUserMessageId).toBe(event === queue ? undefined : "saved");
+      await pane.getByRole("button", { name: "Dismiss", exact: true }).click();
+      await expect(regenerate).toBeVisible();
+    }
+  });
+});
+
 async function closeMari(page: Page) {
   await omnibar(page).getByRole("button", { name: "Close", exact: true }).click();
   // Her window unmounts with the dialog, so nothing she holds in component state survives this.
@@ -197,7 +295,7 @@ for (const theme of ONE_THEME)
     const closeImage = page.getByRole("button", { name: "Close image" });
     await expect(closeImage).toBeVisible();
     // The viewer fades in; the shot waits for it.
-    await page.waitForTimeout(500);
+    await settled(closeImage);
     await page.screenshot({ path: testInfo.outputPath("viewer.png") });
 
     await page.keyboard.press("Escape");
@@ -341,6 +439,7 @@ test("a question waiting for her is not sent once a door changes her box", async
 
     await releaseSlowRead(page);
     await expect(chip(page, "slow.txt")).toBeVisible();
+    // A fixed wait: nothing may be sent in this time.
     await page.waitForTimeout(1_500);
     // A send would have emptied her box before the model sees it.
     await expect(composer(page)).toHaveValue("How do I import a character?");

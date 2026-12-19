@@ -10,7 +10,7 @@
  * Statements are worded as statements, like every other decision, and the answers are
  * the model's probabilities, compared with its own operating point.
  */
-import { extname } from "node:path";
+import { extname } from "../../platform/host-path.js";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";

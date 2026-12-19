@@ -9,6 +9,7 @@ import {
   MariSuggestionChip,
   Chat,
   MariComposerReference,
+  MariReplyReplacement,
   sanitizeMariTodos,
 } from "@marinara-engine/shared";
 import { useQueryClient } from "@tanstack/react-query";
@@ -22,7 +23,7 @@ import { RafThrottle, rafThrottle } from "../../../lib/raf-throttle";
 import { mariPatchFieldId, reviewRank, mariWorkingFieldFromTool } from "../../../lib/mari-editor-fields";
 import { useAgentStore } from "../../../stores/agent.store";
 import { useChatStore } from "../../../stores/chat.store";
-import { shownMariAppearancePack, useUIStore } from "../../../stores/ui.store";
+import { useUIStore } from "../../../stores/ui.store";
 import {
   ProfessorMariRecovery,
   isProfessorMariAbortError,
@@ -52,7 +53,7 @@ import {
 type MariWorkspaceRunInput = {
   activeChatIdRef: RefObject<string | null>;
   chatId: string | null;
-  effectiveConnectionId: string;
+  effectiveConnectionId: string | null;
   handoffContext: ProfessorMariAskContext | null;
   invalidateActionResult: (result: MariWorkspaceActionResult) => Promise<void>;
   invalidateWorkspaceData: () => Promise<void>;
@@ -99,7 +100,18 @@ export function useMariWorkspaceRun({
   const failRun = useCallback(
     (
       error: unknown,
-      retry: Pick<ProfessorMariRecovery, "text" | "attachments" | "context" | "localMessageId" | "references">,
+      retry: Pick<
+        ProfessorMariRecovery,
+        | "text"
+        | "attachments"
+        | "context"
+        | "localMessageId"
+        | "references"
+        | "mariPresetId"
+        | "replacement"
+        | "pendingMessageId"
+        | "savedUserMessageId"
+      >,
       // The chat this send created or used: the captured `chatId` is still null on a first send.
       runChatId: string | null = chatId,
     ) => {
@@ -120,6 +132,7 @@ export function useMariWorkspaceRun({
     async (
       chat: Pick<Chat, "id">,
       text: string,
+      mariPresetId: string,
       attachments: ProfessorMariAttachment[] = [],
       existingUserMessageId?: string,
       context: ProfessorMariAskContext | null = handoffContext,
@@ -127,11 +140,13 @@ export function useMariWorkspaceRun({
       queue?: {
         /** Send on a held message: the server takes it (files included) from the queue. */
         pendingMessageId?: string;
+        retrySavedMessage?: boolean;
+        replacement?: MariReplyReplacement;
         /** What you queued after pressing Send: the server holds everything else. */
         queuedSinceSendIds?: string[];
-        onQueueNext?: (next: { id: string; text: string }) => Promise<void>;
+        onQueueNext?: (next: { id: string; text: string; userMessageId?: string }) => Promise<void>;
         /** Send now reached her: the saved rows are in the thread and a new reply begins on the same stream. */
-        onCheckpoint?: (checkpoint: { ids: string[]; userMessageId: string }) => Promise<void>;
+        onCheckpoint?: (checkpoint: { ids: string[]; userMessageId: string; text?: string }) => Promise<void>;
       },
     ) => {
       // A mode change immediately before send must not race its PUTs: the run
@@ -215,7 +230,6 @@ export function useMariWorkspaceRun({
         document.addEventListener("visibilitychange", recordBackgroundedStream);
         window.addEventListener("pagehide", markPageHidden);
       }
-      const shownPack = shownMariAppearancePack(useUIStore.getState());
       try {
         for await (const event of api.streamEvents(
           "/professor-mari/workspace/prompt",
@@ -228,10 +242,11 @@ export function useMariWorkspaceRun({
             context: context ?? undefined,
             references: references.length > 0 ? references : undefined,
             existingUserMessageId,
+            replacement: queue?.replacement,
+            retrySavedMessage: existingUserMessageId ? queue?.retrySavedMessage : undefined,
             pendingMessageId: queue?.pendingMessageId,
             queuedSinceSendIds: queue?.queuedSinceSendIds,
-            // Flavors her voice only while the dated pack is the one on screen.
-            seasonalPackId: shownPack.season ? shownPack.id : undefined,
+            mariPresetId,
           },
           controller.signal,
           // Backgrounding leaves the socket half-open; detach on resume. The
@@ -379,10 +394,15 @@ export function useMariWorkspaceRun({
                 await queue?.onCheckpoint?.({
                   ids: data.ids.filter((id): id is string => typeof id === "string"),
                   userMessageId: data.userMessageId,
+                  text: typeof data.text === "string" ? data.text : undefined,
                 });
               }
             } else if (typeof data?.id === "string" && typeof data.text === "string") {
-              await queue?.onQueueNext?.({ id: data.id, text: data.text });
+              await queue?.onQueueNext?.({
+                id: data.id,
+                text: data.text,
+                userMessageId: typeof data.userMessageId === "string" ? data.userMessageId : undefined,
+              });
             }
             // A new turn on the same stream: everything the last one drew starts over, its clock too.
             workspaceTextThrottle.cancel();

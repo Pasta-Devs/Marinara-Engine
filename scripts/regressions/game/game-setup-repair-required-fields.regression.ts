@@ -39,7 +39,7 @@ assert.match(
   "the dialog names the missing ones",
 );
 // The server rejects the same payload with the same list.
-const { validateGameSetupPayload } = await import("../../../packages/server/src/routes/game.routes.js");
+const { validateGameSetupPayload } = await import("../../../packages/server/src/services/game/game-setup-blueprint.js");
 assert.match(validateGameSetupPayload({ storyArc: "a" }) ?? "", /missing: worldOverview, plotTwists, startingNpcs\./u);
 assert.equal(
   validateGameSetupPayload({ storyArc: "a", worldOverview: "w", plotTwists: ["t"], startingNpcs: [{ name: "Ada" }] }),

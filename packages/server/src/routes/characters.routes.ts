@@ -198,7 +198,7 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   /**
    * The card library a list route reads (#10015): `?library=persona` lists persona cards through the same
-   * routes as characters. Missing means "character", so callers from before D4 see no change. Anything else is
+   * routes as characters. Missing means "character", so earlier callers see no change. Anything else is
    * refused, never silently read as the character library.
    */
   function readLibraryQuery(value: unknown, reply: FastifyReply): CardLibrary | null {

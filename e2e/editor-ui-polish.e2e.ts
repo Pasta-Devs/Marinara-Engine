@@ -3,9 +3,6 @@ import { readFileSync } from "node:fs";
 import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 import { chooseFiles } from "./file-chooser.js";
 
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
 const ACCENT = "#36cdde";
 type Kind = "character" | "persona" | "lorebook" | "preset" | "connection" | "agent";
 const paths: Record<Kind, string> = {
@@ -18,7 +15,6 @@ const paths: Record<Kind, string> = {
 };
 
 async function prepare(page: Page) {
-  await isolateSyncedUISettings(page);
   await page.route("**/api/access/status", (route) =>
     route.fulfill({
       json: {
@@ -33,15 +29,7 @@ async function prepare(page: Page) {
       },
     }),
   );
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    appAccentPulseMode: false,
-    appAccentColor: ACCENT,
-    theme: "dark",
-  });
-  await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), APP_VERSION);
+  await prepareApp(page, { ui: { appAccentPulseMode: false, appAccentColor: ACCENT, theme: "dark" } });
   await page.goto("/");
   await expect(page.locator('[data-component="AppShell"]')).toBeVisible();
 }

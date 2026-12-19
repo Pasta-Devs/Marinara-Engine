@@ -135,10 +135,10 @@ These are optional features. Commands are actions a character can take on its ow
 - **Illustrations**, **Video clips**: add the Illustrator agent to this chat.
 - **Combat**: add the Combat agent to this chat.
 - **Soundtrack**: add the Music DJ agent, and turn agents on.
-- **Personal Notes**, **Reminders**, **Whisper**: use a solo chat, or a group chat with **Individual** generation.
+- **Whisper**: use a solo chat, or a group chat with **Individual** generation.
 - **Sound Cues**: nothing extra to play sounds from Game Assets. To generate new sounds, choose a Music & Sound Effects connection with sound effects on.
 - **Gallery Pictures**: pictures with a description in each character's Gallery. Up to 20 of the newest are offered, leaving out emojis and stickers. See [Describe pictures](../characters/galleries.md#describe-pictures).
-- **Documents**, **HTML Artifacts**, **Rolls**, **Direct Messages**, **Interruptions**: nothing extra.
+- **Documents**, **HTML Artifacts**, **Personal Notes**, **Reminders**, **Rolls**, **Direct Messages**, **Interruptions**: nothing extra.
 
 **Rolls**, **Combat**, **Documents** and **Whisper** also ask who may use them: **All** characters, or only the **Narrator**. The narrator is the character you choose under **Narrator character**. It can use narrator-only commands and read everyone's notes, reminders and whispers.
 
@@ -191,6 +191,14 @@ Agents can read whispers too:
 - Each whisper is marked private and names its recipient. What an agent writes from it, such as a lorebook entry or a tracker note, can still reach other characters.
 - In a hosted multiplayer room, agents and **Smart** response order get no whispers.
 - Relationship Tracker and Memory Nag read the chat themselves and do not see whispers yet.
+
+### Notes in a Merged group
+
+With **Merged (Narrator)** generation, one reply voices every character, so the narrator keeps all the notes and reminders:
+
+- A note that names no character is the narrator's own, for story threads it wants to keep in mind. If you picked a **Narrator character**, it is that character's note.
+- The narrator can also keep a note for one character, such as their secrets or plans. The model sees it marked as known only to that character.
+- Switch the group to **Individual** generation and each note stays with its owner. A character gets only their own notes again, and the narrator character still reads all of them.
 
 ### Your private notes
 

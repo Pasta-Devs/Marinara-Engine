@@ -11,9 +11,7 @@ export interface WeatherState {
   type: WeatherType;
   temperature: number;
   description: string;
-  /** Wind speed: calm, breezy, windy, gale */
   wind: "calm" | "breezy" | "windy" | "gale";
-  /** Visibility: clear, reduced, poor */
   visibility: "clear" | "reduced" | "poor";
 }
 

@@ -203,6 +203,7 @@ for (const [label, width, height] of [
       await expect(card).toBeVisible({ timeout: 30_000 });
       const row = pane.locator(".mari-run-error-row");
       await expect(row.locator('.mari-story-sprite[data-state="retry"]')).toBeVisible({ timeout: 20_000 });
+      // The frames are sampled for a fixed time.
       await page.waitForTimeout(600);
       const sampled = sampleFrames ? await stopFrameSampler(page) : null;
       await page.screenshot({ path: `.tmp/omnibar-ux/round9/proof-11/error-${label}.png` });
@@ -237,6 +238,7 @@ for (const [label, width, height] of [
       await sendText(pane, "Plan three characters");
       await expect(pane.locator(".mari-answer", { hasText: REPLY })).toBeVisible({ timeout: 30_000 });
       await expect(pane.locator(".mari-answer__sprite")).toBeVisible({ timeout: 20_000 });
+      // The frames are sampled for a fixed time.
       await page.waitForTimeout(600);
       if (sampleFrames) {
         const sampled = await stopFrameSampler(page);

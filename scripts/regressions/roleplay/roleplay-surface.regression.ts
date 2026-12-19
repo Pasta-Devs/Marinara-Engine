@@ -89,8 +89,9 @@ const cyoaChoicesSource = readFileSync(
 assert.match(
   assignedSweepChatAreaSource,
   // One listener table now serves the summary, lorebook-entries and search drawers (omnibar chat tool rows).
-  /\[CHAT_SUMMARY_OPEN_REQUEST_EVENT, "summary"\][\s\S]{0,400}chatId !== useChatStore\.getState\(\)\.activeChatId\) return;\s*handleOpenSettingsPanel\(undefined, \{ initialSection \}\)/u,
-  "Summary requests must open Chat settings at the Chat Summary drawer for the active chat only",
+  // A Chat Summary popped out into its own window opens there instead (#11136).
+  /\[CHAT_SUMMARY_OPEN_REQUEST_EVENT, "summary"\][\s\S]{0,400}chatId !== useChatStore\.getState\(\)\.activeChatId\) return;[\s\S]{0,600}windows\.detached\[summaryWindowId\][\s\S]{0,700}windows\.openWindow\(summaryWindowId\);\s*return;[\s\S]{0,100}handleOpenSettingsPanel\(undefined, \{ initialSection \}\)/u,
+  "Summary requests must open a popped-out Chat Summary window, else Chat settings at its drawer, for the active chat only",
 );
 assert.match(
   chatMessageSource,

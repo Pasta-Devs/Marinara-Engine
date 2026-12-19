@@ -97,6 +97,7 @@ const block = (size?: string): RulesetStatBlock =>
         damage: { count: 1, sides: 6, flat: 2, type: "bludgeoning" },
         reach: 5,
       },
+      { id: "flurry", name: "Flurry", budget: "action", sequence: [{ action: "club", times: 2 }] },
     ],
   }) as unknown as RulesetStatBlock;
 const grid = (): TacticalGrid => ({
@@ -216,6 +217,28 @@ const tide = [features[2]!];
     ["bad-target"],
   );
   assert.equal(club(fight(tide), 18).state.window, undefined, "a hit opens nothing for it");
+}
+
+// ── A miss out of a sequence: only the part that missed is made again, not every part ──
+{
+  const state = fight(tide);
+  queue = [2, 2];
+  const option = rulesetCombatOptions(definition, state, "foe").find((one) => one.label === "Flurry");
+  assert.ok(option, "the foe can make its flurry");
+  const missed = applyRulesetCombatChoice(
+    definition,
+    state,
+    { actorId: "foe", optionId: option.id, targetIds: ["hero", "hero"] },
+    roller,
+  );
+  assert.equal(of(missed.events, "attack").length, 2, JSON.stringify(missed.events));
+  assert.equal(missed.state.window?.trigger.kind, "attacked");
+  const sent = answer(missed, "Stand Against the Tide", ["other"], 18);
+  assert.deepEqual(
+    of(sent.events, "attack").map((one) => [one.actorId, one.targetId, one.label]),
+    [["foe", "other", "Club"]],
+    JSON.stringify(sent.events),
+  );
 }
 
 // ── Refusals ──

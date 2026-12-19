@@ -44,9 +44,7 @@ const REACTION_GATE_FRACTION = 0.34;
 const REACTION_MIN_GATE_MS = 30 * 1000;
 
 export interface ChatActivityState {
-  /** Timestamp of the last user message */
   lastUserMessageAt: number;
-  /** Timestamp of the last assistant message */
   lastAssistantMessageAt: number;
   /** Timestamp of the last lone user reaction (an emoji reaction with no text after it). */
   lastUserReactionAt?: number;
@@ -591,7 +589,6 @@ export function checkAutonomousMessaging(
   // The chattiest character sets the shared pace; it doesn't get every turn (#7055).
   eligibleCharacters.push(...readyForSharedTurn);
 
-  // Sort by priority (highest first)
   eligibleCharacters.sort((a, b) => b.priority - a.priority);
 
   const top = eligibleCharacters[0]!;

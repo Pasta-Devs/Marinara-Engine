@@ -304,10 +304,14 @@ test.describe("mobile Professor Mari", () => {
     const original = "Original request before Stop";
     const edited = "Revised request after Stop";
     const answer = "Here is the answer to the revised request.";
+    const replacement = "Here is a second answer.";
+    const releaseReplacement = deferred();
     const { provider, url, prompts } = await startFixtureProvider([
       { delayMs: 0, waitUntil: interruptedReplies.promise },
       { delayMs: 0, waitUntil: interruptedReplies.promise },
       { delayMs: 0, action: { say: answer, commands: [], stop: true } },
+      { delayMs: 0, waitUntil: releaseReplacement.promise, action: { say: replacement, commands: [], stop: true } },
+      { delayMs: 0, action: { say: "Recovered the edit.", commands: [], stop: true } },
     ]);
     let connectionId = "";
     try {
@@ -326,6 +330,12 @@ test.describe("mobile Professor Mari", () => {
       const [saved] = await userRows();
       if (!saved) throw new Error("The original message was not saved");
       expect(saved.content).toBe(original);
+      for (const data of [{ mariPresetId: "office" }, { mariEditRevision: "forged" }]) {
+        const patch = await request.patch(messagesPath + "/" + saved.id + "/extra", { data });
+        expect(patch.status()).toBe(400);
+        const post = await request.post(messagesPath, { data: { role: "user", content: "Forged", extra: data } });
+        expect(post.status()).toBe(400);
+      }
 
       const stop = pane.getByRole("button", { name: "Stop Professor Mari", exact: true });
       await stop.tap();
@@ -365,7 +375,62 @@ test.describe("mobile Professor Mari", () => {
       expect(prompts).toHaveLength(3);
       expect(prompts[2]).toContain(edited);
       expect(await userRows()).toEqual([expect.objectContaining({ id: saved.id, content: edited })]);
+      // Regenerate excludes the previous reply from the prompt but keeps it on disk until the new answer arrives.
+      const answers = async () =>
+        ((await (await request.get(messagesPath)).json()) as { role: string; content: string }[])
+          .filter((message) => message.role === "assistant")
+          .map((message) => message.content);
+      await page.route(
+        "**/api/professor-mari/workspace/prompt",
+        (route) => route.fulfill({ status: 403, json: { error: "Refused before saving" } }),
+        { times: 1 },
+      );
+      await pane.getByRole("button", { name: "Regenerate", exact: true }).last().tap();
+      await page.getByRole("button", { name: "Regenerate", exact: true }).last().tap();
+      await pane.getByRole("button", { name: "Retry", exact: true }).tap();
+      await expect.poll(() => prompts.length).toBe(4);
+      expect(prompts[3]).not.toContain(answer);
+      expect(await answers()).toEqual([answer]);
+      releaseReplacement.resolve();
+      await expect.poll(answers).toEqual([replacement]);
+      expect(await userRows()).toEqual([expect.objectContaining({ id: saved.id, content: edited })]);
+      // The edit commits, but a proxy loses the response. Retry must use the saved revision and answer IDs.
+      await page.route(
+        "**" + messagesPath + "/" + saved.id,
+        async (route) => {
+          const committed = await route.fetch();
+          expect(committed.ok()).toBeTruthy();
+          await route.fulfill({ status: 502, json: { error: "Edit response lost" } });
+        },
+        { times: 1 },
+      );
+      const lost = "Saved without a response";
+      await edit.tap();
+      await row.getByRole("textbox", { name: "Edit message", exact: true }).fill(lost);
+      await row.getByRole("button", { name: "Save and send", exact: true }).tap();
+      await page.getByRole("button", { name: "Save and send", exact: true }).last().tap();
+      await pane.getByRole("button", { name: "Retry", exact: true }).tap();
+      await expect.poll(answers).toEqual(["Recovered the edit."]);
+      expect(await userRows()).toEqual([expect.objectContaining({ id: saved.id, content: lost })]);
+      // A closed tab between PATCH and prompt must leave Retry attached to the edited turn.
+      const savedRows = await (await request.get(messagesPath)).json();
+      const replyIds = [savedRows.at(-1).id];
+      const update = messagesPath + "/" + saved.id;
+      const refused = await request.patch(update, {
+        data: { content: "Stale edit", mariPresetId: "office", mariReplyIds: ["another-answer"] },
+      });
+      expect(refused.status()).toBe(409);
+      expect((await userRows())[0]?.content).toBe(lost);
+      const pending = await request.patch(update, {
+        data: { content: "Interrupted edit", mariPresetId: "office", mariReplyIds: replyIds },
+      });
+      expect(pending.ok()).toBeTruthy();
+      const raw = (await (await request.get(messagesPath)).json())[0].extra;
+      const extra = typeof raw === "string" ? JSON.parse(raw) : raw;
+      expect(extra.mariRunError.message).toBeTruthy();
+      expect(extra.mariFailedReplacement).toEqual({ editRevision: extra.mariEditRevision, replyIds });
     } finally {
+      releaseReplacement.resolve();
       interruptedReplies.resolve();
       releaseStop.resolve();
       provider.closeAllConnections();

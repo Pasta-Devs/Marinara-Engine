@@ -81,6 +81,7 @@ for (const kind of ["agent", "lorebook", "connection", "preset"] as const) {
         await sendTouch(body, "touchstart", x, y);
         expect(await sendTouch(body, "touchmove", x, y - 60)).toBe(false);
         await sendTouch(body, "touchend", x, y - 60);
+        // A fixed wait past the hold, here and below: nothing may be picked up in this time.
         await page.waitForTimeout(500);
         await expect(preview).toHaveCount(0);
         const control = source.locator("button:not([data-drag-surface])").first();
@@ -187,6 +188,7 @@ test("background thumbnail picks up without selecting the background", async ({ 
     if (mobile) {
       await sendTouch(thumbnail, "touchstart", x, y);
       await sendTouch(thumbnail, "touchmove", x + 2, y, false);
+      // A fixed wait past the hold: a still finger must not pick it up in this time.
       await page.waitForTimeout(400);
       await expect(preview).toHaveCount(0);
       await sendTouch(thumbnail, "touchend", x + 2, y);

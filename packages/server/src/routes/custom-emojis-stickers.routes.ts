@@ -2,7 +2,7 @@
 // emoji picker and the sticker selector). Both kinds share these routes.
 import type { FastifyInstance } from "fastify";
 import type { ZodType } from "zod";
-import { extname } from "node:path";
+import { extname } from "../platform/host-path.js";
 import { createCustomEmojisStorage } from "../services/storage/custom-emojis.storage.js";
 import { createCustomStickersStorage } from "../services/storage/custom-stickers.storage.js";
 import { newId } from "../utils/id-generator.js";
@@ -93,7 +93,6 @@ function registerCustomImageRoutes(app: FastifyInstance, kind: CustomImageKind) 
     return isFileUniqueConstraintError(error, kind.table, ["name"]);
   }
 
-  // List
   app.get("/", async () => {
     const rows = (await storage.list()) as CustomImageRow[];
     return rows.map(withUrl);

@@ -19,7 +19,7 @@ import {
   type ConversationAssetVisionCatalog,
 } from "../../services/generation/conversation-emoji-vision.js";
 import { cosineSimilarity } from "../../services/lorebook/embeddings.js";
-import { isLocalEmbedderAvailable, localEmbed } from "../../services/local-embedder.js";
+import { isLocalEmbedderAvailable, localEmbed } from "../../platform/local-models/local-embedder.js";
 import { EmbeddingPictureStore } from "../../services/embedding-picture-store.js";
 import type { MemoryRecallEmbeddingSource } from "../../services/memory-recall.js";
 import { createLLMProvider } from "../../services/llm/provider-registry.js";

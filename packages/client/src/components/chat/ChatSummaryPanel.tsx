@@ -116,6 +116,7 @@ import {
   type ChatSummaryBatchRangeError,
   type ChatSummaryBatchEntryRange,
 } from "../../lib/chat-summary-batch";
+import { privateNoteNames } from "../../lib/chat-summary-private-notes";
 import { Spinner } from "../ui/Spinner";
 import { SummaryVectorStatus } from "./SummaryVectorStatus";
 import { Checkbox } from "../ui/Checkbox";
@@ -835,6 +836,35 @@ export function ChatSummaryPanel({
     }
     return [...visiblePersistedEntries, shownDraftEntry];
   }, [shownDraftEntry, visiblePersistedEntries]);
+  // Active Context's Open (#11136): show the asked-for entry opened, also when this panel was already open.
+  const summaryEntryRequest = useUIStore((s) => s.chatSummaryEntryRequest);
+  const summaryEntryScrollTimer = useRef<number | null>(null);
+  useEffect(() => {
+    if (summaryEntryRequest?.chatId !== chatId) return;
+    const entry = displayEntries.find((candidate) => candidate.id === summaryEntryRequest.entryId);
+    // Entries still loading: wait for them. Loaded without it (deleted since): drop the request.
+    if (!entry && displayEntries.length === 0) return;
+    useUIStore.getState().consumeChatSummaryEntryRequest();
+    if (!entry) return;
+    if (!entry.enabled) setShowInactiveSummaries(true);
+    setExpandedEntryIds((current) => new Set(current).add(entry.id));
+    // After the drawer has scrolled to this section and the row has rendered opened. The request is already
+    // consumed, so a re-render must not cancel this; a newer request or leaving the panel does.
+    if (summaryEntryScrollTimer.current !== null) window.clearTimeout(summaryEntryScrollTimer.current);
+    summaryEntryScrollTimer.current = window.setTimeout(() => {
+      summaryEntryScrollTimer.current = null;
+      summaryEntryListRef.current
+        ?.querySelector(`[data-summary-entry-id="${CSS.escape(entry.id)}"]`)
+        ?.scrollIntoView({ block: "start", behavior: "smooth" });
+    }, 250);
+  }, [chatId, displayEntries, summaryEntryRequest]);
+  useEffect(
+    () => () => {
+      if (summaryEntryScrollTimer.current !== null) window.clearTimeout(summaryEntryScrollTimer.current);
+      summaryEntryScrollTimer.current = null;
+    },
+    [chatId],
+  );
   const enabledTokenEstimate = displayEntries.reduce(
     (total, entry) => (entry.enabled ? total + entry.tokenEstimate : total),
     0,
@@ -4070,20 +4100,6 @@ function SummaryEntryEditor({
       </div>
     </div>
   );
-}
-
-function privateNoteNames(
-  note: ChatSummaryPrivateNote,
-  characters: Array<{ id: string; name: string }>,
-  localizeUi: TFunction,
-) {
-  return note.characterIds
-    .map(
-      (id) =>
-        characters.find((character) => character.id === id)?.name ??
-        localizeUi("ui.chat.summaryentryrow.removedCharacter"),
-    )
-    .join(", ");
 }
 
 /** A private note in an opened summary: who knows it, the fact, and the summary it came from after a combine. */

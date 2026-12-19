@@ -3,9 +3,7 @@
  * the same band. The one-cell path is pinned against the code from before width was supported.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
 import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
@@ -26,15 +24,18 @@ import {
 } from "../../../../packages/shared/src/index.js";
 import { blocksSight } from "../../../../packages/shared/src/features/tactical-combat/math.js";
 import type { TacticalGrid } from "../../../../packages/shared/src/features/tactical-combat/types.js";
-import { getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
+import {
+  fiveEText,
+  getCapabilityPackageInstallIssue,
+  parsed as parsedOrThrow,
+} from "../../fixtures/ruleset-harness.js";
 import { makeTempStore } from "../../fixtures/temp-store.js";
 import { readPublishedRulesetSchema } from "../../fixtures/ruleset-schema.js";
 
 const store = makeTempStore("line-width");
 
 try {
-  const read = (path: string) => JSON.parse(readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8"));
-  const base = read("../../../../docs/development/ruleset-5e-2014.example.json");
+  const base = JSON.parse(fiveEText);
   const grid = (): TacticalGrid => ({
     width: 15,
     height: 15,
@@ -222,11 +223,6 @@ try {
       ],
     });
     return doc;
-  };
-  const parsedOrThrow = (doc: unknown): RulesetDefinition => {
-    const parsed = parseRulesetDefinition(doc);
-    assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
-    return parsed.definition;
   };
   const block: RulesetStatBlock = { health: 80, defense: 12, initiativeModifier: 0, speed: 30, actions: [] };
   const fight = (definition: RulesetDefinition, kind: "catalog" | "creature", board = true) => {

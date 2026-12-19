@@ -10,7 +10,7 @@ import type {
   PersonalExtensionTokenApi,
   PersonalExtension,
 } from "../../../packages/shared/src/types/personal-extension.js";
-import { browserWorkerSource } from "../../../packages/server/src/routes/personal-extensions.routes.js";
+import { browserWorkerSource } from "../../../packages/server/src/services/extensions/personal-extension-sources.js";
 
 const samples = [
   "",
@@ -26,9 +26,7 @@ const samples = [
 const expected = samples.map(estimateTextTokens);
 const typedApi: PersonalExtensionTokenApi = { estimateTextTokens };
 assert.equal(typedApi.estimateTextTokens("안녕하세요"), 3);
-const isolated = runInNewContext(
-  getSerializedTextTokenEstimator(),
-) as PersonalExtensionTokenApi["estimateTextTokens"];
+const isolated = runInNewContext(getSerializedTextTokenEstimator()) as PersonalExtensionTokenApi["estimateTextTokens"];
 assert.deepEqual(samples.map(isolated), expected, "serialized estimator must include all external dependencies");
 
 // Execute the actual Full page access API factory without loading React or a GUI.

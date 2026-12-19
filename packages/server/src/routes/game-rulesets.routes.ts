@@ -13,8 +13,8 @@
 // the one reader, its ruleset and catalog files kept, nothing in it ever run. A ruleset editor checks a
 // ruleset (or a package file) without saving it, opens an installed ruleset's files from its source, and builds its
 // forms from the ruleset schema the Engine publishes.
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { readTextFile } from "../platform/files.js";
+import { join } from "../platform/host-path.js";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
@@ -481,7 +481,7 @@ export async function gameRulesetsRoutes(app: FastifyInstance) {
   app.get("/schema", { config: { rateLimit: GAME_RULESETS_RATE_LIMIT } }, async (_req, reply) => {
     let text: string;
     try {
-      text = await readFile(join(getMonorepoRoot(), "docs", "extending", "ruleset.schema.json"), "utf8");
+      text = await readTextFile(join(getMonorepoRoot(), "docs", "extending", "ruleset.schema.json"));
     } catch {
       return notFound(reply, "This install has no ruleset schema");
     }

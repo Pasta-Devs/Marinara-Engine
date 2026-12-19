@@ -64,7 +64,14 @@ try {
   const persistedKeys = Object.keys(pickPersistedUIState(useUIStore.getState()));
   // Send on Enter is the one device-local exception (#9389): it follows the device's keyboard, not the user.
   const deviceLocalKeys = new Set(["enterToSendProfessorMari"]);
-  const omnibarOrMariKeys = persistedKeys.filter((key) => /omnibar|mari/iu.test(key) && !deviceLocalKeys.has(key));
+  // The holiday pick syncs under its own per-event key. An old UI snapshot cannot replace it on load.
+  const separatelySyncedKeys = new Set(["mariSeasonChoices"]);
+  for (const key of separatelySyncedKeys) assert.ok(!(key in synced), `${key} must stay out of the UI snapshot`);
+  const stale = omitLocalOnlySettings({ mariSeasonChoices: { halloween: { year: 2026, packId: "office" } } });
+  assert.ok(!("mariSeasonChoices" in stale));
+  const omnibarOrMariKeys = persistedKeys.filter(
+    (key) => /omnibar|mari/iu.test(key) && !deviceLocalKeys.has(key) && !separatelySyncedKeys.has(key),
+  );
   for (const key of omnibarOrMariKeys) {
     assert.ok(key in synced, `${key} is a saved Omnibar or Professor Mari setting and must sync to the server`);
   }

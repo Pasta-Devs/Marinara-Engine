@@ -12,9 +12,6 @@ import { isolateSyncedUISettings, seedUIState } from "./ui-state-fixture.js";
 
 // Generation alone is replaced with a fixture; cards, eligible chat lists, assignment writes,
 // confirmations, and save/reopen all use the running app. Prompt substitution is tested server-side.
-const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
 const FIELDS = [
   ["summary", "Summary"],
   ["description", "Description"],
@@ -37,16 +34,13 @@ async function createEntity(request: APIRequestContext, owner: Owner, name: stri
   return ((await response.json()) as { id: string }).id;
 }
 async function createChat(request: APIRequestContext, owner: Owner, id: string | null, name: string) {
-  const response = await request.post("/api/chats", {
-    data: {
-      name,
-      mode: "conversation",
-      characterIds: owner === "character" && id ? [id] : [],
-      personaId: owner === "persona" ? id : null,
-    },
+  const chat = await createApiChat(request, {
+    name,
+    mode: "conversation",
+    characterIds: owner === "character" && id ? [id] : [],
+    personaId: owner === "persona" ? id : null,
   });
-  expect(response.ok(), await response.text()).toBeTruthy();
-  return ((await response.json()) as { id: string }).id;
+  return chat.id;
 }
 async function stored(request: APIRequestContext, owner: Owner, id: string) {
   const response = await request.get(endpoint(owner, id));
@@ -72,14 +66,7 @@ async function stored(request: APIRequestContext, owner: Owner, id: string) {
   };
 }
 async function prepare(page: Page) {
-  await isolateSyncedUISettings(page);
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    appAccentPulseMode: false,
-  });
-  await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), APP_VERSION);
+  await prepareApp(page, { ui: { appAccentPulseMode: false } });
   await page.goto("/");
 }
 async function openCard(page: Page, owner: Owner, id: string) {

@@ -7751,6 +7751,7 @@ function StatsTab({
                 name: localizeUi("ui.characters.metadatatab.name"),
                 poolFallback: localizeUi("ui.characters.statstab.pool"),
                 removePoolFallback: localizeUi("ui.characters.statstab.pool_51a4b13"),
+                removeAttributeFallback: localizeUi("ui.characters.statstab.attributeFallback"),
                 poolAria: {
                   color: (value1) => localizeUi("ui.characters.statstab.value1Color", { value1 }),
                   value: (value1) => localizeUi("ui.characters.statstab.value1Value", { value1 }),

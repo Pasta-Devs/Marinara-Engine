@@ -1,6 +1,17 @@
 import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 
+/**
+ * Since #8456 the Connections panel, the editors and the model switcher read every model's list. A fixture, or a
+ * model an earlier spec left behind, with an unreachable address answers 502 (without an address, 400), and the
+ * browser logs that as a console error. A test that does not look at model lists serves them empty.
+ */
+export async function serveEmptyModelLists(page: Page) {
+  await page.route("**/api/connections/*/models*", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ models: [] }) }),
+  );
+}
+
 type ListedItem = { id: string } & Record<string, unknown>;
 
 /**

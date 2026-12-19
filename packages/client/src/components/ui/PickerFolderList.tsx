@@ -317,6 +317,7 @@ export function PickerFolderList({
         data-picker-keys={searchable ? undefined : ""}
         // Only keys aimed at the list itself: a row reached with Tab handles its own Enter.
         onKeyDown={searchable ? undefined : (event) => event.target === event.currentTarget && onSearchKey(event)}
+        // eslint-disable-next-line marinara/focus-visible-ring -- the listbox rings its active row (usePickerKeyboard)
         className={cn(
           "min-h-0 flex-1 overflow-y-auto overscroll-contain p-1 outline-none",
           (searchable || headerSlot || renderHeader || derivedPills.length > 0) && "mt-2 border-t border-foreground/10",

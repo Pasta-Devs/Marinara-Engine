@@ -193,9 +193,25 @@ Quick answers are off until you turn on **Quick answers in Search** under **Sear
 
 You can close her window while she works. A thin line along the bottom of the top bar wavers while she works, turns green when she finishes, gold while an approval waits, and red if the last run failed. While her window is closed, a pill in the top bar shows **Working**, **Needs you**, **Done** or **Failed**. Click the pill to return to her chat.
 
-### Appearance
+### Choose how Mari looks and talks
 
-Under **Search and Professor Mari settings → Appearance**, pick a look such as **Basic**, **Prof. Mari loves Dottore** or **Safari Prof. Mari**. It shows in her chat, Search, Home and the top bar. Some looks unlock after enough play time, and a locked look shows your hours so far.
+Open **Search and Professor Mari settings → Professor Mari** and choose a card. **In use** marks your choice. Try **Office Mari** for short, direct replies. The look changes in her chat, Search, Home and the top bar. The voice changes with the next request. A message you already queued keeps the voice you chose when you sent it.
+
+Each Mari has the same tools and permissions. When she reads a guide, select a link under **Sources** below her answer to open the section she used.
+
+**Golden Chad Mari** becomes available after 100 hours of play. **Feral Raccoon Mari** is available all year. **Party Mari** first appears on December 29, 2026, and **After-Party Mari** on January 1, 2027 at 4 AM local time. Once a holiday Mari appears, you can choose her any time, even if you turn off seasonal themes.
+
+With seasonal themes on, Marinara switches Mari automatically each year using your device's local time.
+
+| Mari | Starts | Ends |
+| --- | --- | --- |
+| **Feral Raccoon Mari** | October 30 at midnight | November 1 at noon |
+| **Party Mari** | December 29 at midnight | January 1 at 4 AM |
+| **After-Party Mari** | January 1 at 4 AM | January 4 at midnight |
+
+If you pick another Mari during an event, she stays until that event ends. For example, switching away from **Party Mari** still lets **After-Party Mari** take over at 4 AM. Your usual Mari returns after Halloween and again on January 4.
+
+To keep your usual Mari and skip the decorations, turn on **Disable seasonal Engine themes** in **Settings → Appearance**.
 
 ### Skills
 

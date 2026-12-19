@@ -2,8 +2,9 @@
 // FloatingWindow / Drawer components that custom themes can restyle.
 import { expect, test, type APIRequestContext, type Locator, type Page, type Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState, syncUISettingsWithServer } from "./ui-state-fixture.js";
+import { seedUIState, syncUISettingsWithServer, prepareApp } from "./ui-state-fixture.js";
 import { resetChatView } from "./chat-settings-tools.js";
+import { createChat as createApiChat, activeGame } from "./chat-fixture.js";
 
 type ChatMode = "conversation" | "roleplay" | "game";
 type Box = { x: number; y: number; width: number; height: number };
@@ -14,50 +15,13 @@ const APP_VERSION = (
 const MARGIN = 8;
 
 async function createChat(request: APIRequestContext, mode: ChatMode, metadata: Record<string, unknown> = {}) {
-  const response = await request.post("/api/chats", {
-    data: { name: `${mode} Chat settings window`, mode, characterIds: [] },
+  const chat = await createApiChat(request, {
+    name: `${mode} Chat settings window`,
+    mode,
+    metadata: { ...(mode === "game" ? activeGame("chat-settings-window-game") : {}), ...metadata },
+    messages: mode === "game" ? [{ role: "assistant", content: "The window test game begins." }] : [],
   });
-  expect(response.ok()).toBeTruthy();
-  const chat = (await response.json()) as { id: string };
-  const gameMetadata =
-    mode === "game"
-      ? {
-          gameId: "chat-settings-window-game",
-          gameSessionStatus: "active",
-          gameSessionNumber: 1,
-          gameIntroPresented: true,
-        }
-      : {};
-  if (mode === "game" || Object.keys(metadata).length > 0) {
-    const patched = await request.patch(`/api/chats/${chat.id}/metadata`, { data: { ...gameMetadata, ...metadata } });
-    expect(patched.ok()).toBeTruthy();
-  }
-  if (mode === "game") {
-    const message = await request.post(`/api/chats/${chat.id}/messages`, {
-      data: { role: "assistant", content: "The window test game begins." },
-    });
-    expect(message.ok()).toBeTruthy();
-  }
   return { id: chat.id, mode };
-}
-
-async function prepare(page: Page, chatId: string | null, ui: Record<string, unknown> = {}) {
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-    ...ui,
-  });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-      if (chatId) localStorage.setItem("marinara-active-chat-id", chatId);
-      else localStorage.removeItem("marinara-active-chat-id");
-    },
-    { chatId, version: APP_VERSION },
-  );
 }
 
 /** The window layout the chat saved (#7034 step 4: layouts belong to the chat). */
@@ -157,7 +121,7 @@ test.describe("Chat settings window on desktop", () => {
       await createChat(request, "game"),
     ];
     try {
-      await prepare(page, null, { trackerPanelEnabled: true, trackerPanelOpen: false });
+      await prepareApp(page, { chatId: null, ui: { trackerPanelEnabled: true, trackerPanelOpen: false } });
       await page.goto("/");
       await expect(page.locator('[data-component="TopBar"]')).toBeVisible();
       await expect(chatSettingsButton(page)).toHaveCount(0);
@@ -215,7 +179,7 @@ test.describe("Chat settings window on desktop", () => {
     const first = await createChat(request, "conversation");
     let second: { id: string; mode: ChatMode } | undefined;
     try {
-      await prepare(page, first.id);
+      await prepareApp(page, { chatId: first.id });
       await page.goto("/");
       await expect(page.locator('[data-chat-mode="conversation"]')).toBeVisible();
       const settings = await openSettingsWindow(page);
@@ -259,7 +223,7 @@ test.describe("Chat settings window on desktop", () => {
   }) => {
     const chat = await createChat(request, "conversation");
     try {
-      await prepare(page, chat.id);
+      await prepareApp(page, { chatId: chat.id });
       await page.goto("/");
       await expect(page.locator('[data-chat-mode="conversation"]')).toBeVisible();
       const button = chatSettingsButton(page);
@@ -312,7 +276,7 @@ test.describe("Chat settings window on desktop", () => {
   }) => {
     const chat = await createChat(request, "roleplay");
     try {
-      await prepare(page, chat.id);
+      await prepareApp(page, { chatId: chat.id });
       await page.goto("/");
       await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible();
 
@@ -519,7 +483,7 @@ test.describe("Chat settings window on desktop", () => {
   test("the window stays on screen when the viewport shrinks or the saved layout is bad", async ({ page, request }) => {
     const chat = await createChat(request, "conversation");
     try {
-      await prepare(page, chat.id);
+      await prepareApp(page, { chatId: chat.id });
       await page.goto("/");
       await expect(page.locator('[data-chat-mode="conversation"]')).toBeVisible();
       const settings = await openSettingsWindow(page);
@@ -593,10 +557,13 @@ test.describe("Chat settings window on desktop", () => {
     ];
     try {
       // The panel's default side is the right, where the window opens too.
-      await prepare(page, chats[0]!.id, {
-        trackerPanelEnabled: false,
-        trackerPanelOpen: false,
-        trackerPanelSide: "right",
+      await prepareApp(page, {
+        chatId: chats[0]!.id,
+        ui: {
+          trackerPanelEnabled: false,
+          trackerPanelOpen: false,
+          trackerPanelSide: "right",
+        },
       });
       await page.goto("/");
       await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible();
@@ -680,7 +647,7 @@ test.describe("Chat settings window on desktop", () => {
     const roleplay = await createChat(request, "roleplay");
     const conversation = await createChat(request, "conversation");
     try {
-      await prepare(page, roleplay.id);
+      await prepareApp(page, { chatId: roleplay.id });
       await page.goto("/");
       await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible();
       const settings = await openSettingsWindow(page);
@@ -885,7 +852,7 @@ test.describe("Chat settings window on desktop", () => {
       await createChat(request, "game"),
     ];
     try {
-      await prepare(page, chats[0]!.id, { trackerPanelEnabled: true, trackerPanelOpen: false });
+      await prepareApp(page, { chatId: chats[0]!.id, ui: { trackerPanelEnabled: true, trackerPanelOpen: false } });
       await page.goto("/");
       for (const [index, chat] of chats.entries()) {
         if (index > 0) await setActiveChat(page, chat.id);
@@ -1000,7 +967,7 @@ test.describe("Chat settings window on desktop", () => {
     expect(themeResponse.ok()).toBeTruthy();
     const theme = (await themeResponse.json()) as { id: string };
     try {
-      await prepare(page, chat.id);
+      await prepareApp(page, { chatId: chat.id });
       await page.goto("/");
       await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible();
       const settings = await openSettingsWindow(page);
@@ -1051,7 +1018,7 @@ test.describe("Chat settings window on desktop", () => {
   }) => {
     const chat = await createChat(request, "game");
     try {
-      await prepare(page, chat.id);
+      await prepareApp(page, { chatId: chat.id });
       await page.goto("/");
       await expect(page.locator('[data-chat-mode="game"]')).toBeVisible();
       const sessionBubble = page.locator('.mari-window-bubble[data-window="control:session"]');
@@ -1071,7 +1038,7 @@ test.describe("Chat settings window on desktop", () => {
     const chat = await createChat(request, "conversation");
     try {
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await prepare(page, chat.id);
+      await prepareApp(page, { chatId: chat.id });
       await page.goto("/");
       await expect(page.locator('[data-chat-mode="conversation"]')).toBeVisible();
       const settings = await openSettingsWindow(page);
@@ -1089,7 +1056,7 @@ test("phones open Chat settings from its button as a sheet with Help and the Tra
   test.skip(!testInfo.project.name.includes("mobile"), "Phones show Chat settings as a sheet.");
   const chat = await createChat(request, "roleplay", { enableAgents: true });
   try {
-    await prepare(page, chat.id, { trackerPanelEnabled: true, trackerPanelOpen: false });
+    await prepareApp(page, { chatId: chat.id, ui: { trackerPanelEnabled: true, trackerPanelOpen: false } });
     await page.goto("/");
     await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible();
     // The chat's own menu is gone (#7034); Chat Settings starts at the chat's top right.
@@ -1178,7 +1145,10 @@ test("sidebars keep saved buttons separately reachable and restore their positio
   };
   const chat = await createChat(request, "conversation", { enableAgents: false, windowLayout: layout });
   try {
-    await prepare(page, chat.id, { chatSettingsMoveTipDismissed: true, sidebarWidth: 320, rightPanelWidth: 320 });
+    await prepareApp(page, {
+      chatId: chat.id,
+      ui: { chatSettingsMoveTipDismissed: true, sidebarWidth: 320, rightPanelWidth: 320 },
+    });
     await page.goto("/");
     const buttons = page.locator(".mari-window-bubble");
     await expect(buttons).toHaveCount(5);
@@ -1262,7 +1232,7 @@ test("sidebars keep the default Settings button clear of a saved button", async 
   const id = "drawer:chat-settings:conversation-chat-branches";
   const chat = await createChat(request, "conversation");
   try {
-    await prepare(page, chat.id, { sidebarWidth: 320, rightPanelWidth: 320 });
+    await prepareApp(page, { chatId: chat.id, ui: { sidebarWidth: 320, rightPanelWidth: 320 } });
     await page.goto("/");
     await expect(chatSettingsButton(page)).toBeVisible();
     const originalSettings = await box(chatSettingsButton(page));

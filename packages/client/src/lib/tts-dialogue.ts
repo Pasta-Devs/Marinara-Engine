@@ -5,6 +5,7 @@ import {
   parseNamePrefixFormat,
   setCharacterVoiceAssignment,
   TTS_SOURCE_CONNECTION_PREFIX,
+  TTS_VOICE_MAX_LENGTH,
   type GameNpcVoice,
   type TTSConfig,
   type TTSConfigResponse,
@@ -433,6 +434,43 @@ type TTSNarratorSourceConfig = Partial<
  */
 export function getTTSNarratorSource(config: TTSNarratorSourceConfig): string {
   return config.narratorVoiceEnabled && config.narratorSourceIdentity ? (config.narratorSource ?? "").trim() : "";
+}
+
+/** The GM chooses from the voices of the source that actually reads the narration. */
+export function gameGmVoiceSource(config: TTSConfigResponse) {
+  const connectionId = getTTSNarratorSource(config);
+  const identity = config.narratorSourceIdentity;
+  if (connectionId && identity) {
+    return { ...identity, connectionId, voice: config.narratorSourceVoice || identity.voice };
+  }
+  return {
+    source: config.source,
+    baseUrl: config.baseUrl,
+    connectionId: config.connectionId,
+    voice: resolveTTSNarratorVoice(config),
+  };
+}
+
+/** A save can name a voice, never a connection to contact. Only the current narrator's source can supply it. */
+export function withGameGmVoice(config: TTSConfigResponse | undefined, choice?: GameNpcVoice | null) {
+  if (
+    !config ||
+    typeof choice?.id !== "string" ||
+    !choice.id.trim() ||
+    choice.id.length > TTS_VOICE_MAX_LENGTH ||
+    choice.source !== getTTSVoiceSourceKey(gameGmVoiceSource(config))
+  )
+    return config;
+  const narratorSource = getTTSNarratorSource(config);
+  return {
+    ...config,
+    narratorVoiceEnabled: true,
+    narratorVoice: choice.id,
+    narratorSource,
+    ...(narratorSource ? { narratorSourceVoice: choice.id } : {}),
+    // The server checks this source against its current settings before it accepts the voice.
+    campaignNarratorSource: choice.source,
+  };
 }
 
 /** What a clip read on the narrator's own source is keyed by: the source, its adapter, address and model, and voices. */
