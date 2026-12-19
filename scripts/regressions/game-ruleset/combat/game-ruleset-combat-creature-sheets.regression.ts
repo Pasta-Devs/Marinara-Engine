@@ -2240,6 +2240,9 @@ const spellbook = parsedOrThrow(
 
     // A shape change needs a playable form, whether named directly or found in the bestiary.
     const shifting = structuredClone(closed);
+    shifting.sheet.live.conditions.push({ id: "wild_shaped", label: "Wild Shape" });
+    shifting.combat!.conditions!.push({ condition: "wild_shaped", effects: [], shape: {} });
+    const applies = [{ condition: "wild_shaped", duration: { rounds: 2 } }];
     const beast = bestiariesOf(shifting).creatures!.find((entry) => entry.id === "cinder-hound")!;
     beast.creature!.speeds = { fly: 30 };
     const from = { catalog: "creatures", filters: { kind: "Beast" } };
@@ -2251,14 +2254,43 @@ const spellbook = parsedOrThrow(
       [{ into, from }, true],
       [{ into: ["creatures/cinder-hound"] }, true],
     ] as const) {
-      const shift = { id: "shift", name: "Change Shape", budget: "action", self: true, forms };
+      const shift = { id: "shift", name: "Change Shape", budget: "action", self: true, forms, applies };
       const { encounter, adjustments } = sheetless(shifting, attacks, { ...plainNumbers, actions: [lash, shift] });
       assert.ok(!adjustments.some((line) => line.includes("could not be read")), adjustments.join("; "));
       const turn = { ...encounter, turn: encounter.order.indexOf("mage") };
-      const options = priced(shifting, turn, who(encounter, "mage")).map((way) => way.option.label);
-      assert.equal(options.includes(shift.name), available, JSON.stringify(forms));
-      assert.equal(options.includes("Jab"), !available, JSON.stringify(forms));
+      const options = priced(shifting, turn, who(encounter, "mage")).map((way) => way.option);
+      const change = options.find((option) => option.label === shift.name);
+      assert.equal(!!change, available, JSON.stringify(forms));
+      assert.equal(
+        options.some((option) => option.label === "Jab"),
+        !available,
+        JSON.stringify(forms),
+      );
+      if (change) {
+        const taken = applyRulesetCombatChoice(
+          shifting,
+          turn,
+          {
+            actorId: "mage",
+            optionId: change.id,
+            targetIds: ["mage"],
+            mode: "form-creatures-cinder-hound",
+          },
+          dice(10),
+        );
+        assert.equal(who(taken.state, "mage").shape?.name, beast.label, JSON.stringify(taken.events));
+      }
     }
+    // A choice of forms alone does nothing without a condition that applies the form.
+    const emptyShift = {
+      id: "shift",
+      name: "Change Shape",
+      budget: "action",
+      self: true,
+      forms: { into: ["creatures/cinder-hound"] },
+    };
+    const noEffect = sheetless(shifting, attacks, { ...plainNumbers, actions: [lash, emptyShift] });
+    assert.ok(who(noEffect.encounter, "mage").actions.some((one) => one.label === "Jab"));
 
     // The summon stays available for later, but can replace a strike only where it can be used.
     const hound = { creature: "creatures/cinder-hound", count: { flat: 1 } };
@@ -2601,6 +2633,35 @@ const spellbook = parsedOrThrow(
       `the open list is filled: ${filledIn.adjusted.join("; ")}`,
     );
     assert.deepEqual(filledIn.sheet.lists.counters ?? [], [], "and the closed list gets no companion row");
+  }
+
+  // A dropped spell cannot grant initiative through a companion. The same feature named in its own right can.
+  {
+    const swift = structuredClone(closed);
+    swift.catalogs!.push({
+      id: "gifts",
+      label: "Gifts",
+      feeds: ["spells", "features"],
+      entries: [
+        {
+          id: "swift",
+          label: "Swift",
+          rows: [
+            { list: "spells", values: { name: "Swift", level: 0, prepared: true } },
+            { list: "features", values: { name: "Swift" } },
+          ],
+          mechanics: { kind: "utility", initiativeMode: "advantage" },
+        },
+      ],
+    } as never);
+    for (const open of [false, true]) {
+      const lists = { spells: [{ name: "Swift" }], ...(open ? { features: [{ name: "Swift" }] } : {}) };
+      const result = sheetless(swift, undefined, { tier: "cr_1", sheet: { lists } });
+      const mage = who(result.encounter, "mage");
+      assert.ok(result.adjustments.some((line) => line.includes('"Swift" is not open')));
+      assert.deepEqual(mage.sheet!.build.lists.features?.map((row) => row._catalog) ?? [], open ? ["gifts/swift"] : []);
+      assert.equal(mage.initiativeMode, open ? "advantage" : undefined);
+    }
   }
 
   // A bestiary creature written with a sheet keeps the list, and so does a party member.

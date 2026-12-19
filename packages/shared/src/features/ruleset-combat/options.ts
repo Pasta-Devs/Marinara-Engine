@@ -496,7 +496,6 @@ function hasBlockEffect(action: RulesetStatBlockAction, hasBoard: boolean): bool
     action.applies?.length ||
     (action.save && (action.slaysOnFailedSave || action.dropsOnFailedSave)) ||
     action.dismisses ||
-    action.forms ||
     action.zone ||
     action.teleport ||
     action.search ||

@@ -227,12 +227,13 @@ function addCompanionRows(
   catalogId: string,
   entry: RulesetCatalogEntry,
   listId: string,
-  /** Lists it never writes to: the ones closed to the invented opponent it is filling in. */
-  skip?: ReadonlySet<string>,
+  closed: ReadonlySet<string>,
 ): void {
+  // A row about to be dropped must not grant its entry's effects through a companion.
+  if (closed.has(listId)) return;
   const mark = `${catalogId}/${entry.id}`;
   for (const row of entry.rows ?? []) {
-    if (row.list === listId || skip?.has(row.list)) continue;
+    if (row.list === listId || closed.has(row.list)) continue;
     const list = definition.sheet.lists.find((candidate) => candidate.id === row.list);
     if (!list) continue;
     const rows = (sheet.lists[row.list] ??= []);
@@ -388,7 +389,9 @@ export function readProposedRulesetSheet(
     if (kept.length > 0) sheet.lists[listId] = kept;
   }
 
-  for (const { catalogId, entry, listId } of picked) addCompanionRows(definition, sheet, catalogId, entry, listId);
+  const closed = rulesetUninventedLists(definition);
+  for (const { catalogId, entry, listId } of picked)
+    addCompanionRows(definition, sheet, catalogId, entry, listId, closed);
   if (unknown.length > 0) {
     adjusted.push(`${listed(unknown)} ${unknown.length === 1 ? "is" : "are"} not on this ruleset's sheet, so dropped.`);
   }
