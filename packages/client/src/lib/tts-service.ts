@@ -458,7 +458,9 @@ class TTSService {
   }
 
   async generateAudio(text: string, options: TTSSpeakOptions = {}): Promise<Blob> {
-    const res = await fetch("/api/tts/speak", {
+    // A server from before campaign voices would ignore a source check on the ordinary speech route.
+    const path = options.campaignNarratorSource !== undefined ? "/api/tts/campaign/speak" : "/api/tts/speak";
+    const res = await fetch(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

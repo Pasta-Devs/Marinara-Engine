@@ -300,14 +300,16 @@ export async function fetchUncachedMessages(
   if (!missing.length) return [];
   const deadline = requestTimeoutSignal(10000, signal);
   try {
-    return await Promise.all(
+    const rows = await Promise.all(
       missing.map(async ({ id }) => {
         const row = await api.get<Message>(`/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(id)}`, {
           signal: deadline,
         });
-        return preserveRecentMessageContentEdit(chatId, row);
+        return normalizeHydratedMessage(row);
       }),
     );
+    // The transcript keeps a recent edit visible. Autoplay needs both copies to agree on the same take.
+    return rows.some((row) => recentMessageContentOverride(chatId, row)) ? null : rows;
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;
@@ -372,16 +374,18 @@ export function forgetUnchangedMessageContentEdit(
   }
 }
 
-export function preserveRecentMessageContentEdit(chatId: string, message: Message): Message {
+function recentMessageContentOverride(chatId: string, message: Message) {
   pruneRecentMessageContentEdits();
-  const normalizedMessage = normalizeHydratedMessage(message);
-  const edit = recentMessageContentEdits.get(normalizedMessage.id);
-  if (!edit || edit.chatId !== chatId) return normalizedMessage;
-  if (edit.activeSwipeIndex !== null && edit.activeSwipeIndex !== normalizedMessage.activeSwipeIndex) {
-    return normalizedMessage;
-  }
-  if (normalizedMessage.content === edit.content) return normalizedMessage;
-  return { ...normalizedMessage, content: edit.content };
+  const edit = recentMessageContentEdits.get(message.id);
+  if (!edit || edit.chatId !== chatId || edit.content === message.content) return;
+  if (edit.activeSwipeIndex !== null && edit.activeSwipeIndex !== message.activeSwipeIndex) return;
+  return edit;
+}
+
+export function preserveRecentMessageContentEdit(chatId: string, message: Message): Message {
+  const normalized = normalizeHydratedMessage(message);
+  const edit = recentMessageContentOverride(chatId, normalized);
+  return edit ? { ...normalized, content: edit.content } : normalized;
 }
 
 export function applyRecentMessageContentEditsToData(

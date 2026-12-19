@@ -533,12 +533,22 @@ async function checkGroupAutoplay(
       characterId: a.id,
       content: "First.",
     });
+    const conflicting = await create(request, `/chats/${chat.id}/messages`, {
+      role: "assistant",
+      characterId: b.id,
+      content: "Server text.",
+    });
     await queue(first.id, a.id, "First.");
+    // The queued take can match either a superseded local edit or the server text before an edit landed.
+    await queue(conflicting.id, b.id, action === "regenerate" ? "Local edit." : "Server text.");
     await queue("deleting", b.id, "Pending deletion.");
     await queue("removed", a.id, "Deleted while waiting.");
     await queue("old-b", b.id, "Replacing this.");
     await page.evaluate(
-      async ({ chatId, id, action, evicted }) => {
+      async ({ chatId, id, action, evicted, conflictId }) => {
+        const { rememberRecentMessageContentEdit } = await import("/src/hooks/use-chats.ts" as string);
+        rememberRecentMessageContentEdit(chatId, evicted, "First.", 0);
+        rememberRecentMessageContentEdit(chatId, conflictId, "Local edit.", 0);
         const { queryClient } = await import("/src/lib/query-client.ts" as string);
         const { chatKeys } = await import("/src/lib/chat-keys.ts" as string);
         const key = chatKeys.messages(chatId);
@@ -554,7 +564,7 @@ async function checkGroupAutoplay(
         const rows = queryClient
           .getQueryData(key)
           .pages.flat()
-          .filter((row: { id: string }) => row.id !== "removed" && row.id !== evicted);
+          .filter((row: { id: string }) => row.id !== "removed" && row.id !== evicted && row.id !== conflictId);
         queryClient.setQueryData(key, { pages: [rows], pageParams: [undefined] });
         const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
         const state = useChatStore.getState();
@@ -564,10 +574,12 @@ async function checkGroupAutoplay(
         state.setStreaming(true, chatId);
         await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       },
-      { chatId: chat.id, id: b.id, action, evicted: first.id },
+      { chatId: chat.id, id: b.id, action, evicted: first.id, conflictId: conflicting.id },
     );
     await queue("new-b", b.id, "Second.");
+    const confirmation = page.waitForResponse(`**/api/chats/${chat.id}/messages/${conflicting.id}`);
     release();
+    expect((await confirmation).ok()).toBeTruthy();
     await expect.poll(() => spoken).toEqual(["aria-voice: Listen.", "aria-voice: First.", "bram-voice: Second."]);
   } finally {
     release();

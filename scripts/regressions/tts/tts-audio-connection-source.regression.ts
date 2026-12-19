@@ -267,7 +267,7 @@ try {
     const before = providerRequests.length;
     const response = await app.inject({
       method: "POST",
-      url: "/api/tts/speak",
+      url: payload.campaignNarratorSource ? "/api/tts/campaign/speak" : "/api/tts/speak",
       payload: { text: "Rain.", ...payload },
     });
     assert.equal(response.statusCode, 200, response.body);
@@ -297,12 +297,13 @@ try {
     const before = providerRequests.length;
     const response = await app.inject({
       method: "POST",
-      url: "/api/tts/speak",
+      url: "/api/tts/campaign/speak",
       payload: { text: "Rain.", ...payload },
     });
     assert.equal(response.statusCode, status);
     assert.equal(providerRequests.length, before, "a stale campaign request never reaches a voice service");
   };
+  await refused({ narrator: true, voice: campaign.voice }, 400);
   await db
     .update(apiConnections)
     .set({ profileImportReviewRequired: "true" })

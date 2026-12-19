@@ -724,8 +724,12 @@ test("GM voice in the Journal previews and changes the narrator on the narrator'
     }> = [];
     let releaseEmber!: () => void;
     const pendingEmber = new Promise<void>((resolve) => (releaseEmber = resolve));
-    await page.route("**/api/tts/speak", async (route) => {
-      spoken.push(route.request().postDataJSON());
+    await page.route(/\/api\/tts\/(campaign\/)?speak$/, async (route) => {
+      const body = route.request().postDataJSON();
+      expect(new URL(route.request().url()).pathname).toBe(
+        body.campaignNarratorSource ? "/api/tts/campaign/speak" : "/api/tts/speak",
+      );
+      spoken.push(body);
       if (spoken.length === 1) await pendingEmber;
       return route.fulfill({
         contentType: "audio/wav",
@@ -767,7 +771,7 @@ test("GM voice in the Journal previews and changes the narrator on the narrator'
     await journal.getByRole("button", { name: "GM voice: ember" }).click();
     await chooseVoice("nova");
     // Changing the narrator cancels the queued play. The finished clip is still reusable on demand.
-    const finished = page.waitForResponse("**/api/tts/speak");
+    const finished = page.waitForResponse("**/api/tts/campaign/speak");
     releaseEmber();
     await (await finished).finished();
     await chooseVoice("ember");

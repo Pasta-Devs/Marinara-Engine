@@ -484,8 +484,10 @@ export function createGameSetup(db: DB, getActiveGenerations: () => Map<string, 
     }
 
     const hydratedUpdates = await buildHydratedGameMeta(chatId, updates);
+    // The Journal may have changed or reset the GM voice during setup. Leave it to the queued chat metadata.
+    delete hydratedUpdates.gameGmVoice;
     args.beforeSave?.();
-    await createChatsStorage(db).updateMetadata(chatId, hydratedUpdates);
+    await createChatsStorage(db).patchMetadata(chatId, hydratedUpdates);
 
     return {
       setup: setupData,
