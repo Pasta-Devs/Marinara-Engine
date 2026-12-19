@@ -1,6 +1,6 @@
 {
   "language": "ru",
-  "sourceCommit": "200ec379978789915ac6d8fe5b5b7aa05f42cffc",
+  "sourceCommit": "9f07720d96287a8a5ff4dfea8953b330b760db23",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -169,8 +169,8 @@
     },
     {
       "path": "chats/connected-chats.md",
-      "sha256": "fc86c3c76ea12ddb44ab0e78c45931d946bd8d2f8fa409ea0cc3eefcff9f3e0a",
-      "bytes": 28383
+      "sha256": "56ebdf6e45e647730b2e5ff2a34973daeb1a3eb04dc59d4adfff4edd074c02c3",
+      "bytes": 31241
     },
     {
       "path": "chats/export-import.md",
