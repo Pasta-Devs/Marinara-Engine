@@ -23,6 +23,7 @@ import {
   type ChatSettingsFindSection,
   type ChatSettingsMode,
 } from "./chat-settings-find-catalog";
+import { useChat } from "../../hooks/use-chats";
 import { REDUCED_MOTION_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 import { IS_LITE_BUILD } from "../../lib/build-flags";
 
@@ -269,8 +270,15 @@ const CHIP_ICON_BUTTON_CLASS =
   "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] disabled:opacity-30 max-md:h-9 max-md:w-9";
 
 /** The search field and, under it, the sections pinned to Quick Access. */
-export function ChatSettingsFind({ mode }: { mode: ChatSettingsMode }) {
+export function ChatSettingsFind({
+  mode,
+  connectedChatId,
+}: {
+  mode: ChatSettingsMode;
+  connectedChatId: string | null | undefined;
+}) {
   const { t } = useTranslation();
+  const linkedGame = useChat(connectedChatId ?? null).data?.mode === "game";
   const sections = useChatSettingsSectionRegistry((state) => state.sections);
   const pinnedIds = useUIStore((state) => state.chatSettingsQuickAccess);
   const toggleQuickAccess = useUIStore((state) => state.toggleChatSettingsQuickAccess);
@@ -284,8 +292,10 @@ export function ChatSettingsFind({ mode }: { mode: ChatSettingsMode }) {
 
   const results = useMemo(
     () =>
-      searching ? searchChatSettings(query, inPageOrder(sections), (key) => t(key), { mode, lite: IS_LITE_BUILD }) : [],
-    [mode, query, searching, sections, t],
+      searching
+        ? searchChatSettings(query, inPageOrder(sections), (key) => t(key), { mode, linkedGame, lite: IS_LITE_BUILD })
+        : [],
+    [linkedGame, mode, query, searching, sections, t],
   );
   // Only the pinned sections this chat shows, in the pinned order.
   const quickAccess = pinnedIds.flatMap((id) => sections.find((section) => section.id === id) ?? []);

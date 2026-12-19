@@ -913,6 +913,7 @@ import {
 import { applyPromptPatchOperations } from "./prompt-patch-runtime.js";
 import {
   applyAgentResultEffect,
+  loadTrackerChatCards,
   personaWardrobeOwner,
   type BackgroundEffectTarget,
   type TrackerEffectTarget,
@@ -4876,7 +4877,7 @@ export function createGenerationRunner(
           }
 
           // Build the context injection (last user-role message before generation)
-          // "Follow roleplay time" (#10811), only while the link still resolves; a shared multiplayer room has none.
+          // "Roleplay counts as time together" (#10811), only while the link still resolves; a multiplayer room has none.
           const followsStoryTime = !roomPolicy && (await resolveStoryClockSource(chat, chatMeta, chats)) !== null;
           const contextBlock = buildConversationCurrentContextBlock({
             nowInstant,
@@ -6850,11 +6851,19 @@ export function createGenerationRunner(
         );
         // ponytail: bounded to 100 committed snapshots per turn to avoid full-chat scans; add a per-chat character
         // history index if returning characters absent >100 turns need older saved fields restored.
+        const loadInactiveTrackerCards = () =>
+          loadCharacterPromptInfo({
+            chars,
+            characterIds: allCharacterIds.filter((id) => !characterIds.includes(id)),
+            chatMode,
+            chatId: input.chatId,
+          });
         const characterTrackerHistory = resolvedAgents.some(
           (agent) => agent.type === "character-tracker" || resolveAgentResultType(agent) === "character_tracker_update",
         )
           ? collectLatestTrackerCharacterHistory(
               await gameStateStore.getRecent(input.chatId, 100, latestGameState?.createdAt),
+              await loadTrackerChatCards(charInfo, loadInactiveTrackerCards, "generate"),
             )
           : [];
         const visibleHistorySnapshot =
@@ -15627,13 +15636,7 @@ export function createGenerationRunner(
               emitGameStatePatch: (patch) => sendSseEvent(reply, { type: "game_state_patch", data: patch }),
               characters: {
                 cards: charInfo,
-                loadInactiveCards: () =>
-                  loadCharacterPromptInfo({
-                    chars,
-                    characterIds: allCharacterIds.filter((id) => !characterIds.includes(id)),
-                    chatMode,
-                    chatId: input.chatId,
-                  }),
+                loadInactiveCards: loadInactiveTrackerCards,
                 history: characterTrackerHistory,
                 gameNpcs: Array.isArray(chatMeta.gameNpcs) ? (chatMeta.gameNpcs as GameNpc[]) : [],
                 settings: characterTrackerSettings,

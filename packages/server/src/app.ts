@@ -27,6 +27,7 @@ import { sweepAbandonedGeneratedImages } from "./platform/generated-image-stagin
 import { createLibraryFoldersStorage } from "./services/storage/library-folders.storage.js";
 import { reconcileCardLibraryFolders } from "./platform/card-folder-moves.js";
 import { moveSummaryEntriesOutOfChatRows } from "./db/summary-entries-migration.js";
+import { saveLinkedRoleplayChoices } from "./db/linked-roleplay-in-story-migration.js";
 import { migrateCharacterExtendedDescriptionsToLorebooks } from "./services/lorebook/extended-descriptions-migration.js";
 import { migrateTtsSettingsToAudioConnection } from "./services/connections/tts-audio-connection-migration.js";
 import { migrateGenerativeAudioConnections } from "./services/connections/generative-audio-connection-migration.js";
@@ -251,6 +252,12 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     await startup.phase("migrate.summary-entries", () => moveSummaryEntriesOutOfChatRows(db));
   } catch (error) {
     app.log.warn(error, "Moving chat summary entries did not complete; it will retry next startup");
+  }
+  try {
+    // Links between a Roleplay and a Conversation from before they had their own choice (#11192).
+    await startup.phase("migrate.linked-roleplay-in-story", () => saveLinkedRoleplayChoices(db));
+  } catch (error) {
+    app.log.warn(error, "Saving the choice of older Roleplay links did not complete; it will retry next startup");
   }
   try {
     await startup.phase("migrate.tts-audio", () => migrateTtsSettingsToAudioConnection(db));

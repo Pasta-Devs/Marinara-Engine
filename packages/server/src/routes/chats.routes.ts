@@ -117,6 +117,11 @@ import { filterRelevantLorebooks } from "../services/lorebook/index.js";
 import { clearChatActivity, recordUserReaction } from "../services/conversation/autonomous.service.js";
 import { storyChatIdOf } from "../services/conversation/story-link.js";
 import { startStoryTexts } from "../services/conversation/story-texts.js";
+import { storyLinkOf } from "../services/conversation/story-link.js";
+import {
+  LINKED_ROLEPLAY_IN_STORY_KEY,
+  isRoleplayConversationLink,
+} from "../services/conversation/roleplay-dm-thread.js";
 import {
   assertRoomRepliesRemovable,
   assertSoloGameSettled,
@@ -1182,6 +1187,12 @@ export async function chatsRoutes(app: FastifyInstance) {
     ) {
       return reply.status(400).send({ error: "conversationFollowRoleplayTime must be a boolean" });
     }
+    if (
+      Object.prototype.hasOwnProperty.call(incoming, LINKED_ROLEPLAY_IN_STORY_KEY) &&
+      typeof incoming[LINKED_ROLEPLAY_IN_STORY_KEY] !== "boolean"
+    ) {
+      return reply.status(400).send({ error: `${LINKED_ROLEPLAY_IN_STORY_KEY} must be a boolean` });
+    }
     // Before this chat's queue: it may write to the linked Roleplay.
     const linked = chat.connectedChatId ? await storage.getById(chat.connectedChatId) : null;
     if (linked) {
@@ -1489,14 +1500,16 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (req.params.id === targetChatId) {
       return reply.status(400).send({ error: "Cannot connect a chat to itself" });
     }
-    await startStoryTexts({
-      before: [chat, target],
-      after: [
-        { ...chat, connectedChatId: target.id },
-        { ...target, connectedChatId: chat.id },
-      ],
-      chats: storage,
-    });
+    const conversation = [chat, target].find((row) => row.mode === "conversation");
+    const roleplay = [chat, target].find((row) => row.mode === "roleplay");
+    // Connecting two chats that are already linked changes nothing, so their choice stays.
+    if (conversation && roleplay && !isRoleplayConversationLink(roleplay, conversation)) {
+      // A new link starts out of character (#11192). A private chat this Roleplay opened was part of its story before,
+      // so linking the two keeps it there.
+      const link = storyLinkOf(conversation);
+      const inStory = link?.kind === "private" && link.storyChatId === roleplay.id;
+      await storage.patchMetadata(conversation.id, { [LINKED_ROLEPLAY_IN_STORY_KEY]: inStory });
+    }
     await storage.connectChats(req.params.id, targetChatId);
     return { connected: true, chatId: req.params.id, targetChatId };
   });

@@ -71,7 +71,8 @@ import {
   resolveMemoryRecallEmbeddingSource,
 } from "../../memory-recall-embedding.js";
 import { createGameStateStorage } from "../../storage/game-state.storage.js";
-import { normalizeCharacterRpgStats } from "../character-prompt-context.js";
+import { loadCharacterPromptInfo, normalizeCharacterRpgStats } from "../character-prompt-context.js";
+import { loadTrackerChatCards } from "../agent-result-effects/index.js";
 import { createLorebooksStorage } from "../../storage/lorebooks.storage.js";
 import { normalizeGenerationReplay } from "../../../routes/generate/generation-replay.js";
 import { createAgentLorebookTriggerResolver } from "../agent-lorebook-triggers.js";
@@ -574,6 +575,17 @@ export async function buildRetryAgentContext(args: {
     resolvedAgents.some((agent) => resolveAgentResultType(agent) === "character_tracker_update")
       ? collectLatestTrackerCharacterHistory(
           await gameStateStore.getRecent(chatId, 100, retryVisibleHistorySnapshot?.createdAt),
+          await loadTrackerChatCards(
+            charInfo,
+            () =>
+              loadCharacterPromptInfo({
+                chars,
+                characterIds: allCharacterIds.filter((id) => !availableCharacterIds.includes(id)),
+                chatMode: chat.mode,
+                chatId,
+              }),
+            "retry",
+          ),
         )
       : [];
   const retryOwnerSpatialProjection = retryVisibleAnchor
