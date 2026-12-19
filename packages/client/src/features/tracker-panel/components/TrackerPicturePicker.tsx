@@ -158,7 +158,7 @@ export function TrackerPicturePicker({
         </Button>
       </div>
     );
-  } else if (count === 0) {
+  } else if (count === 0 && !(source === "gallery" && gallery.hasNextPage)) {
     results = (
       <EmptyState
         icon={<ImageOff size="1.25rem" className="text-[var(--muted-foreground)]" />}
