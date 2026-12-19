@@ -398,6 +398,7 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     expect(await savedPicture()).toBe("group");
     await untilUploaded(() => setReloading(false));
     await expect.poll(savedPicture).toBe("other");
+    expect(uploads).toBe(3);
 
     await open();
     const chooser = page.waitForEvent("filechooser");

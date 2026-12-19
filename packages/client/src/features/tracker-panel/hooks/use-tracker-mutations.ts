@@ -293,6 +293,8 @@ export function useTrackerMutations({
           await earlierSave;
           await trackerReloadEnd();
           const dataUrl = await readBlobAsDataUrl(await readPicture());
+          // A reload that began during the read can make this pick stale, and the upload replaces the old file.
+          await trackerReloadEnd();
           if (sharedPortraitActionTokenByKey.get(actionKey) !== uploadToken) return;
           if (!matchesSnapshotTarget(targetSnapshot)) return;
           const response = await api.post<{ avatarPath: string }>(`/avatars/npc/${activeChatId}`, {
