@@ -1408,11 +1408,11 @@ Uma magia inventada, Wail, que põe uma quantidade diferente de dread em cada re
 }
 ```
 
-Um sucesso crítico não põe nada. A mesma condição pode ser listada mais de uma vez quando toda entrada diz o seu `on`, e nenhuma faixa pode ser nomeada duas vezes.
+Um sucesso crítico não põe nada. A mesma condição pode ser listada mais de uma vez quando toda entrada diz o seu `on`, e nenhuma faixa pode ser nomeada duas vezes para a mesma condição.
 
 #### Fora de uma luta
 
-- **Na ficha.** O número é salvo com a condição, e uma luta começa do número que a ficha guarda. Uma condição que faz contagem regressiva a cada turno, como dread, acaba com a luta, como tudo que tem um relógio de rodadas. Uma sem `decreases` mantém o número depois dela.
+- **Na ficha.** O número é salvo com a condição, e uma luta começa do número que a ficha guarda. Uma condição que faz contagem regressiva a cada turno, como dread, acaba com a luta, como tudo que tem um relógio de rodadas. Uma sem `decreases` e sem relógio de rodadas mantém o número depois dela.
 - **O Game Master** define o número com `[sheet: who="Name" op="condition" condition="Dread" state="on" value="2"]`. Ao contrário de uma magia, isso define o número exatamente, então também pode baixá-lo. Numa condição sem `value`, o `value` do comando é ignorado e ele funciona como antes.
 - **A tela da ficha** dá a uma condição com valor um número para subir ou baixar.
 - **Testes fora de uma luta** leem as mesmas penalidades e a mesma regra dos tipos.

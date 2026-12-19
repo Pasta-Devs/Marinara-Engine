@@ -449,8 +449,8 @@
     },
     {
       "path": "extending/ruleset-combat.md",
-      "sha256": "680c2fb051466ca4ca1696801de31bb28ec7770568e8f8dcab0e39be7e94b090",
-      "bytes": 177554
+      "sha256": "1b9bc843600785f71c55040389905444ebba1e3f1ff83e6c3440daf5205c16b2",
+      "bytes": 177593
     },
     {
       "path": "extending/ruleset-items.md",

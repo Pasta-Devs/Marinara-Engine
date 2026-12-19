@@ -1411,11 +1411,11 @@ Un sort inventé, Wail, qui applique un nombre de dread différent à chaque ré
 }
 ```
 
-Une réussite critique n'applique rien. Le même état peut être listé plusieurs fois quand chaque entrée dit son `on`, et aucune bande ne peut être nommée deux fois.
+Une réussite critique n'applique rien. Le même état peut être listé plusieurs fois quand chaque entrée dit son `on`, et aucune bande ne peut être nommée deux fois pour un même état.
 
 #### Hors d'un combat
 
-- **Sur la fiche.** Le nombre est enregistré avec l'état, et un combat part du nombre que tient la fiche. Un état qui décompte à chaque tour, comme dread, se termine avec le combat, comme tout ce qui a une horloge de rounds. Un état sans `decreases` garde ensuite son nombre.
+- **Sur la fiche.** Le nombre est enregistré avec l'état, et un combat part du nombre que tient la fiche. Un état qui décompte à chaque tour, comme dread, se termine avec le combat, comme tout ce qui a une horloge de rounds. Un état sans `decreases` ni horloge de rounds garde ensuite son nombre.
 - **Le Game Master** fixe le nombre avec `[sheet: who="Name" op="condition" condition="Dread" state="on" value="2"]`. Contrairement à un sort, cela fixe exactement le nombre, il peut donc aussi l'abaisser. Sur un état sans `value`, le `value` de la commande est ignoré et elle fonctionne comme avant.
 - **L'écran de fiche** donne à un état avec une valeur un nombre à augmenter ou diminuer.
 - **Les tests hors d'un combat** lisent les mêmes pénalités et la même règle pour les genres.

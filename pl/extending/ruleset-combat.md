@@ -1419,11 +1419,11 @@ Wymyślone zaklęcie Wail, które przy każdym wyniku nakłada inną liczbę dre
 }
 ```
 
-Krytyczny sukces niczego nie nakłada. Ten sam stan może być wymieniony więcej niż raz, jeśli każdy wpis podaje swoje `on`, a żaden przedział nie może wystąpić dwa razy.
+Krytyczny sukces niczego nie nakłada. Ten sam stan może być wymieniony więcej niż raz, jeśli każdy wpis podaje swoje `on`, a dla tego samego stanu żaden przedział nie może wystąpić dwa razy.
 
 #### Poza walką
 
-- **Na karcie.** Liczba jest zapisywana razem ze stanem, a walka zaczyna się od liczby, którą trzyma karta. Stan, który odlicza się co turę, jak dread, kończy się wraz z walką, tak jak wszystko, co ma zegar rund. Stan bez `decreases` zachowuje swoją liczbę po niej.
+- **Na karcie.** Liczba jest zapisywana razem ze stanem, a walka zaczyna się od liczby, którą trzyma karta. Stan, który odlicza się co turę, jak dread, kończy się wraz z walką, tak jak wszystko, co ma zegar rund. Stan, który nie ma ani `decreases`, ani zegara rund, zachowuje swoją liczbę po niej.
 - **Mistrz Gry** ustawia liczbę poleceniem `[sheet: who="Name" op="condition" condition="Dread" state="on" value="2"]`. W przeciwieństwie do zaklęcia ustawia liczbę dokładnie, więc może ją też obniżyć. Przy stanie bez `value` `value` polecenia jest ignorowane i polecenie działa jak dotąd.
 - **Ekran karty** daje stanowi z wartością liczbę do zwiększania i zmniejszania.
 - **Testy poza walką** odczytują te same kary i tę samą regułę rodzajów.

@@ -1413,11 +1413,11 @@ Un conjuro inventado, Wail, que aplica un número distinto de dread en cada resu
 }
 ```
 
-Un éxito crítico no aplica nada. El mismo estado puede aparecer más de una vez cuando cada entrada indica su `on`, y ninguna franja puede nombrarse dos veces.
+Un éxito crítico no aplica nada. El mismo estado puede aparecer más de una vez cuando cada entrada indica su `on`, y ninguna franja puede nombrarse dos veces para un mismo estado.
 
 #### Fuera de un combate
 
-- **En la ficha.** El número se guarda con el estado, y un combate empieza con el número que tiene la ficha. Un estado que baja cada turno, como dread, termina con el combate, igual que cualquiera con reloj de rondas. Uno sin `decreases` conserva su número después.
+- **En la ficha.** El número se guarda con el estado, y un combate empieza con el número que tiene la ficha. Un estado que baja cada turno, como dread, termina con el combate, igual que cualquiera con reloj de rondas. Uno sin `decreases` ni reloj de rondas conserva su número después.
 - **El Game Master** fija el número con `[sheet: who="Name" op="condition" condition="Dread" state="on" value="2"]`. A diferencia de un conjuro, eso fija el número exactamente, así que también puede bajarlo. En un estado sin `value`, el `value` del comando se ignora y funciona como antes.
 - **La pantalla de la ficha** da a un estado con valor un número que subir o bajar.
 - **Las pruebas fuera de un combate** leen las mismas penalizaciones y la misma regla de las clases.

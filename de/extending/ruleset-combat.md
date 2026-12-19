@@ -1413,11 +1413,11 @@ Ein erfundener Zauber, Wail, der bei jedem Ergebnis eine andere Zahl dread aufer
 }
 ```
 
-Ein kritischer Erfolg legt nichts auf. Derselbe Zustand darf mehrfach aufgeführt werden, wenn jeder Eintrag sein `on` nennt, und kein Bereich darf zweimal genannt werden.
+Ein kritischer Erfolg legt nichts auf. Derselbe Zustand darf mehrfach aufgeführt werden, wenn jeder Eintrag sein `on` nennt, und für denselben Zustand darf kein Bereich zweimal genannt werden.
 
 #### Außerhalb eines Kampfes
 
-- **Auf dem Bogen.** Die Zahl wird mit dem Zustand gespeichert, und ein Kampf beginnt mit der Zahl, die der Bogen hält. Ein Zustand, der jeden Zug herunterzählt, wie dread es tut, endet mit dem Kampf, wie alles mit einer Rundenuhr. Einer ohne `decreases` behält danach seine Zahl.
+- **Auf dem Bogen.** Die Zahl wird mit dem Zustand gespeichert, und ein Kampf beginnt mit der Zahl, die der Bogen hält. Ein Zustand, der jeden Zug herunterzählt, wie dread es tut, endet mit dem Kampf, wie alles mit einer Rundenuhr. Einer, der weder `decreases` noch eine Rundenuhr hat, behält danach seine Zahl.
 - **Der Game Master** setzt die Zahl mit `[sheet: who="Name" op="condition" condition="Dread" state="on" value="2"]`. Anders als ein Zauber setzt das die Zahl genau, es kann sie also auch senken. Bei einem Zustand ohne `value` wird das `value` des Befehls ignoriert, und er funktioniert wie bisher.
 - **Der Bogenbildschirm** gibt einem Zustand mit einem Wert eine Zahl zum Erhöhen oder Senken.
 - **Proben außerhalb eines Kampfes** lesen dieselben Abzüge und dieselbe Regel für Arten.
