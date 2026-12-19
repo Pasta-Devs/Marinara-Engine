@@ -1,6 +1,6 @@
 {
   "language": "de",
-  "sourceCommit": "fcd4c0c8c3983ce27be858e6f2e4bdce7e5db105",
+  "sourceCommit": "200ec379978789915ac6d8fe5b5b7aa05f42cffc",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -289,8 +289,8 @@
     },
     {
       "path": "conversation/selfies.md",
-      "sha256": "a7f391cdfe885957c085a12eb0570d8601a8c5b1f8e0a1c91dad958b31f2d4ad",
-      "bytes": 14521
+      "sha256": "6a96260b5a5949ccfb6ccd3ef0aaf68d92b13bc9db8cb97944da0a7893d1f763",
+      "bytes": 15089
     },
     {
       "path": "conversation/table-games.md",
