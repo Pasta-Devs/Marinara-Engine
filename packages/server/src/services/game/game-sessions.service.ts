@@ -30,7 +30,11 @@ import {
   gameRouteUpdateCampaignProgressionSchema,
 } from "@marinara-engine/shared";
 import { withWorldLock, loadGameWorld } from "./game-world.service.js";
-import { createChatsStorage, METADATA_WRITE_ORDINALS_KEY } from "../storage/chats.storage.js";
+import {
+  createChatsStorage,
+  METADATA_WRITE_ORDINALS_KEY,
+  withChatMetadataPatchQueue,
+} from "../storage/chats.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import {
   parseMeta,
@@ -155,16 +159,14 @@ export function createGameSessions(
           currentSessionNumber !== ((prevMeta.gameSessionNumber as number) || 0) ||
           summaries.length !== (((prevMeta.gamePreviousSessionSummaries as SessionSummary[]) || []).length ?? 0)
         ) {
-          await chats.updateMetadata(latestSession.id, {
-            ...prevMeta,
+          await chats.patchMetadata(latestSession.id, {
             gameSessionNumber: currentSessionNumber,
             gamePreviousSessionSummaries: summaries,
             ...(carriedSetupConfig ? { gameSetupConfig: carriedSetupConfig } : {}),
             gamePartyCharacterIds: carriedPartyIds,
           });
         } else if (carriedSetupConfig) {
-          await chats.updateMetadata(latestSession.id, {
-            ...prevMeta,
+          await chats.patchMetadata(latestSession.id, {
             gameSetupConfig: carriedSetupConfig,
             gamePartyCharacterIds: carriedPartyIds,
           });
@@ -351,7 +353,7 @@ export function createGameSessions(
         });
         if (!newChat) throw new Error("Failed to create new session chat");
 
-        const updatedNewMeta = {
+        const updatedNewMeta: Record<string, unknown> = {
           ...parseMeta(newChat.metadata),
           ...sessionMeta,
           ...(carriedInventory.length > 0 ? { gameInventory: carriedInventory } : {}),
@@ -394,7 +396,15 @@ export function createGameSessions(
             await worldSnapshots.setFold(newChat.id, worldFold(sessionWorld, sessionLedger));
           }
         }
-        await chats.updateMetadata(newChat.id, updatedNewMeta);
+        // The Journal can change the GM voice or reset it to null during the recap.
+        // Serialize the handoff with those edits. The room coordinator already holds the source queue.
+        const saveSessionMetadata = async () => {
+          const previousChat = await chats.getById(latestSession.id);
+          if (previousChat) updatedNewMeta.gameGmVoice = parseMeta(previousChat.metadata).gameGmVoice;
+          await chats.updateMetadata(newChat.id, updatedNewMeta);
+        };
+        if (lobby) await saveSessionMetadata();
+        else await withChatMetadataPatchQueue(latestSession.id, saveSessionMetadata);
 
         if (recapText) {
           try {

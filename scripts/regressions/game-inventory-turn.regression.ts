@@ -406,6 +406,33 @@ try {
     assert.ok(CHAT_PRESET_EXCLUDED_METADATA_KEYS.includes("gameSoloOriginChatId"));
   }
 
+  // The Journal can change the GM voice or restore the global narrator while the recap is being written.
+  for (const voice of [null, { id: "nova", source: "storyteller" }]) {
+    const gameId = `recap-voice-${voice?.id ?? "reset"}`;
+    const previous = await chats.create({ name: "Recap", mode: "game", characterIds: [], groupId: gameId });
+    assert.ok(previous);
+    await chats.patchMetadata(previous.id, {
+      gameId,
+      gameSessionStatus: "concluded",
+      gamePreviousSessionSummaries: [{ summary: "The party reached the coast." }],
+      gameGmVoice: { id: "ember", source: "storyteller" },
+    });
+    reply = "Last time the party reached the coast.";
+    duringGeneration = async () => {
+      await chats.patchMetadata(previous.id, { gameGmVoice: voice });
+    };
+    const started = await app.inject({
+      method: "POST",
+      url: "/api/game/session/start",
+      payload: { gameId, connectionId: connection.id },
+    });
+    duringGeneration = undefined;
+    assert.equal(started.statusCode, 200, started.body);
+    assert.equal(started.json().recap, reply);
+    assert.deepEqual(JSON.parse((await chats.getById(previous.id))!.metadata).gameGmVoice, voice);
+    assert.deepEqual(JSON.parse(started.json().sessionChat.metadata).gameGmVoice, voice, "carry the latest GM voice");
+  }
+
   // ── A ruleset's items (#6795): the route and a turn read the game's ruleset ──
   {
     const ember = JSON.parse(
