@@ -144,7 +144,7 @@ Chat Summary 把较早的消息压缩成简短的回顾，也就是摘要条目�
 
 ### 显示选项
 
-- **Summary headers & present range**：在回复提示词中为每条摘要标明消息范围、时间范围和标题，例如 `Messages #40–#55 · Day 3 — The harbor`，并说明提示词完整发送了哪些消息。默认关闭。它适用于所有 Roleplay 聊天，直到你在某个聊天里单独修改。之后，**Save as default** 会把该聊天的选择设为默认值，**Reset** 则恢复默认值。
+- **Summary headers & present range**：在回复提示词中为每条摘要标明消息范围、时间范围和标题，例如 `Messages #40–#55 · Day 3 — The harbor`，并说明提示词完整发送了哪些消息。这一行会连同追踪器数据一起放进紧挨在最新一条消息前面的 `<context>` 块，因为它每条消息都会变化。默认关闭。它适用于所有 Roleplay 聊天，直到你在某个聊天里单独修改。之后，**Save as default** 会把该聊天的选择设为默认值，**Reset** 则恢复默认值。
 - **Private notes**：让摘要保留只有部分角色知道的事实。默认关闭，**Save as default** 和 **Reset** 同上。见 [Private notes](#private-notes)。
 - **Hide summarised messages**：一旦有摘要覆盖了原始消息，就把它们隐藏。默认关闭。
 - **Recent message tail**：即使开启了隐藏，也保留这么多条最新消息可见。默认 10。从 0 起的任何整数都可以。设成 0 会隐藏整批被摘要的消息。数值越大，提示词越长，费用也越高。
@@ -178,6 +178,8 @@ Chat Summary 把较早的消息压缩成简短的回顾，也就是摘要条目�
 - **Older summaries** 设定一条回复最多可以回忆多少条较早的摘要。
 - **Relevance threshold** 会丢弃匹配度太低的回忆摘要。
 
+回复会在预设的 **Chat Summary** 小节里同时拿到这两类摘要，回忆出的排在前面。想把回忆出的摘要放到别处，比如聊天历史之后，就在预设里添加 **Older Summaries**(较早摘要) 标记。见[用 Older Summaries 移动回忆出的摘要](../prompts/presets.md#move-recalled-summaries-with-older-summaries)。
+
 为了拿摘要和对话作比较，Marinara 会把每条摘要转换成向量（嵌入），并随聊天一起保存。开启 Semantic retrieval 期间，每条摘要在保存或编辑后不久就会生成向量，不论它是你写的、Automatic Summary 生成的，还是由补生成或合并产生的。滑块下方，Chat Summary 会显示有多少条摘要已有向量，例如 `12/15 summaries vectorized`，以及由哪个嵌入模型生成：
 
 - **Vectorize N missing**(向量化缺失的 N 个条目) 会立即补上缺失的向量。在已有摘要的聊天里开启 Semantic retrieval 后用它。
@@ -193,7 +195,7 @@ Chat Summary 把较早的消息压缩成简短的回顾，也就是摘要条目�
 - **RECENT**(最新)：最新的几条摘要之一，Semantic retrieval 始终会保留。
 - **ALWAYS**(始终)：之所以发送，是因为 Semantic retrieval 已关闭，或已开启却无法做出选择（例如没有嵌入来源）。
 
-回忆出的摘要排在前面，然后是最新的摘要，顺序与提示词一致。每一行会显示它覆盖的消息，例如 `#12–#40`，并且对它的私密备注指明的每组角色，各显示一行 `Known only to …`。选择某一行即可阅读它的文本和备注。**Open**(打开) 会跳转到 Chat Summary 面板中的对应条目。
+回忆出的摘要排在前面，然后是最新的摘要。每一行会显示它覆盖的消息，例如 `#12–#40`，并且对它的私密备注指明的每组角色，各显示一行 `Known only to …`。选择某一行即可阅读它的文本和备注。**Open**(打开) 会跳转到 Chat Summary 面板中的对应条目。
 
 由旧版 Marinara 写出的回复没有这类记录。在下一条回复之前，Active Context 会显示每条回复都会带上的摘要，并把列表标为估计值；回忆出的摘要要等那条回复之后才会出现。开启 Advanced Memory 时，Active Context 只显示一行，而不是多行，因为每条回复该带上什么由 Advanced Memory 决定。
 
