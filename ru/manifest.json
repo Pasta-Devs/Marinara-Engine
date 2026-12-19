@@ -169,8 +169,8 @@
     },
     {
       "path": "chats/connected-chats.md",
-      "sha256": "804aae6ab8b73ad400a34d06832da287d0e077584371a73ee3c589ed62d26b49",
-      "bytes": 28363
+      "sha256": "fc86c3c76ea12ddb44ab0e78c45931d946bd8d2f8fa409ea0cc3eefcff9f3e0a",
+      "bytes": 28383
     },
     {
       "path": "chats/export-import.md",
