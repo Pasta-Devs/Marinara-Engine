@@ -7,6 +7,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { Select } from "../ui/Select";
+import { describedSelectOptions } from "../../lib/select-options";
 
 export const AGENT_SETTINGS_SURFACE_CLASS = "border border-[var(--border)] bg-[var(--secondary)]/70";
 
@@ -468,7 +469,7 @@ export function GamePromptTemplateSelect({
         <Select
           label={label}
           value={activeOption?.id ?? fallbackId}
-          options={options.map((option) => ({ value: option.id, label: option.name }))}
+          options={describedSelectOptions(options)}
           onChange={onChange}
           className="w-full rounded-md bg-[var(--secondary)] px-2 py-1.5 text-[0.6875rem] text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
         />

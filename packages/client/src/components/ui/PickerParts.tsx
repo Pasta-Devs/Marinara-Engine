@@ -437,7 +437,7 @@ export function PickRow({
         {isExcluded && <span className="sr-only">{t("ui.tagfilter.stateExcluded")}</span>}
         {(disabledReason ?? subtitle) && (
           // Two lines before it cuts off, so a short hint (a sort's keyboard tip) reads in full.
-          <span className="line-clamp-2 break-words text-[0.6875rem] leading-tight text-foreground/50">
+          <span className="line-clamp-2 break-words text-[0.6875rem] leading-snug text-foreground/65">
             {disabledReason ?? subtitle}
           </span>
         )}
