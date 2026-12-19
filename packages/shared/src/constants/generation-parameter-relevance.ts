@@ -1,5 +1,7 @@
+import { REASONING_EFFORT_LEVELS } from "../types/prompt.js";
 import {
   capabilityModelId,
+  supportsMinimalReasoningEffort,
   bareCapabilityModelId,
   hasFixedCompatibleSampling,
   lacksCompatibleReasoningEffort,
@@ -55,7 +57,7 @@ export type GenerationParameterKey =
   | "customThinkingTags"
   | "customParameters";
 
-export type StoredEffortLevel = "low" | "medium" | "high" | "xhigh" | "maximum";
+export type StoredEffortLevel = (typeof REASONING_EFFORT_LEVELS)[number];
 export type StoredVerbosityLevel = "low" | "medium" | "high";
 
 /** What a model accepts, as reported live by its provider. Every field is optional: absent means not reported. */
@@ -415,8 +417,6 @@ export function relevantGenerationParameters(context: GenerationParameterContext
   return new Set(ALL.filter((key) => !hidden.has(key)));
 }
 
-const STORED_EFFORT_LEVELS: StoredEffortLevel[] = ["low", "medium", "high", "xhigh", "maximum"];
-
 /**
  * The effort buttons to offer, named the way the provider names them.
  *
@@ -468,12 +468,16 @@ export function reasoningEffortChoices(
     return offWorks ? [off, ...levels] : levels;
   }
 
+  const levels =
+    context.selected === "minimal" || supportsMinimalReasoningEffort(provider, model)
+      ? REASONING_EFFORT_LEVELS
+      : REASONING_EFFORT_LEVELS.filter((level) => level !== "minimal");
   if (!provider) {
-    return [off, ...STORED_EFFORT_LEVELS.map((level) => ({ value: level, label: level }))];
+    return [off, ...levels.map((level) => ({ value: level, label: level }))];
   }
 
   const groups = new Map<string, StoredEffortLevel[]>();
-  for (const level of STORED_EFFORT_LEVELS) {
+  for (const level of levels) {
     const sent = resolveProviderReasoningEffort({ provider, model, reasoningEffort: level }) ?? level;
     const group = groups.get(sent) ?? [];
     group.push(level);

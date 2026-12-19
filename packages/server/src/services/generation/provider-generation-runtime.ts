@@ -4,6 +4,9 @@ import {
   normalizeThinkingTagPairs,
   resolveManagedGenerationParameters,
   resolveProviderReasoningEffort,
+  type ChatOptions,
+  type GenerationParameters,
+  type ProviderReasoningEffort,
   type GenerationParameterSendMap,
   type ManagedGenerationParameterDefinition,
   type ThinkingTagPair,
@@ -54,7 +57,7 @@ type GenerationParameterValues = {
   frequencyPenalty: number;
   presencePenalty: number;
   showThoughts: boolean;
-  reasoningEffort: "low" | "medium" | "high" | "xhigh" | "maximum" | null;
+  reasoningEffort: GenerationParameters["reasoningEffort"];
   verbosity: "low" | "medium" | "high" | null;
   serviceTier: "flex" | "priority" | null;
   assistantPrefill: string;
@@ -95,8 +98,8 @@ export type ResolvedGenerationParameters = GenerationParameterArgs["initial"] & 
   parameterSources: Record<string, string>;
   connectionParams: ReturnType<typeof parseStoredGenerationParameters>;
   chatParams: ReturnType<typeof parseStoredGenerationParameters>;
-  resolvedEffort: "low" | "medium" | "high" | "xhigh" | "max" | null;
-  providerReasoningEffort: "none" | "low" | "medium" | "high" | "xhigh" | "max" | undefined;
+  resolvedEffort: ProviderReasoningEffort;
+  providerReasoningEffort: ChatOptions["reasoningEffort"];
   enableThinking: boolean;
   isClaudeNoSampling: boolean;
   providerTopK: number | undefined;

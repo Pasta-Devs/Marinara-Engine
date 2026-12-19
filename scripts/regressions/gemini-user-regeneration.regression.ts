@@ -48,6 +48,7 @@ const provider = await startFakeProvider((request, response, raw) => {
 });
 const db = await getDB();
 const chats = createChatsStorage(db);
+const connections = createConnectionsStorage(db);
 const app = Fastify();
 app.decorate("db", db);
 await app.register(generateRoutes, { prefix: "/api/generate" });
@@ -85,10 +86,11 @@ try {
     ["google", "google", "gemini-4-carbon", true],
     ["google", "google", "gemini-4-hydrogen", true],
     ["google", "google", "gemini-4-neon", true],
+    ["google", "google", "gemini-helium", true],
     ["google", "google", "gemini-3.5-flash", true],
     ["openrouter", "openrouter.ai/api/v1", "meta-llama/llama-3.3-70b-instruct", false],
   ] as const) {
-    const connection = await createConnectionsStorage(db).create({
+    const connection = await connections.create({
       name: model,
       provider: providerName,
       baseUrl: `${base}/${path}`,
@@ -98,6 +100,8 @@ try {
       maxTokensOverride: 512,
     });
     assert(connection);
+    if (model === "gemini-helium")
+      await connections.updateDefaultParameters(connection.id, { reasoningEffort: "minimal" });
     for (const [mode, strict, guided] of [
       ["roleplay", true, false],
       ["roleplay", true, true],
@@ -141,6 +145,13 @@ try {
             text: turn.parts.map((part: any) => part.text).join(""),
           }))
         : body.messages.map((message: any) => ({ role: message.role, text: message.content }));
+      if (model === "gemini-helium") {
+        assert.deepEqual(
+          body.generationConfig.thinkingConfig,
+          { thinkingLevel: "minimal", includeThoughts: true },
+          label,
+        );
+      }
       const sent = JSON.stringify(body);
       if (gemini) {
         const last = turns.at(-1)!;

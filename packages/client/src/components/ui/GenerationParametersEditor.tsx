@@ -6,6 +6,7 @@ import {
   customRequestHeadersSchema,
   normalizeThinkingTagPairs,
   reasoningEffortChoices,
+  reasoningEffortSchema,
   relevantGenerationParameters,
   verbosityChoices,
   type GenerationParameterChoice,
@@ -164,16 +165,8 @@ export function parseEditableGenerationParameters(raw: unknown): EditableGenerat
   if (typeof source.minP === "number") next.minP = source.minP;
   if (typeof source.frequencyPenalty === "number") next.frequencyPenalty = source.frequencyPenalty;
   if (typeof source.presencePenalty === "number") next.presencePenalty = source.presencePenalty;
-  if (
-    source.reasoningEffort === null ||
-    source.reasoningEffort === "low" ||
-    source.reasoningEffort === "medium" ||
-    source.reasoningEffort === "high" ||
-    source.reasoningEffort === "xhigh" ||
-    source.reasoningEffort === "maximum"
-  ) {
-    next.reasoningEffort = source.reasoningEffort;
-  }
+  const effort = reasoningEffortSchema.safeParse(source.reasoningEffort);
+  if (effort.success) next.reasoningEffort = effort.data;
   if (
     source.verbosity === null ||
     source.verbosity === "low" ||

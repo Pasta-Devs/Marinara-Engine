@@ -131,7 +131,7 @@ try {
     topK: number;
     frequencyPenalty: number;
     presencePenalty: number;
-    reasoningEffort: "low" | "medium" | "high" | "xhigh" | "maximum" | null;
+    reasoningEffort: "minimal" | "low" | "medium" | "high" | "xhigh" | "maximum" | null;
     verbosity: string;
     serviceTier: string;
   };
@@ -260,6 +260,7 @@ try {
         "google/gemini-4-carbon",
         "google/gemini-4-hydrogen",
         "google/gemini-4-neon",
+        "google/gemini-helium",
         "google/gemini-3.8-flash",
       ],
       make: registry("openrouter", `${base}/openrouter.ai/api/v1`),
@@ -385,6 +386,7 @@ try {
         "gemini-4-carbon",
         "gemini-4-hydrogen",
         "gemini-4-neon",
+        "gemini-helium",
         "gemini-3.6-flash",
         "gemini-3.5-flash-lite",
         "gemini-2.0-flash",
@@ -402,6 +404,7 @@ try {
         "gemini-4-argon",
         "gemini-4-carbon",
         "gemini-4-neon",
+        "gemini-helium",
         "gemini-3.8-flash",
         "gemini-unknown",
       ],
@@ -728,9 +731,10 @@ try {
     "xhigh",
   );
 
-  // OpenRouter lists xhigh for Gemini 4 Hydrogen and Neon (not Argon or Carbon), so the panel offers it and sends it.
+  // OpenRouter lists xhigh for Helium, Hydrogen and Neon. Carbon stops at high.
   for (const [model, top] of [
     ["google/gemini-4-neon", "xhigh"],
+    ["google/gemini-helium", "xhigh"],
     ["google/gemini-4-hydrogen", "xhigh"],
     ["google/gemini-4-carbon", "high"],
   ] as const) {
@@ -739,7 +743,9 @@ try {
       top,
       `OpenRouter ${model} tops out at ${top}`,
     );
-    for (const level of ["xhigh", "maximum"] as const) {
+    const levels =
+      model === "google/gemini-helium" ? (["minimal", "xhigh", "maximum"] as const) : (["xhigh", "maximum"] as const);
+    for (const level of levels) {
       const body = JSON.parse(
         await capture(
           registry("openrouter", `${base}/openrouter.ai/api/v1`),
@@ -759,7 +765,8 @@ try {
           false,
         ),
       );
-      assert.equal(body.reasoning?.effort, top, `OpenRouter ${model} sends ${top} for ${level}`);
+      const expected = level === "minimal" ? level : top;
+      assert.equal(body.reasoning?.effort, expected, `OpenRouter ${model} sends ${expected} for ${level}`);
     }
   }
 
@@ -1052,6 +1059,32 @@ try {
   assert.equal(miniMaxOff.generation.reasoning?.reasoningEffort, "low");
   assert.ok(withThinkingHeadroom(4096, miniMaxOff.generation, miniMaxOff.enabledParameters) > 4096);
 
+  for (const [provider, model, defaultLevel] of [
+    ["google", "gemini-helium", "high"],
+    ["google_vertex", "gemini-helium", "high"],
+    ["openrouter", "google/gemini-helium", "medium"],
+  ] as const) {
+    const choices = reasoningEffortChoices({ provider, model });
+    assert.deepEqual(
+      choices.map(({ value }) => value),
+      ["minimal", "low", "medium", "high", "xhigh"],
+    );
+    assert.equal(resolveStoredChatOptions({ reasoningEffort: null }, provider, model).reasoningEffort, defaultLevel);
+    assert.equal(resolveStoredChatOptions({ reasoningEffort: "minimal" }, provider, model).reasoningEffort, "minimal");
+    const agent = resolveAgentConnectionParameters({
+      provider,
+      model,
+      defaultParameters: { reasoningEffort: "minimal" },
+    });
+    assert.equal(agent.generation.reasoning?.reasoningEffort, "minimal");
+    assert.equal(withThinkingHeadroom(4096, agent.generation, agent.enabledParameters), 5120);
+  }
+  assert.equal(
+    resolveStoredChatOptions({ reasoningEffort: "minimal" }, "google", "gemini-4-hydrogen").reasoningEffort,
+    "low",
+  );
+  assert.equal(resolveStoredChatOptions({ reasoningEffort: "minimal" }, "openai", "gpt-5.5").reasoningEffort, "low");
+
   // Hydrogen and Neon cannot turn thinking off either. Their default is high and they add xhigh, so the panel offers four
   // levels, a saved Off or no level sends high, and Max or Maximum sends xhigh on Google and Vertex.
   for (const [provider, model] of [
@@ -1172,7 +1205,12 @@ try {
   }
   // Aggregators list google/gemini-4-argon and -carbon too; the request leaves out what they ignore or reject (#7534).
   for (const provider of ["openrouter", "nanogpt"]) {
-    for (const model of ["google/gemini-4-argon", "google/gemini-4-carbon", "google/gemini-4-neon"]) {
+    for (const model of [
+      "google/gemini-4-argon",
+      "google/gemini-4-carbon",
+      "google/gemini-4-neon",
+      "google/gemini-helium",
+    ]) {
       const shown = relevantGenerationParameters({ provider, model, reasoningEffort: "high" });
       for (const key of ["temperature", "topP", "topK", "frequencyPenalty", "presencePenalty"] as const) {
         assert.ok(!shown.has(key), `${provider} ${model} must not offer ${key}`);
