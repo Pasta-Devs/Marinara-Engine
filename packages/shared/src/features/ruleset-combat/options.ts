@@ -16,6 +16,7 @@ import {
 import { rulesetEntryIcons } from "../rulesets/art-icons.js";
 import {
   rulesetAppliedValueRef,
+  type RulesetCallWhere,
   type RulesetCombat,
   type RulesetConditionAttaches,
   type RulesetDefinition,
@@ -134,6 +135,7 @@ import {
   rulesetMovementPurchasesAffordable,
   rulesetWithPurchasedMovement,
   rulesetModeRuleHolds,
+  RULESET_INDOOR_PLACES,
   rulesetCallWhereHolds,
   rulesetConditionLeft,
   rulesetIgnoredByCreature,
@@ -214,6 +216,7 @@ import type {
   RulesetCombatAgainst,
   RulesetConditionBonus,
   RulesetCombatAction,
+  RulesetCombatBoard,
   RulesetStatBlock,
   RulesetStatBlockAction,
   RulesetUnansweredBecause,
@@ -476,11 +479,50 @@ export function rulesetStartsAirborne(actor: Pick<RulesetStatBlock, "speeds" | "
   return !!actor.speeds?.fly && ((actor.speed ?? 0) <= 0 || !!actor.hover);
 }
 
+/** A roll or a target can survive the clamp after its healing or last condition is gone. */
+function hasBlockEffect(action: RulesetStatBlockAction, hasBoard: boolean): boolean {
+  const damage = action.damage;
+  if (
+    damage &&
+    [damage, ...(damage.plus ?? []), ...(damage.alternatives ?? [])].some(
+      (amount) => amount.count * amount.sides + amount.flat > 0,
+    )
+  )
+    return true;
+  return !!(
+    action.applies?.length ||
+    (action.save && (action.slaysOnFailedSave || action.dropsOnFailedSave)) ||
+    action.dismisses ||
+    action.calls ||
+    action.forms ||
+    action.zone ||
+    action.teleport ||
+    action.search ||
+    action.sheds ||
+    action.engulf ||
+    (hasBoard && (action.move || action.ground || action.push || action.pull || action.draws || action.leapsOnto))
+  );
+}
+
 /** Can a clamped, newly invented opponent take a standalone turn action without first changing form or moving? */
-export function rulesetHasOpeningAction(combat: RulesetCombat, block: RulesetStatBlock, hasBoard: boolean): boolean {
+export function rulesetHasOpeningAction(
+  combat: RulesetCombat,
+  block: RulesetStatBlock,
+  place?: Pick<RulesetCombatBoard, "environment" | "light">,
+): boolean {
+  const hasBoard = !!place;
+  const indoors = !!place?.environment && RULESET_INDOOR_PLACES.includes(place.environment);
+  const canCall = (where?: RulesetCallWhere) =>
+    !(where?.indoors && !indoors) &&
+    !(where?.outdoors && indoors) &&
+    !where?.notLight?.some((light) => rulesetLightMatches(place?.light, light));
   return block.actions.some((action) => {
     if (action.onDeath || action.sequence || action.reaction || action.signature || action.lair) return false;
-    if (!actionDoesSomething(action) || action.dyingOnly || action.targetHolds || action.calls?.atCorpse) return false;
+    if (!actionDoesSomething(action) || !hasBlockEffect(action, hasBoard)) return false;
+    if (action.dyingOnly || action.targetHolds || action.calls?.atCorpse) return false;
+    if (action.calls?.options) {
+      if (!action.calls.options.some((option) => canCall(option.onlyWhere))) return false;
+    } else if (!canCall(action.calls?.onlyWhere)) return false;
     if (action.inShape && !action.inShape.includes("own")) return false;
     if (action.whileFlying && !rulesetStartsAirborne(block)) return false;
     if (action.teleport && !hasBoard && !action.teleport.leaves && !rulesetDoesMoreThanTeleport(action)) return false;

@@ -245,12 +245,16 @@ function started(input: {
   enemies: RulesetFightOpponent[];
   seed?: number;
   positioned?: boolean;
+  environment?: string;
+  time?: string;
   gm?: boolean;
 }): CombatDirectorState {
   const built = createRulesetFight({
     definition: input.definition,
     seed: input.seed ?? 7,
     positioned: input.positioned,
+    environment: input.environment,
+    time: input.time,
     party: input.party,
     enemies: input.enemies,
     cards: input.cards,
@@ -2225,6 +2229,74 @@ const spellbook = parsedOrThrow(
       assert.equal(options.includes("Jab"), !positioned, options.join(", "));
       if (positioned) assert.ok(options.includes("Blink"), options.join(", "));
     }
+
+    // The summon stays available for later, but can replace a strike only where it can be used.
+    const hound = { creature: "creatures/cinder-hound", count: { flat: 1 } };
+    const indoor = { indoors: true };
+    for (const { environment, time, onlyWhere, available } of [
+      { environment: undefined, onlyWhere: indoor, available: false },
+      { environment: "forest", onlyWhere: indoor, available: false },
+      { environment: "cave", onlyWhere: indoor, available: true },
+      { environment: "forest", time: "noon", onlyWhere: { notLight: ["sunlight"] }, available: false },
+      { environment: "forest", time: "night", onlyWhere: { notLight: ["sunlight"] }, available: true },
+    ]) {
+      for (const calls of [
+        { ...hound, onlyWhere },
+        {
+          options: [
+            { ...hound, onlyWhere, label: "Hound" },
+            { ...hound, onlyWhere, label: "Pack", count: { flat: 2 } },
+          ],
+        },
+      ]) {
+        const summon = { id: "call", name: "Call Hounds", budget: "action", calls };
+        const proposed = { ...plainNumbers, actions: [lash, summon] };
+        const { encounter } = started({
+          definition: closed,
+          cards: [card("Brenna", fighterBuild())],
+          party: [{ id: "brenna", name: "Brenna" }],
+          enemies: [{ id: "mage", name: "Cult Mage", tier: "cr_1", attacks, proposed }],
+          positioned: !!environment,
+          environment,
+          time,
+        }).rulesetFight!;
+        const mage = who(encounter, "mage");
+        const turn = { ...encounter, turn: encounter.order.indexOf("mage") };
+        const options = priced(closed, turn, mage).map((way) => way.option.label);
+        assert.ok(
+          mage.actions.some((action) => action.label === summon.name),
+          options.join(", "),
+        );
+        assert.equal(options.includes("Jab"), !available, options.join(", "));
+      }
+    }
+
+    // An empty action cannot suppress a strike. Its other effects can survive the clamp.
+    const heal = { id: "mend", name: "Mend", budget: "action", heal: { flat: 3 }, targets: "ally" };
+    const root = { condition: "restrained", duration: { rounds: 1 } };
+    const mark = { id: "mark", name: "Mark", budget: "action", toHit: 4, applies: [{ ...root, condition: "unknown" }] };
+    for (const [action, needsStrike] of [
+      [heal, true],
+      [mark, true],
+      [{ ...mark, damage: { dice: "1d4", flat: -3 } }, false],
+      [{ ...mark, damage: { flat: 0, plus: [{ flat: 2 }] } }, false],
+      [{ ...heal, applies: [root] }, false],
+    ] as const) {
+      const proposed = { ...plainNumbers, health: 33, defense: 11, initiativeModifier: 5, actions: [lash, action] };
+      const { encounter, adjustments } = sheetless(closed, attacks, proposed);
+      assert.ok(!adjustments.some((line) => line.includes("could not be read")), adjustments.join("; "));
+      const mage = who(encounter, "mage");
+      const options = priced(closed, { ...encounter, turn: encounter.order.indexOf("mage") }, mage).map(
+        (way) => way.option.label,
+      );
+      assert.equal(options.includes("Jab"), needsStrike, options.join(", "));
+      assert.deepEqual([mage.block?.health, mage.defense, mage.initiativeModifier], [33, 11, 5]);
+      assert.ok(!adjustments.some((line) => line.includes("was built from the numbers of")), adjustments.join("; "));
+    }
+    const over = sheetless(closed, attacks, { ...plainNumbers, health: 999, defense: 70, actions: [lash] });
+    const held = who(over.encounter, "mage");
+    assert.equal(held.block?.health, 39);
+    assert.ok(held.defense < 70 && over.adjustments.some((line) => line.includes("Defense 70 was lowered")));
 
     // Only one slot opened. A second weapon hint must not displace a surviving reaction.
     const reactions = Array.from({ length: RULESET_CLAMP_MAX_ACTIONS - 1 }, (_, index) => ({

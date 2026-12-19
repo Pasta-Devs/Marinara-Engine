@@ -1367,7 +1367,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       if (numbersOnly && rejected.size && !numbersOnly.mountCarries && !given.length) {
         const block = rulesetProposedStatBlock(definition, numbersOnly);
         const clamped = block && clampRulesetStatBlock(definition, block, opponent.tier ?? numbersOnly.tier).block;
-        if (!clamped || !rulesetHasOpeningAction(combat, clamped, !!(input.positioned && combat.distance))) {
+        const place = input.positioned && combat.distance ? rulesetBoardPlace(input) : undefined;
+        if (!clamped || !rulesetHasOpeningAction(combat, clamped, place)) {
           // Keep conditional actions for later, without reattaching a broken sequence to a new strike.
           const kept = new Set(clamped?.actions.filter((one) => !one.sequence && !one.onDeath).map((one) => one.id));
           numbersOnly.actions = numbersOnly.actions.filter((action) => kept.has(action.id));
@@ -1416,7 +1417,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
           adjustments.push(
             `The tier "${opponent.tier}" is not on this ruleset's scale, so ${built.tier.label} was used.`,
           );
-        adjustments.push(`${opponent.name} was built from the numbers of ${built.tier.label}.`);
+        if (!numbersOnly) adjustments.push(`${opponent.name} was built from the numbers of ${built.tier.label}.`);
         const { health, defense, initiativeModifier, actions } = built.block;
         const kept = numbersOnly?.actions ?? [];
         // Extra weapon names must not push surviving actions or a death effect past the cap.
@@ -1426,11 +1427,11 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         proposed = {
           success: true,
           data: {
-            ...numbersOnly,
-            tier: built.tier.id,
             health,
             defense,
             initiativeModifier,
+            ...numbersOnly,
+            tier: built.tier.id,
             actions: [...actions.slice(0, Math.max(1, room)), ...kept],
             signaturePoints: kept.some((action) => action.signature) ? numbersOnly?.signaturePoints : undefined,
             lairInitiative: kept.some((action) => action.lair) ? numbersOnly?.lairInitiative : undefined,
@@ -2670,8 +2671,7 @@ function buildRulesetBoard(
   for (const stand of stands) placements[stand.id] = { x: stand.x, y: stand.y };
   // The light it is fought in and the kind of place it is (1.291): what keen eyes, a sensitivity
   // to light, camouflage and hiding in shadows read.
-  const environment = input.environment ? normalizeTacticalEnvironment(input.environment) : undefined;
-  const light = rulesetBoardLightFor(input.time, environment);
+  const { environment, light } = rulesetBoardPlace(input);
   return {
     grid,
     placements,
@@ -2688,6 +2688,11 @@ function buildRulesetBoard(
     // What standing in its light does (1.319).
     ...(input.made?.lightRule ? { lightRule: input.made.lightRule } : {}),
   };
+}
+
+function rulesetBoardPlace(input: RulesetFightSeed) {
+  const environment = input.environment ? normalizeTacticalEnvironment(input.environment) : undefined;
+  return { environment, light: rulesetBoardLightFor(input.time, environment) };
 }
 
 /** The growth and seasons a painted board's cells start with (1.318), or null. */
