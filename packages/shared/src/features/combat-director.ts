@@ -6,6 +6,7 @@ import type { MarinaraDamageType } from "./marinara-classes.js";
 import { z } from "zod";
 import type { Combatant, CombatPlayerAction, CombatSummary } from "../types/game.js";
 import type {
+  RulesetCombatAmount,
   RulesetCombatCell,
   RulesetCombatEvent,
   RulesetCombatOption,
@@ -397,9 +398,33 @@ export type DirectedRulesetReason =
   /** The Game Master's own pick: which of the Engine's suggestions it was, and, when it was not the
    *  first, what the first was ("choice number 3" told the player nothing). */
   | { why: "gmPick"; rank?: number; over?: { label: string; targetId?: string; ends?: true } };
+type InspectedDamage = RulesetCombatAmount & { type?: string };
+
 /** One option of the legal menu, with the combatants it may be pointed at right now. */
 export interface DirectedRulesetOption extends RulesetCombatOption {
   targetIds: string[];
+  /** Base effects for inspection before choosing. Only the player's legal menu receives these. */
+  details?: {
+    summary?: string;
+    damage?: InspectedDamage & { plus?: InspectedDamage[] };
+    heal?: RulesetCombatAmount;
+    temporary?: RulesetCombatAmount;
+    conditions?: Array<{
+      label: string;
+      duration?: number | "instant" | "until-save" | "until-dispelled" | "this-action";
+      self?: boolean;
+      result?: string;
+    }>;
+    gives?: Array<{ budget: string; count: number }>;
+    ends?: Array<{ labels: string[]; count?: number }>;
+    push?: number;
+    recharge?: { dice: { count: number; sides: number }; from: number };
+    uses?: { per: "day" | "encounter"; count: number };
+    seen?: boolean;
+    notSelf?: boolean;
+    cancels?: boolean;
+    range?: { normal: number; long?: number };
+  };
   /** What it is expected to do against each of `targetIds`, where there is more than one to
    *  choose between: the target step shows each one's odds. */
   forecastFor?: Record<string, { hitChance?: number; averageDamage?: number }>;

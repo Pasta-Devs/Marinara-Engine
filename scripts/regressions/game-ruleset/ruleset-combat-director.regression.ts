@@ -276,6 +276,60 @@ const emberParty = [
   { id: "pell", name: "Pell" },
 ];
 
+// #11117: inspecting a legal action exposes the ruleset's words and the resolved base effect,
+// never the source row or an unrestricted copy of the action.
+{
+  const encounter = started({
+    definition: ember,
+    cards: emberCards,
+    partyCatalogs: emberCatalogs,
+    party: [{ id: "juno", name: "Juno" }],
+    enemies: [{ id: "jackal", name: "Rust Jackal" }],
+    seed: 1,
+  });
+  if (view(ember, encounter).controller !== "manual") {
+    assert.ok(commandRulesetCombatDirector(ember, encounter, { type: "continue" }).ok);
+  }
+  const menu = view(ember, encounter).options!;
+  const toss = menu.find((option) => option.label === "Coldfire Toss");
+  assert.ok(toss, "Juno can throw the jar");
+  assert.equal(toss.details?.summary, "A jar of blue fire that burns cold and spreads.");
+  assert.deepEqual(toss.details.damage, { count: 2, sides: 6, flat: 0, type: "coldfire" });
+  assert.deepEqual(toss.details.conditions, [{ label: "Shaken", duration: 2 }]);
+  assert.doesNotMatch(JSON.stringify(toss), /"fromRow"|"filters"|"catalogs"|"rows"|"mechanics"/);
+  assert.equal(menu.find((option) => option.label === "Road axe")?.details?.damage?.type, "cut");
+  assert.equal(menu.find((option) => option.label === "Last Ember")?.details?.heal?.flat, 3);
+
+  // Give the player the Rust Jackal's Bite, plus a few riders that need a separate check.
+  const fight = encounter.rulesetFight!.encounter;
+  const juno = rulesetCombatant(fight, "juno")!;
+  const bite = structuredClone(rulesetCombatant(fight, "jackal")!.actions.find((one) => one.label === "Bite")!);
+  const flat = { count: 0, sides: 0, flat: 1 };
+  bite.damage!.plus!.push(
+    { ...flat, onCritical: true },
+    { ...flat, whileOn: 0 },
+    { ...flat, targetIs: { types: ["private"] } },
+    { ...flat, save: { save: "brawn", difficulty: 4, onSuccess: "none" } },
+    { count: 1, sides: 4, flat: 0 },
+  );
+  juno.actions.push(bite);
+  juno.actions.find((one) => one.label === "Last Ember")!.ends = { conditions: ["shaken", "wounded"], count: 1 };
+  const updated = view(ember, encounter).options!;
+  assert.deepEqual(updated.find((one) => one.label === "Bite")?.details?.damage, {
+    count: 1,
+    sides: 6,
+    flat: 0,
+    type: "cut",
+    plus: [
+      { ...flat, type: "rust" },
+      { count: 1, sides: 4, flat: 0, type: "cut" },
+    ],
+  });
+  assert.deepEqual(updated.find((one) => one.label === "Last Ember")?.details?.ends, [
+    { labels: ["Shaken", "Wounded"], count: 1 },
+  ]);
+}
+
 // ── The party comes off the sheets, and a member without one is refused by name ──
 {
   const state = started({
@@ -2041,6 +2095,7 @@ console.log(
     const shield = {
       id: "shield",
       label: "Shield",
+      summary: "A sudden ward against the incoming blow.",
       rows: [{ list: "spells", values: { name: "Shield", level: 1, prepared: true } }],
       mechanics: {
         kind: "buff",
@@ -2255,6 +2310,8 @@ console.log(
           const answer = shown.options?.find((option) => option.label === "Shield");
           if (answer) {
             asked++;
+            assert.equal(answer.details?.summary, shield.summary, "the reaction carries its own catalog text");
+            assert.deepEqual(answer.details?.conditions, [{ label: "Shielded", duration: 1 }]);
             assert.equal(answer.raisesDefense?.to, held.trigger.defense + 5, `seed ${seed}: Shield's raised defense`);
             assert.equal(
               answer.raisesDefense?.misses === true,

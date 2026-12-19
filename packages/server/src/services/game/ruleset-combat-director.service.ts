@@ -110,6 +110,7 @@ import {
   rulesetSoakOf,
   rulesetTargetDamageKind,
   planRulesetCombatCost,
+  rulesetCatalogEntriesByRef,
   rulesetActionUses,
   rulesetInnateSlot,
   rulesetInnateSlotsLeft,
@@ -3224,6 +3225,80 @@ function projectCombatant(
  *  and let the board work the cells out, which is what the board may prefer once it draws one. */
 const RULESET_AIM_LIMIT = 120;
 
+/** A menu can explain the base action without handing the browser its source row, catalog or sheet.
+ *  Conditional riders and higher payments do not belong in the base roll. */
+function inspectAction(
+  definition: RulesetDefinition,
+  action: RulesetCombatAction,
+  summary: string | undefined,
+): DirectedRulesetOption["details"] {
+  const label = (id: string) => definition.sheet.live.conditions.find((one) => one.id === id)?.label ?? id;
+  const applied = ({ condition, duration, on }: RulesetCombatApplies) => ({
+    label: label(condition),
+    duration: typeof duration === "object" ? duration.rounds : duration,
+    ...(on
+      ? {
+          result: definition.resolution.outcomes?.tiers
+            .filter((tier) => on.includes(tier.id))
+            .map((tier) => tier.label)
+            .join(", "),
+        }
+      : {}),
+  });
+  const conditions = [
+    ...(action.applies ?? []).map(applied),
+    ...(action.appliesSelf ?? []).map((one) => ({ ...applied(one), self: true })),
+    ...(action.contest?.applies ?? []).map((one) => ({ label: label(one.condition), duration: one.rounds })),
+  ];
+  const { damage, recharge, contest } = action;
+  // Only amounts that ride every hit. A clause with no type inherits the blow's.
+  const plus = damage?.plus
+    ?.filter(
+      (part) =>
+        !part.save &&
+        !part.targetIs &&
+        !part.not &&
+        !part.onCritical &&
+        part.whileOn === undefined &&
+        !part.blow &&
+        part.marked === undefined,
+    )
+    .map(({ count, sides, flat, type }) => ({ count, sides, flat, type: type ?? damage.type }));
+  // An action's limit applies only to its own list, never to the contest's removals.
+  const ends = [];
+  if (action.ends?.conditions.length) {
+    const { conditions, count } = action.ends;
+    ends.push({ labels: conditions.map(label), ...(count !== undefined ? { count } : {}) });
+  }
+  if (contest?.ends?.length) ends.push({ labels: contest.ends.map((one) => label(one.condition)) });
+  return {
+    ...(summary ? { summary } : {}),
+    ...(damage
+      ? {
+          damage: {
+            count: damage.count,
+            sides: damage.sides,
+            flat: damage.flat,
+            type: damage.type,
+            ...(plus?.length ? { plus } : {}),
+          },
+        }
+      : {}),
+    ...(action.heal ? { heal: action.heal } : {}),
+    ...(action.temporary ? { temporary: action.temporary } : {}),
+    ...(conditions.length ? { conditions } : {}),
+    ...(ends.length ? { ends } : {}),
+    ...(contest?.push ? { push: contest.push } : {}),
+    ...(action.gives ? { gives: action.gives } : {}),
+    ...(recharge ? { recharge: { dice: recharge.dice, from: recharge.from } } : {}),
+    ...(action.uses ? { uses: action.uses } : {}),
+    ...(action.seen ? { seen: true } : {}),
+    ...(action.notSelf ? { notSelf: true } : {}),
+    ...(action.reaction?.cancels ? { cancels: true } : {}),
+    ...(action.range || action.reach ? { range: action.range ?? { normal: action.reach! } } : {}),
+  };
+}
+
 /** Every option of the legal menu, with the combatants each one may be pointed at right now, and,
  *  for a shape, the cells it may be aimed at and who each aim would catch. */
 export function rulesetMenu(
@@ -3241,13 +3316,16 @@ export function rulesetMenu(
         (option) => !asked || rulesetAnswerDeflects(definition, encounter, asked, option.id) !== false,
       )
     : rulesetCombatOptions(definition, encounter, actorId).filter((option) => !option.futile);
+  const entries = rulesetCatalogEntriesByRef(asked?.sheet?.catalogs ?? {});
   const offered = menu.map((option) => {
     // A teleport is aimed as a shape is (1.276): at a cell it may go to, catching nobody.
     const aim = option.area
       ? rulesetAimCells(encounter, actorId, option.id, RULESET_AIM_LIMIT)
       : (option.teleport?.cells.map((cell) => ({ x: cell.x, y: cell.y, targetIds: [] as string[] })) ?? []);
-    const actor = rulesetCombatant(encounter, actorId);
+    const actor = asked;
     const action = actor?.actions.find((one) => one.id === option.id);
+    const source = action ?? (option.ready && actor?.actions.find((one) => one.id === option.ready?.optionId));
+    const summary = source?.entry ? entries.get(source.entry)?.summary : undefined;
     const fallers =
       inWindow && encounter.window?.trigger.kind === "falls" && option.targets.count > 1 && actor && action
         ? rulesetFallTargets(definition, encounter, actor, action)
@@ -3304,6 +3382,7 @@ export function rulesetMenu(
       answer?.to !== undefined ? { to: answer.to, ...(answer.misses ? { misses: answer.misses } : {}) } : undefined;
     return {
       ...rest,
+      ...(source ? { details: inspectAction(definition, source, summary) } : {}),
       ...(payWith ? { payWith, payLabels: rulesetPoolLabels(definition, payWith) } : {}),
       ...(levels ? { levels } : {}),
       targetIds,
