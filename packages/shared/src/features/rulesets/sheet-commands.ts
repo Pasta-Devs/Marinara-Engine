@@ -562,9 +562,10 @@ export function applySheetCommandTags(
     result: RulesetSheetOpResult,
   ): RulesetSheetOpResult => {
     const key = normalizeCharacterLookupName(card.name);
-    // What is stored rather than what came back, which a use that cost nothing leaves empty.
-    const after = live[key];
-    if (!result.ok || !after) return result;
+    if (!result.ok) return result;
+    // What is stored rather than what came back, which a use that cost nothing leaves empty. A sheet at
+    // its defaults stores nothing.
+    const after = live[key] ?? {};
     const tally = dyingTallies.get(key) ?? rulesetDyingTally();
     dyingTallies.set(key, tally);
     const track = namesTrack(card, op, dyingValue?.track)
@@ -654,7 +655,8 @@ export function applySheetCommandTags(
   {
     const wiped = new Set<string>();
     const healed = new Set<string>();
-    for (const match of content.matchAll(createSheetCommandTagRegex())) {
+    // A command past what one reply may hold is refused, so it raises nobody and rests nobody.
+    for (const match of [...content.matchAll(createSheetCommandTagRegex())].slice(0, MAX_SHEET_COMMANDS)) {
       const parsed = parseSheetCommandTagBody(match[1] ?? "");
       if (!parsed.op || parsed.sheet !== undefined) continue;
       if (parsed.op.op === "use") castsToo = true;

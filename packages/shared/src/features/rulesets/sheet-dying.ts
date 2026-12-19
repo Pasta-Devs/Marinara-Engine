@@ -43,6 +43,8 @@ export function readRulesetSheetDying(
   return {
     value,
     wounded: track(rule.wounded)?.value ?? 0,
+    /** The most each count goes to. */
+    most: { dying: track(rule.track)?.max ?? Infinity, wounded: track(rule.wounded)?.max ?? Infinity },
     /** The number dying kills at with nothing doomed, and as doomed as they are. */
     undoomed,
     limit,
@@ -74,10 +76,11 @@ export const rulesetDyingTally = (): RulesetDyingTally => ({
 
 const counted = (raised: Raised) => Math.max(raised.hand, raised.rule);
 
-/** How much further the rule raises a count, past what was already raised by hand. */
-function raisedByRule(raised: Raised, by: number): number {
+/** How much further the rule raises a count, past what was already raised by hand and with `room` left
+ *  above where it stands. */
+function raisedByRule(raised: Raised, by: number, room: number): number {
   const had = counted(raised);
-  raised.rule += by;
+  raised.rule = Math.min(raised.rule + by, had + Math.max(0, room));
   return counted(raised) - had;
 }
 
@@ -97,8 +100,9 @@ function takenBack(raised: Raised, by: number): void {
 }
 
 /** Where a count stands after a command moved it by hand from `from`: put to a number, it is raised from
- *  where it stood before the reply raised it. Anything but a raise lands where the command put it. */
-function movedByHand(raised: Raised, op: MoveByHand, from: number, landed: number): number {
+ *  where it stood before the reply raised it, and never past `most`. Anything but a raise lands where the
+ *  command put it. */
+function movedByHand(raised: Raised, op: MoveByHand, from: number, landed: number, most: number): number {
   const had = counted(raised);
   const unraised = from - had;
   if (op.to !== undefined ? op.to <= unraised : !op.by || op.by < 0) {
@@ -107,8 +111,8 @@ function movedByHand(raised: Raised, op: MoveByHand, from: number, landed: numbe
   }
   raised.hand =
     op.to !== undefined
-      ? op.to - unraised
-      : Math.max(raised.hand, Math.min(raised.hand + op.by!, (op.upTo ?? Infinity) - unraised));
+      ? Math.min(op.to, most) - unraised
+      : Math.max(raised.hand, Math.min(raised.hand + op.by!, Math.min(op.upTo ?? most, most) - unraised));
   return from + counted(raised) - had;
 }
 
@@ -166,7 +170,7 @@ export function settleRulesetSheetDying(
   const { byHand } = how;
   // A change that lowered a count by itself, as a rest may, takes back raises as a lowering by hand does.
   const moved = (track: "dying" | "wounded", from: number, landed: number) => {
-    if (byHand?.track === track) return movedByHand(tally[track], byHand, from, landed);
+    if (byHand?.track === track) return movedByHand(tally[track], byHand, from, landed, now.most[track]);
     takenBack(tally[track], from - landed);
     return landed;
   };
@@ -176,7 +180,7 @@ export function settleRulesetSheetDying(
     // Starting to die, unless the rule has them dying already.
     const starts = (dropped && blow === 0) || (before <= 0 && tally.dying.rule === 0);
     const by = starts ? Math.max(0, rule.down.normal + now.wounded - before) : rule.damageWhileDown.normal;
-    value += raisedByRule(tally.dying, by);
+    value += raisedByRule(tally.dying, by, now.most.dying - value);
   }
   if (!struck && wakes) value = 0;
   const dies = !was.dead && value >= now.limit;
@@ -197,7 +201,7 @@ export function settleRulesetSheetDying(
   if (value !== now.value) write({ op: "track", track: rule.track, to: value });
   if (rule.wounded && wounded !== now.wounded) write({ op: "track", track: rule.wounded, to: wounded });
   if (lost && rule.wounded && !how.setsWounded)
-    write({ op: "track", track: rule.wounded, by: raisedByRule(tally.wounded, 1) });
+    write({ op: "track", track: rule.wounded, by: raisedByRule(tally.wounded, 1, now.most.wounded - wounded) });
   if (rule.condition && (struck || dies ? !now.out : wakes && now.out))
     write({ op: "condition", condition: rule.condition, active: struck || dies });
 

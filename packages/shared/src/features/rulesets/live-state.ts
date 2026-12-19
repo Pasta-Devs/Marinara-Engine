@@ -3763,7 +3763,7 @@ function rulesetSpendRestDice(
 }
 
 /** A pool emptied, its buffer with it, however much they come to: one command takes only so much. Nothing
- *  where there is nothing left in the pool itself. */
+ *  where there is nothing left in either. */
 export function emptyRulesetSheetPool(
   definition: RulesetDefinition,
   build: RulesetSheetBuild,
@@ -3775,7 +3775,7 @@ export function emptyRulesetSheetPool(
     readRulesetLive(definition, build, live, items).pools.find((entry) => !entry.listId && entry.key === pool);
   let left = at(stored);
   let emptied: { live: RulesetLiveState; now: string } | undefined;
-  while (left && left.value > 0) {
+  while (left && left.value + left.temp > 0) {
     const amount = Math.min(left.value + left.temp, MAX_OP_AMOUNT);
     const done = applyRulesetSheetOp(
       definition,

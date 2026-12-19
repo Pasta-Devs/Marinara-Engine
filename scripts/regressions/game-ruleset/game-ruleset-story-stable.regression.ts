@@ -25,6 +25,7 @@ import {
   rulesetItemTouchHarm,
   rulesetItemUseLine,
   rulesetSheetDead,
+  rulesetItemUseSchema,
   useRulesetItemOutsideFight,
   type RulesetCatalogEntry,
   type RulesetDefinition,
@@ -492,6 +493,10 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
         const killed = play({ hp: 20, temp: 250_000, doomed: 3 }, [doomedTo(4)]);
         is(killed, dead, "doomed to 4");
         assert.equal(killed.said[0], "Doomed 4; Hit points 0/20; Doomed 0; Dying 4; Unconscious on; dead");
+        // Nor any of what stood in front of it, for somebody who had none.
+        const struck = play({ dying: 3, temp: 4 }, [hurt(1)]);
+        is(struck, dead, "struck at 0");
+        assert.equal(struck.live?.pools?.hp?.temp ?? 0, 0);
       },
     },
     {
@@ -526,6 +531,20 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
             { hp: 1, dying: 0, wounded: 1, out: false, dead: false, ok: [true, true] },
             "raised, and no more wounded: the dead were past dying",
           );
+        // One of the two past what a reply may hold never happens, so neither does the revival.
+        const others = Array.from({ length: 39 }, () => 'op="track" track="owing" by="0"');
+        is(play({ dying: 4 }, [heal(1), ...others.slice(1), dyingTo(0)]), { hp: 1, dead: false }, "the 40th counts");
+        is(play({ dying: 4 }, [heal(1), ...others, dyingTo(0)]), dead, "the 41st does not");
+        is(play({ dying: 4 }, [dyingTo(0), ...others, heal(1)]), dead, "in either order");
+        const saves = (commands: string[]) =>
+          hp(
+            tell(commands.map((command) => `[sheet: who="Mara" ${command}]`).join(" "), {
+              [KEY]: { pools: { hp: { value: 0 } }, tracks: { death_save_failures: 3 }, conditions: ["unconscious"] },
+            } as never).live,
+          );
+        const wiped = 'op="track" track="death_save_failures" to="0"';
+        assert.equal(saves([heal(1), wiped]), 1, "death saves wiped raise them");
+        assert.equal(saves([heal(1), ...others, wiped]), 0, "and not past the limit");
       },
     },
     {
@@ -553,7 +572,10 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
       name: "an item used outside a fight follows it too",
       run: () => {
         const using = (sheet: Sheet, use: Record<string, unknown>) => {
-          const item = { name: "Draught", use: { consumes: true, targets: "self", ...use } };
+          const item = {
+            name: "Draught",
+            use: rulesetItemUseSchema.parse({ consumes: true, targets: "self", ...use }),
+          };
           const used = useRulesetItemOutsideFight({
             definition: rules,
             itemOf: () => ({ ref: "kit/draught", name: "Draught", entry: { id: "draught", item } }) as never,
@@ -570,7 +592,10 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
         assert.match(drunk.now!, /5\/20; Dying 0; Wounded 1/);
         is(using({ hp: 3 }, { kind: "attack", amount: { flat: 9 } }), { hp: 0, dying: 1, out: true }, "poisoned");
         is(
-          using({ dying: 4 }, { kind: "heal", amount: { flat: 5 }, revives: { withinRounds: 10 } }),
+          using(
+            { dying: 4 },
+            { kind: "heal", amount: { flat: 5 }, revives: { withinRounds: 10, health: { flat: 5 } } },
+          ),
           { hp: 5, dying: 0, wounded: 0, dead: false, out: false },
           "raised",
         );
@@ -627,6 +652,17 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
           [{ dying: 2 }, [woundedTo(1), dyingTo(0)], 0, 1],
           [{ dying: 2 }, [dyingTo(0), woundedTo(1)], 0, 1],
           [{ dying: 2, wounded: 1 }, [heal(5), by(1, "wounded")], 0, 2],
+          // Only what the track really moved by was raised: it goes no further than its most.
+          [{ dying: 2, wounded: 2 }, [by(2, "wounded"), by(-1, "wounded"), heal(5)], 0, 3],
+          [{ dying: 2, wounded: 2 }, [woundedTo(9), by(-1, "wounded"), heal(5)], 0, 3],
+          [{ dying: 2, wounded: 2 }, [by(9, "wounded"), woundedTo(2), heal(5)], 0, 3],
+          [{ dying: 1, wounded: 1 }, [by(1, "wounded"), by(-9, "wounded"), heal(5)], 0, 1],
+          [{ dying: 1 }, [by(-9), hurt(3), heal(5)], 0, 2],
+          // And the rule's own raises no more than the ones by hand.
+          [{ dying: 1, wounded: 3 }, [dyingTo(0), by(1), dyingTo(0), by(-1, "wounded"), by(1, "wounded")], 0, 3],
+          // A sheet back at its defaults has nothing stored, and takes its raises back all the same.
+          [{ hp: 20 }, [by(1, "wounded"), by(-1, "wounded"), hurt(20), heal(5)], 0, 1],
+          [{ hp: 20 }, [by(1, "wounded"), woundedTo(0), hurt(20), heal(5)], 0, 1],
           // A fall after getting up is another fall, and getting up from it another wound.
           [up, [hurt(9), heal(5), hurt(9)], 2, 1],
           [up, [hurt(9), heal(5), hurt(9), heal(5)], 0, 2],
@@ -699,11 +735,15 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
       run: () => {
         const item = {
           name: "Ring",
-          use: {
+          use: rulesetItemUseSchema.parse({
             kind: "buff",
             targets: "self",
-            againBeforeRest: { save: { save: "con_save", difficulty: 30 }, tracks: [{ track: "doomed", by: 4 }] },
-          },
+            againBeforeRest: {
+              rests: ["long"],
+              save: { save: "con_save", difficulty: 30 },
+              tracks: [{ track: "doomed", by: 4 }],
+            },
+          }),
         };
         const used = useRulesetItemOutsideFight({
           definition: rules,
@@ -767,7 +807,7 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
       run: async () => {
         const { buildSkillCheckRulesetContext } =
           await import("../../../packages/server/src/services/game/skill-check-resolution.service.js");
-        const { rollStoryOwingWith } =
+        const { rollStoryOwingWith, settlePendingReleaseWith } =
           await import("../../../packages/server/src/services/game/story-held-ground.service.js");
         const cards = [{ name: "Mara" }];
         const turn = {
@@ -775,20 +815,28 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
           tells: [],
           released: { id: "valley", label: "The Held Autumn", felled: "die", owing: { track: "owing" } },
         } as never;
-        const told = rollStoryOwingWith(
-          {
-            skills: null,
-            attributes: null,
-            sheetAttributes: {},
-            ruleset: buildSkillCheckRulesetContext(rules, cards, cards[0], { [KEY]: at({ hp: 9, owing: 2 }) }),
-          },
-          { gameCharacterCards: cards },
-          turn,
-          () => assert.fail("nothing is rolled"),
+        const context = {
+          skills: null,
+          attributes: null,
+          sheetAttributes: {},
+          ruleset: buildSkillCheckRulesetContext(rules, cards, cards[0], { [KEY]: at({ hp: 9, owing: 2 }) }),
+        };
+        const told = rollStoryOwingWith(context, { gameCharacterCards: cards }, turn, () =>
+          assert.fail("nothing is rolled"),
         );
         assert.equal(told.sheet, "", "the marks stay");
         assert.equal(told.tells.length, 1);
         assert.match(told.tells[0]!, /The Held Autumn has let go, but this game's ruleset has no dying saves/);
+        // Left for a fight that ended first, what nothing rolled is not said to be settled.
+        const { released, ...quiet } = turn as any;
+        const late = (ruleset: unknown, owed = released) =>
+          settlePendingReleaseWith(ruleset as never, { gameCharacterCards: cards }, quiet, owed, () => 20);
+        const open = "The Held Autumn was let go as the fight on it ended.";
+        assert.deepEqual(late(context).tells, [told.tells[0], open]);
+        assert.equal(late(context).released, undefined);
+        assert.equal(late(null).tells[1], open, "nor with no sheets to read");
+        const settled = "The Held Autumn was let go as the fight on it ended, so what came due is settled now.";
+        assert.deepEqual(late(null, { ...released, owing: undefined }).tells, [settled], "nothing owed");
       },
     },
   ]);
