@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type {
@@ -114,6 +114,7 @@ function withoutPortraitFraming(character: PresentCharacter): PresentCharacter {
 }
 
 type CardCharacterStatus = { status: "card"; characterId: string } | { status: "npc" | "pending" | "error" };
+type PictureTarget = { chatId: string; characterId: string; index: number; name: string };
 type PortraitSnapshotTarget = { chatId: string; messageId: string; swipeIndex: number };
 
 function isCardLookupBlocked(status: CardCharacterStatus | undefined): boolean {
@@ -152,8 +153,7 @@ export function useTrackerMutations({
   resolveCardCharacterStatus?: (character: PresentCharacter) => CardCharacterStatus;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const [avatarUpload, setAvatarUpload] = useState<{ characterId: string; index: number } | null>(null);
-  const avatarFileInputRef = useRef<HTMLInputElement>(null);
+  const [pictureTarget, setPictureTarget] = useState<PictureTarget | null>(null);
   const updateFieldLocks = useTrackerFieldLockUpdater({ chatId: activeChatId, patchField });
   const updateHiddenTrackerFields = useCallback(
     (updater: (hiddenFields: TrackerHiddenFields | null | undefined) => TrackerHiddenFields) => {
@@ -206,17 +206,20 @@ export function useTrackerMutations({
     [readCurrentGameState],
   );
 
-  const openAvatarUpload = useCallback(
+  const openPicturePicker = useCallback(
     (index: number) => {
       const targetCharacter = presentCharacters[index] ?? readPresentCharacters()[index];
       const characterId = targetCharacter?.characterId ?? null;
-      if (!characterId || (targetCharacter && isCardLookupBlocked(resolveCardCharacterStatus?.(targetCharacter)))) {
+      if (
+        !activeChatId ||
+        !characterId ||
+        (targetCharacter && isCardLookupBlocked(resolveCardCharacterStatus?.(targetCharacter)))
+      ) {
         return;
       }
-      setAvatarUpload({ characterId, index });
-      avatarFileInputRef.current?.click();
+      setPictureTarget({ chatId: activeChatId, characterId, index, name: targetCharacter?.name ?? "" });
     },
-    [presentCharacters, readPresentCharacters, resolveCardCharacterStatus],
+    [activeChatId, presentCharacters, readPresentCharacters, resolveCardCharacterStatus],
   );
 
   /** Point the character at a saved portrait, unless a newer action or snapshot change took over. */
@@ -245,8 +248,8 @@ export function useTrackerMutations({
     [matchesSnapshotTarget, patchField, readPresentCharacters],
   );
 
-  const handleAvatarUpload = useCallback(
-    (characterId: string, fallbackIndex: number, file: File) => {
+  const savePicture = useCallback(
+    (characterId: string, fallbackIndex: number, readPicture: () => Promise<Blob>) => {
       if (!activeChatId) return;
       const currentCharacters = readPresentCharacters();
       const initialIndex = resolveCharacterTargetIndex(currentCharacters, characterId, fallbackIndex);
@@ -261,44 +264,43 @@ export function useTrackerMutations({
       const uploadToken = ++sharedPortraitActionSerial;
       sharedPortraitActionTokenByKey.set(actionKey, uploadToken);
 
-      void readBlobAsDataUrl(file).then(
-        async (dataUrl) => {
+      void (async () => {
+        try {
+          const dataUrl = await readBlobAsDataUrl(await readPicture());
           if (sharedPortraitActionTokenByKey.get(actionKey) !== uploadToken) return;
           if (!matchesSnapshotTarget(targetSnapshot)) return;
-
-          try {
-            const response = await api.post<{ avatarPath: string }>(`/avatars/npc/${activeChatId}`, {
-              name: character.name,
-              avatar: dataUrl,
-              ...(cardId ? { scenePortrait: true } : {}),
+          const response = await api.post<{ avatarPath: string }>(`/avatars/npc/${activeChatId}`, {
+            name: character.name,
+            avatar: dataUrl,
+            ...(cardId ? { scenePortrait: true } : {}),
+          });
+          savePortraitPath(
+            actionKey,
+            characterId,
+            fallbackIndex,
+            uploadToken,
+            response.avatarPath,
+            Boolean(cardId),
+            targetSnapshot,
+          );
+        } catch (error) {
+          // The tracker keeps its old picture; a newer action on this character has its own outcome to show.
+          if (sharedPortraitActionTokenByKey.get(actionKey) === uploadToken) {
+            toast.error(localizeUi("ui.trackerPanel.picturepicker.saveFailed"), {
+              description: error instanceof Error ? error.message : undefined,
             });
-            savePortraitPath(
-              actionKey,
-              characterId,
-              fallbackIndex,
-              uploadToken,
-              response.avatarPath,
-              Boolean(cardId),
-              targetSnapshot,
-            );
-          } catch {
-            // Match the original HUD widget behavior: failed avatar uploads leave tracker data unchanged.
-          } finally {
-            if (sharedPortraitActionTokenByKey.get(actionKey) === uploadToken) {
-              sharedPortraitActionTokenByKey.delete(actionKey);
-            }
           }
-        },
-        () => {
+        } finally {
           if (sharedPortraitActionTokenByKey.get(actionKey) === uploadToken) {
             sharedPortraitActionTokenByKey.delete(actionKey);
           }
-        },
-      );
+        }
+      })();
     },
     [
       activeChatId,
       captureSnapshotTarget,
+      localizeUi,
       matchesSnapshotTarget,
       readPresentCharacters,
       resolveCardCharacterStatus,
@@ -374,16 +376,22 @@ export function useTrackerMutations({
     [activeChatId, patchField, presentCharacters, readPresentCharacters],
   );
 
-  const handleAvatarFileInputChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      const pending = avatarUpload;
-      setAvatarUpload(null);
-      if (file && pending) handleAvatarUpload(pending.characterId, pending.index, file);
-      event.target.value = "";
-    },
-    [avatarUpload, handleAvatarUpload],
-  );
+  const pickPicture = (readPicture: () => Promise<Blob>) => {
+    if (!pictureTarget) return;
+    setPictureTarget(null);
+    savePicture(pictureTarget.characterId, pictureTarget.index, readPicture);
+  };
+  /** The open picker's props; null while it is closed, or when the chat changed under it. */
+  const picturePicker =
+    pictureTarget && pictureTarget.chatId === activeChatId
+      ? {
+          chatId: pictureTarget.chatId,
+          characterName: pictureTarget.name,
+          onClose: () => setPictureTarget(null),
+          onPickFile: (file: File) => pickPicture(async () => file),
+          onPickPicture: (url: string) => pickPicture(() => api.blob(url.replace(/^\/api(?=\/)/, ""))),
+        }
+      : null;
 
   const updateCharacter = useCallback(
     (index: number, character: PresentCharacter) => {
@@ -553,10 +561,9 @@ export function useTrackerMutations({
     addCharacter,
     addPersonaStat,
     addQuest,
-    avatarFileInputRef,
     generateAvatar,
-    handleAvatarFileInputChange,
-    openAvatarUpload,
+    openPicturePicker,
+    picturePicker,
     removeCharacter,
     removeQuest,
     revertScenePortrait,

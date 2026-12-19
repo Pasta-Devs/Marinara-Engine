@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
 import { createChat as createApiChat } from "./chat-fixture.js";
+import { deflateSync, crc32 } from "node:zlib";
 
 const characterWindowId = "drawer:trackers:tracker-characters";
 test.use({ reducedMotion: "reduce" });
@@ -208,5 +209,124 @@ test("Trackers reopens the selected panel and respects each chat's choice", asyn
     await expect(panel).toBeVisible();
   } finally {
     await Promise.all([first, second].map((chat) => request.delete(`/api/chats/${chat.id}?force=true`)));
+  }
+});
+
+/** A one-colour PNG, so each picture in a test can be told apart by its bytes. */
+function solidPng(red: number, green: number, blue: number): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const frame = Buffer.alloc(8);
+    frame.writeUInt32BE(data.length, 0);
+    frame.writeUInt32BE(crc32(body), 4);
+    return Buffer.concat([frame.subarray(0, 4), body, frame.subarray(4)]);
+  };
+  const size = 64;
+  const header = Buffer.from([0, 0, 0, size, 0, 0, 0, size, 8, 2, 0, 0, 0]);
+  const row = Buffer.from([0, ...Array.from({ length: size }, () => [red, green, blue]).flat()]);
+  const pixels = deflateSync(Buffer.concat(Array.from({ length: size }, () => row)));
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk("IHDR", header),
+    chunk("IDAT", pixels),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+// #11177: a tracked character's picture can come from the chat's lorebooks or gallery, not only from a file.
+test("a tracked character's picture comes from a lorebook, the gallery or a file", async ({
+  page,
+  request,
+  isMobile,
+}, info) => {
+  test.slow();
+  const chat = await createChat(request);
+  const file = (name: string, buffer: Buffer) => ({ file: { name, mimeType: "image/png", buffer } });
+  const pictures = {
+    elara: solidPng(200, 30, 30),
+    group: solidPng(30, 200, 30),
+    other: solidPng(30, 30, 200),
+    gallery: solidPng(200, 200, 30),
+    upload: solidPng(30, 200, 200),
+  };
+  const bookIds: string[] = [];
+  const addBook = async (name: string, entries: Array<[string, Buffer]>) => {
+    const book = await (await request.post("/api/lorebooks", { data: { name } })).json();
+    bookIds.push(book.id);
+    for (const [entryName, picture] of entries) {
+      const entry = await (
+        await request.post(`/api/lorebooks/${book.id}/entries`, { data: { name: entryName, content: "Seen here." } })
+      ).json();
+      const saved = await request.post(`/api/lorebooks/${book.id}/entries/${entry.id}/images`, {
+        multipart: file("entry.png", picture),
+      });
+      expect(saved.ok()).toBeTruthy();
+    }
+    return book.id as string;
+  };
+  /** Which of the test's pictures Elara's tracker entry shows now. */
+  const savedPicture = async () => {
+    const state = await (await request.get(`/api/chats/${chat.id}/game-state`)).json();
+    const elara = state.presentCharacters.find((character: { name: string }) => character.name === "Elara");
+    if (!elara.avatarPath) return null;
+    const bytes = await (await request.get(elara.avatarPath)).body();
+    return Object.entries(pictures).find(([, picture]) => picture.equals(bytes))?.[0] ?? "unknown";
+  };
+  try {
+    const bookId = await addBook("Tracker picker people", [
+      ["Zed", pictures.other],
+      ["Elara and Thrum", pictures.group],
+      ["Elara", pictures.elara],
+    ]);
+    await addBook("Tracker picker unrelated book", [["Stranger", pictures.other]]);
+    expect(
+      (await request.patch(`/api/chats/${chat.id}/metadata`, { data: { activeLorebookIds: [bookId] } })).ok(),
+    ).toBeTruthy();
+    expect(
+      (await request.post(`/api/gallery/${chat.id}/upload`, { multipart: file("harbor.png", pictures.gallery) })).ok(),
+    ).toBeTruthy();
+
+    await prepare(page, chat.id, { theme: "dark", trackerPanelEnabled: true, trackerPanelOpen: true });
+    await page.goto("/");
+    if (isMobile) await page.locator('.mari-window-bubble[data-tracker-panel-toggle="bubble"]').click();
+    const panel = page.locator('[data-component="TrackerDataSidebar"]:visible');
+    const picker = page.getByRole("dialog", { name: "Choose a picture for Elara" });
+    const open = () => panel.getByRole("button", { name: /^(Change|Upload) Elara avatar$/ }).click();
+
+    // The lorebook opens first when it has pictures: this chat's books only, the character's own entry on top.
+    await open();
+    const tiles = picker.locator("button:has(img)");
+    await expect(tiles).toHaveText(["Elara", "Elara and Thrum", "Zed"]);
+    await page.screenshot({ path: info.outputPath("tracker-picker-lorebook.png"), animations: "disabled" });
+    await picker.getByRole("searchbox", { name: "Search pictures" }).fill("thrum");
+    await expect(tiles).toHaveText(["Elara and Thrum"]);
+    await picker.getByRole("searchbox", { name: "Search pictures" }).fill("");
+    await tiles.first().click();
+    await expect(picker).toHaveCount(0);
+    await expect.poll(savedPicture).toBe("elara");
+
+    await open();
+    await picker.getByRole("button", { name: "Gallery", exact: true }).click();
+    await expect(tiles).toHaveCount(1);
+    await page.screenshot({ path: info.outputPath("tracker-picker-gallery.png"), animations: "disabled" });
+    await tiles.first().click();
+    await expect.poll(savedPicture).toBe("gallery");
+
+    await open();
+    const chooser = page.waitForEvent("filechooser");
+    await picker.getByRole("button", { name: "Upload from this device" }).click();
+    await (await chooser).setFiles({ name: "upload.png", mimeType: "image/png", buffer: pictures.upload });
+    await expect(picker).toHaveCount(0);
+    await expect.poll(savedPicture).toBe("upload");
+
+    // A picture that cannot be read leaves the old one and says so.
+    await page.route("**/api/lorebooks/entry-images/**", (route) => route.abort());
+    await open();
+    await tiles.first().click();
+    await expect(page.getByText("Couldn't use that picture.")).toBeVisible();
+    expect(await savedPicture()).toBe("upload");
+  } finally {
+    await request.delete(`/api/chats/${chat.id}?force=true`);
+    await Promise.all(bookIds.map((id) => request.delete(`/api/lorebooks/${id}`)));
   }
 });
