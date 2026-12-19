@@ -57,7 +57,7 @@ import { agentKeys } from "./use-agents";
 import { ADVANCED_MEMORY_SETTINGS_EVENT, notifyAdvancedMemoryFailure } from "./use-advanced-memory";
 import { advancedMemoryKeys, invalidateChatMessages, invalidateChatRecords } from "../lib/chat-keys";
 import type { AdvancedMemoryJob, AdvancedMemoryReceipt, AdvancedMemoryStatus } from "@marinara-engine/shared";
-import { discardPendingGameStatePatch } from "./use-game-state-patcher";
+import { discardPendingGameStatePatch, flushGameStatePatch, trackerEditCount } from "./use-game-state-patcher";
 import { spatialContextKeys } from "./use-spatial-context";
 import { getCachedTTSConfig } from "./use-tts";
 import { formatTrackerAgentBubble } from "../lib/tracker-agent-bubble";
@@ -1242,10 +1242,18 @@ async function refreshVisibleGameStateAfterGeneration(chatId: string, { fresh = 
   const isLatestRead = () => pendingVisibleGameStateRefreshes.get(chatId) === refreshPromise;
   const refreshPromise: Promise<void> = (async () => {
     try {
-      const gs = await api.get<import("@marinara-engine/shared").GameState | null>(`/chats/${chatId}/game-state`, {
-        signal: requestTimeoutSignal(15_000),
-      });
-      if (!isLatestRead()) return;
+      let gs: import("@marinara-engine/shared").GameState | null;
+      let editsBefore: number;
+      do {
+        // An edit the answer does not have yet would be undone on screen, so save it and read again.
+        // A failed save reports itself and is sent again later.
+        await flushGameStatePatch(chatId).catch(() => {});
+        editsBefore = trackerEditCount();
+        gs = await api.get<import("@marinara-engine/shared").GameState | null>(`/chats/${chatId}/game-state`, {
+          signal: requestTimeoutSignal(15_000),
+        });
+        if (!isLatestRead()) return;
+      } while (trackerEditCount() !== editsBefore);
       // Another swipe opened meanwhile loads its own tracker, which an answer for the swipe before must not replace.
       const shown = shownGameStateTarget();
       const answered = gs ? `${gs.chatId}:${gs.messageId}:${gs.swipeIndex}` : null;

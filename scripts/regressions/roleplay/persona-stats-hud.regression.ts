@@ -240,7 +240,7 @@ for (const surface of surfaces) {
   for (const marker of Object.values(markers)) assert.ok(!hiddenMarkup.includes(marker), "all fields can be hidden");
 }
 
-// A picked NPC portrait is sent with its age, also when it is sent again, so the server can tell it from a newer pick.
+// A picked NPC portrait is sent until the server confirms it.
 {
   const chatId = "npc-picks";
   const npcs = [{ characterId: "npc-a", name: "Alice", mood: "calm" }];
@@ -257,24 +257,21 @@ for (const surface of surfaces) {
     while (sent.length < count && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 5));
     assert.equal(sent.length, count, "the edit was sent");
   };
-  const picksIn = (index: number) => sent[index]!.npcPortraitPicks as Record<string, { path: string; ageMs: number }>;
+  const picksIn = (index: number) => sent[index]!.npcPortraitPicks as Record<string, string>;
   const edit = (mood: string) => patchGameStateField(chatId, "presentCharacters", [{ ...npcs[0], mood }]);
   try {
     useGameStateStore.setState({ current: createEmptyGameState(chatId), isRefreshing: false });
     patchNpcPortrait(chatId, npcs, "Alice", "first.png");
     const firstFlush = flushGameStatePatch(chatId);
     await requests(1);
-    assert.equal(picksIn(0).Alice!.path, "first.png");
-    assert.ok(picksIn(0).Alice!.ageMs < 10_000, "a new pick has just been made");
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    assert.equal(picksIn(0).Alice, "first.png");
     edit("tired");
     answer(200);
     await firstFlush;
     const moodFlush = flushGameStatePatch(chatId);
     await requests(2);
     // The queue keeps an unconfirmed pick, which a reload would otherwise lose.
-    assert.equal(picksIn(1).Alice!.path, "first.png", "an edit made before the pick was confirmed repeats it");
-    assert.ok(picksIn(1).Alice!.ageMs >= picksIn(0).Alice!.ageMs + 25, "as the older pick it is by then");
+    assert.equal(picksIn(1).Alice, "first.png", "an edit made before the pick was confirmed repeats it");
     answer(200);
     await moodFlush;
 
@@ -286,8 +283,8 @@ for (const surface of surfaces) {
     await assert.rejects(failedFlush);
     const againFlush = flushGameStatePatch(chatId);
     await requests(4);
-    assert.equal(picksIn(3).Alice!.path, "second.png", "a failed pick is sent again");
-    assert.equal(picksIn(3).Bob!.path, "bob.png", "with a pick made meanwhile");
+    assert.equal(picksIn(3).Alice, "second.png", "a failed pick is sent again");
+    assert.equal(picksIn(3).Bob, "bob.png", "with a pick made meanwhile");
     answer(200);
     await againFlush;
   } finally {
@@ -337,8 +334,13 @@ for (const surface of surfaces) {
   const reads: Array<(body: unknown) => void> = [];
   const retries: Array<() => void> = [];
   const realFetch = globalThis.fetch;
-  globalThis.fetch = (async (input: unknown) => {
+  const edits: string[] = [];
+  globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
     const url = String(input);
+    if (init?.method === "PATCH") {
+      edits.push(String(init.body));
+      return new Response("{}", { headers: { "content-type": "application/json" } });
+    }
     if (url.includes("/retry-agents")) {
       await new Promise<void>((resolve) => retries.push(resolve));
       return new Response('data: {"type":"done","data":null}\n\n', {
@@ -380,6 +382,19 @@ for (const surface of surfaces) {
     const after = useGameStateStore.getState();
     assert.equal(after.isRefreshing, false);
     assert.equal(after.current?.location, "Harbor");
+
+    // An edit made while a reply reads the tracker stays on screen, though that answer does not have it.
+    const nextReply = hook.generate({ chatId, connectionId: null });
+    await until(() => reads.length === 3, "the next reply reads the tracker last");
+    patchGameStateField(chatId, "location", "Tower");
+    reads[2]!({ ...tracker, location: "Harbor" });
+    await until(() => reads.length === 4, "it reads again");
+    assert.ok(edits.at(-1)?.includes("Tower"), "once the edit is saved");
+    assert.equal(useGameStateStore.getState().current?.location, "Tower", "the older answer does not undo the edit");
+    reads[3]!({ ...tracker, location: "Tower", weather: "Rain" });
+    await nextReply;
+    await until(() => useGameStateStore.getState().current?.weather === "Rain", "the later answer is shown");
+    assert.equal(useGameStateStore.getState().current?.location, "Tower");
   } finally {
     globalThis.fetch = realFetch;
   }

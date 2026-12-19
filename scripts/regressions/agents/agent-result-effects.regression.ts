@@ -2142,9 +2142,13 @@ try {
           assert.equal(rows[1]!.avatarPath, picked, `${origin}: keep the NPC picture picked during a tracker run`);
 
           // Picked on this row and then again on another message. A new reply takes the latest, also when it is the
-          // picture from before the run. A retry's reply already has a row, whose own picture stays.
+          // picture from before the run or has the same time as it. A retry's reply already has a row, whose own picture stays.
           const [drawn, rowPick, otherPick] = ["porter.png", "scene-porter-12345678.png", "scene-porter-87654321.png"];
-          for (const latest of [otherPick, drawn]) {
+          for (const [latest, pickedAt] of [
+            [otherPick, 3],
+            [otherPick, 1],
+            [drawn, 3],
+          ] as const) {
             const { chatId: pickChatId } = await trackerChat();
             const folder = join(directory, "avatars", "npc", pickChatId);
             mkdirSync(folder, { recursive: true });
@@ -2156,7 +2160,7 @@ try {
               } as never);
             await showRow(drawn);
             await chatsStore.patchMetadata(pickChatId, {
-              trackerNpcPortraits: { porter: { file: latest, pickedAt: 3 } },
+              trackerNpcPortraits: { porter: { file: latest, pickedAt } },
             });
             const twoPicks = fakeDeps({ origin }, { chatId: pickChatId });
             if (origin === "generate") {

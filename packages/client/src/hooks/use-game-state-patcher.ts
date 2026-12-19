@@ -18,7 +18,7 @@ export type GameStatePatchField =
   | "personaPools"
   | "fieldLocks"
   | "hiddenTrackerFields"
-  /** NPC portraits picked in this edit, name to avatar path and time. Only sent, never part of the shown state. */
+  /** NPC portraits picked in this edit, name to avatar path. Only sent, never part of the shown state. */
   | "npcPortraitPicks"
   /** Whole live ruleset sheet state for the game, keyed by normalized card name. */
   | "rulesetLive";
@@ -50,6 +50,7 @@ const inFlightPatches = new Map<string, InFlightGameStatePatch>();
 let beforeUnloadListeners = 0;
 let restoredStoredPatches = false;
 let nextPatchRevision = 1;
+let editCount = 0;
 
 function createEmptyPlayerStats(): PlayerStats {
   return {
@@ -208,19 +209,17 @@ function buildPayload(queued: QueuedGameStatePatch) {
   if (queued.target.swipeIndex !== undefined) {
     payload.swipeIndex = queued.target.swipeIndex;
   }
-  if (isJsonRecord(payload.npcPortraitPicks)) {
-    // How long ago, not when: the server orders picks by its own clock.
-    payload.npcPortraitPicks = Object.fromEntries(
-      Object.entries(payload.npcPortraitPicks).flatMap(([name, pick]) =>
-        isJsonRecord(pick) ? [[name, { path: pick.path, ageMs: Math.max(0, Date.now() - Number(pick.pickedAt)) }]] : [],
-      ),
-    );
-  }
 
   return payload;
 }
 
+/** Goes up with every tracker edit, so a read can tell that one was made while it was under way. */
+export function trackerEditCount() {
+  return editCount;
+}
+
 function queuePatch(chatId: string, field: GameStatePatchField, value: unknown) {
+  editCount += 1;
   const target = getPatchTarget(getCurrentGameStateForChat(chatId));
   const key = getPatchKey(chatId, target);
   const existingDurable = durablePatches.get(key);
@@ -442,13 +441,12 @@ export function patchGameStateField(chatId: string, field: GameStatePatchField, 
 }
 
 /**
- * Saves a picked NPC portrait, and tells the server it is a pick, so the chat can give it back when they return. The
- * time lets a later edit or a reload send the pick again without replacing a newer one.
+ * Saves a picked NPC portrait, and tells the server it is a pick, so the chat can give it back when they return.
  */
 export function patchNpcPortrait(chatId: string, presentCharacters: unknown, name: string, avatarPath: string) {
   if (useGameStateStore.getState().isRefreshing) return;
   patchGameStateField(chatId, "presentCharacters", presentCharacters);
-  queuePatch(chatId, "npcPortraitPicks", { [name]: { path: avatarPath, pickedAt: Date.now() } });
+  queuePatch(chatId, "npcPortraitPicks", { [name]: avatarPath });
 }
 
 export function patchPlayerStatsField(chatId: string, field: keyof PlayerStats, value: unknown) {

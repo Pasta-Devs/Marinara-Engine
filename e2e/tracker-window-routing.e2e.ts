@@ -519,11 +519,30 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     const carried = await untilUploaded(finishUnderReply);
     await expect.poll(() => savedPortrait()).toEqual({ path: carried, picture: "group" });
 
+    // Deleting a reply shows the one before it again, which is an older scene, so the picture is left out of that too.
+    const finishUnderDelete = holdNextUpload();
+    await open();
+    await tiles.filter({ hasText: "Zed" }).click();
+    await expect.poll(() => uploads).toBe(4);
+    await page.evaluate(async () => {
+      const { useGameStateStore } = await import("/src/stores/game-state.store.ts" as string);
+      const store = useGameStateStore.getState();
+      store.setGameState({ ...store.current, messageId: "an-older-reply", createdAt: "2000-01-01T00:00:00.000Z" });
+    });
+    const tooLate = await untilUploaded(finishUnderDelete);
+    await waitForPageFetchesToSettle(page);
+    await expect(avatar).not.toHaveAttribute("src", tooLate);
+    await page.evaluate(async (messageId) => {
+      const { useGameStateStore } = await import("/src/stores/game-state.store.ts" as string);
+      const store = useGameStateStore.getState();
+      store.setGameState({ ...store.current, messageId, createdAt: new Date().toISOString() });
+    }, replyId);
+
     // Another swipe of that reply is another scene, so the picture is left out of it.
     const finishUnderSwipe = holdNextUpload();
     await open();
     await tiles.filter({ hasText: "Zed" }).click();
-    await expect.poll(() => uploads).toBe(4);
+    await expect.poll(() => uploads).toBe(5);
     await page.evaluate(async (chatId) => {
       const { useGameStateStore } = await import("/src/stores/game-state.store.ts" as string);
       const store = useGameStateStore.getState();
@@ -557,7 +576,7 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     );
     await expect(picker).toHaveCount(0);
     await expect.poll(savedPicture).toBe("upload");
-    expect(uploads).toBe(5);
+    expect(uploads).toBe(6);
 
     // A picture that cannot be read leaves the old one and says so.
     await page.route("**/api/lorebooks/entry-images/**", (route) => route.abort());

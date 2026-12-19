@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type {
+  GameState,
   CharacterStat,
   CustomTrackerField,
   PlayerStats,
@@ -119,7 +120,7 @@ function withoutPortraitFraming(character: PresentCharacter): PresentCharacter {
 
 type CardCharacterStatus = { status: "card"; characterId: string } | { status: "npc" | "pending" | "error" };
 type PictureTarget = { chatId: string; characterId: string; index: number; name: string };
-type PortraitSnapshotTarget = { chatId: string; messageId: string; swipeIndex: number };
+type PortraitSnapshotTarget = Pick<GameState, "chatId" | "messageId" | "swipeIndex" | "createdAt">;
 
 function isCardLookupBlocked(status: CardCharacterStatus | undefined): boolean {
   return status?.status === "pending" || status?.status === "error";
@@ -205,7 +206,9 @@ export function useTrackerMutations({
 
   const captureSnapshotTarget = useCallback((): PortraitSnapshotTarget | null => {
     const current = readCurrentGameState();
-    return current ? { chatId: current.chatId, messageId: current.messageId, swipeIndex: current.swipeIndex } : null;
+    if (!current) return null;
+    const { chatId, messageId, swipeIndex, createdAt } = current;
+    return { chatId, messageId, swipeIndex, createdAt };
   }, [readCurrentGameState]);
 
   const matchesSnapshotTarget = useCallback(
@@ -214,13 +217,11 @@ export function useTrackerMutations({
       if (useChatStore.getState().activeChatId !== activeChatId) return false;
       const current = readCurrentGameState();
       if (!expected) return !current || !current.messageId;
-      return (
-        !!current &&
-        current.chatId === expected.chatId &&
-        // A new reply, which starts at swipe 0, carries the tracker on, and a picture on its way goes with it.
-        // Another swipe is another scene.
-        current.swipeIndex === (current.messageId === expected.messageId ? expected.swipeIndex : 0)
-      );
+      if (!current || current.chatId !== expected.chatId) return false;
+      if (current.messageId === expected.messageId) return current.swipeIndex === expected.swipeIndex;
+      // A new reply, which starts at swipe 0, carries the tracker on, and a picture on its way goes with it.
+      // Another swipe is another scene, and so is the older reply shown again when this one is deleted.
+      return current.swipeIndex === 0 && !(current.createdAt < expected.createdAt);
     },
     [activeChatId, readCurrentGameState],
   );

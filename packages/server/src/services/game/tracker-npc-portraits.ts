@@ -36,31 +36,26 @@ export function storedTrackerPortrait(chatId: string, name: string, picks: unkno
 /** The picture picked for this NPC since a run read `picksAtStart`, if there is one. */
 export function trackerPortraitPickedSince(chatId: string, name: string, picksAtStart: unknown, picks: unknown) {
   const pick = pickFor(name, picks);
-  if (!pick || pick.pickedAt === pickFor(name, picksAtStart)?.pickedAt) return undefined;
+  const before = pickFor(name, picksAtStart);
+  if (!pick || (pick.file === before?.file && pick.pickedAt === before?.pickedAt)) return undefined;
   return savedFile(chatId, npcAvatarSlug(name), pick.file) ? `/api/avatars/npc/${chatId}/${pick.file}` : undefined;
 }
 
 /**
- * The chat's picks with those of a tracker edit added (`npcPortraitPicks`: name to avatar path, and how long ago it was
- * picked). An edit can be sent again long after it was made, so one older than the chat's pick changes nothing. The
- * browser sends an age, not a time, so its clock does not matter.
- * ponytail: time on the network counts as newer, so an edit held up there for seconds can beat a pick made meanwhile in
- * another tab or message. Picking again fixes it. A server-issued pick number would remove that, at the cost of another
- * request per pick.
+ * The chat's picks with those of a tracker edit added (`npcPortraitPicks`: name to avatar path). An edit can arrive long
+ * after it was made, or twice, so one older than the chat's pick changes nothing. Each pick saves its own picture, so
+ * the time the server wrote that file orders the picks however late the edit arrives.
  */
 export function mergeTrackerPortraitPicks(chatId: string, picks: unknown, sent: Record<string, unknown>) {
   const prefix = `/api/avatars/npc/${chatId}/`;
-  const merged = new Map(Object.entries(isRecord(picks) ? picks : {}));
-  for (const [name, pick] of Object.entries(sent)) {
-    if (!isRecord(pick) || typeof pick.path !== "string" || !pick.path.startsWith(prefix)) continue;
-    if (typeof pick.ageMs !== "number" || !Number.isFinite(pick.ageMs)) continue;
-    const file = pick.path.slice(prefix.length).split("?")[0];
+  const merged: Record<string, unknown> = isRecord(picks) ? { ...picks } : {};
+  for (const [name, path] of Object.entries(sent)) {
+    if (typeof path !== "string" || !path.startsWith(prefix)) continue;
+    const file = path.slice(prefix.length).split("?")[0];
     if (!savedFile(chatId, npcAvatarSlug(name), file)) continue;
-    const pickedAt = Date.now() - Math.max(0, pick.ageMs);
-    const last = pickFor(name, picks);
-    // The last pick sent again is still the same pick, and keeps its time.
-    if (last?.file === file || Number(last?.pickedAt ?? 0) > pickedAt) continue;
-    merged.set(normalizeTextForMatch(name), { file, pickedAt });
+    const pickedAt = avatars.statSync(`${chatId}/${file}`)?.lastModified;
+    if (pickedAt === undefined || Number(pickFor(name, merged)?.pickedAt ?? 0) > pickedAt) continue;
+    merged[normalizeTextForMatch(name)] = { file, pickedAt };
   }
-  return Object.fromEntries(merged) as Record<string, { file: string; pickedAt: number }>;
+  return merged as Record<string, { file: string; pickedAt: number }>;
 }

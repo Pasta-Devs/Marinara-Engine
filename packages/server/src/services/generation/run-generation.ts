@@ -751,6 +751,7 @@ import {
   resolveVisibleGameStateAnchor,
   resolveKnowledgeSourceLorebookIds,
   rebaseTurnRulesetLive,
+  mergeLiveTrackerPortraitChanges,
   mergedChatSummaryReaders,
   shouldPreferLatestVisibleGameState,
   shouldRunCharacterActivityAgents,
@@ -6818,6 +6819,21 @@ export function createGenerationRunner(
               : null,
             personaFieldAgents.find((settings) => settings.fieldsOn.includes("customFields"))?.customFields ?? null,
           ) as typeof baseGameStateSnapshot;
+        };
+        // A picture picked while a new reply is written is saved on the reply before it. The new row takes it too.
+        const newReplyBase = async () => {
+          const live = baseGameStateSnapshot?.id
+            ? await gameStateStore.getById(baseGameStateSnapshot.id, input.chatId)
+            : null;
+          if (!baseGameStateSnapshot || !live) return baseGameStateSnapshot;
+          const readCharacters = (value: unknown) => parseJsonField<Array<Record<string, unknown>>>(value, []);
+          const characters = readCharacters(baseGameStateSnapshot.presentCharacters);
+          mergeLiveTrackerPortraitChanges(
+            characters,
+            readCharacters(baseGameStateSnapshot.presentCharacters),
+            readCharacters(live.presentCharacters),
+          );
+          return { ...baseGameStateSnapshot, presentCharacters: JSON.stringify(characters) };
         };
 
         // Build base agent context (without mainResponse — that comes after generation)
@@ -15485,7 +15501,9 @@ export function createGenerationRunner(
               : typeof (lastSavedMsg as { activeSwipeIndex?: unknown } | null)?.activeSwipeIndex === "number"
                 ? (lastSavedMsg as { activeSwipeIndex: number }).activeSwipeIndex
                 : 0;
-          const trackerBaseGameStateSnapshot = await regeneratedSwipeBase(messageId, targetSwipeIndex);
+          const trackerBaseGameStateSnapshot = input.regenerateMessageId
+            ? await regeneratedSwipeBase(messageId, targetSwipeIndex)
+            : await newReplyBase();
 
           const defaultResultMessageId = messageId;
           const defaultResultSwipeIndex = targetSwipeIndex;

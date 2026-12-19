@@ -286,6 +286,8 @@ try {
   {
     const { chat, chatApi, target, a1 } = await setUpEditedReply();
     const upload = async (name = "Alice") => {
+      // Picks are ordered by when their files were written, which a fast run can do within one millisecond.
+      await new Promise((resolve) => setTimeout(resolve, 20));
       const response = await app.inject({
         method: "POST",
         url: `/api/avatars/npc/${chat.id}`,
@@ -296,10 +298,10 @@ try {
     };
     const alice = (await chatApi.panel()).presentCharacters[0];
     /** The edit the tracker sends for a picked picture. */
-    const pick = (row: { messageId: string; swipeIndex: number }, avatarPath: string, ageMs = 0) =>
+    const pick = (row: { messageId: string; swipeIndex: number }, avatarPath: string) =>
       chatApi.edit(row, {
         presentCharacters: [{ ...alice, avatarPath }],
-        npcPortraitPicks: { [alice.name]: { path: avatarPath, ageMs } },
+        npcPortraitPicks: { [alice.name]: avatarPath },
       });
     const picked = await upload();
     await pick(target, picked);
@@ -357,16 +359,28 @@ try {
     await chats.patchMetadata(chat.id, {
       trackerNpcPortraits: { alice: { file: fileOf(newer)!, pickedAt: Date.now() - 60_000 } },
     });
-    await pick(nextTarget, newest, 30_000);
+    await pick(nextTarget, newest);
     assert.equal((await lastPick()).file, fileOf(newest), "an edit sent again records its pick though the row has it");
     const recorded = await lastPick();
-    await pick(nextTarget, newest, 10_000);
+    await pick(nextTarget, newest);
     assert.deepEqual(await lastPick(), recorded, "the last pick sent again keeps its time");
-    await pick({ messageId: a1.id, swipeIndex: 0 }, newer, 60_000);
+    await pick({ messageId: a1.id, swipeIndex: 0 }, newer);
     assert.deepEqual(await lastPick(), recorded, "an older edit sent again does not replace a newer pick");
+    const heldUp = await upload();
+    const meanwhile = await upload();
+    await pick(nextTarget, meanwhile);
+    await pick({ messageId: a1.id, swipeIndex: 0 }, heldUp);
+    assert.equal(
+      (await lastPick()).file,
+      fileOf(meanwhile),
+      "an edit held up on its first try is still the older pick",
+    );
+    const [older, latest] = [await upload(), await upload()];
+    await chatApi.edit(nextTarget, { npcPortraitPicks: { Alice: latest, alice: older } });
+    assert.equal((await lastPick()).file, fileOf(latest), "the newer of two picks in one edit wins in any order");
     const bobs = await upload("Bob");
-    await chatApi.edit(nextTarget, { npcPortraitPicks: { [alice.name]: { path: bobs, ageMs: 0 } } });
-    assert.equal((await lastPick()).file, fileOf(newest), "a picture that is not this NPC's is ignored");
+    await chatApi.edit(nextTarget, { npcPortraitPicks: { [alice.name]: bobs } });
+    assert.equal((await lastPick()).file, fileOf(latest), "a picture that is not this NPC's is ignored");
 
     // A picture picked on another message while a retry runs reaches a row that has none.
     for (const id of [a1.id, target.messageId, nextTarget.messageId]) {
@@ -395,6 +409,36 @@ try {
     assert.notEqual(after.id, nextTarget.messageId);
     assert.ok(duringReply, "the pick was made while the reply was written");
     assert.equal(await savedPortrait(after.id), duringReply, "a new reply keeps a pick made while it was written");
+
+    // So do other trackers' rows when the Character Tracker is off, for NPCs and for cards' scene pictures.
+    await chats.patchMetadata(chat.id, { activeAgentIds: ["world-state"] });
+    const card = { characterId: "card-vera", name: "Vera", mood: "calm" };
+    const shownPortraits = async () => {
+      const [npc, vera] = (await chatApi.panel()).presentCharacters;
+      return [npc.avatarPath, vera.scenePortraitPath ?? null];
+    };
+    let lastReply = after.id;
+    await chatApi.edit({ messageId: lastReply, swipeIndex: 0 }, { presentCharacters: [alice, card] });
+    for (const scenePortraitPath of [await upload("Vera"), null]) {
+      await chats.createMessage({ chatId: chat.id, role: "user", content: "They wait." });
+      const avatarPath = await upload();
+      duringMainReply = () =>
+        chatApi.edit(
+          { messageId: lastReply, swipeIndex: 0 },
+          {
+            presentCharacters: [
+              { ...alice, avatarPath },
+              { ...card, scenePortraitPath },
+            ],
+          },
+        );
+      await chatApi.generate();
+      const { id } = await chatApi.lastAssistant();
+      assert.notEqual(id, lastReply);
+      lastReply = id;
+      assert.equal((await chatApi.panel()).messageId, id, "the new reply has its own row");
+      assert.deepEqual(await shownPortraits(), [avatarPath, scenePortraitPath], "which keeps the pictures picked");
+    }
   }
 
   const EDITED = ["Right place", "mood-right", "clue-right"];
