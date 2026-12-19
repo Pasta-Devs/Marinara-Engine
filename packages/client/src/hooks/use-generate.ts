@@ -4183,7 +4183,7 @@ export function useGenerate() {
       setProcessingRun(agentProcessingRunId, true, chatId);
       if (isTrackerRetry) {
         useGameStateStore.getState().setRefreshingChat(chatId);
-        // The retry reads the tracker when it ends. An older read must not end the reload before that.
+        // The retry reads the tracker when it ends. The last reply's own read must not end the reload first.
         pendingVisibleGameStateRefreshes.delete(chatId);
       }
       clearFailedAgentTypes(chatId);

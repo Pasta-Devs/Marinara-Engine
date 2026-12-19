@@ -208,6 +208,14 @@ function buildPayload(queued: QueuedGameStatePatch) {
   if (queued.target.swipeIndex !== undefined) {
     payload.swipeIndex = queued.target.swipeIndex;
   }
+  if (isJsonRecord(payload.npcPortraitPicks)) {
+    // How long ago, not when: the server orders picks by its own clock.
+    payload.npcPortraitPicks = Object.fromEntries(
+      Object.entries(payload.npcPortraitPicks).flatMap(([name, pick]) =>
+        isJsonRecord(pick) ? [[name, { path: pick.path, ageMs: Math.max(0, Date.now() - Number(pick.pickedAt)) }]] : [],
+      ),
+    );
+  }
 
   return payload;
 }
@@ -261,7 +269,6 @@ export async function flushGameStatePatch(chatId?: string) {
     durablePatches.set(key, cloneQueuedPatch(queuedSnapshot));
     persistPendingPatches();
 
-    const payload = buildPayload(queuedSnapshot);
     const previousInFlight = inFlightPatches.get(key);
     if (previousInFlight) {
       try {
@@ -284,7 +291,11 @@ export async function flushGameStatePatch(chatId?: string) {
       canceled: false,
     };
     const request: Promise<void> = api
-      .patch(`/chats/${queuedSnapshot.chatId}/game-state`, { ...payload, manual: true }, { signal: controller.signal })
+      .patch(
+        `/chats/${queuedSnapshot.chatId}/game-state`,
+        { ...buildPayload(queuedSnapshot), manual: true },
+        { signal: controller.signal },
+      )
       .then(() => undefined)
       .catch((error) => {
         const staleExplicitTarget =

@@ -240,7 +240,7 @@ for (const surface of surfaces) {
   for (const marker of Object.values(markers)) assert.ok(!hiddenMarkup.includes(marker), "all fields can be hidden");
 }
 
-// A picked NPC portrait keeps its time when it is sent again, so the server can tell it from a newer pick.
+// A picked NPC portrait is sent with its age, also when it is sent again, so the server can tell it from a newer pick.
 {
   const chatId = "npc-picks";
   const npcs = [{ characterId: "npc-a", name: "Alice", mood: "calm" }];
@@ -257,24 +257,24 @@ for (const surface of surfaces) {
     while (sent.length < count && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 5));
     assert.equal(sent.length, count, "the edit was sent");
   };
-  const picksIn = (index: number) =>
-    sent[index]!.npcPortraitPicks as Record<string, { path: string; pickedAt: number }>;
+  const picksIn = (index: number) => sent[index]!.npcPortraitPicks as Record<string, { path: string; ageMs: number }>;
   const edit = (mood: string) => patchGameStateField(chatId, "presentCharacters", [{ ...npcs[0], mood }]);
   try {
     useGameStateStore.setState({ current: createEmptyGameState(chatId), isRefreshing: false });
     patchNpcPortrait(chatId, npcs, "Alice", "first.png");
     const firstFlush = flushGameStatePatch(chatId);
     await requests(1);
-    const { path, pickedAt } = picksIn(0).Alice!;
-    assert.equal(path, "first.png");
-    assert.ok(Math.abs(Date.now() - pickedAt) < 60_000, "a pick has its time");
+    assert.equal(picksIn(0).Alice!.path, "first.png");
+    assert.ok(picksIn(0).Alice!.ageMs < 10_000, "a new pick has just been made");
+    await new Promise((resolve) => setTimeout(resolve, 30));
     edit("tired");
     answer(200);
     await firstFlush;
     const moodFlush = flushGameStatePatch(chatId);
     await requests(2);
     // The queue keeps an unconfirmed pick, which a reload would otherwise lose.
-    assert.deepEqual(picksIn(1), picksIn(0), "an edit made before the pick was confirmed repeats it unchanged");
+    assert.equal(picksIn(1).Alice!.path, "first.png", "an edit made before the pick was confirmed repeats it");
+    assert.ok(picksIn(1).Alice!.ageMs >= picksIn(0).Alice!.ageMs + 25, "as the older pick it is by then");
     answer(200);
     await moodFlush;
 
@@ -286,12 +286,101 @@ for (const surface of surfaces) {
     await assert.rejects(failedFlush);
     const againFlush = flushGameStatePatch(chatId);
     await requests(4);
-    assert.deepEqual(picksIn(3).Alice, picksIn(2).Alice, "a failed pick is sent again unchanged");
+    assert.equal(picksIn(3).Alice!.path, "second.png", "a failed pick is sent again");
     assert.equal(picksIn(3).Bob!.path, "bob.png", "with a pick made meanwhile");
     answer(200);
     await againFlush;
   } finally {
     discardPendingGameStatePatch(chatId);
+    globalThis.fetch = realFetch;
+  }
+}
+
+// A reply lets go of its chat before its last tracker read. An empty answer must not end a tracker re-run's reload,
+// or a portrait waiting for that reload finds no tracker to go to.
+{
+  // The hook and the game's audio player it loads expect a page.
+  const page = new EventTarget();
+  Object.assign(globalThis, {
+    Audio: class extends EventTarget {},
+    document: Object.assign(new EventTarget(), { visibilityState: "visible", hasFocus: () => true }),
+    window: globalThis,
+    addEventListener: page.addEventListener.bind(page),
+    removeEventListener: page.removeEventListener.bind(page),
+    dispatchEvent: page.dispatchEvent.bind(page),
+    requestAnimationFrame: (run: (time: number) => void) => setTimeout(() => run(Date.now()), 0),
+    cancelAnimationFrame: clearTimeout,
+  });
+  const stored = new Map<string, string>();
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => void stored.set(key, value),
+      removeItem: (key: string) => void stored.delete(key),
+    },
+  });
+  const { useGenerate } = await import("../../../packages/client/src/hooks/use-generate.js");
+  const { chatKeys } = await import("../../../packages/client/src/lib/chat-keys.js");
+  const { useChatStore } = await import("../../../packages/client/src/stores/chat.store.js");
+  const chatId = "tracker-reads";
+  const tracker = { ...createEmptyGameState(chatId), messageId: "reply" };
+  client.setQueryData(chatKeys.detail(chatId), { id: chatId, mode: "roleplay", metadata: { enableAgents: true } });
+  useChatStore.setState({ activeChatId: chatId });
+  let hook!: ReturnType<typeof useGenerate>;
+  render(
+    React.createElement(() => {
+      hook = useGenerate();
+      return null;
+    }),
+  );
+  const reads: Array<(body: unknown) => void> = [];
+  const retries: Array<() => void> = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: unknown) => {
+    const url = String(input);
+    if (url.includes("/retry-agents")) {
+      await new Promise<void>((resolve) => retries.push(resolve));
+      return new Response('data: {"type":"done","data":null}\n\n', {
+        headers: { "content-type": "text/event-stream" },
+      });
+    }
+    if (url.endsWith("/api/generate")) {
+      return new Response('data: {"type":"done","data":null}\n\n', {
+        headers: { "content-type": "text/event-stream" },
+      });
+    }
+    if (!url.includes("/game-state")) {
+      const empty = url.includes("/messages") ? "[]" : "{}";
+      return new Response(empty, { headers: { "content-type": "application/json" } });
+    }
+    const body = await new Promise<unknown>((resolve) => reads.push(resolve));
+    return new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
+  const until = async (done: () => boolean, what: string) => {
+    const deadline = Date.now() + 10_000;
+    while (!done() && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 5));
+    assert.ok(done(), what);
+  };
+  try {
+    useGameStateStore.setState({ current: tracker, isRefreshing: false });
+    const reply = hook.generate({ chatId, connectionId: null });
+    await until(() => reads.length === 1, "the reply reads the tracker last");
+    const rerun = hook.retryAgents(chatId, ["character-tracker"]);
+    await until(() => retries.length === 1, "the tracker runs");
+    reads[0]!(null);
+    await reply;
+    const during = useGameStateStore.getState();
+    assert.equal(during.isRefreshing, true, "an older read does not end the tracker's reload");
+    assert.equal(during.current?.messageId, "reply", "or clear the tracker");
+    retries[0]!();
+    await until(() => reads.length === 2, "the tracker's re-run reads once more");
+    reads[1]!({ ...tracker, location: "Harbor" });
+    await rerun;
+    const after = useGameStateStore.getState();
+    assert.equal(after.isRefreshing, false);
+    assert.equal(after.current?.location, "Harbor");
+  } finally {
     globalThis.fetch = realFetch;
   }
 }

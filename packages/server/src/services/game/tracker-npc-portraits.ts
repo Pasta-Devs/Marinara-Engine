@@ -41,21 +41,23 @@ export function trackerPortraitPickedSince(chatId: string, name: string, picksAt
 }
 
 /**
- * The chat's picks with those of a tracker edit added (`npcPortraitPicks`: name to avatar path and time). An edit can
- * be sent again long after it was made, so one older than the chat's pick changes nothing.
- * ponytail: the time is the browser's, kept as sent so a repeat stays the same pick. Between two devices the one with
- * the faster clock wins; a server-issued sequence would fix that.
+ * The chat's picks with those of a tracker edit added (`npcPortraitPicks`: name to avatar path, and how long ago it was
+ * picked). An edit can be sent again long after it was made, so one older than the chat's pick changes nothing. The
+ * browser sends an age, not a time, so its clock does not matter.
  */
 export function mergeTrackerPortraitPicks(chatId: string, picks: unknown, sent: Record<string, unknown>) {
   const prefix = `/api/avatars/npc/${chatId}/`;
   const merged = new Map(Object.entries(isRecord(picks) ? picks : {}));
   for (const [name, pick] of Object.entries(sent)) {
     if (!isRecord(pick) || typeof pick.path !== "string" || !pick.path.startsWith(prefix)) continue;
-    if (typeof pick.pickedAt !== "number" || !Number.isFinite(pick.pickedAt)) continue;
+    if (typeof pick.ageMs !== "number" || !Number.isFinite(pick.ageMs)) continue;
     const file = pick.path.slice(prefix.length).split("?")[0];
     if (!savedFile(chatId, npcAvatarSlug(name), file)) continue;
-    if (Number(pickFor(name, picks)?.pickedAt ?? 0) > pick.pickedAt) continue;
-    merged.set(normalizeTextForMatch(name), { file, pickedAt: pick.pickedAt });
+    const pickedAt = Date.now() - Math.max(0, pick.ageMs);
+    const last = pickFor(name, picks);
+    // The last pick sent again is still the same pick, and keeps its time.
+    if (last?.file === file || Number(last?.pickedAt ?? 0) > pickedAt) continue;
+    merged.set(normalizeTextForMatch(name), { file, pickedAt });
   }
   return Object.fromEntries(merged) as Record<string, { file: string; pickedAt: number }>;
 }

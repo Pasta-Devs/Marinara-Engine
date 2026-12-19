@@ -12,8 +12,6 @@ async function createChat(request: APIRequestContext, thrumCardId?: string) {
     name: "Tracker routing and readable cards",
     mode: "roleplay",
     characterIds: thrumCardId ? [thrumCardId] : [],
-    // Sending needs a connection to be chosen; the tests answer the request themselves.
-    connectionId: "fixture-connection",
     metadata: { enableAgents: true, activeAgentIds: ["character-tracker"] },
   });
   expect(
@@ -539,50 +537,6 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
       const store = useGameStateStore.getState();
       store.setGameState({ ...store.current, messageId, swipeIndex: 0 });
     }, replyId);
-
-    if (!isMobile) {
-      // A read left over from the last reply ends during a retry. An empty answer must not clear the tracker.
-      const held = () => {
-        let release = () => {};
-        const until = new Promise<void>((resolve) => (release = resolve));
-        return { release, until };
-      };
-      const oldRead = held();
-      const retry = held();
-      await page.route("**/api/generate", (route) =>
-        route.fulfill({ contentType: "text/event-stream", body: 'data: {"type":"done","data":null}\n\n' }),
-      );
-      await page.route(
-        `**${stateUrl}`,
-        async (route) => {
-          await oldRead.until;
-          await route.fulfill({ json: null });
-        },
-        { times: 1 },
-      );
-      await page.route(
-        "**/api/generate/retry-agents",
-        async (route) => {
-          await retry.until;
-          await route.fallback();
-        },
-        { times: 1 },
-      );
-      const oldRequest = page.waitForRequest(`**${stateUrl}`);
-      await page.getByRole("textbox", { name: /^Write/ }).fill("Hello.");
-      await page.getByRole("button", { name: "Send", exact: true }).click();
-      await oldRequest;
-      const retryRequest = page.waitForRequest("**/api/generate/retry-agents");
-      await panel.getByRole("button", { name: "Re-run character tracker" }).click();
-      await retryRequest;
-      const oldAnswer = page.waitForResponse(`**${stateUrl}`);
-      oldRead.release();
-      await (await oldAnswer).finished();
-      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 250)));
-      expect(await shownSwipe()).toEqual({ swipeIndex: 0, isRefreshing: true });
-      retry.release();
-      await expect.poll(async () => (await shownSwipe()).isRefreshing).toBe(false);
-    }
 
     // A picture whose read never ends does not hold up the next pick.
     let stalled = false;
