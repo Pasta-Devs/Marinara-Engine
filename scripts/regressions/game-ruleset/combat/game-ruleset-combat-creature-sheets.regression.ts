@@ -21,6 +21,8 @@
  *   - An invented enemy that is not a boss keeps only the entries its ruleset opens to its sheet (the
  *     spell list by class), and the choices it left open are filled by its temperament and
  *     competence, only with what it can pay for, the same way every time. A boss is written in full.
+ *   - A list whose ability source says `invented: false` (1.874) is emptied on every invented sheet,
+ *     boss or not, and never filled in; a bestiary creature's sheet and a party member keep it.
  *   - A Game Master's invention may be a sheet too, so an invented mage has slots and spells: read
  *     leniently (what the ruleset lacks is dropped by name, a row named after a catalog entry IS that
  *     entry), health held into the tier's band through the one field it is read off, and defense,
@@ -40,6 +42,9 @@ import {
   raiseRulesetCasterPools,
   raiseRulesetSheetAbilities,
   createRulesetEncounter,
+  RULESET_CLAMP_MAX_ACTIONS,
+  dropRulesetUninventedLists,
+  fillRulesetSheetChoices,
   holdRulesetSheetHealth,
   holdRulesetLegendary,
   rulesetAverageAmount,
@@ -47,6 +52,7 @@ import {
   parseRulesetCatalogFile,
   parseRulesetDefinition,
   planRulesetCombatCost,
+  rulesetPaymentPools,
   readRulesetLive,
   resolveRulesetLayers,
   rulesetBestiarySheetCatalogIds,
@@ -55,6 +61,7 @@ import {
   rulesetCombatOptions,
   rulesetLayerOptionKey,
   rulesetProposedCreatureSchema,
+  rulesetProposedSheetWithEntries,
   rulesetSheetBuildSchema,
   rulesetUnpricedLegendary,
   type CombatTactics,
@@ -82,7 +89,11 @@ import {
   type RulesetFightOpponent,
 } from "../../../../packages/server/src/services/game/ruleset-combat-director.service.js";
 import type { Combatant } from "../../../../packages/shared/src/types/game.js";
-import { fiveEText as fiveEBaseText, getCapabilityPackageInstallIssue } from "../../fixtures/ruleset-harness.js";
+import {
+  fiveEText as fiveEBaseText,
+  getCapabilityPackageInstallIssue,
+  manifest,
+} from "../../fixtures/ruleset-harness.js";
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 /** The reference less 1.43's contests and the checks they read, which every gate this lane proves
@@ -234,11 +245,17 @@ function started(input: {
   party: Array<{ id: string; name: string }>;
   enemies: RulesetFightOpponent[];
   seed?: number;
+  positioned?: boolean;
+  environment?: string;
+  time?: string;
   gm?: boolean;
 }): CombatDirectorState {
   const built = createRulesetFight({
     definition: input.definition,
     seed: input.seed ?? 7,
+    positioned: input.positioned,
+    environment: input.environment,
+    time: input.time,
     party: input.party,
     enemies: input.enemies,
     cards: input.cards,
@@ -1788,6 +1805,1005 @@ const spellbook = parsedOrThrow(
   const boss = fightOf(sorcerer({}, [{ name: "Mending Touch" }]), { boss: true, tactics: veteran });
   assert.deepEqual(spellsOf(boss), ["Mending Touch"]);
   assert.ok(!boss.adjustments.some((line) => /Filled in|not open/.test(line)), boss.adjustments.join("; "));
+}
+
+// ── A list closed to invented opponents (`invented: false`): never theirs, boss or not; a written sheet keeps it ──
+{
+  /** The 5e draft whose spells source says `invented`, as a ruleset file writes it. */
+  const withInvented = (invented: unknown) =>
+    variant(fiveEText, (doc) => {
+      doc.combat.abilities.find((source: Record<string, any>) => source.list === "spells").invented = invented;
+    });
+  assert.equal(issuesOf(withInvented(false)), "", "an ability source may say invented: false");
+  assert.match(issuesOf(withInvented(true)), /invented/, "and only false: true is what it already is");
+
+  // An Engine before 1.874 would refuse the key, so a ruleset that writes it declares 1.874.
+  assert.equal(getCapabilityPackageInstallIssue(manifest(873), variant(fiveEText)), null);
+  assert.match(
+    getCapabilityPackageInstallIssue(manifest(873), withInvented(false)) ?? "",
+    /requires schemaVersion 2 and capabilityApi 1\.874 or newer/,
+  );
+  assert.equal(getCapabilityPackageInstallIssue(manifest(874), withInvented(false)), null);
+
+  // Extra targets spaced out (`targetsPerCostStepsEvery`): the same minor.
+  const withTargetsEvery = variant(fiveEText, (doc) => {
+    doc.catalogs.push({
+      id: "every",
+      label: "Every",
+      feeds: ["spells"],
+      entries: [
+        {
+          id: "hold",
+          label: "Hold",
+          rows: [{ list: "spells", values: { name: "Hold", level: 1, prepared: true } }],
+          mechanics: {
+            kind: "debuff",
+            targetCount: 1,
+            targetsPerCostStep: 1,
+            targetsPerCostStepsEvery: 2,
+            cost: [{ pool: "slots_1", amount: 1 }],
+          },
+        },
+      ],
+    });
+  });
+  assert.equal(issuesOf(withTargetsEvery), "", "extra targets may be spaced out");
+  assert.match(
+    getCapabilityPackageInstallIssue(manifest(873), withTargetsEvery) ?? "",
+    /requires schemaVersion 2 and capabilityApi 1\.874 or newer/,
+  );
+  assert.equal(getCapabilityPackageInstallIssue(manifest(874), withTargetsEvery), null);
+
+  const closed = structuredClone(spellbook);
+  closed.combat!.abilities!.find((source) => source.list === "spells")!.invented = false;
+  const catalogs: RulesetCatalogEntriesById = {
+    ...Object.fromEntries((closed.catalogs ?? []).map((catalog) => [catalog.id, catalog.entries ?? []])),
+    ...fightCatalogs(closed),
+  };
+
+  // Boss rows dropped: the helper empties the list and says so in one sentence.
+  const proposedSheet = build({
+    fields: { class: "Sorcerer", level: 5 },
+    lists: {
+      spells: [
+        { name: "Spark Lash", level: 1, prepared: true, _catalog: "spells/spark-lash" },
+        { name: "Ember Lance", level: 2, prepared: true, _catalog: "spells/ember-lance" },
+      ],
+      attacks: [{ name: "Dagger", ability: "dex", proficient: true, damage: "1d4", damage_type: "piercing" }],
+    },
+  });
+  const dropped = dropRulesetUninventedLists(closed, proposedSheet);
+  assert.deepEqual(dropped.sheet.lists.spells ?? [], []);
+  assert.equal(dropped.sheet.lists.attacks?.length, 1, "a list the ruleset leaves open is untouched");
+  assert.deepEqual(dropped.adjusted, [
+    '"Spark Lash", "Ember Lance" are not open to an invented opponent in this ruleset, so dropped.',
+  ]);
+  assert.deepEqual(dropRulesetUninventedLists(spellbook, proposedSheet).adjusted, [], "an open list keeps its rows");
+
+  // Non-boss gets nothing filled in: the choices a closed list leaves are not choices.
+  const veteran = { proficiency: "veteran", adjective: "disciplined" } as const;
+  const refilled = fillRulesetSheetChoices(closed, dropped.sheet, catalogs, veteran, "choices:7:caster");
+  assert.deepEqual(refilled.sheet.lists.spells ?? [], [], refilled.adjusted.join("; "));
+
+  // The director drops them for a boss and for anything else alike.
+  const invent = (boss: boolean) =>
+    started({
+      definition: closed,
+      cards: [card("Brenna", fighterBuild())],
+      party: [{ id: "brenna", name: "Brenna" }],
+      enemies: [
+        {
+          id: "caster",
+          name: "Road Caster",
+          tier: "cr_2",
+          boss,
+          tactics: veteran,
+          proposed: {
+            tier: "cr_2",
+            sheet: {
+              abilities: { cha: 16 },
+              fields: { class: "Sorcerer", level: 5, hp_max: 40, spellcasting_ability: "cha", slots_max_1: 4 },
+              lists: { spells: [{ name: "Spark Lash" }, { name: "Mending Touch" }] },
+            },
+          },
+        },
+      ],
+    }).rulesetFight!;
+  for (const boss of [false, true]) {
+    const fight = invent(boss);
+    const caster = who(fight.encounter, "caster");
+    assert.deepEqual(caster.sheet!.build.lists.spells ?? [], [], `boss ${boss}: ${fight.adjustments.join("; ")}`);
+    assert.ok(
+      !caster.actions.some((action) => ["Spark Lash", "Mending Touch"].includes(action.label)),
+      `boss ${boss}: nothing of the closed list is cast`,
+    );
+    assert.ok(
+      fight.adjustments.includes(
+        'Road Caster: "Spark Lash", "Mending Touch" are not open to an invented opponent in this ruleset, so dropped.',
+      ),
+      fight.adjustments.join("; "),
+    );
+    assert.ok(!fight.adjustments.some((line) => /Filled in/.test(line)), fight.adjustments.join("; "));
+  }
+
+  // One with no sheet does not answer with a reaction off the closed list either, in plain numbers or
+  // only a tier, and is said to have had it dropped; without the key it casts it once, as before.
+  const plainNumbers = {
+    tier: "cr_1",
+    health: 20,
+    defense: 12,
+    initiativeModifier: 1,
+    actions: [{ id: "jab", name: "Jab", budget: "action", toHit: 4, damage: { dice: "1d6", type: "piercing" } }],
+  };
+  const sheetless = (
+    definition: RulesetDefinition,
+    attacks: RulesetFightOpponent["attacks"],
+    proposed?: unknown,
+    more: Partial<RulesetFightOpponent> = {},
+  ) =>
+    started({
+      definition,
+      cards: [card("Brenna", fighterBuild())],
+      party: [{ id: "brenna", name: "Brenna" }],
+      enemies: [{ id: "mage", name: "Cult Mage", tier: "cr_1", attacks, ...(proposed ? { proposed } : {}), ...more }],
+    }).rulesetFight!;
+  for (const proposed of [plainNumbers, undefined]) {
+    const reaction = [{ name: "Hex Counter", reaction: "counter" as const }];
+    const shut = sheetless(closed, reaction, proposed);
+    const mage = who(shut.encounter, "mage");
+    assert.ok(
+      !mage.actions.some((action) => action.label === "Hex Counter"),
+      `no answer off the closed list: ${mage.actions.map((action) => action.label)}`,
+    );
+    assert.ok(
+      shut.adjustments.includes(
+        'Cult Mage: "Hex Counter" is not open to an invented opponent in this ruleset, so dropped.',
+      ),
+      shut.adjustments.join("; "),
+    );
+    assert.ok(!shut.adjustments.some((line) => /is this ruleset's own|no reaction called/.test(line)));
+    const open = who(sheetless(spellbook, reaction, proposed).encounter, "mage");
+    assert.ok(
+      open.actions.some((action) => action.label === "Hex Counter"),
+      "the open ruleset still answers",
+    );
+    // A reaction an open list holds too answers from there: a row of its own entry on an open list,
+    // or another catalog's entry of the same name on one.
+    const alsoOpen = structuredClone(closed);
+    const hex = alsoOpen
+      .catalogs!.find((catalog) => catalog.id === "spells")!
+      .entries!.find((entry) => entry.id === "hex-counter")!;
+    hex.rows = [...hex.rows!, { list: "features", values: { name: "Hex Counter" } }];
+    const elsewhere = structuredClone(closed);
+    const hexAgain = structuredClone(hex);
+    hexAgain.id = "hex-counter-gift";
+    hexAgain.rows = [{ list: "features", values: { name: "Hex Counter" } }];
+    elsewhere.catalogs!.push({ id: "gifts", label: "Gifts", feeds: ["features"], entries: [hexAgain] } as never);
+    for (const [label, definition] of [
+      ["its own row", alsoOpen],
+      ["another catalog", elsewhere],
+    ] as const) {
+      const answered = sheetless(definition, reaction, proposed);
+      assert.ok(
+        who(answered.encounter, "mage").actions.some((action) => action.label === "Hex Counter"),
+        `${label}: ${answered.adjustments.join("; ")}`,
+      );
+      assert.ok(
+        !answered.adjustments.some((line) => /not open to an invented opponent/.test(line)),
+        `${label}: ${answered.adjustments.join("; ")}`,
+      );
+    }
+  }
+
+  // An unpaid reaction frees the only row. Its replacement must pass the same payment check.
+  {
+    const limited = structuredClone(spellbook);
+    limited.sheet.lists.find((list) => list.id === "spells")!.maxItems = 1;
+    const entries = limited.catalogs!.find((catalog) => catalog.id === "spells")!.entries!;
+    const hex = entries.find((entry) => entry.id === "hex-counter")!;
+    const ward = structuredClone(hex);
+    ward.id = "ward";
+    ward.label = "Ward";
+    ward.rows![0]!.values.name = ward.label;
+    entries.push(ward);
+    const attacks = [hex, ward].map(({ label }) => ({ name: label, reaction: "counter" as const }));
+    for (const [slots, level] of [
+      [0, 1],
+      [1, 1],
+      [1, 2],
+    ] as const) {
+      // The first reaction needs two charges or a higher slot. One lower slot can pay only for Ward.
+      hex.mechanics!.cost![0]!.amount = level === 1 ? 2 : 1;
+      hex.mechanics!.cost![0]!.pool = level === 1 ? "slots_1" : "slots_2";
+      hex.rows![0]!.values.level = level;
+      const sheet = { fields: { class: "Sorcerer", level: 5, spellcasting_ability: "int", slots_max_1: slots } };
+      const result = sheetless(limited, attacks, { tier: "cr_1", sheet }, { boss: true });
+      const mage = who(result.encounter, "mage");
+      const rows = mage.sheet!.build.lists.spells?.map((row) => row.name) ?? [];
+      assert.deepEqual(rows, slots ? ["Ward"] : [], result.adjustments.join("; "));
+      for (const { name } of attacks) {
+        const actions = mage.actions.filter((action) => action.label === name);
+        assert.equal(actions.length, 1, name);
+        assert.equal(!!actions[0]!.innate, !rows.includes(name), name);
+        assert.ok(planRulesetCombatCost(limited, mage, actions[0]!), name);
+      }
+    }
+
+    // The slot family is unavailable, but this ruleset lets a different group pay for Ward.
+    ward.mechanics!.cost![0]!.pool = "slots";
+    limited.sheet.live.pools.push({
+      id: "focus",
+      label: "Focus",
+      group: "discipline",
+      pays: ["slots"],
+      max: { const: 1 },
+      start: "full",
+      allowTemp: false,
+    });
+    const sheet = { fields: { class: "Fighter", level: 1, spellcasting_ability: "none", slots_max_1: 0 } };
+    const result = sheetless(limited, [{ name: "Ward", reaction: "counter" }], { tier: "cr_1", sheet }, { boss: true });
+    const mage = who(result.encounter, "mage");
+    const actions = mage.actions.filter((action) => action.label === "Ward");
+    assert.deepEqual(
+      mage.sheet!.build.lists.spells?.map((row) => row.name),
+      ["Ward"],
+      result.adjustments.join("; "),
+    );
+    assert.equal(actions.length, 1);
+    assert.ok(!actions[0]!.innate);
+    assert.equal(planRulesetCombatCost(limited, mage, actions[0]!), null);
+    assert.equal(planRulesetCombatCost(limited, mage, actions[0]!, "focus")?.cost[0]?.pool, "focus");
+    assert.deepEqual(rulesetPaymentPools(limited, mage, actions[0]!), ["focus"]);
+
+    // Two entries that can only spend Focus still count toward the caster's limit.
+    limited.sheet.lists.find((list) => list.id === "spells")!.maxItems = 2;
+    hex.mechanics!.cost![0]!.pool = "slots";
+    const pair = sheetless(limited, attacks, { tier: "cr_1", sheet }, { boss: true });
+    const build = who(pair.encounter, "mage").sheet!.build;
+    assert.equal(build.lists.spells?.length, 2);
+    assert.equal(capRulesetCasterSheet(limited, build, fightCatalogs(limited), 1).sheet.lists.spells?.length, 1);
+  }
+
+  // The spell cap can remove a paid reaction after placement. Keep its one-use fallback.
+  {
+    const crowded = structuredClone(spellbook);
+    const entries = crowded.catalogs!.find((catalog) => catalog.id === "spells")!.entries!;
+    const spark = entries.find((entry) => entry.id === "spark-lash")!;
+    const spells = Array.from({ length: 6 }, (_, index) => {
+      const copy = structuredClone(spark);
+      copy.id = `spark-${index}`;
+      copy.label = `Spark ${index}`;
+      copy.rows![0]!.values.name = copy.label;
+      entries.push(copy);
+      return { name: copy.label, prepared: true };
+    });
+    const sheet = {
+      fields: { class: "Sorcerer", level: 5, spellcasting_ability: "cha", slots_max_1: 1 },
+      lists: { spells },
+    };
+    const result = sheetless(
+      crowded,
+      [{ name: "Hex Counter", reaction: "counter" }],
+      { tier: "cr_1", sheet },
+      { boss: true },
+    );
+    const mage = who(result.encounter, "mage");
+    assert.equal(mage.sheet!.build.lists.spells?.length, 6, result.adjustments.join("; "));
+    assert.ok(!mage.sheet!.build.lists.spells?.some((row) => row.name === "Hex Counter"));
+    assert.ok(
+      mage.actions.some((one) => one.label === "Hex Counter" && one.innate),
+      result.adjustments.join("; "),
+    );
+  }
+
+  // A closed spell can also be present as a damaging numeric action or inside a sequence.
+  {
+    const lash = { ...plainNumbers.actions[0], id: "lash", name: "Spark Lash" };
+    const attacks = [{ name: "Jab" }, { name: "Spark Lash", spell: true }];
+    const combo = {
+      id: "combo",
+      name: "Combo",
+      budget: "action",
+      sequence: [{ action: "lash" }, { action: "jab", ifHit: 0 }],
+    };
+    // A proposed sheet and its numeric strikes can both name the spell, even without an attack hint.
+    const written = { tier: "cr_1", sheet: proposedSheet, actions: [...plainNumbers.actions, lash, combo] };
+    for (const hints of [undefined, attacks]) {
+      for (const boss of [false, true]) {
+        const result = sheetless(closed, hints, written, { boss });
+        const mage = who(result.encounter, "mage");
+        assert.ok(mage.sheet, "the caster keeps its sheet");
+        assert.deepEqual(mage.sheet.build.lists.spells ?? [], []);
+        const names = mage.actions.map((action) => action.label);
+        assert.ok(names.includes("Jab") && !names.includes("Spark Lash") && !names.includes("Combo"), names.join(", "));
+        assert.equal(
+          result.adjustments.filter((line) => line.includes('"Spark Lash"') && line.includes("not open")).length,
+          1,
+        );
+      }
+    }
+    const ranked = { ...written, actions: [{ ...lash, name: "Spark Lash (Rank 1)" }] };
+    const rankHints = [{ name: "Spark Lash (Rank 1)", spell: true }];
+    const withoutSheet = sheetless(closed, rankHints, plainNumbers);
+    assert.deepEqual(
+      withoutSheet.adjustments.filter((line) => line.includes("not open")),
+      ['Cult Mage: "Spark Lash (Rank 1)" is not open to an invented opponent in this ruleset, so dropped.'],
+    );
+    const withSheet = sheetless(closed, rankHints, ranked);
+    assert.equal(
+      withSheet.adjustments.filter((line) => line.includes("not open")).length,
+      1,
+      withSheet.adjustments.join("; "),
+    );
+    const filtered = who(withSheet.encounter, "mage");
+    assert.ok(filtered.sheet && filtered.actions.some((action) => action.label === "Dagger"));
+    assert.ok(!filtered.actions.some((action) => action.label.startsWith("Spark Lash")));
+    for (const proposal of [
+      { actions: [...plainNumbers.actions, lash, combo] },
+      { actions: [lash, combo] },
+      { actions: [lash] },
+      { actions: [lash], spellcasting: { spells: [{ entry: "spells/spark-lash" }] } },
+      { actions: [...plainNumbers.actions, { ...lash, name: "Spark Lash (Rank 1)" }] },
+    ]) {
+      const result = sheetless(closed, attacks, { ...plainNumbers, ...proposal });
+      const names = who(result.encounter, "mage").actions.map((action) => action.label);
+      assert.ok(names.includes("Jab"), names.join(", "));
+      assert.ok(!names.some((name) => name.startsWith("Spark Lash") || name === "Combo"), names.join(", "));
+      const dropped = proposal.actions.some((one) => one.name === "Spark Lash (Rank 1)")
+        ? '"Spark Lash", "Spark Lash (Rank 1)" are not open'
+        : '"Spark Lash" is not open';
+      assert.deepEqual(
+        result.adjustments.filter((line) => line.includes("not open")),
+        [`Cult Mage: ${dropped} to an invented opponent in this ruleset, so dropped.`],
+      );
+    }
+  }
+
+  // A named weapon remains a strike even when a spell with the same label would be dropped.
+  {
+    const lash = { ...plainNumbers.actions[0], id: "lash", name: "Spark Lash" };
+    const numeric = { ...plainNumbers, actions: [...plainNumbers.actions, lash] };
+    const written = { tier: "cr_1", sheet: build({ fields: proposedSheet.fields }), actions: numeric.actions };
+    for (const proposed of [numeric, written]) {
+      const dropped = sheetless(closed, undefined, proposed);
+      assert.ok(!who(dropped.encounter, "mage").actions.some((action) => action.label === lash.name));
+      assert.equal(
+        dropped.adjustments.filter((line) => line.includes('"Spark Lash" is not open')).length,
+        1,
+        dropped.adjustments.join("; "),
+      );
+    }
+    for (const name of [lash.name, "Spark Lash (Fire)"]) {
+      const weapon = { name };
+      const spell = { name, spell: true, area: true, description: "A cone of lightning", legendary: 1 };
+      for (const proposed of [
+        undefined,
+        { ...written, actions: [{ ...lash, name }] },
+        { ...numeric, actions: [{ ...lash, name }] },
+      ]) {
+        const armed = sheetless(closed, [weapon], proposed);
+        assert.ok(who(armed.encounter, "mage").actions.some((action) => action.label === name));
+        assert.ok(!armed.adjustments.some((line) => line.includes("not open")), armed.adjustments.join("; "));
+        const mixed = sheetless(closed, [spell, weapon], proposed);
+        assert.equal(who(mixed.encounter, "mage").actions.filter((action) => action.label === name).length, 1);
+        assert.equal(
+          mixed.adjustments.filter((line) => line.includes("not open")).length,
+          1,
+          mixed.adjustments.join("; "),
+        );
+        assert.ok(!mixed.adjustments.some((line) => line.includes("breath or an area")), mixed.adjustments.join("; "));
+      }
+      const boss = sheetless(
+        closed,
+        [spell, { name: "Jab" }],
+        { ...written, actions: [{ ...lash, name }] },
+        { boss: true, points: 2, tier: "cr_3" },
+      );
+      const names = who(boss.encounter, "mage").actions.map((action) => action.label);
+      assert.ok(
+        names.some((label) => label.includes("Jab")) && !names.some((label) => label.includes(lash.name)),
+        [names.join(", "), ...boss.adjustments].join(" | "),
+      );
+    }
+  }
+
+  // A suffix can be part of a name in its own right. Only the fire spell is closed.
+  {
+    const bolts = structuredClone(closed);
+    const fire = bolts
+      .catalogs!.find((catalog) => catalog.id === "spells")!
+      .entries!.find((entry) => entry.id === "spark-lash")!;
+    fire.label = "Bolt (Fire)";
+    fire.rows![0]!.values.name = fire.label;
+    const crossbow = { ...plainNumbers.actions[0], name: "Bolt (Crossbow)" };
+    const attacks = [{ name: crossbow.name }, { name: fire.label, spell: true }];
+    for (const proposed of [
+      undefined,
+      { ...plainNumbers, actions: [crossbow, { ...crossbow, id: "fire", name: fire.label }] },
+      { tier: "cr_1", sheet: proposedSheet, actions: [crossbow, { ...crossbow, id: "fire", name: fire.label }] },
+    ]) {
+      const result = sheetless(bolts, attacks, proposed);
+      const names = who(result.encounter, "mage").actions.map((action) => action.label);
+      assert.ok(names.includes(crossbow.name) && !names.includes(fire.label), names.join(", "));
+    }
+    fire.label = "Bolt";
+    fire.rows![0]!.values.name = fire.label;
+    const numeric = { ...plainNumbers, actions: [crossbow] };
+    const hinted = sheetless(bolts, [{ name: crossbow.name }], numeric);
+    assert.ok(who(hinted.encounter, "mage").actions.some((action) => action.label === crossbow.name));
+    const ambiguous = sheetless(bolts, undefined, numeric);
+    assert.ok(!who(ambiguous.encounter, "mage").actions.some((action) => action.label === crossbow.name));
+    assert.ok(ambiguous.adjustments.some((line) => line.includes('"Bolt (Crossbow)" is not open')));
+  }
+
+  // A failed parse and an action removed by budget validation both need a usable tier strike.
+  {
+    const lash = { ...plainNumbers.actions[0], id: "lash", name: "Spark Lash" };
+    const attacks = [{ name: "Jab" }, { name: lash.name, spell: true }];
+    for (const proposed of [
+      {},
+      { ...plainNumbers, actions: [lash, { ...plainNumbers.actions[0], budget: "unknown" }] },
+    ]) {
+      const result = sheetless(closed, attacks, proposed);
+      const names = who(result.encounter, "mage").actions.map((action) => action.label);
+      assert.ok(names.includes("Jab") && !names.includes(lash.name), names.join(", "));
+      assert.ok(result.adjustments.some((line) => line.includes('"Spark Lash" is not open')));
+      assert.equal(
+        result.adjustments.filter((line) => line.includes("could not be read")).length,
+        "actions" in proposed ? 0 : 1,
+      );
+    }
+    const open = sheetless(spellbook, attacks, {});
+    assert.ok(open.adjustments.some((line) => line.includes("given a sheet for Spark Lash")));
+    assert.equal(open.adjustments.filter((line) => line.includes("could not be read")).length, 1);
+
+    // Actions limited to a form, a target condition or another creature's turn do not replace a strike.
+    const sighted = structuredClone(closed);
+    sighted.combat!.senses = [{ id: "blindsight", label: "Blindsight", blind: true }];
+    const parry = { id: "strike", name: "Parry", budget: "reaction", reaction: { on: "aimed", cancels: true } };
+    const claws = { ...lash, id: "claws", name: "Claws" };
+    const traits = { speed: 45, immune: ["fire"], resist: ["cold"], vulnerable: ["acid"], senses: { blindsight: 15 } };
+    for (const extra of [
+      { actions: [lash, { ...claws, inShape: ["creatures/wolf"] }] },
+      { actions: [lash, { ...claws, whileFlying: true }] },
+      { actions: [lash, { ...claws, dyingOnly: true }] },
+      { actions: [lash, { ...claws, actions: 2 }] },
+      { actions: [lash, { ...claws, targetHolds: { fromSelf: ["grappled"] } }] },
+      { actions: [lash, { id: "evade", name: "Evade", budget: "bonus", standard: { actions: ["hide"] } }] },
+      // The clamp drops a strike written after the last action the tier allows.
+      {
+        actions: [
+          lash,
+          ...Array.from({ length: RULESET_CLAMP_MAX_ACTIONS }, (_, i) => ({ ...parry, id: `parry_${i}` })),
+          claws,
+        ],
+      },
+      { actions: [lash] },
+      { actions: [lash, parry] },
+      { actions: [lash, { ...lash, id: "swipe", name: "Swipe", signature: { cost: 1 } }], signaturePoints: 1 },
+      { actions: [lash, { ...lash, id: "quake", name: "Quake", lair: true }], lairInitiative: 20 },
+    ]) {
+      const result = sheetless(sighted, attacks, { ...plainNumbers, ...traits, ...extra }, { tier: "cr_3" });
+      const mage = who(result.encounter, "mage");
+      const turn = { ...result.encounter, turn: result.encounter.order.indexOf("mage") };
+      const options = priced(sighted, turn, mage).map((way) => way.option.label);
+      assert.ok(options.includes("Jab") && !options.includes(lash.name), options.join(", "));
+      assert.equal(new Set(mage.actions.map((action) => action.id)).size, mage.actions.length);
+      const kept = extra.actions[1];
+      if (kept)
+        assert.ok(
+          mage.actions.some((action) => action.label === kept.name),
+          result.adjustments.join("; "),
+        );
+      assert.equal(mage.speed, traits.speed);
+      assert.deepEqual(mage.block?.immune, traits.immune);
+      assert.deepEqual(mage.block?.resist, traits.resist);
+      assert.deepEqual(mage.block?.vulnerable, traits.vulnerable);
+      assert.deepEqual(mage.block?.senses, traits.senses);
+    }
+    for (const extra of [
+      { actions: [lash, parry], mountCarries: { weight: 200 } },
+      { actions: [lash, parry, { ...lash, id: "kick", name: "Kick" }] },
+    ]) {
+      const result = sheetless(closed, attacks, { ...plainNumbers, ...extra });
+      const names = who(result.encounter, "mage").actions.map((action) => action.label);
+      assert.ok(names.includes("Parry") && !names.includes("Jab"), names.join(", "));
+      if (!("mountCarries" in extra)) assert.ok(names.includes("Kick"));
+    }
+    // A strike allowed in its own shape, or while flying when it can only fly, is usable already.
+    for (const extra of [
+      { actions: [lash, { ...claws, inShape: ["own", "creatures/wolf"] }] },
+      { actions: [lash, { ...claws, whileFlying: true }], speed: 0, speeds: { fly: 30 } },
+      { actions: [lash, { ...claws, whileFlying: true }], speed: 30, speeds: { fly: 30 }, hover: true },
+    ]) {
+      const { encounter } = sheetless(closed, attacks, { ...plainNumbers, ...extra });
+      const turn = { ...encounter, turn: encounter.order.indexOf("mage") };
+      const options = priced(closed, turn, who(encounter, "mage")).map((way) => way.option.label);
+      assert.ok(options.includes("Claws") && !options.includes("Jab"), options.join(", "));
+    }
+
+    // A board gives a teleport somewhere to go. Off the board a pure teleport needs a strike beside it.
+    const blink = { id: "blink", name: "Blink", budget: "action", teleport: { distance: 30 } };
+    for (const positioned of [false, true]) {
+      const proposed = { ...plainNumbers, actions: [lash, blink] };
+      const { encounter } = started({
+        definition: closed,
+        cards: [card("Brenna", fighterBuild())],
+        party: [{ id: "brenna", name: "Brenna" }],
+        enemies: [{ id: "mage", name: "Cult Mage", tier: "cr_1", attacks, proposed }],
+        positioned,
+      }).rulesetFight!;
+      const mage = who(encounter, "mage");
+      const turn = { ...encounter, turn: encounter.order.indexOf("mage") };
+      const options = priced(closed, turn, mage).map((way) => way.option.label);
+      assert.equal(options.includes("Jab"), !positioned, options.join(", "));
+      if (positioned) assert.ok(options.includes("Blink"), options.join(", "));
+    }
+
+    // A shape change needs a playable form, whether named directly or found in the bestiary.
+    const shifting = structuredClone(closed);
+    shifting.sheet.live.conditions.push({ id: "wild_shaped", label: "Wild Shape" });
+    shifting.combat!.conditions!.push({ condition: "wild_shaped", effects: [], shape: {} });
+    const applies = [{ condition: "wild_shaped", duration: { rounds: 2 } }];
+    const beast = bestiariesOf(shifting).creatures!.find((entry) => entry.id === "cinder-hound")!;
+    beast.creature!.speeds = { fly: 30 };
+    const from = { catalog: "creatures", filters: { kind: "Beast" } };
+    const into = ["creatures/nobody"];
+    for (const [forms, available] of [
+      [{ into }, false],
+      [{ into, from: { catalog: "absent" } }, false],
+      [{ into, from, without: [{ speed: "fly" }] }, false],
+      [{ into, from }, true],
+      [{ into: ["creatures/cinder-hound"] }, true],
+    ] as const) {
+      const shift = { id: "shift", name: "Change Shape", budget: "action", self: true, forms, applies };
+      const { encounter, adjustments } = sheetless(shifting, attacks, { ...plainNumbers, actions: [lash, shift] });
+      assert.ok(!adjustments.some((line) => line.includes("could not be read")), adjustments.join("; "));
+      const turn = { ...encounter, turn: encounter.order.indexOf("mage") };
+      const options = priced(shifting, turn, who(encounter, "mage")).map((way) => way.option);
+      const change = options.find((option) => option.label === shift.name);
+      assert.equal(!!change, available, JSON.stringify(forms));
+      assert.equal(
+        options.some((option) => option.label === "Jab"),
+        !available,
+        JSON.stringify(forms),
+      );
+      if (change) {
+        const taken = applyRulesetCombatChoice(
+          shifting,
+          turn,
+          {
+            actorId: "mage",
+            optionId: change.id,
+            targetIds: ["mage"],
+            mode: "form-creatures-cinder-hound",
+          },
+          dice(10),
+        );
+        assert.equal(who(taken.state, "mage").shape?.name, beast.label, JSON.stringify(taken.events));
+      }
+    }
+    // A choice of forms alone does nothing without a condition that applies the form.
+    const emptyShift = {
+      id: "shift",
+      name: "Change Shape",
+      budget: "action",
+      self: true,
+      forms: { into: ["creatures/cinder-hound"] },
+    };
+    const noEffect = sheetless(shifting, attacks, { ...plainNumbers, actions: [lash, emptyShift] });
+    assert.ok(who(noEffect.encounter, "mage").actions.some((one) => one.label === "Jab"));
+
+    // The summon stays available for later, but can replace a strike only where it can be used.
+    const hound = { creature: "creatures/cinder-hound", count: { flat: 1 } };
+    const indoor = { indoors: true };
+    for (const { environment, time, onlyWhere, available } of [
+      { environment: undefined, onlyWhere: indoor, available: false },
+      { environment: "forest", onlyWhere: indoor, available: false },
+      { environment: "cave", onlyWhere: indoor, available: true },
+      { environment: "forest", time: "noon", onlyWhere: { notLight: ["sunlight"] }, available: false },
+      { environment: "forest", time: "night", onlyWhere: { notLight: ["sunlight"] }, available: true },
+    ]) {
+      for (const calls of [
+        { ...hound, onlyWhere },
+        {
+          options: [
+            { ...hound, onlyWhere, label: "Hound" },
+            { ...hound, onlyWhere, label: "Pack", count: { flat: 2 } },
+          ],
+        },
+      ]) {
+        const summon = { id: "call", name: "Call Hounds", budget: "action", calls };
+        const proposed = { ...plainNumbers, actions: [lash, summon] };
+        const { encounter } = started({
+          definition: closed,
+          cards: [card("Brenna", fighterBuild())],
+          party: [{ id: "brenna", name: "Brenna" }],
+          enemies: [{ id: "mage", name: "Cult Mage", tier: "cr_1", attacks, proposed }],
+          positioned: !!environment,
+          environment,
+          time,
+        }).rulesetFight!;
+        const mage = who(encounter, "mage");
+        const turn = { ...encounter, turn: encounter.order.indexOf("mage") };
+        const options = priced(closed, turn, mage).map((way) => way.option.label);
+        assert.ok(
+          mage.actions.some((action) => action.label === summon.name),
+          options.join(", "),
+        );
+        assert.equal(options.includes("Jab"), !available, options.join(", "));
+      }
+    }
+
+    // A missing creature cannot be called. At least one real choice must also fit the location.
+    const missing = { creature: "creatures/nobody", count: { flat: 1 } };
+    const outdoors = { ...hound, onlyWhere: { outdoors: true } };
+    const indoors = { ...hound, onlyWhere: indoor };
+    for (const [calls, available] of [
+      [missing, false],
+      [{ options: [missing, indoors] }, false],
+      [{ options: [missing, indoors, outdoors] }, true],
+      [{ options: [missing, hound] }, true],
+      [{ options: [{ from: { catalog: "absent" }, count: { flat: 1 } }] }, false],
+      [{ options: [{ from: { catalog: "creatures" }, count: { flat: 1 } }] }, true],
+    ] as const) {
+      const summon = { id: "call", name: "Call Hounds", budget: "action", calls };
+      const { encounter, adjustments } = sheetless(closed, attacks, { ...plainNumbers, actions: [lash, summon] });
+      assert.ok(!adjustments.some((line) => line.includes("could not be read")), adjustments.join("; "));
+      const turn = { ...encounter, turn: encounter.order.indexOf("mage") };
+      const options = priced(closed, turn, who(encounter, "mage")).map((way) => way.option);
+      assert.equal(
+        options.some((one) => one.label === "Jab"),
+        !available,
+        JSON.stringify(calls),
+      );
+      if ("options" in calls)
+        assert.equal(
+          options.some((one) => one.label === summon.name),
+          available,
+        );
+    }
+
+    // A numeric block pays zero steps. An unresolved fixed call leaves the strike itself usable.
+    const stepped = { ...hound, fromStep: 1 };
+    const call = { id: "call", name: "Call Hounds", budget: "action" };
+    for (const [action, needsStrike] of [
+      [{ ...call, calls: { options: [stepped, { ...hound, fromStep: 2 }] } }, true],
+      [{ ...call, calls: { options: [stepped, indoors] } }, true],
+      [{ ...call, calls: { options: [stepped, outdoors] } }, false],
+      [{ ...claws, calls: missing }, false],
+      [{ ...claws, calls: indoors }, true],
+      [{ ...claws, calls: { options: [missing, indoors] } }, true],
+    ] as const) {
+      const { encounter, adjustments } = sheetless(closed, attacks, { ...plainNumbers, actions: [lash, action] });
+      assert.ok(!adjustments.some((line) => line.includes("could not be read")), adjustments.join("; "));
+      const turn = { ...encounter, turn: encounter.order.indexOf("mage") };
+      const options = priced(closed, turn, who(encounter, "mage")).map((way) => way.option.label);
+      assert.equal(options.includes("Jab"), needsStrike, JSON.stringify(action));
+      if (!needsStrike) assert.ok(options.includes(action.name), options.join(", "));
+    }
+
+    // An empty action cannot suppress a strike. Its other effects can survive the clamp.
+    const heal = { id: "mend", name: "Mend", budget: "action", heal: { flat: 3 }, targets: "ally" };
+    const root = { condition: "restrained", duration: { rounds: 1 } };
+    const mark = { id: "mark", name: "Mark", budget: "action", toHit: 4, applies: [{ ...root, condition: "unknown" }] };
+    const reapply = { ...mark, applies: [{ ...root, duration: { rounds: 1, remainingOf: root.condition } }] };
+    for (const [action, needsStrike] of [
+      [heal, true],
+      [mark, true],
+      [reapply, true],
+      [{ ...reapply, damage: { flat: 1 } }, true],
+      [{ ...mark, damage: { dice: "1d4", flat: -3 } }, false],
+      [{ ...mark, damage: { flat: 0, plus: [{ flat: 2 }] } }, false],
+      [{ ...heal, applies: [root] }, false],
+    ] as const) {
+      const proposed = { ...plainNumbers, health: 33, defense: 11, initiativeModifier: 5, actions: [lash, action] };
+      const { encounter, adjustments } = sheetless(closed, attacks, proposed);
+      assert.ok(!adjustments.some((line) => line.includes("could not be read")), adjustments.join("; "));
+      const mage = who(encounter, "mage");
+      const options = priced(closed, { ...encounter, turn: encounter.order.indexOf("mage") }, mage).map(
+        (way) => way.option.label,
+      );
+      assert.equal(options.includes("Jab"), needsStrike, options.join(", "));
+      assert.deepEqual([mage.block?.health, mage.defense, mage.initiativeModifier], [33, 11, 5]);
+      assert.ok(!adjustments.some((line) => line.includes("was built from the numbers of")), adjustments.join("; "));
+    }
+    const over = sheetless(closed, attacks, { ...plainNumbers, health: 999, defense: 70, actions: [lash] });
+    const held = who(over.encounter, "mage");
+    assert.equal(held.block?.health, 39);
+    assert.ok(held.defense < 70 && over.adjustments.some((line) => line.includes("Defense 70 was lowered")));
+
+    // A sequence can still matter after takeoff. Its spell step cannot bind to a replacement strike.
+    const swoop = {
+      id: "swoop",
+      name: "Swoop",
+      budget: "action",
+      whileFlying: true,
+      sequence: [{ action: "strike" }, { action: claws.id }],
+    };
+    const flight = sheetless(closed, attacks, {
+      ...plainNumbers,
+      actions: [{ ...lash, id: "strike" }, { ...claws, whileFlying: true }, swoop],
+    });
+    const flier = who(flight.encounter, "mage");
+    assert.ok(flier.actions.some((one) => one.label === "Jab"));
+    assert.deepEqual(
+      flier.block?.actions.find((one) => one.id === "swoop")?.sequence?.map((step) => step.action),
+      ["claws"],
+    );
+
+    // Only one slot opened. A second weapon hint must not displace a surviving reaction.
+    const reactions = Array.from({ length: RULESET_CLAMP_MAX_ACTIONS - 1 }, (_, index) => ({
+      ...parry,
+      id: `guard_${index}`,
+      name: `Guard ${index}`,
+    }));
+    const crowded = sheetless(closed, [...attacks, { name: "Kick" }], {
+      ...plainNumbers,
+      actions: [lash, ...reactions],
+    });
+    const retained = who(crowded.encounter, "mage").actions.map((action) => action.label);
+    assert.ok(retained.includes("Jab") && reactions.every(({ name }) => retained.includes(name)), retained.join(", "));
+    // If all slots are occupied, one usable strike takes priority and the normal cap reports the cut.
+    const full = sheetless(closed, [...attacks, { name: "Kick" }], {
+      ...plainNumbers,
+      actions: [lash, ...reactions, parry],
+    });
+    const capped = who(full.encounter, "mage").actions.map((action) => action.label);
+    assert.deepEqual(capped, retained);
+    assert.ok(
+      full.adjustments.some((line) => line.includes("Only the first 6 of 7 actions were kept.")),
+      full.adjustments.join("; "),
+    );
+  }
+
+  // A spell named beside its attacks gives it no sheet when the list it lands on is closed: the drop
+  // is said, and nothing says it was given a sheet for what it lost.
+  for (const proposed of [plainNumbers, undefined]) {
+    const named = sheetless(closed, [{ name: "Jab" }, { name: "Spark Lash", spell: true }], proposed);
+    assert.equal(who(named.encounter, "mage").sheet, undefined, named.adjustments.join("; "));
+    // Nor does a tier's numbers strike under the dropped name, boss or not.
+    for (const more of [{}, { boss: true, points: 2, tier: "cr_3" }]) {
+      const struck = proposed
+        ? named
+        : sheetless(closed, [{ name: "Jab" }, { name: "Spark Lash", spell: true }], proposed, more);
+      assert.ok(
+        !who(struck.encounter, "mage").actions.some((action) => action.label === "Spark Lash"),
+        `no strike named Spark Lash: ${who(struck.encounter, "mage").actions.map((action) => action.label)}`,
+      );
+      assert.ok(
+        who(struck.encounter, "mage").actions.some((action) => action.label === "Jab"),
+        `Jab is still struck: ${who(struck.encounter, "mage").actions.map((action) => action.label)}`,
+      );
+    }
+    assert.ok(!named.adjustments.some((line) => /given a sheet/.test(line)), named.adjustments.join("; "));
+    assert.ok(
+      named.adjustments.includes(
+        'Cult Mage: "Spark Lash" is not open to an invented opponent in this ruleset, so dropped.',
+      ),
+      named.adjustments.join("; "),
+    );
+    const given = sheetless(spellbook, [{ name: "Jab" }, { name: "Spark Lash", spell: true }], proposed);
+    assert.ok(
+      given.adjustments.some((line) => /given a sheet for Spark Lash/.test(line)),
+      "the open one is given it",
+    );
+    // A name that lands on an entry already given (written twice, or "(Bear)" and "(Wolf)" of one
+    // entry) adds no row, and is no closed list's.
+    const twice = sheetless(
+      spellbook,
+      [{ name: "Jab" }, { name: "Spark Lash", spell: true }, { name: "Spark Lash (Lesser)", spell: true }],
+      proposed,
+    );
+    assert.ok(
+      !twice.adjustments.some((line) => /not open to an invented opponent/.test(line)),
+      twice.adjustments.join("; "),
+    );
+    assert.ok(
+      twice.adjustments.some((line) => /given a sheet for Spark Lash, Spark Lash \(Lesser\)/.test(line)),
+      twice.adjustments.join("; "),
+    );
+  }
+
+  // A combined placement can run out of room even when each entry fits on its own.
+  {
+    const limited = structuredClone(spellbook);
+    const spells = limited.sheet.lists.find((list) => list.id === "spells")!;
+    spells.maxItems = 1;
+    spells.columns.find((column) => column.id === "level")!.required = true;
+    const attacks = [{ name: "Frost Mote", spell: true }, { name: "Ember Lance", spell: true }, { name: "Jab" }];
+    const written = { tier: "cr_1", sheet: build({ lists: { spells: [{ name: "Frost Mote" }] } }) };
+    for (const proposed of [undefined, plainNumbers, written]) {
+      const result = sheetless(limited, attacks, proposed, { boss: true });
+      const log = result.adjustments.join("; ");
+      const rows = who(result.encounter, "mage").sheet?.build.lists.spells;
+      assert.deepEqual(
+        rows?.map((row) => row.name),
+        ["Frost Mote"],
+        log,
+      );
+      assert.equal(
+        result.adjustments.filter((line) => line.includes('"Ember Lance"') && line.includes("full")).length,
+        1,
+        log,
+      );
+      assert.ok(!result.adjustments.some((line) => /given a sheet for .*Ember Lance/.test(line)), log);
+      assert.ok(!result.adjustments.some((line) => line.includes("Jab") && line.includes("full")), log);
+    }
+
+    // Missing or ill-typed values leave room. A catalog entry can supply the required level itself.
+    const invalid = [{}, { name: "Unwritten", level: "second" }];
+    const frost = { name: "Frost Mote" };
+    for (const { rows, overflow = false } of [
+      { rows: invalid },
+      { rows: [...invalid, frost] },
+      { rows: [{ _catalog: "spells/frost-mote" }] },
+      { rows: [...invalid, frost, frost], overflow: true },
+    ]) {
+      const sheet = build({ lists: { spells: rows } });
+      const result = sheetless(limited, [attacks[0]!], { tier: "cr_1", sheet }, { boss: true });
+      const log = result.adjustments.join("; ");
+      assert.deepEqual(
+        who(result.encounter, "mage").sheet?.build.lists.spells?.map((row) => [row.name, row.level]),
+        [["Frost Mote", 0]],
+        log,
+      );
+      assert.ok(!log.includes("were full"), log);
+      assert.equal(log.includes(`Only the first 1 rows of ${spells.label} were kept.`), overflow, log);
+    }
+  }
+
+  // A name an open list holds as well as the closed one goes on the open list, whichever comes first.
+  {
+    const both = structuredClone(closed);
+    both.catalogs!.push({
+      id: "gifts",
+      label: "Gifts",
+      feeds: ["spells", "features"],
+      entries: [
+        {
+          id: "ember-gift",
+          label: "Ember Gift",
+          rows: [
+            { list: "spells", values: { name: "Ember Gift", level: 0, prepared: true } },
+            { list: "features", values: { name: "Ember Gift" } },
+          ],
+          mechanics: { kind: "attack", attackRoll: true, amount: { dice: "1d6" }, damageType: "fire" },
+        },
+      ],
+    } as never);
+    const numericGift = { ...plainNumbers.actions[0], id: "gift", name: "Ember Gift" };
+    const written = sheetless(both, undefined, { tier: "cr_1", sheet: proposedSheet, actions: [numericGift] });
+    assert.ok(
+      who(written.encounter, "mage").actions.some((action) => action.label === "Ember Gift"),
+      "an open list also matches the strike",
+    );
+    const gifted = sheetless(both, [{ name: "Jab" }, { name: "Ember Gift", spell: true }]);
+    const mage = who(gifted.encounter, "mage");
+    assert.ok(
+      mage.sheet?.build.lists.features?.some((row) => row.name === "Ember Gift"),
+      gifted.adjustments.join("; "),
+    );
+    assert.ok(
+      gifted.adjustments.some((line) => /given a sheet for Ember Gift/.test(line)),
+      gifted.adjustments.join("; "),
+    );
+    assert.ok(
+      mage.actions.some((action) => action.label === "Ember Gift"),
+      "and it is used from there",
+    );
+
+    // A full open list defers to the next open one, never the closed spell list.
+    const features = both.sheet.lists.find((list) => list.id === "features")!;
+    features.maxItems = 1;
+    both.sheet.lists.push({ ...features, id: "talents" });
+    const gifts = both.catalogs!.find((catalog) => catalog.id === "gifts")!;
+    gifts.feeds!.push("talents");
+    gifts.entries![0]!.rows!.push({ list: "talents", values: { name: "Ember Gift" } });
+    const place = (lists: RulesetSheetBuild["lists"]) =>
+      rulesetProposedSheetWithEntries(both, build({ lists }), ["Ember Gift"], { gifts: gifts.entries! });
+    const full = [{ name: "Other" }];
+    const present = [{ name: "Ember Gift" }];
+    assert.deepEqual(place({ features: full }), {
+      sheet: build({ lists: { features: full, talents: present } }),
+      missing: [],
+      full: [],
+    });
+    assert.deepEqual(place({ features: present }), {
+      sheet: build({ lists: { features: present } }),
+      missing: [],
+      full: [],
+    });
+    assert.deepEqual(place({ features: full, talents: full }), {
+      sheet: build({ lists: { features: full, talents: full } }),
+      missing: ["Ember Gift"],
+      full: ["Ember Gift"],
+    });
+  }
+
+  // Filling in an open list never writes an entry's companion rows onto a closed one.
+  {
+    const counted = structuredClone(spellbook);
+    counted.combat!.abilities!.push({ list: "counters", budget: "action", invented: false } as never);
+    const lash = counted
+      .catalogs!.find((catalog) => catalog.id === "spells")!
+      .entries!.find((entry) => entry.id === "spark-lash")!;
+    lash.filters = { classes: ["Sorcerer", "Sparker"] };
+    lash.rows = [...lash.rows!, { list: "counters", values: { name: "Spark charge", max: 1 } }];
+    const counters = Object.fromEntries((counted.catalogs ?? []).map((catalog) => [catalog.id, catalog.entries ?? []]));
+    const sparker = build({ fields: { class: "Sparker", level: 3, slots_max_1: 2, spellcasting_ability: "cha" } });
+    const filledIn = fillRulesetSheetChoices(counted, sparker, counters, veteran, "choices:7:sparker");
+    assert.ok(
+      filledIn.sheet.lists.spells?.some((row) => row.name === "Spark Lash"),
+      `the open list is filled: ${filledIn.adjusted.join("; ")}`,
+    );
+    assert.deepEqual(filledIn.sheet.lists.counters ?? [], [], "and the closed list gets no companion row");
+  }
+
+  // A dropped spell cannot grant initiative through a companion. The same feature named in its own right can.
+  {
+    const swift = structuredClone(closed);
+    swift.catalogs!.push({
+      id: "gifts",
+      label: "Gifts",
+      feeds: ["spells", "features"],
+      entries: [
+        {
+          id: "swift",
+          label: "Swift",
+          rows: [
+            { list: "spells", values: { name: "Swift", level: 0, prepared: true } },
+            { list: "features", values: { name: "Swift" } },
+          ],
+          mechanics: { kind: "utility", initiativeMode: "advantage" },
+        },
+      ],
+    } as never);
+    for (const open of [false, true]) {
+      const lists = { spells: [{ name: "Swift" }], ...(open ? { features: [{ name: "Swift" }] } : {}) };
+      const result = sheetless(swift, undefined, { tier: "cr_1", sheet: { lists } });
+      const mage = who(result.encounter, "mage");
+      assert.ok(result.adjustments.some((line) => line.includes('"Swift" is not open')));
+      assert.deepEqual(mage.sheet!.build.lists.features?.map((row) => row._catalog) ?? [], open ? ["gifts/swift"] : []);
+      assert.equal(mage.initiativeMode, open ? "advantage" : undefined);
+    }
+    // A catalog can feed both lists without this entry granting a row on both.
+    const lists = { features: [{ name: "Quick", _catalog: "gifts/swift" }] };
+    for (const grantsFeature of [true, false]) {
+      if (!grantsFeature) swift.catalogs!.find((catalog) => catalog.id === "gifts")!.entries![0]!.rows!.pop();
+      const result = sheetless(swift, undefined, { tier: "cr_1", sheet: { lists } });
+      const mage = who(result.encounter, "mage");
+      assert.equal(mage.sheet!.build.lists.features?.[0]?._catalog, grantsFeature ? "gifts/swift" : undefined);
+      assert.equal(mage.initiativeMode, grantsFeature ? "advantage" : undefined);
+    }
+  }
+
+  // A bestiary creature written with a sheet keeps the list, and so does a party member.
+  const caster = build({
+    abilities: { str: 8, dex: 14, con: 12, int: 18, wis: 12, cha: 10 },
+    fields: { class: "Sorcerer", level: 5, ac: 12, speed: 30, hp_max: 30, spellcasting_ability: "int", slots_max_2: 2 },
+    lists: { spells: [{ name: "Ember Lance", level: 2, prepared: true, _catalog: "spells/ember-lance" }] },
+  });
+  const state = createRulesetEncounter({
+    definition: closed,
+    seed: 5,
+    combatants: [
+      { id: "mira", name: "Mira", side: "party", build: caster, catalogs },
+      {
+        id: "adept",
+        name: "Cinder Adept",
+        side: "enemy",
+        creature: { catalogId: "creatures", entryId: "cinder-adept" },
+      },
+    ],
+    bestiary: catalogs,
+    roller: dice(1, 20),
+  });
+  for (const id of ["mira", "adept"])
+    assert.ok(
+      who(state, id).actions.some((action) => action.label === "Ember Lance"),
+      `${id} still casts from the closed list`,
+    );
 }
 
 // ── A layer that narrows a field never costs a creature written with the value it took out ──

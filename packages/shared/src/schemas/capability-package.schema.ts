@@ -1808,7 +1808,14 @@ const capabilityPackageManifestBaseSchema = z
 //        per rest out, per hours in the dark or per map cells a vehicle goes, for each member, the party or each
 //        vehicle, more in harsh lands, and what running out does from a fixed menu plus a ruleset condition. Not a
 //        soft seam: an older Engine refuses the key, so a ruleset that uses it declares 1.873. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 873 } as const);
+// 1.874: `invented: false` (#11119) on a ruleset's `combat.abilities` source closes that list to opponents the
+//        Game Master invents, boss or not: they are not shown it, and rows they write to it are dropped. A bestiary
+//        creature's sheet and the party's keep it. Not a soft seam: an older Engine refuses the key, so a ruleset
+//        that uses it declares 1.874. No permission.
+//        Also 1.874: `targetsPerCostStepsEvery` on a catalog entry's mechanics adds `targetsPerCostStep` once for
+//        every this many steps of a higher cost. An older Engine refuses the key, so a ruleset that uses it
+//        declares 1.874. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 874 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

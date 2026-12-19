@@ -3552,8 +3552,7 @@ export function createGenerationRunner(
         let frequencyPenalty = 0;
         let presencePenalty = 0;
         let showThoughts = true;
-        let reasoningEffort: "low" | "medium" | "high" | "xhigh" | "maximum" | null =
-          DEFAULT_GENERATION_PARAMS.reasoningEffort;
+        let reasoningEffort = DEFAULT_GENERATION_PARAMS.reasoningEffort;
         let verbosity: "low" | "medium" | "high" | null = null;
         let serviceTier: "flex" | "priority" | null = null;
         let assistantPrefill = "";

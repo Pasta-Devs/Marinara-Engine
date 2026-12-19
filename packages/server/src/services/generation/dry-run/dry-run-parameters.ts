@@ -6,6 +6,7 @@
 import {
   isClaudeNoSamplingModel,
   resolveProviderReasoningEffort,
+  type GenerationParameters,
   type GenerationParameterSendMap,
 } from "@marinara-engine/shared";
 import type { ChatOptions } from "../../llm/base-provider.js";
@@ -35,7 +36,7 @@ export type DryRunParameters = {
   frequencyPenalty: number;
   presencePenalty: number;
   showThoughts: boolean;
-  reasoningEffort: "low" | "medium" | "high" | "xhigh" | "maximum" | null;
+  reasoningEffort: GenerationParameters["reasoningEffort"];
   verbosity: "low" | "medium" | "high" | null;
   serviceTier: "flex" | "priority" | null;
   assistantPrefill: string;

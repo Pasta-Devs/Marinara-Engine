@@ -110,6 +110,7 @@ export {
 } from "./dice.js";
 export {
   capRulesetCasterSheet,
+  dropRulesetUninventedLists,
   holdRulesetCasterSpellDamage,
   raiseRulesetCasterPools,
   raiseRulesetSheetAbilities,
@@ -119,8 +120,10 @@ export {
   RULESET_INVENTED_CASTER_MOST,
   holdRulesetSheetHealth,
   readProposedRulesetSheet,
+  rulesetCanPaySheetEntry,
   restrictRulesetSheetEntries,
   rulesetProposedSheetWithEntries,
+  rulesetUninventedLists,
 } from "./hold.js";
 export {
   clampRulesetStatBlock,
@@ -363,6 +366,7 @@ export {
   rulesetStandardBudget,
   rulesetStandardName,
   rulesetActionPrice,
+  rulesetHasOpeningAction,
   rulesetCanPay,
   rulesetStandardPrice,
   rulesetTargetRefusal,

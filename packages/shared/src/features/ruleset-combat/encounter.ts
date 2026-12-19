@@ -136,6 +136,7 @@ import {
   rulesetReactionsAt,
   rulesetSavesMoved,
   rulesetSheetWithin,
+  rulesetStartsAirborne,
 } from "./options.js";
 import { rulesetCanSee, rulesetHidingTraits, rulesetLightAt, rulesetStaysHidden } from "./sight.js";
 import { RULESET_MOVE_MODES } from "./types.js";
@@ -4397,6 +4398,8 @@ function mechanicsAction(
             ...(mechanics.perCostStepsMax ? { stepsMax: mechanics.perCostStepsMax } : {}),
             // Once for every this many steps (1.300): Flame Blade's two slot levels.
             ...(mechanics.perCostStepsEvery ? { stepsEvery: mechanics.perCostStepsEvery } : {}),
+            // The same for the extra targets (1.874).
+            ...(mechanics.targetsPerCostStepsEvery ? { targetsStepsEvery: mechanics.targetsPerCostStepsEvery } : {}),
             // More than one of them at once (1.245): Quivering Palm's 3 ki.
             ...(mechanics.usesSpent ? { count: mechanics.usesSpent } : {}),
           },
@@ -7132,6 +7135,46 @@ export function rulesetCatalogMatches(catalogs: RulesetCatalogEntriesById, from:
   return [...refs];
 }
 
+/** A fight's bestiary takes precedence over the same ids in the ruleset's inline catalogs. */
+function callableCatalogs(
+  definition: RulesetDefinition,
+  bestiary?: RulesetCatalogEntriesById,
+): RulesetCatalogEntriesById {
+  const all: RulesetCatalogEntriesById = {};
+  for (const catalog of definition.catalogs ?? []) all[catalog.id] = catalog.entries ?? [];
+  for (const [catalogId, entries] of Object.entries(bestiary ?? {})) {
+    all[catalogId] = [...entries, ...(all[catalogId] ?? [])];
+  }
+  return all;
+}
+
+function calledCreature(definition: RulesetDefinition, catalogs: RulesetCatalogEntriesById, ref: string) {
+  const [catalogId, entryId] = ref.split("/");
+  if (!catalogId || !entryId) return null;
+  const creature = { catalogId, entryId };
+  const entry = findRulesetCreatureEntry(catalogs, creature);
+  const block = rulesetCreatureBlock(definition, entry);
+  return entry && block ? { block, name: entry.label, creature } : null;
+}
+
+/** A missing fixed call drops out of the action. A required choice with no playable mode blocks it. */
+export function rulesetOpeningCall(
+  definition: RulesetDefinition,
+  bestiary: RulesetCatalogEntriesById,
+  calls: NonNullable<RulesetStatBlockAction["calls"]>,
+  allowed: (where?: RulesetCallWhere) => boolean,
+): "dropped" | "blocked" | "available" {
+  const catalogs = callableCatalogs(definition, bestiary);
+  if (!calls.options) {
+    if (!calls.creature || !calls.count || !calledCreature(definition, catalogs, calls.creature)) return "dropped";
+    return !calls.atCorpse && allowed(calls.onlyWhere) ? "available" : "blocked";
+  }
+  const action: Partial<RulesetCombatAction> = { callsOf: { options: calls.options } };
+  fillCatalogCallsAsWritten(definition, action, catalogs);
+  // A numeric block has no spell slot to pay for extra steps.
+  return action.modes?.some(({ call }) => call && !call.fromStep && allowed(call.onlyWhere)) ? "available" : "blocked";
+}
+
 function fillCatalogCalls(
   definition: RulesetDefinition,
   action: RulesetCombatAction,
@@ -7160,7 +7203,7 @@ function fillCatalogCalls(
 
 function fillCatalogCallsAsWritten(
   definition: RulesetDefinition,
-  action: RulesetCombatAction,
+  action: Partial<RulesetCombatAction>,
   catalogs: RulesetCatalogEntriesById,
 ): void {
   const calls = action.callsOf!;
@@ -7171,15 +7214,11 @@ function fillCatalogCallsAsWritten(
     /** More for each step paid, and the steps it needs (1.537). */
     stepped: { perStep?: number; fromStep?: number } = {},
   ): NonNullable<RulesetCombatAction["calls"]> | null => {
-    const [catalogId, entryId] = ref.split("/");
-    const entry = catalogId && entryId ? findRulesetCreatureEntry(catalogs, { catalogId, entryId }) : null;
-    const block = rulesetCreatureBlock(definition, entry);
+    const creature = calledCreature(definition, catalogs, ref);
     const count = amountOf(written);
-    if (!entry || !block || !count) return null;
+    if (!creature || !count) return null;
     return {
-      block,
-      name: entry.label,
-      creature: { catalogId: catalogId!, entryId: entryId! },
+      ...creature,
       count,
       ...(calls.initiative === "after" ? { after: true as const } : {}),
       ...(calls.initiative === "none" ? { turnless: true as const } : {}),
@@ -7321,7 +7360,26 @@ function fillShapeForms(
   for (const [catalogId, entries] of Object.entries(combatant.sheet?.catalogs ?? {})) {
     catalogs[catalogId] = [...(catalogs[catalogId] ?? []), ...entries];
   }
-  const sheet = combatant.sheet;
+  action.modes = [...shapeModes(definition, catalogs, forms, combatant)];
+  if (forms.upTo?.targetLevel) action.formCap = { filter: forms.upTo.filter, targetLevel: forms.upTo.targetLevel };
+}
+
+/** A sheetless opponent needs at least one of the forms its menu would offer. */
+export function rulesetHasOpeningForm(
+  definition: RulesetDefinition,
+  bestiary: RulesetCatalogEntriesById,
+  forms: NonNullable<RulesetStatBlockAction["forms"]>,
+): boolean {
+  return !shapeModes(definition, callableCatalogs(definition, bestiary), forms).next().done;
+}
+
+function* shapeModes(
+  definition: RulesetDefinition,
+  catalogs: RulesetCatalogEntriesById,
+  forms: NonNullable<RulesetCombatAction["formsOf"]>,
+  combatant?: RulesetCombatant,
+): Generator<RulesetCombatMode> {
+  const sheet = combatant?.sheet;
   let evaluated: ReturnType<typeof evaluateRulesetSheetLive> | undefined;
   const read = (ref: RulesetValueRef) =>
     sheet
@@ -7334,12 +7392,11 @@ function fillShapeForms(
             sheet.build,
             sheet.live,
             sheet.items,
-            combatant.abilityConditions,
+            combatant?.abilityConditions,
           )),
         )
       : 0;
   const cap = forms.upTo?.at && sheet ? read(forms.upTo.at) : undefined;
-  const modes: RulesetCombatMode[] = [];
   // Named ones first, then every match of the catalog `from` reads (1.401), each once.
   const refs = [...(forms.into ?? [])];
   for (const ref of forms.from ? rulesetCatalogMatches(catalogs, forms.from) : []) {
@@ -7356,7 +7413,7 @@ function fillShapeForms(
     // A way of moving it may not have yet: no flying before druid level 8.
     if (forms.without?.some((bar) => (block.speeds?.[bar.speed] ?? 0) > 0 && !(bar.unless && read(bar.unless) > 0)))
       continue;
-    modes.push({
+    yield {
       id: `form-${catalogId}-${entryId}`,
       label: entry.label,
       form: {
@@ -7365,10 +7422,8 @@ function fillShapeForms(
         block,
         ...(rank !== undefined ? { rank } : {}),
       },
-    });
+    };
   }
-  action.modes = modes;
-  if (forms.upTo?.targetLevel) action.formCap = { filter: forms.upTo.filter, targetLevel: forms.upTo.targetLevel };
 }
 
 /** Whether a catalog entry's filter reads as a `where` says (1.414): its word, its number, or one of
@@ -7683,14 +7738,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
   }
   // Who a creature's action calls (1.325), found now in the ruleset's catalogs or the fight's
   // bestiary: one nobody can find calls nobody.
-  const callable = (): RulesetCatalogEntriesById => {
-    const all: RulesetCatalogEntriesById = {};
-    for (const catalog of definition.catalogs ?? []) all[catalog.id] = [...(catalog.entries ?? [])];
-    for (const [catalogId, entries] of Object.entries(input.bestiary ?? {})) {
-      all[catalogId] = [...entries, ...(all[catalogId] ?? [])];
-    }
-    return all;
-  };
+  const callable = () => callableCatalogs(definition, input.bestiary);
   for (const combatant of state.combatants) {
     combatant.block?.actions.forEach((source, index) => {
       if (!source.calls) return;
@@ -7730,15 +7778,10 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
         return;
       }
       if (!source.calls.creature || !source.calls.count) return;
-      const [catalogId, entryId] = source.calls.creature.split("/");
-      const catalogs = callable();
-      const entry = catalogId && entryId ? findRulesetCreatureEntry(catalogs, { catalogId, entryId }) : null;
-      const block = rulesetCreatureBlock(definition, entry);
-      if (!action || !entry || !block) return;
+      const creature = calledCreature(definition, callable(), source.calls.creature);
+      if (!action || !creature) return;
       action.calls = {
-        block,
-        name: entry.label,
-        creature: { catalogId: catalogId!, entryId: entryId! },
+        ...creature,
         count: { ...source.calls.count },
         ...(source.calls.initiative === "after" ? { after: true as const } : {}),
         ...(source.calls.initiative === "none" ? { turnless: true as const } : {}),
@@ -7922,7 +7965,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
   if (state.combatants.some((one) => one.riddenBy)) rulesetSyncSpeeds(definition, state);
   // A flier with no walk, or one that hovers, starts in the air (1.354).
   for (const combatant of state.combatants) {
-    if (combatant.speeds?.fly && (combatant.speed <= 0 || combatant.hover)) combatant.airborne = true;
+    if (rulesetStartsAirborne(combatant)) combatant.airborne = true;
   }
   // What auras spread from where everybody stands (1.263).
   rulesetSyncAuras(definition, state);

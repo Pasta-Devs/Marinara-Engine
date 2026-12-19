@@ -21,6 +21,7 @@ import {
   rulesetCombatOptions,
   rulesetDefenseAgainst,
   rulesetOptionTargets,
+  rulesetPaidTargetCount,
   rulesetSheetBuildSchema,
   rulesetStatBlockFromCreature,
   type RulesetCatalogItem,
@@ -53,6 +54,22 @@ const spellsDoc = () => [
   }),
   spell("confuse", "Confuse", {
     area: { shape: "burst", size: 10, sizePerCostStep: 5 },
+    cost: [{ pool: "slots_1", amount: 1 }],
+    applies: [{ condition: "prone", duration: { rounds: 1 } }],
+  }),
+  spell("hold", "Hold", {
+    targetCount: 1,
+    targetsPerCostStep: 1,
+    targetsPerCostStepsEvery: 2,
+    cost: [{ pool: "slots_1", amount: 1 }],
+    applies: [{ condition: "prone", duration: { rounds: 1 } }],
+  }),
+  // An entry from before 1.874 that also says perCostStepsEvery: its targets still grow each step.
+  spell("seize", "Seize", {
+    targetCount: 1,
+    targetsPerCostStep: 1,
+    perCostStep: { dice: "1d6" },
+    perCostStepsEvery: 2,
     cost: [{ pool: "slots_1", amount: 1 }],
     applies: [{ condition: "prone", duration: { rounds: 1 } }],
   }),
@@ -271,6 +288,27 @@ const defenseOf = (state: RulesetEncounterState, id: string) =>
   assert.equal(of(done.events, "save").length, 2);
 }
 
+// ── Targets every 2 steps: `targetsPerCostStepsEvery` spaces out the extra targets alone ──
+{
+  const state = fight({ a: { x: 3 } });
+  const hold = who(state, "hero").actions.find((one) => one.label === "Hold")!;
+  assert.equal(hold.use!.targetsStepsEvery, 2);
+  const paid = (action: typeof hold, payWith: string) =>
+    rulesetPaidTargetCount(definition, who(state, "hero"), action, payWith);
+  // One step adds nothing, two add one.
+  assert.equal(paid(hold, "slots_2"), 1);
+  assert.equal(paid(hold, "slots_3"), 2);
+  // Without an "every", each step adds one.
+  const each = { ...hold, use: { ...hold.use!, targetsStepsEvery: undefined } };
+  assert.equal(paid(each, "slots_2"), 2);
+  assert.equal(paid(each, "slots_3"), 3);
+  // `perCostStepsEvery` spaces out the amount only, so an older entry's targets still grow each step.
+  const seize = who(state, "hero").actions.find((one) => one.label === "Seize")!;
+  assert.equal(seize.use!.stepsEvery, 2);
+  assert.equal(paid(seize, "slots_2"), 2);
+  assert.equal(paid(seize, "slots_3"), 3);
+}
+
 // ── Confuse: its burst grows 5 feet with each slot level above its own ──
 {
   const state = fight({ in: { x: 12 }, edge: { x: 13 } });
@@ -404,6 +442,29 @@ const defenseOf = (state: RulesetEncounterState, id: string) =>
     ),
     /More uses go beside a "use"/,
   );
+  // An item use grows by its charges, so it takes no targets interval either.
+  refused(
+    document((doc) =>
+      doc.catalogs.push({
+        id: "gear",
+        label: "Gear",
+        holds: "items",
+        entries: [
+          {
+            id: "w",
+            label: "W",
+            item: {
+              category: "gear",
+              charges: { max: 2 },
+              stack: 1,
+              use: { ...bolt("1d6", "fire"), targetsPerCostStepsEvery: 2 },
+            },
+          },
+        ],
+      }),
+    ),
+    /targetsPerCostStepsEvery/,
+  );
   const guarded = parsed(
     document((doc) =>
       doc.catalogs.push({
@@ -438,6 +499,8 @@ const defenseOf = (state: RulesetEncounterState, id: string) =>
       delete entries[0].mechanics.needsAny;
       delete entries[1].mechanics.targetsWithin;
       delete entries[2].mechanics.area.sizePerCostStep;
+      // Seize and Hold carry later keys than 1.267's.
+      entries.splice(3);
       keep(doc);
     });
   assert.notEqual(

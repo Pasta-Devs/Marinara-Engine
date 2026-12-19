@@ -9,9 +9,10 @@ import { QUICK_REPLIES_SETTINGS_CONTROL_ID, useUIStore, type ImpersonateResult }
 import { Select } from "../../../components/ui/Select";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 import { ImpersonatePromptTemplateField } from "./ImpersonatePromptTemplateField";
+import { describedSelectOptions } from "../../../lib/select-options";
 
 interface ImpersonateSectionProps {
-  presets: Array<{ id: string; name: string }>;
+  presets: Array<{ id: string; name: string; description?: string }>;
 }
 
 export function ImpersonateSection({ presets }: ImpersonateSectionProps) {
@@ -91,7 +92,7 @@ export function ImpersonateSection({ presets }: ImpersonateSectionProps) {
                 value={presetId ?? ""}
                 options={[
                   { value: "", label: localizeUi("ui.chatSettings.impersonatesection.useChatDefault") },
-                  ...presets.map((preset) => ({ value: preset.id, label: preset.name })),
+                  ...describedSelectOptions(presets),
                 ]}
                 onChange={(value) => setPresetId(value || null)}
                 className="w-full rounded-lg bg-[var(--secondary)]/70 px-2.5 py-1.5 text-xs outline-none ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--secondary)] focus:ring-2 focus:ring-[var(--ring)]"
