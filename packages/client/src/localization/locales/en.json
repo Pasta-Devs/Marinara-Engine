@@ -19715,6 +19715,7 @@
   "ui.presets.addsection.lorebookBeforeHint": "Only the entries set to go before",
   "ui.presets.addsection.lorebookHint": "All active lorebook entries",
   "ui.presets.addsection.memoryRecallHint": "Memories that Memory Recall finds for each reply",
+  "ui.presets.addsection.olderSummariesHint": "Older summaries that Semantic retrieval finds for each reply",
   "ui.presets.addsection.otherPublicFacesHint": "The rest of the cast in a group chat with individual replies",
   "ui.presets.addsection.personaHint": "Your persona's details",
   "ui.presets.addsection.promptBlockHint": "Text you write yourself",

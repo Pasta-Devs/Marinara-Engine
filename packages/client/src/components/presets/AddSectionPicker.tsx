@@ -33,6 +33,7 @@ const MARKERS: Record<OfferedMarker, { group: MarkerGroup; hintKey: string }> = 
   chat_history: { group: "history", hintKey: "ui.presets.addsection.chatHistoryHint" },
   recent_history: { group: "history", hintKey: "ui.presets.addsection.recentHistoryHint" },
   chat_summary: { group: "memory", hintKey: "ui.presets.addsection.chatSummaryHint" },
+  older_summaries: { group: "memory", hintKey: "ui.presets.addsection.olderSummariesHint" },
   memory_recall: { group: "memory", hintKey: "ui.presets.addsection.memoryRecallHint" },
   current_scene_summary: { group: "memory", hintKey: "ui.presets.addsection.currentSceneSummaryHint" },
   recalled_scenes: { group: "memory", hintKey: "ui.presets.addsection.recalledScenesHint" },

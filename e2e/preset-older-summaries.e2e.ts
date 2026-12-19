@@ -52,10 +52,10 @@ for (const { name, sections, expected } of cases) {
       }
       await openPreset(page, preset.id);
       await page.locator(".mari-editor-toolbar").getByRole("button", { name: "Add Section", exact: true }).click();
-      await page
-        .locator('[data-pick-row][title="Older Summaries"]')
-        .or(page.getByRole("button", { name: "Older Summaries", exact: true }))
-        .click();
+      const row = page.locator('[data-pick-row][title="Older Summaries"]');
+      await expect(row).toContainText("Older summaries that Semantic retrieval finds for each reply");
+      await page.screenshot({ path: info.outputPath("add-section.png") });
+      await row.click();
 
       await expect
         .poll(async () => {
