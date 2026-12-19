@@ -59,6 +59,7 @@ import {
   rulesetCombatOptions,
   rulesetLayerOptionKey,
   rulesetProposedCreatureSchema,
+  rulesetProposedSheetWithEntries,
   rulesetSheetBuildSchema,
   rulesetUnpricedLegendary,
   type CombatTactics,
@@ -2138,6 +2139,34 @@ const spellbook = parsedOrThrow(
     const open = sheetless(spellbook, attacks, {});
     assert.ok(open.adjustments.some((line) => line.includes("given a sheet for Spark Lash")));
     assert.equal(open.adjustments.filter((line) => line.includes("could not be read")).length, 1);
+
+    // An action taken outside its turn cannot replace its last ordinary strike.
+    const parry = { id: "strike", name: "Parry", budget: "reaction", reaction: { on: "aimed", cancels: true } };
+    for (const extra of [
+      { actions: [lash, parry] },
+      { actions: [lash, { ...lash, id: "swipe", name: "Swipe", signature: { cost: 1 } }], signaturePoints: 1 },
+      { actions: [lash, { ...lash, id: "quake", name: "Quake", lair: true }], lairInitiative: 20 },
+    ]) {
+      const result = sheetless(closed, attacks, { ...plainNumbers, ...extra }, { tier: "cr_3" });
+      const mage = who(result.encounter, "mage");
+      const turn = { ...result.encounter, turn: result.encounter.order.indexOf("mage") };
+      const options = priced(closed, turn, mage).map((way) => way.option.label);
+      assert.ok(options.includes("Jab") && !options.includes(lash.name), options.join(", "));
+      assert.equal(new Set(mage.actions.map((action) => action.id)).size, mage.actions.length);
+      assert.ok(
+        mage.actions.some((action) => action.label === extra.actions[1]!.name),
+        result.adjustments.join("; "),
+      );
+    }
+    for (const extra of [
+      { actions: [lash, parry], mountCarries: { weight: 200 } },
+      { actions: [lash, parry, { ...lash, id: "kick", name: "Kick" }] },
+    ]) {
+      const result = sheetless(closed, attacks, { ...plainNumbers, ...extra });
+      const names = who(result.encounter, "mage").actions.map((action) => action.label);
+      assert.ok(names.includes("Parry") && !names.includes("Jab"), names.join(", "));
+      if (!("mountCarries" in extra)) assert.ok(names.includes("Kick"));
+    }
   }
 
   // A spell named beside its attacks gives it no sheet when the list it lands on is closed: the drop
@@ -2227,6 +2256,27 @@ const spellbook = parsedOrThrow(
       mage.actions.some((action) => action.label === "Ember Gift"),
       "and it is used from there",
     );
+
+    // A full open list defers to the next open one, never the closed spell list.
+    const features = both.sheet.lists.find((list) => list.id === "features")!;
+    features.maxItems = 1;
+    both.sheet.lists.push({ ...features, id: "talents" });
+    const gifts = both.catalogs!.find((catalog) => catalog.id === "gifts")!;
+    gifts.feeds!.push("talents");
+    gifts.entries![0]!.rows!.push({ list: "talents", values: { name: "Ember Gift" } });
+    const place = (lists: RulesetSheetBuild["lists"]) =>
+      rulesetProposedSheetWithEntries(both, build({ lists }), ["Ember Gift"], { gifts: gifts.entries! });
+    const full = [{ name: "Other" }];
+    const present = [{ name: "Ember Gift" }];
+    assert.deepEqual(place({ features: full }), {
+      sheet: build({ lists: { features: full, talents: present } }),
+      missing: [],
+    });
+    assert.deepEqual(place({ features: present }), { sheet: build({ lists: { features: present } }), missing: [] });
+    assert.deepEqual(place({ features: full, talents: full }), {
+      sheet: build({ lists: { features: full, talents: full } }),
+      missing: ["Ember Gift"],
+    });
   }
 
   // Filling in an open list never writes an entry's companion rows onto a closed one.

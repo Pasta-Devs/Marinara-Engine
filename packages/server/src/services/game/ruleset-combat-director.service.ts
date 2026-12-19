@@ -1341,6 +1341,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     };
     const strikeNames = () =>
       (opponent.attacks ?? []).filter((one) => !one.reaction && !one.kind).map((one) => one.name);
+    let offTurn: RulesetCreature["actions"] = [];
     if ((!proposed || numbersOnly) && definition.combat?.threat?.tiers?.length) {
       // A name its points buy below, lent by a creature of this ruleset, is given there ("no entry called Frightening Gaze" said beside "may spend points on ... Frightening Gaze").
       const boughtLater = (name: string) =>
@@ -1358,10 +1359,14 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         given.map((name) => matches.get(name)!),
         input.bestiary,
       ).sheet;
-      if (numbersOnly && rejected.size) {
+      if (numbersOnly && rejected.size && !numbersOnly.mountCarries && !given.length) {
         const block = rulesetProposedStatBlock(definition, numbersOnly);
-        if (!block?.actions.some((action) => !action.sequence && !action.onDeath) && !numbersOnly.mountCarries)
+        const remaining = block?.actions.filter((action) => !action.sequence && !action.onDeath) ?? [];
+        if (!remaining.some((action) => !action.reaction && !action.signature && !action.lair)) {
+          // Keep the reactions and special actions the ruleset can price beside the replacement strikes.
+          offTurn = numbersOnly.actions.filter((action) => remaining.some((kept) => kept.id === action.id));
           proposed = null;
+        }
       }
       if (given.length) {
         // A spell it has no entry for is the writer's own word for a strike, as its weapons are.
@@ -1398,8 +1403,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     // same block (a Big Grakka given 3 points had nothing to spend them on).
     // So is one whose proposed block cannot be read (a boss "given 3 points
     // but nothing priced out of them" was built from its tier further down, with nothing to buy).
-    if (!proposed?.success && opponent.boss && (opponent.points ?? 0) > 0) {
-      const built = rulesetTierStatBlock(definition, opponent.tier, strikeNames());
+    if (!proposed?.success && (offTurn.length > 0 || (opponent.boss && (opponent.points ?? 0) > 0))) {
+      const built = rulesetTierStatBlock(definition, opponent.tier ?? numbersOnly?.tier, strikeNames());
       if (built) {
         if (opponent.tier && built.tier.id !== opponent.tier)
           adjustments.push(
@@ -1407,9 +1412,19 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
           );
         adjustments.push(`${opponent.name} was built from the numbers of ${built.tier.label}.`);
         const { health, defense, initiativeModifier, actions } = built.block;
+        // A written action can be called "strike", but its id cannot contain a hyphen.
+        for (const strike of actions) if (offTurn.some((one) => one.id === strike.id)) strike.id = `tier-${strike.id}`;
         proposed = {
           success: true,
-          data: { tier: built.tier.id, health, defense, initiativeModifier, actions },
+          data: {
+            tier: built.tier.id,
+            health,
+            defense,
+            initiativeModifier,
+            actions: [...actions, ...offTurn],
+            signaturePoints: offTurn.some((action) => action.signature) ? numbersOnly?.signaturePoints : undefined,
+            lairInitiative: offTurn.some((action) => action.lair) ? numbersOnly?.lairInitiative : undefined,
+          },
         } as unknown as typeof proposed;
       }
     }

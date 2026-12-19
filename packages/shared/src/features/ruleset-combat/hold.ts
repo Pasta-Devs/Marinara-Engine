@@ -122,8 +122,8 @@ function entryFor(
 
 /**
  * A Game Master's sheet with each of `names` on it as the catalog entry of that name (an invented cult mage given a Counterspell reaction, which this ruleset has as a spell,
- * never countered): a row naming it on the first list a catalog holding it feeds, unless a row there
- * names it already. Returns the names it found nowhere, for the caller to say.
+ * never countered): a row naming it on the first eligible list with space, unless a row there
+ * names it already. Returns the names it could not place, for the caller to say.
  */
 export function rulesetProposedSheetWithEntries(
   definition: RulesetDefinition,
@@ -143,7 +143,10 @@ export function rulesetProposedSheetWithEntries(
     ...definition.sheet.lists.filter((list) => closed.has(list.id)),
   ];
   for (const name of names) {
+    let fullOpen = false;
     const placed = order.some((list) => {
+      // A full open list does not make the entry a closed spell.
+      if (fullOpen && closed.has(list.id)) return false;
       const nameColumn = nameColumnOf(list);
       if (!nameColumn || !(definition.catalogs ?? []).some((catalog) => catalog.feeds?.includes(list.id))) return false;
       const found = entryFor(definition, list, { [nameColumn.id]: name }, catalogs);
@@ -151,10 +154,16 @@ export function rulesetProposedSheetWithEntries(
       const rows = (lists[list.id] ??= []);
       const mark = `${found.catalogId}/${found.entry.id}`;
       const already = rows.some(
-        (row) =>
-          row[RULESET_CATALOG_ROW_KEY] === mark || entryFor(definition, list, row, catalogs)?.entry === found.entry,
+        (row, index) =>
+          index < list.maxItems &&
+          (row[RULESET_CATALOG_ROW_KEY] === mark || entryFor(definition, list, row, catalogs)?.entry === found.entry),
       );
-      if (!already) rows.push({ [nameColumn.id]: name });
+      if (already) return true;
+      if (rows.length >= list.maxItems) {
+        if (!closed.has(list.id)) fullOpen = true;
+        return false;
+      }
+      rows.push({ [nameColumn.id]: name });
       return true;
     });
     if (!placed) missing.push(name);
