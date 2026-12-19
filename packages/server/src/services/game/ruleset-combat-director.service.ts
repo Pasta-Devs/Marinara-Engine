@@ -35,6 +35,7 @@ import {
   rankCombatCandidates,
   clampRulesetStatBlock,
   RULESET_CLAMP_MAX_ACTIONS,
+  rulesetHasOpeningAction,
   createRulesetEncounter,
   currentRulesetActor,
   deterministicRng,
@@ -1365,26 +1366,11 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
       const given = requested.filter((name) => !fullEntries.has(name));
       if (numbersOnly && rejected.size && !numbersOnly.mountCarries && !given.length) {
         const block = rulesetProposedStatBlock(definition, numbersOnly);
-        const remaining = (block?.actions ?? [])
-          .slice(0, RULESET_CLAMP_MAX_ACTIONS)
-          .filter((action) => !action.sequence && !action.onDeath);
-        // A creature starts in its own shape. One that can only fly already counts as airborne.
-        const flies = (numbersOnly.speeds?.fly ?? 0) > 0 && (numbersOnly.speed ?? 0) <= 0;
-        const hasTurn = remaining.some(
-          (action) =>
-            !action.reaction &&
-            !action.signature &&
-            !action.lair &&
-            (!action.standard || action.damage || action.applies?.length || action.concentration) &&
-            (!action.inShape || action.inShape.includes("own")) &&
-            (!action.whileFlying || flies) &&
-            !action.dyingOnly &&
-            !action.targetHolds &&
-            !action.calls?.atCorpse,
-        );
-        if (!hasTurn) {
+        const clamped = block && clampRulesetStatBlock(definition, block, opponent.tier ?? numbersOnly.tier).block;
+        if (!clamped || !rulesetHasOpeningAction(combat, clamped, !!(input.positioned && combat.distance))) {
           // Keep conditional actions for later, without reattaching a broken sequence to a new strike.
-          numbersOnly.actions = numbersOnly.actions.filter((action) => remaining.some((kept) => kept.id === action.id));
+          const kept = new Set(clamped?.actions.filter((one) => !one.sequence && !one.onDeath).map((one) => one.id));
+          numbersOnly.actions = numbersOnly.actions.filter((action) => kept.has(action.id));
           proposed = null;
         }
       }
@@ -1433,6 +1419,8 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         adjustments.push(`${opponent.name} was built from the numbers of ${built.tier.label}.`);
         const { health, defense, initiativeModifier, actions } = built.block;
         const kept = numbersOnly?.actions ?? [];
+        // Extra weapon names must not push surviving actions or a death effect past the cap.
+        const room = RULESET_CLAMP_MAX_ACTIONS - kept.length - (numbersOnly?.onDeath ? 1 : 0);
         // A written action can be called "strike", but its id cannot contain a hyphen.
         for (const strike of actions) if (kept.some((one) => one.id === strike.id)) strike.id = `tier-${strike.id}`;
         proposed = {
@@ -1443,7 +1431,7 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
             health,
             defense,
             initiativeModifier,
-            actions: [...actions, ...kept],
+            actions: [...actions.slice(0, Math.max(1, room)), ...kept],
             signaturePoints: kept.some((action) => action.signature) ? numbersOnly?.signaturePoints : undefined,
             lairInitiative: kept.some((action) => action.lair) ? numbersOnly?.lairInitiative : undefined,
           },

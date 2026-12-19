@@ -136,6 +136,7 @@ import {
   rulesetReactionsAt,
   rulesetSavesMoved,
   rulesetSheetWithin,
+  rulesetStartsAirborne,
 } from "./options.js";
 import { rulesetCanSee, rulesetHidingTraits, rulesetLightAt, rulesetStaysHidden } from "./sight.js";
 import { RULESET_MOVE_MODES } from "./types.js";
@@ -7924,7 +7925,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
   if (state.combatants.some((one) => one.riddenBy)) rulesetSyncSpeeds(definition, state);
   // A flier with no walk, or one that hovers, starts in the air (1.354).
   for (const combatant of state.combatants) {
-    if (combatant.speeds?.fly && (combatant.speed <= 0 || combatant.hover)) combatant.airborne = true;
+    if (rulesetStartsAirborne(combatant)) combatant.airborne = true;
   }
   // What auras spread from where everybody stands (1.263).
   rulesetSyncAuras(definition, state);

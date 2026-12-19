@@ -214,6 +214,8 @@ import type {
   RulesetCombatAgainst,
   RulesetConditionBonus,
   RulesetCombatAction,
+  RulesetStatBlock,
+  RulesetStatBlockAction,
   RulesetUnansweredBecause,
   RulesetCombatAlter,
   RulesetCombatAlterOffer,
@@ -303,15 +305,15 @@ export function rulesetFreeStrike(actor: RulesetCombatant, action: RulesetCombat
 /** Whether taking this action itself would do anything at all. An entry that only says which
  *  standard actions its holder may buy with another budget is a PERMISSION, not something to take:
  *  what it grants is on the menu as `standard:<id>@<budget>`, and the entry itself is not. */
-function actionDoesSomething(action: RulesetCombatAction): boolean {
+function actionDoesSomething(action: RulesetCombatAction | RulesetStatBlockAction): boolean {
   // A way of hiding that is its holder's own (1.292) is a permission too.
-  if (!action.standard && !action.hiding) return true;
+  if (!action.standard && !("hiding" in action && action.hiding)) return true;
   return !!(
     action.damage ||
     action.heal ||
-    action.temporary ||
+    ("temporary" in action && action.temporary) ||
     action.applies?.length ||
-    action.gives ||
+    ("gives" in action && action.gives) ||
     action.sequence ||
     action.concentration
   );
@@ -455,18 +457,36 @@ function positioned(state: RulesetEncounterState): boolean {
 }
 
 /** Whether an action with a teleport does anything besides (1.276), off a board where it cannot go. */
-function rulesetDoesMoreThanTeleport(action: RulesetCombatAction): boolean {
+function rulesetDoesMoreThanTeleport(action: RulesetCombatAction | RulesetStatBlockAction): boolean {
   return !!(
     action.damage ||
     action.heal ||
-    action.temporary ||
+    ("temporary" in action && action.temporary) ||
     action.applies?.length ||
     action.ends ||
-    action.restore ||
-    action.gives ||
+    ("restore" in action && action.restore) ||
+    ("gives" in action && action.gives) ||
     action.standard ||
     action.sequence
   );
+}
+
+/** Initial flight is the same when checking a proposal and placing its combatant. */
+export function rulesetStartsAirborne(actor: Pick<RulesetStatBlock, "speeds" | "speed" | "hover">): boolean {
+  return !!actor.speeds?.fly && ((actor.speed ?? 0) <= 0 || !!actor.hover);
+}
+
+/** Can a clamped, newly invented opponent take a standalone turn action without first changing form or moving? */
+export function rulesetHasOpeningAction(combat: RulesetCombat, block: RulesetStatBlock, hasBoard: boolean): boolean {
+  return block.actions.some((action) => {
+    if (action.onDeath || action.sequence || action.reaction || action.signature || action.lair) return false;
+    if (!actionDoesSomething(action) || action.dyingOnly || action.targetHolds || action.calls?.atCorpse) return false;
+    if (action.inShape && !action.inShape.includes("own")) return false;
+    if (action.whileFlying && !rulesetStartsAirborne(block)) return false;
+    if (action.teleport && !hasBoard && !action.teleport.leaves && !rulesetDoesMoreThanTeleport(action)) return false;
+    const budget = combat.economy.budgets.find((entry) => entry.id === action.budget);
+    return action.free || (budget?.count ?? 0) >= rulesetActionPrice(action);
+  });
 }
 
 /** Whether somebody `span` cells a side may stand with their corner here, nobody else in the way. */

@@ -120,6 +120,40 @@ function entryFor(
   return null;
 }
 
+/** Fit a row before counting it against the list limit. Its catalog can supply required values. */
+function fittedRow(
+  definition: RulesetDefinition,
+  list: RulesetList,
+  row: Record<string, unknown>,
+  catalogs: RulesetCatalogEntriesById,
+) {
+  if (!row || typeof row !== "object") return null;
+  const own: Record<string, SheetScalar> = {};
+  for (const column of list.columns) {
+    const value = fitted(column, row[column.id]);
+    if (value !== undefined) own[column.id] = value;
+  }
+  const found = entryFor(definition, list, row, catalogs);
+  const entryRow = found?.entry.rows?.find((candidate) => candidate.list === list.id);
+  const entryValues = entryRow?.values ?? {};
+  const nameColumn = nameColumnOf(list);
+  // The Game Master's own values on top of the entry's, except its name, which is the entry's:
+  // "ember lance" is Ember Lance, and the sheet's `use` command knows it by that name.
+  const built: Record<string, SheetScalar> = found
+    ? {
+        ...entryValues,
+        ...own,
+        ...(nameColumn && entryValues[nameColumn.id] !== undefined
+          ? { [nameColumn.id]: entryValues[nameColumn.id]! }
+          : {}),
+        [RULESET_CATALOG_ROW_KEY]: `${found.catalogId}/${found.entry.id}`,
+        ...(entryRow?.standsFor ? { [RULESET_STANDS_FOR_ROW_KEY]: entryRow.standsFor } : {}),
+      }
+    : own;
+  if (list.columns.some((column) => column.required && built[column.id] === undefined)) return null;
+  return { built, found };
+}
+
 /**
  * A Game Master's sheet with each of `names` on it as the catalog entry of that name (an invented cult mage given a Counterspell reaction, which this ruleset has as a spell,
  * never countered): a row naming it on the first eligible list with space, unless a row there
@@ -136,6 +170,8 @@ export function rulesetProposedSheetWithEntries(
   );
   const missing: string[] = [];
   const full: string[] = [];
+  // A valid handwritten row occupies one place even when it names no catalog entry.
+  const occupied = new Map<string, Array<RulesetCatalogEntry | undefined>>();
   // Every caller writes an invented opponent's sheet, so a list closed to one is tried last: a name an
   // open list holds as well goes there, not onto a list that drops it.
   const closed = rulesetUninventedLists(definition);
@@ -153,18 +189,24 @@ export function rulesetProposedSheetWithEntries(
       const found = entryFor(definition, list, { [nameColumn.id]: name }, catalogs);
       if (!found) return false;
       const rows = (lists[list.id] ??= []);
-      const mark = `${found.catalogId}/${found.entry.id}`;
-      const already = rows.some(
-        (row, index) =>
-          index < list.maxItems &&
-          (row[RULESET_CATALOG_ROW_KEY] === mark || entryFor(definition, list, row, catalogs)?.entry === found.entry),
-      );
-      if (already) return true;
-      if (rows.length >= list.maxItems) {
+      let slots = occupied.get(list.id);
+      if (!slots) {
+        slots = [];
+        for (const row of rows) {
+          const valid = fittedRow(definition, list, row, catalogs);
+          if (!valid) continue;
+          slots.push(valid.found?.entry);
+          if (slots.length >= list.maxItems) break;
+        }
+        occupied.set(list.id, slots);
+      }
+      if (slots.includes(found.entry)) return true;
+      if (slots.length >= list.maxItems) {
         if (!closed.has(list.id)) fullOpen = true;
         return false;
       }
       rows.push({ [nameColumn.id]: name });
+      slots.push(found.entry);
       return true;
     });
     if (!placed) {
@@ -319,33 +361,13 @@ export function readProposedRulesetSheet(
       continue;
     }
     const fedByACatalog = (definition.catalogs ?? []).some((catalog) => catalog.feeds?.includes(list.id));
+    const nameColumn = nameColumnOf(list);
     const kept: Array<Record<string, SheetScalar>> = [];
     let overflow = false;
     for (const row of Array.isArray(rows) ? rows : []) {
-      if (!row || typeof row !== "object") continue;
-      const own: Record<string, SheetScalar> = {};
-      for (const column of list.columns) {
-        const value = fitted(column, (row as Record<string, unknown>)[column.id]);
-        if (value !== undefined) own[column.id] = value;
-      }
-      const found = entryFor(definition, list, row as Record<string, unknown>, catalogs);
-      const entryRow = found?.entry.rows?.find((candidate) => candidate.list === list.id);
-      const entryValues = entryRow?.values ?? {};
-      const nameColumn = nameColumnOf(list);
-      // The Game Master's own values on top of the entry's, except its name, which is the entry's:
-      // "ember lance" is Ember Lance, and the sheet's `use` command knows it by that name.
-      const built: Record<string, SheetScalar> = found
-        ? {
-            ...entryValues,
-            ...own,
-            ...(nameColumn && entryValues[nameColumn.id] !== undefined
-              ? { [nameColumn.id]: entryValues[nameColumn.id]! }
-              : {}),
-            [RULESET_CATALOG_ROW_KEY]: `${found.catalogId}/${found.entry.id}`,
-            ...(entryRow?.standsFor ? { [RULESET_STANDS_FOR_ROW_KEY]: entryRow.standsFor } : {}),
-          }
-        : own;
-      if (list.columns.some((column) => column.required && built[column.id] === undefined)) continue;
+      const valid = fittedRow(definition, list, row, catalogs);
+      if (!valid) continue;
+      const { built, found } = valid;
       // Past the list's own limit a row is not kept, so it brings no companion and is named in no line.
       if (kept.length >= list.maxItems) {
         overflow = true;

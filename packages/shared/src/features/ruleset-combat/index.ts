@@ -365,6 +365,7 @@ export {
   rulesetStandardBudget,
   rulesetStandardName,
   rulesetActionPrice,
+  rulesetHasOpeningAction,
   rulesetCanPay,
   rulesetStandardPrice,
   rulesetTargetRefusal,

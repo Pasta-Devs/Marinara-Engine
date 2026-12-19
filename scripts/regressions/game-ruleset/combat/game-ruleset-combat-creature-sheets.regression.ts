@@ -244,11 +244,13 @@ function started(input: {
   party: Array<{ id: string; name: string }>;
   enemies: RulesetFightOpponent[];
   seed?: number;
+  positioned?: boolean;
   gm?: boolean;
 }): CombatDirectorState {
   const built = createRulesetFight({
     definition: input.definition,
     seed: input.seed ?? 7,
+    positioned: input.positioned,
     party: input.party,
     enemies: input.enemies,
     cards: input.cards,
@@ -2151,6 +2153,7 @@ const spellbook = parsedOrThrow(
       { actions: [lash, { ...claws, inShape: ["creatures/wolf"] }] },
       { actions: [lash, { ...claws, whileFlying: true }] },
       { actions: [lash, { ...claws, dyingOnly: true }] },
+      { actions: [lash, { ...claws, actions: 2 }] },
       { actions: [lash, { ...claws, targetHolds: { fromSelf: ["grappled"] } }] },
       { actions: [lash, { id: "evade", name: "Evade", budget: "bonus", standard: { actions: ["hide"] } }] },
       // The clamp drops a strike written after the last action the tier allows.
@@ -2197,12 +2200,44 @@ const spellbook = parsedOrThrow(
     for (const extra of [
       { actions: [lash, { ...claws, inShape: ["own", "creatures/wolf"] }] },
       { actions: [lash, { ...claws, whileFlying: true }], speed: 0, speeds: { fly: 30 } },
+      { actions: [lash, { ...claws, whileFlying: true }], speed: 30, speeds: { fly: 30 }, hover: true },
     ]) {
       const { encounter } = sheetless(closed, attacks, { ...plainNumbers, ...extra });
       const turn = { ...encounter, turn: encounter.order.indexOf("mage") };
       const options = priced(closed, turn, who(encounter, "mage")).map((way) => way.option.label);
       assert.ok(options.includes("Claws") && !options.includes("Jab"), options.join(", "));
     }
+
+    // A board gives a teleport somewhere to go. Off the board a pure teleport needs a strike beside it.
+    const blink = { id: "blink", name: "Blink", budget: "action", teleport: { distance: 30 } };
+    for (const positioned of [false, true]) {
+      const proposed = { ...plainNumbers, actions: [lash, blink] };
+      const { encounter } = started({
+        definition: closed,
+        cards: [card("Brenna", fighterBuild())],
+        party: [{ id: "brenna", name: "Brenna" }],
+        enemies: [{ id: "mage", name: "Cult Mage", tier: "cr_1", attacks, proposed }],
+        positioned,
+      }).rulesetFight!;
+      const mage = who(encounter, "mage");
+      const turn = { ...encounter, turn: encounter.order.indexOf("mage") };
+      const options = priced(closed, turn, mage).map((way) => way.option.label);
+      assert.equal(options.includes("Jab"), !positioned, options.join(", "));
+      if (positioned) assert.ok(options.includes("Blink"), options.join(", "));
+    }
+
+    // Only one slot opened. A second weapon hint must not displace a surviving reaction.
+    const reactions = Array.from({ length: RULESET_CLAMP_MAX_ACTIONS - 1 }, (_, index) => ({
+      ...parry,
+      id: `guard_${index}`,
+      name: `Guard ${index}`,
+    }));
+    const crowded = sheetless(closed, [...attacks, { name: "Kick" }], {
+      ...plainNumbers,
+      actions: [lash, ...reactions],
+    });
+    const retained = who(crowded.encounter, "mage").actions.map((action) => action.label);
+    assert.ok(retained.includes("Jab") && reactions.every(({ name }) => retained.includes(name)), retained.join(", "));
   }
 
   // A spell named beside its attacks gives it no sheet when the list it lands on is closed: the drop
@@ -2256,7 +2291,9 @@ const spellbook = parsedOrThrow(
   // A combined placement can run out of room even when each entry fits on its own.
   {
     const limited = structuredClone(spellbook);
-    limited.sheet.lists.find((list) => list.id === "spells")!.maxItems = 1;
+    const spells = limited.sheet.lists.find((list) => list.id === "spells")!;
+    spells.maxItems = 1;
+    spells.columns.find((column) => column.id === "level")!.required = true;
     const attacks = [{ name: "Frost Mote", spell: true }, { name: "Ember Lance", spell: true }, { name: "Jab" }];
     const written = { tier: "cr_1", sheet: build({ lists: { spells: [{ name: "Frost Mote" }] } }) };
     for (const proposed of [undefined, plainNumbers, written]) {
@@ -2275,6 +2312,27 @@ const spellbook = parsedOrThrow(
       );
       assert.ok(!result.adjustments.some((line) => /given a sheet for .*Ember Lance/.test(line)), log);
       assert.ok(!result.adjustments.some((line) => line.includes("Jab") && line.includes("full")), log);
+    }
+
+    // Missing or ill-typed values leave room. A catalog entry can supply the required level itself.
+    const invalid = [{}, { name: "Unwritten", level: "second" }];
+    const frost = { name: "Frost Mote" };
+    for (const { rows, overflow = false } of [
+      { rows: invalid },
+      { rows: [...invalid, frost] },
+      { rows: [{ _catalog: "spells/frost-mote" }] },
+      { rows: [...invalid, frost, frost], overflow: true },
+    ]) {
+      const sheet = build({ lists: { spells: rows } });
+      const result = sheetless(limited, [attacks[0]!], { tier: "cr_1", sheet }, { boss: true });
+      const log = result.adjustments.join("; ");
+      assert.deepEqual(
+        who(result.encounter, "mage").sheet?.build.lists.spells?.map((row) => [row.name, row.level]),
+        [["Frost Mote", 0]],
+        log,
+      );
+      assert.ok(!log.includes("were full"), log);
+      assert.equal(log.includes(`Only the first 1 rows of ${spells.label} were kept.`), overflow, log);
     }
   }
 
