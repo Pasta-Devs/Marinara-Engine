@@ -18,6 +18,7 @@ import {
 } from "@marinara-engine/shared";
 import { api } from "../../../lib/api-client";
 import { readBlobAsDataUrl } from "../../../lib/read-file";
+import { useChatStore } from "../../../stores/chat.store";
 import { useGameStateStore } from "../../../stores/game-state.store";
 import { useUIStore } from "../../../stores/ui.store";
 import type { GameStatePatchField } from "../../../hooks/use-game-state-patcher";
@@ -194,6 +195,8 @@ export function useTrackerMutations({
 
   const matchesSnapshotTarget = useCallback(
     (expected: PortraitSnapshotTarget | null) => {
+      // Saving after a chat switch would put this chat's state in the store the open chat reads.
+      if (useChatStore.getState().activeChatId !== activeChatId) return false;
       const current = readCurrentGameState();
       if (!expected) return !current || !current.messageId;
       return (
@@ -203,7 +206,7 @@ export function useTrackerMutations({
         current.swipeIndex === expected.swipeIndex
       );
     },
-    [readCurrentGameState],
+    [activeChatId, readCurrentGameState],
   );
 
   const openPicturePicker = useCallback(

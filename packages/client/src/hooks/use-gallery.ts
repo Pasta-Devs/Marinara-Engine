@@ -57,6 +57,8 @@ export const galleryKeys = {
   all: ["gallery"] as const,
   chat: (chatId: string) => ["gallery", chatId] as const,
   assets: (chatId: string) => ["gallery", "assets", chatId] as const,
+  assetSearch: (chatId: string, search: string, browse: boolean) =>
+    [...galleryKeys.assets(chatId), search, browse] as const,
   sceneVideos: (chatId: string) => ["gallery", "scene-videos", chatId] as const,
 };
 
@@ -80,7 +82,7 @@ export function useChatAssetSearch(
 ) {
   return useInfiniteQuery({
     // Its own key: a typed search must not show the whole list while it waits to run.
-    queryKey: [...galleryKeys.assets(chatId!), search, browse],
+    queryKey: galleryKeys.assetSearch(chatId!, search, browse),
     initialPageParam: 0,
     queryFn: ({ pageParam, signal }) => {
       const params = new URLSearchParams({ search, limit: String(LIBRARY_PAGE_SIZE), offset: String(pageParam) });

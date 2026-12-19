@@ -141,6 +141,8 @@ Use this when you already have a picture of the character, such as one on their 
 
 Marinara saves a copy, so you can delete the original later. For character cards, the picture is a per-scene portrait too, and **Revert to card portrait** brings the card's own back.
 
+While a character is shown with an expression sprite, the large card has no upload button and does not show the picture you chose. Turn off **Use expression sprites for tracker portraits** to see it there.
+
 ### Tracker Panel settings
 
 Open **Settings → Appearance → Tracker Panel**.
