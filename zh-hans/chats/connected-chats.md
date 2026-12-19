@@ -36,16 +36,16 @@
 
 在所连聊天下方，**Connected Chats** 会问 **The Conversation is**(Conversation 的身份)。这个选择在两个聊天的设置里是同一个，所以在哪一边都可以改：
 
-- **Out of character**(戏外)：你在故事之外谈论这段 roleplay。故事和 Conversation 互相分开：你在那里写的内容不属于故事，你和角色之间的文字消息会发到私聊里。新建的连接默认是这种状态。
-- **Part of the story**(故事的一部分)：你和角色在 roleplay 里通过 Conversation 互发文字消息。见[连接成为故事一部分时](#when-the-link-is-part-of-the-story)。
+- **Out of character**(戏外)：你在故事之外谈论这个 Roleplay。故事和 Conversation 互相分开：你在那里写的内容不属于故事，你和角色之间的文字消息会发到私聊里。新建的连接默认是这种状态。
+- **Part of the story**(故事的一部分)：你和角色在 Roleplay 里通过 Conversation 互发文字消息。见[连接成为故事一部分时](#when-the-link-is-part-of-the-story)。
 
 你可以随时切换。Conversation 处于戏外时说过的内容，切换之后仍然不会进入故事。
 
-有些连接的起始状态不同，或者没有选择：
+有些连接的起始状态不同，或者没有这个选择：
 
 - 把私聊连接到开启它的那个 Roleplay 时，它仍然是故事的一部分，因为它本来就是。
 - 有这个选择之前建立的连接照旧工作：如果 **Follow roleplay time** 或 **Allow character DMs** 当时是开启的，就是故事的一部分，否则是戏外。如果这样的连接现在处于戏外，故事里的文字消息就不再发到那里。
-- 连接到 Game 的连接没有这个选择，正在进行的场景也没有。
+- 与 Game 的连接没有这个选择，正在进行的场景也没有。
 
 <a id="count-the-roleplay-as-time-together"></a>
 
@@ -59,7 +59,7 @@
 - 自主消息不再告诉角色你一直没出声或不在。
 - 在线状态卡片上的 **Last contact** 也会计入角色在所连聊天里发的消息。
 
-无论 Conversation 处于戏外还是故事的一部分，它的工作方式都一样。
+无论 Conversation 是处于戏外，还是属于故事的一部分，它的工作方式都一样。
 
 <a id="when-the-link-is-part-of-the-story"></a>
 
