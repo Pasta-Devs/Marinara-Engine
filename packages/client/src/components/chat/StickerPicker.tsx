@@ -422,7 +422,7 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
       initialFocusRef={searchRef}
       panelAttributes={{ "data-chat-floating-panel": true }}
       // Without the shared fade-in, as before.
-      className="flex h-[22rem] max-h-[352px] w-[21rem] flex-col overflow-hidden rounded-xl border-foreground/10 animate-none!"
+      className="flex h-[22rem] max-h-[352px] w-[21rem] flex-col overflow-hidden animate-none!"
     >
       {content}
     </Popover>

@@ -2202,17 +2202,14 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
             anchorRef={tabMenuTriggerRef}
             align="start"
             gap={6}
-            className="mari-chrome-token-scope mari-compact-home-menu w-80 rounded-xl p-1.5"
-            style={{
-              backgroundColor: "var(--background)",
-              backgroundImage: "linear-gradient(var(--card), var(--card))",
-            }}
+            className="mari-menu--solid mari-chrome-token-scope mari-compact-home-menu w-80 p-1.5"
           >
             <div
               ref={tabMenuRef}
               id={HOME_BROWSER_TAB_MENU_ID}
               data-component="HomeBrowserHub.TabMenu"
-              className="grid gap-1"
+              // The rows tint the menu under them, not the app's card, so they go with the menu's text color.
+              className="grid gap-1 [--card:transparent]"
               onKeyDown={handleMenuKeyDown}
             >
               {homeTabMenuItems}

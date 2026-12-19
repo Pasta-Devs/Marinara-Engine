@@ -301,7 +301,7 @@ export function GifPicker({ open, onClose, onSelect, anchorRef, containerRef, em
       dismiss={{ back: false }}
       initialFocusRef={searchRef}
       // Without the shared fade-in, as before.
-      className="flex h-[26rem] max-h-[416px] w-96 flex-col overflow-hidden rounded-xl border-foreground/10 animate-none!"
+      className="flex h-[26rem] max-h-[416px] w-96 flex-col overflow-hidden animate-none!"
     >
       {content}
     </Popover>

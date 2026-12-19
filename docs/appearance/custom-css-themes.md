@@ -146,7 +146,8 @@ Some variables paint more than their name in the table suggests, and Settings sw
 | The sidebar, and a panel open beside it or floating in its own window (Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents) | `--sidebar` |
 | Editor pages (character, persona, preset, lorebook, connection and agent editors) | `--sidebar` in dark mode with the Default visual theme, otherwise `--background` |
 | Cards, the boxes inside editors, and the chat controls' panels and buttons | `--card` |
-| Dropdown menus | `--popover` |
+| Menus: right-click menus, lists and pickers, the chat box's menus, pop-ups and help bubbles | `--mari-menu-bg`. Unset, it falls back to `--mari-window-bg`, then to `--card` (see [Styling menus](#styling-menus)) |
+| Other small pop-up boxes, such as a chat row's preview | `--popover` |
 | Chat Settings and the other chat windows | `--mari-window-bg`. Unset, it falls back to the chat widget style's own color (the Mari and Dottore styles set one), then to `--card`. With those styles, `--card` alone doesn't repaint the windows; set `--mari-window-bg` (see [Styling chat windows and drawers](#styling-chat-windows-and-drawers)) |
 | The page behind everything | `--background` |
 
@@ -256,6 +257,34 @@ Set a variable in `:root` to change every window, or on a selector to change one
   --mari-drawer-border: transparent;
 }
 ```
+
+## Styling menus
+
+Right-click menus, the lists and pickers that open from a field, the menus in the chat box, emoji and other pop-ups, and the help bubbles all have the class `.mari-menu`. They look like the chat windows, so a theme that sets the `--mari-window-*` variables gets matching menus. To give menus a look of their own, set these:
+
+| Variable | What it controls | Unset, it uses |
+| --- | --- | --- |
+| `--mari-menu-bg` | Menu background | `--mari-window-bg`, then `--card` |
+| `--mari-menu-text` | Menu text; the gray text is mixed from it | `--mari-window-text`, then `--foreground` |
+| `--mari-menu-border` | Menu border color | `--mari-window-border` |
+| `--mari-menu-radius` | Menu corner rounding | `--mari-window-radius` |
+| `--mari-menu-shadow` | Menu shadow | `--mari-window-shadow` |
+| `--mari-menu-backdrop-filter` | Blur behind the menu | `--mari-window-backdrop-filter`, then a 12px blur |
+
+For example, this makes every menu clearer than the windows, with a stronger blur:
+
+```css
+:root {
+  --mari-menu-bg: rgb(24 40 64 / 0.55);
+  --mari-menu-backdrop-filter: blur(20px);
+}
+```
+
+- **Model for this chat** stays solid, so a busy chat background never shows through the model names. With **Apply preset colors** on, it follows `--mari-menu-bg` and `--mari-window-bg` like the other menus.
+- With **Apply preset colors** on, the chat's menus take the chat widget style's colors when the theme sets neither variable. The `--mari-chat-*` variables paint messages and input boxes, not menus.
+- Where effects are reduced there is no blur, so a see-through menu background lies on the solid page color.
+- A background set for **Menus and pop-ups** in the UI Editor replaces the whole menu background, the solid ones above included. A see-through color there makes **Model for this chat** see-through too.
+- On a phone, some menus open as a sheet from the bottom of the screen. Those sheets are solid and look like the app's dialogs, so the `--mari-menu-*` variables don't reach them. Right-click menus open as a sheet too but keep their menu look. Menus that still float, such as the `/` command list, use the variables as usual.
 
 ## Styling floating panels
 

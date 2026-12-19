@@ -33,6 +33,8 @@ export interface ContextMenuProps {
   catchOutside?: boolean;
   /** Document to portal into (for popped-out DetachedWindow surfaces). Defaults to the main document. */
   targetDocument?: Document;
+  /** Opened on a chat message: takes the chat style too, like the message menu beside it. */
+  chatStyle?: boolean;
 }
 
 // The button under the last left press, so a menu knows which button opened it.
@@ -68,6 +70,7 @@ export function ContextMenu({
   zIndex = POPOVER_Z_INDEX,
   catchOutside = false,
   targetDocument,
+  chatStyle = false,
 }: ContextMenuProps) {
   const doc = targetDocument ?? document;
   const win = doc.defaultView ?? window;
@@ -158,10 +161,13 @@ export function ContextMenu({
         className={
           sheet
             ? cn(
-                "mari-context-menu max-h-[80dvh] overflow-y-auto border border-[var(--border)] bg-[var(--card)] px-2 shadow-xl backdrop-blur-xl animate-fade-in-up",
+                "mari-menu mari-context-menu max-h-[80dvh] overflow-y-auto px-2 animate-fade-in-up",
                 BOTTOM_SHEET_CLASS,
               )
-            : "mari-context-menu max-h-[calc(var(--mari-visual-viewport-height,100dvh)-0.5rem)] min-w-[12rem] max-w-[min(20rem,calc(100vw-0.5rem))] overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--card)] py-1 shadow-xl animate-fade-in-up"
+            : cn(
+                "mari-menu mari-context-menu max-h-[calc(var(--mari-visual-viewport-height,100dvh)-0.5rem)] min-w-[12rem] max-w-[min(20rem,calc(100vw-0.5rem))] overflow-y-auto py-1 animate-fade-in-up",
+                chatStyle && "mari-chat-style-surface",
+              )
         }
         onContextMenu={(e) => e.preventDefault()}
       >

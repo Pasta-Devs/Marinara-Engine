@@ -545,7 +545,7 @@ function HideFromAIAction({
         gap={7}
         role="menu"
         aria-label={localizeUi("ui.chat.hidefromaiaction.chooseWhichCharactersCannotSeeThisMessage")}
-        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)]"
+        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max"
         scrollClassName="overflow-x-hidden"
       >
         <div className="flex max-w-[min(22rem,calc(100vw-1rem))] flex-wrap items-center gap-1.5 p-2">
@@ -661,7 +661,7 @@ function ConversationStartAction({
         gap={7}
         role="menu"
         aria-label={localizeUi("ui.chat.conversationstartaction.chooseWhoStartsHere")}
-        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)]"
+        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max"
         scrollClassName="overflow-x-hidden"
       >
         <div className="flex max-w-[min(22rem,calc(100vw-1rem))] flex-wrap items-center gap-1.5 p-2">
@@ -3497,6 +3497,7 @@ export const ChatMessage = memo(function ChatMessage({
         targetDocument={avatarContextMenu.menu.targetDocument}
         onClose={avatarContextMenu.close}
         items={avatarContextMenuItems}
+        chatStyle
       />
     ) : null;
   const cycleTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -5860,12 +5861,7 @@ function MessageAudioMenu({
         gap={7}
         role="dialog"
         aria-label={label}
-        className={cn(
-          "marinara-chat-popover mari-chat-style-surface mari-chat-action-panel rounded-lg p-1.5 shadow-xl",
-          dark
-            ? "border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] text-[var(--marinara-chat-chrome-panel-title)] shadow-black/30"
-            : "border-[var(--border)] bg-[var(--popover)] text-[var(--popover-foreground)] shadow-black/20",
-        )}
+        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel p-1.5"
       >
         <div ref={contentRef} className="flex flex-row flex-wrap items-center gap-1">
           <MessageActionRowContext.Provider value={null}>{children}</MessageActionRowContext.Provider>

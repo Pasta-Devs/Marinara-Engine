@@ -274,7 +274,7 @@ function MessageMoreActions({
         zIndex="calc(var(--mari-layer-popup) - 1)"
         role="dialog"
         aria-label={label}
-        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-[min(26rem,70dvh)] w-[min(19rem,calc(100vw-1rem))] rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] text-[var(--foreground)]"
+        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-[min(26rem,70dvh)] w-[min(19rem,calc(100vw-1rem))]"
         scrollClassName="overscroll-contain p-1.5"
       >
         <MessageMoreActionsList
@@ -384,7 +384,7 @@ export function MessageActionsContextMenu({
       aria-label={t("chat.message.actions.more")}
       data-component="MessageActionsContextMenu"
       style={{ position: "fixed", left: pos.left, top: pos.top, zIndex: "calc(var(--mari-layer-popup) - 1)" }}
-      className="mari-context-menu marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-[min(26rem,calc(var(--mari-visual-viewport-height,100dvh)-0.5rem))] w-[min(19rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-1.5 text-[var(--foreground)] shadow-xl animate-fade-in-up"
+      className="mari-menu mari-context-menu marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-[min(26rem,calc(var(--mari-visual-viewport-height,100dvh)-0.5rem))] w-[min(19rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain p-1.5 animate-fade-in-up"
       onClick={(event) => event.stopPropagation()}
       onContextMenu={(event) => event.preventDefault()}
     >

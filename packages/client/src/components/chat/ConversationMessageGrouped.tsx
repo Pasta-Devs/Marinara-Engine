@@ -579,6 +579,7 @@ export function ConversationMessageGrouped({
           targetDocument={avatarContextMenu.menu.targetDocument}
           onClose={avatarContextMenu.close}
           items={avatarMenuItems}
+          chatStyle
         />
       )}
     </div>

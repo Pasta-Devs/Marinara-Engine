@@ -73,6 +73,22 @@
   -webkit-text-fill-color: var(--mari-chat-resolved-text);
 }
 
+/* A menu floats over the chat like a window, so it doesn't copy the messages' paint: its chat hooks are the menu's own
+   (globals.css, .mari-menu). Unset, each falls through to the window's color and then to the chat style's.
+   :where() lets a theme still set a chat hook on one menu. */
+:where(.mari-menu.mari-chat-style-surface) {
+  /* Without the chat style's colors the menu paints itself (--mari-chat-existing-bg below). */
+  --mari-chat-bg: initial;
+  --mari-chat-text: var(--mari-menu-text);
+  --mari-chat-border: var(--mari-menu-border);
+  --mari-chat-border-color: var(--mari-menu-border, var(--mari-window-border));
+  --mari-chat-control-color: initial;
+  --mari-chat-radius: var(--mari-menu-radius);
+}
+:where(:root[data-chat-widget-apply-colors="true"] .mari-menu.mari-chat-style-surface) {
+  --mari-chat-bg: var(--mari-menu-bg);
+}
+
 :root[data-chat-widget-apply-colors="true"] :is(.mari-chat-style-surface, .mari-chat-style-conversation),
 /* Outrank the gradient accent's popover paint (globals.css 4a) on chat popovers that opt in. */
 :root[data-chat-widget-apply-colors="true"] .marinara-chat-popover.mari-chat-style-surface {
@@ -121,6 +137,12 @@
       var(--background)
     )
   );
+}
+
+/* Without blur a menu lies on the opaque page (globals.css, .mari-menu), the solid chooser included. */
+:root[data-chat-widget-apply-colors="true"][data-marinara-reduced-effects="true"] .mari-menu.mari-chat-style-surface {
+  --mari-menu-source: var(--mari-chat-resolved-bg);
+  --mari-rp-preset-bg: var(--mari-menu-paint);
 }
 
 /* Action windows and Game sections use the same chat palette inside their own shell.
@@ -494,33 +516,12 @@
   --mari-chat-existing-bg: var(--marinara-chat-chrome-panel-bg);
   --mari-chat-existing-border: var(--marinara-chat-chrome-panel-border);
 }
-/* Voice Controls uses the light popover palette until gradient app chrome
-   supplies its own panel paint. Shape alone must preserve either owner. */
-.mari-chat-action-panel[class~="bg-[var(--popover)]"] {
-  --mari-chat-existing-bg: var(--popover);
-  --mari-chat-existing-border: var(--border);
-}
-[data-marinara-chat-chrome-accent-mode="gradient"] .mari-chat-action-panel {
-  --mari-chat-existing-bg: var(--marinara-chat-chrome-panel-bg);
-  --mari-chat-existing-border: var(--marinara-chat-chrome-panel-border);
-}
-.mari-chat-input-popup {
-  --mari-chat-existing-bg: var(--card);
-}
-.mari-chat-input-popup[data-chat-input-popup="story"] {
-  --mari-chat-existing-border: var(--marinara-chat-chrome-panel-border);
-}
-.mari-chat-input-popup[data-chat-input-popup="address"] {
-  --mari-chat-existing-bg: color-mix(in oklab, var(--card) 95%, transparent);
-}
-/* A chooser floating over the chat background, such as the composer's model menu (#8833).
-   Its paint lies on the opaque page background, like the phone chooser's opaque window, so a
-   busy background never shows through its text. The owner sets --mari-chat-solid-paint. */
-.mari-chat-solid-surface {
-  --mari-chat-existing-bg:
-    linear-gradient(var(--mari-chat-solid-paint, var(--card)), var(--mari-chat-solid-paint, var(--card))),
-    var(--background);
-  background: var(--mari-chat-existing-bg);
+.mari-menu.mari-chat-style-surface {
+  --mari-chat-existing-border: var(
+    --mari-menu-border,
+    var(--mari-window-border, var(--marinara-chat-chrome-panel-border))
+  );
+  --mari-chat-existing-bg: var(--mari-menu-paint);
 }
 .mari-chat-input-box {
   --mari-chat-existing-bg: var(--mari-chat-owner-bg, var(--marinara-chat-chrome-input-bg));

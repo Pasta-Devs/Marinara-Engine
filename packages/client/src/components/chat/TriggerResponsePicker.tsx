@@ -91,7 +91,7 @@ export function TriggerResponseMenu({
       side="top"
       align="end"
       gap={4}
-      className="mari-chat-style-surface mari-chat-input-popup flex min-w-[220px] max-w-[280px] max-h-[320px] flex-col overflow-hidden rounded-xl border-foreground/10 shadow-2xl"
+      className="mari-chat-style-surface mari-chat-input-popup flex min-w-[220px] max-w-[280px] max-h-[320px] flex-col overflow-hidden"
     >
       <div className="flex items-center justify-center border-b border-foreground/10 px-3 py-2 text-[0.6875rem] font-semibold">
         {t("ui.chat.chatinput.triggerResponse")}

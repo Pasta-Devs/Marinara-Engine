@@ -667,7 +667,7 @@ export function GameInput({
             <div
               ref={addressMenuRef}
               data-chat-input-popup="address"
-              className="mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-0 z-20 mb-2 flex min-w-[11rem] flex-col gap-1 rounded-xl border border-foreground/10 bg-[var(--card)]/95 p-1.5 shadow-lg backdrop-blur"
+              className="mari-menu mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-0 z-20 mb-2 flex min-w-[11rem] flex-col gap-1 p-1.5"
             >
               {hasPartyMembers && (
                 <button
