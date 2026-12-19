@@ -29,6 +29,7 @@ import {
 } from "@marinara-engine/shared";
 import {
   buildTrackerCharacterLookup,
+  trackerCharacterFormerIds,
   trackerCharacterIdKey,
   trackerCharacterNameKey,
 } from "../../routes/generate/generate-route-utils.js";
@@ -316,12 +317,27 @@ export function buildCommittedTrackerSummary(
   return Object.keys(summary).length > 0 ? summary : null;
 }
 
-/** `<character_tracker_history>` rows: the same row allowlist, with the current row's hidden fields applied. */
+/**
+ * `<character_tracker_history>` rows: the same row allowlist, with the current row's hidden fields applied. A row may
+ * stand for several ids of one person (#11188), or for one who had none: a field hidden under any of them stays out.
+ */
 export function compactCharacterTrackerHistoryForContext(history: unknown, currentGameState: unknown): unknown {
   const hiddenFields = normalizeTrackerHiddenFields(
     isRecord(currentGameState) ? currentGameState.hiddenTrackerFields : undefined,
   );
-  return allowlistCharacterRowsForContext(compactPresentCharactersForHiddenFields(history, hiddenFields));
+  if (!Array.isArray(history)) return history;
+  const visible = history.filter(isRecord).map((row) => {
+    return [row.characterId, undefined, ...trackerCharacterFormerIds(row)].reduce<Record<string, unknown>>(
+      (next, characterId) => {
+        const [compacted] = compactPresentCharactersForHiddenFields([{ ...next, characterId }], hiddenFields) as [
+          Record<string, unknown>,
+        ];
+        return { ...compacted, characterId: row.characterId };
+      },
+      row,
+    );
+  });
+  return allowlistCharacterRowsForContext(visible);
 }
 
 const SECTION_KEY_PATHS: Record<GameStateContextSection, readonly string[]> = {

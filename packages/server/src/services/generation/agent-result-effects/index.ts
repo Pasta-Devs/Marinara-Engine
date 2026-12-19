@@ -18,7 +18,7 @@ import { applySpriteExpressionsResult } from "./sprite-expressions.js";
 import type { AgentResultEffect, AgentResultEffectDeps } from "./types.js";
 import { applyWorldStateResult } from "./world-state.js";
 
-export { CHARACTER_TRACKER_STEPS } from "./character-tracker.js";
+export { CHARACTER_TRACKER_STEPS, loadTrackerChatCards } from "./character-tracker.js";
 export { personaWardrobeOwner } from "./tracker-wardrobe.js";
 export type {
   AgentResultEffectDeps,
