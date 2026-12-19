@@ -5,6 +5,7 @@ import type { RulesetDefinition, RulesetSheetBuild } from "../../schemas/ruleset
 import { rulesetDyingLimit, rulesetDyingValue, rulesetUndoomedDiesAt } from "../ruleset-combat/dying-value.js";
 import {
   applyRulesetSheetOp,
+  emptyRulesetSheetPool,
   evaluateRulesetSheetLive,
   readRulesetLive,
   type RulesetLiveState,
@@ -129,8 +130,8 @@ export function settleRulesetSheetDying(
     blows?: number;
     /** It may bring back the dead, whom anything else leaves as they are. */
     raises?: boolean;
-    /** It was this rest, by its id or label: one that sets wounded itself has the last word on it. */
-    rest?: string;
+    /** It was a rest whose own steps set wounded, which has the last word on it. */
+    setsWounded?: boolean;
     /** It was this command, on the dying track or the wounded one. */
     byHand?: MoveByHand & { track: "dying" | "wounded" };
     /** They were dead as the reply began and are not up yet: the dead lose no dying, so gain no wound. */
@@ -146,11 +147,11 @@ export function settleRulesetSheetDying(
 
   let live = after;
   const said: string[] = [];
-  const write = (op: RulesetSheetOp, named = "") => {
+  const write = (op: RulesetSheetOp) => {
     const done = applyRulesetSheetOp(definition, build, live, op, undefined, items);
     if (!done.ok) return;
     live = done.live;
-    said.push(`${named}${done.now}`);
+    said.push(done.now);
   };
 
   const had = was.health?.value ?? 0;
@@ -180,8 +181,11 @@ export function settleRulesetSheetDying(
   if (!struck && wakes) value = 0;
   const dies = !was.dead && value >= now.limit;
   if (dies) {
-    if (now.health && now.health.value > 0)
-      write({ op: "damage", pool: now.health.key, amount: now.health.value + now.health.temp }, `${now.health.label} `);
+    const emptied = now.health && emptyRulesetSheetPool(definition, build, live, now.health.key, items);
+    if (emptied) {
+      live = emptied.live;
+      said.push(`${now.health!.label} ${emptied.now}`);
+    }
     if (rule.doomed && now.limit < now.undoomed) write({ op: "track", track: rule.doomed, to: 0 });
     // Read as the sheet now stands: the limit may itself read doomed.
     value = readRulesetSheetDying(definition, build, live, items)!.undoomed;
@@ -189,16 +193,10 @@ export function settleRulesetSheetDying(
   const lost = !was.dead && !how.wasDead && was.value > 0 && value <= 0;
   if (value <= 0) tally.dying = rulesetDyingTally().dying;
   const wounded = moved("wounded", was.wounded, now.wounded);
-  const rest = how.rest?.trim().toLowerCase();
-  const setsWounded = definition.rests.some(
-    (entry) =>
-      (entry.id.toLowerCase() === rest || entry.label.trim().toLowerCase() === rest) &&
-      entry.restore.some((step) => step.track !== undefined && step.track === rule.wounded),
-  );
 
   if (value !== now.value) write({ op: "track", track: rule.track, to: value });
   if (rule.wounded && wounded !== now.wounded) write({ op: "track", track: rule.wounded, to: wounded });
-  if (lost && rule.wounded && !setsWounded)
+  if (lost && rule.wounded && !how.setsWounded)
     write({ op: "track", track: rule.wounded, by: raisedByRule(tally.wounded, 1) });
   if (rule.condition && (struck || dies ? !now.out : wakes && now.out))
     write({ op: "condition", condition: rule.condition, active: struck || dies });

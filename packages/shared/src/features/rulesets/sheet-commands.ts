@@ -43,6 +43,8 @@ import {
   rulesetRecoveriesOfGroup,
   rulesetRestOnlyPool,
   readRulesetLive,
+  rulesetTrackMoved,
+  rulesetTrackNamed,
 } from "./live-state.js";
 import { rulesetSheetDead } from "./combat-bridge.js";
 import { rulesetDyingTally, settleRulesetSheetDying, type RulesetDyingTally } from "./sheet-dying.js";
@@ -469,11 +471,13 @@ export function applySheetCommandTags(
     failures !== undefined &&
     (plain(op.track) === plain(failures) || (!!failuresLabel && plain(op.track) === plain(failuresLabel)));
   const dyingValue = dyingRule?.kind === "value" ? dyingRule : undefined;
-  const namesTrack = (op: RulesetSheetOp, id: string | undefined) => {
-    if (op.op !== "track" || id === undefined) return false;
-    const label = ctx.definition.sheet.live.tracks.find((track) => track.id === id)?.label;
-    return plain(op.track) === plain(id) || (!!label && plain(op.track) === plain(label));
-  };
+  const namesTrack = (card: SheetCommandCard, op: RulesetSheetOp, id: string | undefined) =>
+    op.op === "track" &&
+    id !== undefined &&
+    rulesetTrackNamed(
+      readRulesetLive(ctx.definition, card.build, live[normalizeCharacterLookupName(card.name)], card.items).tracks,
+      op.track,
+    )?.id === id;
   const healsHealth = (card: SheetCommandCard, op: RulesetSheetOp) =>
     (op.op === "restore" || op.op === "temp") &&
     healthPoolOf !== undefined &&
@@ -492,14 +496,15 @@ export function applySheetCommandTags(
     op.op === "rest" ||
     op.op === "condition" ||
     wipesFailures(op) ||
-    namesTrack(op, dyingValue?.track) ||
-    namesTrack(op, dyingValue?.doomed) ||
+    namesTrack(card, op, dyingValue?.track) ||
+    namesTrack(card, op, dyingValue?.doomed) ||
     healsHealth(card, op);
   // Where dying is a value it is moved by hand, so only all of it cleared is a revival's clearing.
   const clearsDying = (card: SheetCommandCard, op: RulesetSheetOp) => {
-    if (op.op !== "track" || !dyingValue || !namesTrack(op, dyingValue.track)) return wipesFailures(op);
-    const now = trackOf(card, live[normalizeCharacterLookupName(card.name)], dyingValue.track)?.value ?? 0;
-    return (op.to ?? now + (op.by ?? 0)) <= 0;
+    if (op.op !== "track" || !dyingValue || !namesTrack(card, op, dyingValue.track)) return wipesFailures(op);
+    const now = trackOf(card, live[normalizeCharacterLookupName(card.name)], dyingValue.track);
+    const landed = now && rulesetTrackMoved(now, op);
+    return !!landed?.ok && landed.value <= 0;
   };
 
   // The dying rule's counts outside a fight (a hero stabilised in the
@@ -562,15 +567,15 @@ export function applySheetCommandTags(
     if (!result.ok || !after) return result;
     const tally = dyingTallies.get(key) ?? rulesetDyingTally();
     dyingTallies.set(key, tally);
-    const track = namesTrack(op, dyingValue?.track)
+    const track = namesTrack(card, op, dyingValue?.track)
       ? "dying"
-      : namesTrack(op, dyingValue?.wounded)
+      : namesTrack(card, op, dyingValue?.wounded)
         ? "wounded"
         : undefined;
     const settled = settleRulesetSheetDying(ctx.definition, card.build, before, after, card.items, {
       blows: hurtsHealth(card, op) ? 1 : result.harmed,
       raises: revived.has(key) && raisesDead(card, op),
-      ...(op.op === "rest" ? { rest: op.rest } : {}),
+      setsWounded: result.setsWounded,
       ...(op.op === "track" && track ? { byHand: { track, to: op.to, by: op.by, upTo: op.upTo } } : {}),
       wasDead: deadBefore.has(key),
       tally,

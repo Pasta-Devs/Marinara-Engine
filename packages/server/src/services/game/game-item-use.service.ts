@@ -453,7 +453,7 @@ export async function restGameRulesetCharacter(
         }
         // Where dying is a value, whoever it all brought above 0 is no longer dying.
         const settled = settleRulesetSheetDying(context.definition, found.card.build, stored[key], rested.live, held, {
-          rest,
+          setsWounded: rested.setsWounded,
         });
         rested.live = settled.live;
         rested.now = [rested.now, ...settled.said].join("; ");

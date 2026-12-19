@@ -302,6 +302,42 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
       },
     },
     {
+      name: "a rest whose step for wounded does not hold on this sheet adds the wound as any other",
+      run: () => {
+        const tended = (atLeast: number) =>
+          rulesOf((doc) =>
+            doc.rests
+              .find((one: any) => one.id === "long")
+              .restore.push({ track: "wounded", to: 0, when: { value: { field: "level" }, atLeast } }),
+          );
+        const rest = ['op="rest" rest="long"'];
+        is(play({ dying: 2, wounded: 1 }, rest, tended(5)), { dying: 0, wounded: 0 }, "level 5 of 5");
+        is(play({ dying: 2, wounded: 1 }, rest, tended(6)), { dying: 0, wounded: 2 }, "level 5 of 6");
+      },
+    },
+    {
+      name: "a word that is another track's id moves that track, and is none of dying's",
+      run: () => {
+        const named = rulesOf((doc) => {
+          doc.sheet.live.tracks.unshift({ id: "peril", label: "Strain", min: 0, max: 5 });
+          doc.sheet.live.tracks.find((one: any) => one.id === "dying").label = "Peril";
+        });
+        const strain = (live: unknown) =>
+          readRulesetLive(named, body, live).tracks.find((one) => one.id === "peril")!.value;
+        const peril = 'op="track" track="Peril" by="1"';
+        const both = play({ dying: 1 }, [peril, hurt(3)], named);
+        is(both, { dying: 2 }, "the blow still counts");
+        assert.equal(strain(both.live), 1);
+        const late = play({ dying: 4 }, [peril], named);
+        is(late, { dying: 4, dead: true, ok: [true] }, "the dead may be strained");
+        is(
+          play({ dying: 4 }, ['op="track" track="Peril" to="0"', heal(5)], named),
+          { hp: 0, dead: true },
+          "not raised",
+        );
+      },
+    },
+    {
       name: "a move by hand stops where upto says, beside the rule's own or alone",
       run: () => {
         const capped = (track: string, by: number, upTo: number) =>
@@ -451,6 +487,14 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
       },
     },
     {
+      name: "the dead are left no health, however much of it there was",
+      run: () => {
+        const killed = play({ hp: 20, temp: 250_000, doomed: 3 }, [doomedTo(4)]);
+        is(killed, dead, "doomed to 4");
+        assert.equal(killed.said[0], "Doomed 4; Hit points 0/20; Doomed 0; Dying 4; Unconscious on; dead");
+      },
+    },
+    {
       name: "a plain command neither raises nor changes the dead",
       run: () => {
         for (const command of [
@@ -465,6 +509,9 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
         is(play({ dying: 4 }, [hurt(5)]), { ...dead, wounded: 0 }, "struck");
         // Only dying cleared counts, not some of it taken off.
         is(play({ dying: 4 }, [dyingTo(3), heal(5)]), { ...dead, ok: [false, false] }, "3 is no clearing");
+        const some = 'op="track" track="dying" by="-4" upto="2"';
+        is(play({ dying: 4 }, [some, heal(5)]), { ...dead, ok: [false, false] }, "nor is 4 off, stopping at 2");
+        is(play({ dying: 4 }, ['op="track" track="dying" by="-4"', heal(5)]), { hp: 5, dead: false }, "all 4 off is");
       },
     },
     {

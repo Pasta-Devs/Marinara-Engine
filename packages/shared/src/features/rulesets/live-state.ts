@@ -1617,7 +1617,15 @@ export type RulesetSheetRefusal =
 export type RulesetSheetOpResult =
   /** `harmed`: how many times it dealt their health damage by itself, as a day passing may, that left
    *  them at none. */
-  | { ok: true; live: RulesetLiveState; now: string; build?: RulesetSheetBuild; harmed?: number }
+  /** `setsWounded`: it was a rest whose own steps set wounded, where dying is a value. */
+  | {
+      ok: true;
+      live: RulesetLiveState;
+      now: string;
+      build?: RulesetSheetBuild;
+      harmed?: number;
+      setsWounded?: true;
+    }
   | { ok: false; reason: RulesetSheetRefusal };
 
 /** The op names a tag may spell. `heal` is an alias the tag layer folds into `restore`, and `cast`
@@ -1646,6 +1654,36 @@ const MAX_NOW_LENGTH = 120;
 
 function sameName(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+/** The track a written name means: the first whose id or label it is. */
+export function rulesetTrackNamed<T extends { id: string; label: string }>(
+  tracks: readonly T[],
+  name: string,
+): T | undefined {
+  return tracks.find((entry) => sameName(entry.id, name) || sameName(entry.label, name));
+}
+
+/** Where a track command leaves a plain track, or why it moves nothing. */
+export function rulesetTrackMoved(
+  track: { value: number; min: number; max: number },
+  op: { to?: number; by?: number; upTo?: number },
+): { ok: true; value: number } | { ok: false; reason: "malformed" | "bad-amount" } {
+  if ((op.to === undefined) === (op.by === undefined)) return { ok: false, reason: "malformed" };
+  const moved = op.to ?? track.value + op.by!;
+  if (!Number.isInteger(op.to ?? op.by) || Math.abs(op.to ?? op.by!) > MAX_LIVE_NUMBER) {
+    return { ok: false, reason: "bad-amount" };
+  }
+  if (op.upTo !== undefined && (!Number.isInteger(op.upTo) || Math.abs(op.upTo) > MAX_LIVE_NUMBER)) {
+    return { ok: false, reason: "bad-amount" };
+  }
+  const stopped =
+    op.upTo === undefined || op.by === undefined
+      ? moved
+      : op.by >= 0
+        ? Math.max(track.value, Math.min(moved, op.upTo))
+        : Math.min(track.value, Math.max(moved, op.upTo));
+  return { ok: true, value: clamp(stopped, track.min, track.max) };
 }
 
 type PoolMatch = { pool: ResolvedRulesetLive["pools"][number] } | { refusal: "unknown-pool" | "ambiguous-pool" };
@@ -1979,6 +2017,7 @@ export function applyRulesetSheetOp(
     return `, ${pool.label}'s maximum back up by ${back}`;
   };
   const harms: Array<{ day: number; amount: number }> = [];
+  let setsWounded: true | undefined;
   /** Damage a condition deals its holder's health as days pass (1.750), on which of those days, and what
    *  of it the condition keeps off healing while it holds. Says how much it took. */
   const dayHarm = (
@@ -2069,6 +2108,7 @@ export function applyRulesetSheetOp(
       live: normalizeLiveState(next),
       now: now.slice(0, MAX_NOW_LENGTH),
       ...(harmed > 0 ? { harmed } : {}),
+      ...(setsWounded ? { setsWounded } : {}),
     };
   };
 
@@ -2201,28 +2241,15 @@ export function applyRulesetSheetOp(
   }
 
   if (op.op === "track") {
-    const track = resolved.tracks.find((entry) => sameName(entry.id, op.track) || sameName(entry.label, op.track));
+    const track = rulesetTrackNamed(resolved.tracks, op.track);
     if (!track) return { ok: false, reason: "unknown-track" };
     // A wound track is marked with kinds, not set to a number, so a bare number could not say what
     // the new marks are. Told apart here rather than guessed at with the lightest kind.
     if (track.wound) return { ok: false, reason: "wrong-track" };
-    if ((op.to === undefined) === (op.by === undefined)) return { ok: false, reason: "malformed" };
-    const moved = op.to ?? track.value + op.by!;
-    if (!Number.isInteger(op.to ?? op.by) || Math.abs(op.to ?? op.by!) > MAX_LIVE_NUMBER) {
-      return { ok: false, reason: "bad-amount" };
-    }
-    if (op.upTo !== undefined && (!Number.isInteger(op.upTo) || Math.abs(op.upTo) > MAX_LIVE_NUMBER)) {
-      return { ok: false, reason: "bad-amount" };
-    }
-    const stopped =
-      op.upTo === undefined || op.by === undefined
-        ? moved
-        : op.by >= 0
-          ? Math.max(track.value, Math.min(moved, op.upTo))
-          : Math.min(track.value, Math.max(moved, op.upTo));
-    const value = clamp(stopped, track.min, track.max);
-    setTrack(track, value);
-    return done(`${track.label} ${value}`);
+    const landed = rulesetTrackMoved(track, op);
+    if (!landed.ok) return landed;
+    setTrack(track, landed.value);
+    return done(`${track.label} ${landed.value}`);
   }
 
   if (op.op === "condition") {
@@ -2549,6 +2576,8 @@ export function applyRulesetSheetOp(
     if (step.track !== undefined) {
       const entry = trackValues.get(step.track);
       if (!entry) continue;
+      const dying = definition.combat?.dying;
+      if (dying?.kind === "value" && step.track === dying.wounded) setsWounded = true;
       const value = clamp(moved(entry.value, entry.track.max, entry.track.min), entry.track.min, entry.track.max);
       // A rest can only HEAL a wound track: a step that would raise the count does nothing rather
       // than guessing at a kind. `to` clears down to that many marks, overflow and all; `by` clears
@@ -3733,4 +3762,34 @@ function rulesetSpendRestDice(
   }
   if (healed.length === 0) return { ...last!, now: `${counted}, no healing` };
   return { ...last!, now: `${counted}${extraSaid}: ${healed.join("; ")}` };
+}
+
+/** A pool emptied, its buffer with it, however much they come to: one command takes only so much. Nothing
+ *  where there is nothing left in the pool itself. */
+export function emptyRulesetSheetPool(
+  definition: RulesetDefinition,
+  build: RulesetSheetBuild,
+  stored: unknown,
+  pool: string,
+  items?: ReadonlyArray<RulesetSheetItem>,
+): { live: RulesetLiveState; now: string } | undefined {
+  const at = (live: unknown) =>
+    readRulesetLive(definition, build, live, items).pools.find((entry) => !entry.listId && entry.key === pool);
+  let left = at(stored);
+  let emptied: { live: RulesetLiveState; now: string } | undefined;
+  while (left && left.value > 0) {
+    const amount = Math.min(left.value + left.temp, MAX_OP_AMOUNT);
+    const done = applyRulesetSheetOp(
+      definition,
+      build,
+      emptied?.live ?? stored,
+      { op: "damage", pool, amount },
+      undefined,
+      items,
+    );
+    if (!done.ok) break;
+    emptied = done;
+    left = at(done.live);
+  }
+  return emptied;
 }
