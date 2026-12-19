@@ -211,14 +211,12 @@ export const MARI_APPEARANCE_PACKS: readonly MariAppearancePack[] = [
 ];
 
 /**
- * Loading tier per asset, for the selected pack only. 1: on screen at first paint (the navigation
- * icon and the Home Mari widget's greet pose): started from `main.tsx` with the page at high
- * priority, then `fetchpriority="high"` on the `<img>`. 2: likely next (omnibar, Mari pane, the Home
- * Mari header): prefetched once the app has loaded and is idle. (The top-bar presence line is CSS
- * only, no image.) The portraits stay tier 2 because some packs' portraits weigh ~330 KB. 3: behind
- * another step (onboarding, FAQ, the
- * chibi toast, the other stories, the pack chooser): lazy, only when that surface renders. The memory
- * wheel is CSS-only and loads with its surface.
+ * Loading tiers apply only to the selected pack.
+ * 1. main.tsx preloads the navigation head and Home greeting at high priority for first paint.
+ * 2. At idle, warm the omnibar, Mari pane, Home header and selected picker portrait. Some
+ *    portraits weigh about 330 KB, so they stay off the startup path.
+ * 3. Load the remaining poses and stories when their surfaces open. The picker grid loads
+ *    previews for other packs only as it approaches the viewport.
  */
 export const MARI_ASSET_TIER: {
   portraits: Record<keyof MariAppearancePack["portraits"], 1 | 2 | 3>;
@@ -237,7 +235,7 @@ export const MARI_ASSET_TIER: {
   },
   poses: {
     head: 1,
-    profile: 3,
+    profile: 2,
     chibi: 3,
     wave: 3,
     greet: 1,
