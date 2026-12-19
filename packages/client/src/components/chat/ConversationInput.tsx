@@ -1876,7 +1876,7 @@ export function ConversationInput({
       {mentionCompletions.length > 0 && (
         <div
           data-chat-input-popup="mentions"
-          className="mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-0 right-0 mb-1 overflow-hidden rounded-xl border border-foreground/10 bg-[var(--card)] shadow-xl backdrop-blur-xl"
+          className="mari-menu mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-0 right-0 mb-1 overflow-hidden"
         >
           {mentionCompletions.map((name, i) => (
             <button
@@ -1901,7 +1901,7 @@ export function ConversationInput({
       {emojiCompletions.length > 0 && (
         <div
           data-chat-input-popup="emoji-completions"
-          className="mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-0 right-0 mb-1 max-h-56 overflow-y-auto rounded-xl border border-foreground/10 bg-[var(--card)] shadow-xl backdrop-blur-xl sm:left-[2%] sm:right-[2%]"
+          className="mari-menu mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-0 right-0 mb-1 max-h-56 overflow-y-auto sm:left-[2%] sm:right-[2%]"
         >
           {emojiCompletions.map((em, i) => (
             <button

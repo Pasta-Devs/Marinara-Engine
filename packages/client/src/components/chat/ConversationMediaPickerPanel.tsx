@@ -53,7 +53,7 @@ export function ConversationMediaPickerPanel({
         event.stopPropagation();
       }}
       className={cn(
-        "mari-chat-style-surface mari-chat-input-popup flex h-[22rem] max-h-[60vh] flex-col overflow-hidden rounded-xl border border-foreground/10 bg-[var(--card)] shadow-xl",
+        "mari-menu mari-chat-style-surface mari-chat-input-popup flex h-[22rem] max-h-[60vh] flex-col overflow-hidden",
         className,
       )}
     >

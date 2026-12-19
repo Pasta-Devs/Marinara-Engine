@@ -28,7 +28,7 @@ export function SlashCommandPopover({ items, selectedIndex, onPick }: SlashComma
     <div className="relative h-0">
       <div
         data-chat-input-popup="commands"
-        className="mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-0 right-0 z-40 mb-2 max-h-[min(18rem,45dvh)] overflow-y-auto rounded-xl border border-foreground/10 bg-[var(--card)] shadow-xl backdrop-blur-xl [-webkit-overflow-scrolling:touch]"
+        className="mari-menu mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-0 right-0 z-40 mb-2 max-h-[min(18rem,45dvh)] overflow-y-auto [-webkit-overflow-scrolling:touch]"
       >
         {items.map((item, i) => (
           <button

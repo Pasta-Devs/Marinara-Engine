@@ -43,6 +43,7 @@
     4a0. Stacking Layers ................ --mari-layer-* z-index tokens
     4a1. Professor Mari ................. @import ./mari.css (kept in place for the cascade)
     4a2. Floating Windows & Drawers ..... .mari-window, .mari-drawer, --mari-window-*
+    4a3. Menus .......................... .mari-menu, --mari-menu-*
     5.  Base Reset & Body ................. border reset, body defaults
     6.  Custom Cursors .................... Y2K SVG cursors
     7.  Scrollbars ........................ retro scrollbar styling
@@ -635,8 +636,8 @@
   color: var(--marinara-chat-chrome-button-text-active);
 }
 
-/* Windows take these colours from --mari-window-* so custom themes can override them. */
-[data-marinara-chat-chrome-accent-mode="gradient"] .marinara-chat-popover:not(.mari-window) {
+/* Windows and menus take these colours from --mari-window-* and --mari-menu-* so custom themes can override them. */
+[data-marinara-chat-chrome-accent-mode="gradient"] .marinara-chat-popover:not(.mari-window, .mari-menu) {
   border-color: var(--marinara-chat-chrome-panel-border);
   background: var(--marinara-chat-chrome-panel-bg);
 }
@@ -1659,6 +1660,52 @@
         var(--mari-widget-custom-border-solid, var(--mari-widget-accent, var(--marinara-chat-chrome-focus-ring)))
       );
     outline-offset: 2px;
+  }
+}
+
+/* ─────────────────────────────────────────────
+   4a3. MENUS
+   Every floating menu (right-click menus, popovers, pickers, the chat box's menus, help bubbles) takes its surface
+   from `.mari-menu`, so menus opened side by side match each other and the floating windows. Don't add a background,
+   border, radius, shadow or blur utility next to it.
+   Variables: set them on :root for every menu, or on a selector such as .mari-context-menu. Unset, a menu wears what
+   the theme gives its windows, and then the token shown.
+     --mari-menu-bg               --mari-window-bg, then var(--marinara-chat-chrome-panel-bg) (the theme's --card)
+     --mari-menu-text             --mari-window-text, then var(--foreground)
+     --mari-menu-border           --mari-window-border, then var(--marinara-chat-chrome-panel-border)
+     --mari-menu-radius           --mari-window-radius, then calc(var(--radius) + 0.25rem)
+     --mari-menu-shadow           --mari-window-shadow, then 0 25px 50px -12px rgb(0 0 0 / 0.4)
+     --mari-menu-backdrop-filter  --mari-window-backdrop-filter, then blur(12px)
+   ───────────────────────────────────────────── */
+@layer components {
+  .mari-menu {
+    --mari-menu-paint: var(--mari-menu-bg, var(--mari-window-bg, var(--marinara-chat-chrome-panel-bg)));
+    /* Resolved here and handed to the rows below: a --foreground that names itself would be a cycle. */
+    --mari-menu-ink: var(--mari-menu-text, var(--mari-window-text, var(--foreground)));
+    border: 1px solid var(--mari-menu-border, var(--mari-window-border, var(--marinara-chat-chrome-panel-border)));
+    border-radius: var(--mari-menu-radius, var(--mari-window-radius, calc(var(--radius) + 0.25rem)));
+    background: var(--mari-menu-paint);
+    color: var(--mari-menu-ink);
+    box-shadow: var(--mari-menu-shadow, var(--mari-window-shadow, 0 25px 50px -12px rgb(0 0 0 / 0.4)));
+    -webkit-backdrop-filter: var(--mari-menu-backdrop-filter, var(--mari-window-backdrop-filter, blur(12px)));
+    backdrop-filter: var(--mari-menu-backdrop-filter, var(--mari-window-backdrop-filter, blur(12px)));
+  }
+
+  .mari-menu > * {
+    --foreground: var(--mari-menu-ink);
+  }
+
+  /* Without blur, whatever lies under a see-through menu stays readable through it. So a menu that skips the blur, or
+     loses it to reduced effects, lies on the opaque app background. */
+  .mari-menu--solid,
+  html[data-marinara-reduced-effects="true"] .mari-menu {
+    --mari-menu-paint: var(
+      --mari-menu-bg,
+      linear-gradient(var(--marinara-chat-chrome-panel-bg), var(--marinara-chat-chrome-panel-bg)),
+      var(--marinara-app-background-color, var(--background))
+    );
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
@@ -5238,6 +5285,7 @@ html[data-marinara-reduced-effects="true"] .glimmer-streaming {
 }
 
 html[data-marinara-reduced-effects="true"] [class*="backdrop-blur"],
+html[data-marinara-reduced-effects="true"] .mari-menu,
 html[data-marinara-reduced-effects="true"] .retro-card,
 html[data-marinara-reduced-effects="true"] .os-window {
   -webkit-backdrop-filter: none !important;

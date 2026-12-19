@@ -1532,6 +1532,7 @@ export const ConversationMessage = memo(function ConversationMessage({
           targetDocument={avatarContextMenu.menu.targetDocument}
           onClose={avatarContextMenu.close}
           items={avatarMenuItems}
+          chatStyle
         />
       )}
     </>

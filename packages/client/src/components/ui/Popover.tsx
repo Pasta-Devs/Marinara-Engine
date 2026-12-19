@@ -51,6 +51,7 @@ export interface PopoverProps {
   gap?: number;
   /** At least as wide as the anchor. */
   matchAnchorWidth?: boolean;
+  /** Size and padding. The surface (background, border, radius, shadow, blur) is `.mari-menu`'s in globals.css. */
   className?: string;
   /**
    * Classes for a box inside the panel that scrolls in its place. With it, the panel stays still and draws only the
@@ -259,7 +260,7 @@ export function Popover({
         aria-label={ariaLabel}
         {...panelAttributes}
         className={cn(
-          "min-h-0 max-w-[calc(100vw-1rem)] rounded-lg border border-[var(--border)] bg-[var(--card)] shadow-xl animate-fade-in-up",
+          "mari-menu min-h-0 max-w-[calc(100vw-1rem)] animate-fade-in-up",
           scrollClassName === undefined ? "overflow-y-auto" : "flex flex-col overflow-hidden",
           className,
         )}
