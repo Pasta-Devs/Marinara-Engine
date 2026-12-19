@@ -154,8 +154,9 @@ for (const theme of ["dark", "light"] as const) {
       const created = await request.post("/api/prompts", { data: PRESET });
       expect(created.ok(), await created.text()).toBeTruthy();
       const preset = (await created.json()) as { id: string };
-      const chatId = await createChatForAgent(request);
+      let chatId = "";
       try {
+        chatId = await createChatForAgent(request);
         await openApp(page, chatId, theme);
         const settings = await openChatSettings(page);
         const drawer = settings.locator('[data-drawer$="prompt-preset"]');
@@ -166,7 +167,7 @@ for (const theme of ["dark", "light"] as const) {
         await expect(list.getByText(PRESET.description, { exact: true })).toBeVisible();
         await expect(row(list, PRESET.name)).toContainText(PRESET.description);
       } finally {
-        await request.delete(`/api/chats/${chatId}?force=true`);
+        if (chatId) await request.delete(`/api/chats/${chatId}?force=true`);
         await request.delete(`/api/prompts/${preset.id}`);
       }
     });
