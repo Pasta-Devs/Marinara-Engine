@@ -17,6 +17,7 @@ export * from "./utils/wardrobe-sprites.js";
 export * from "./utils/local-server-address.js";
 export * from "./utils/mari-editor-fields.js";
 export * from "./utils/game-character-name-match.js";
+export * from "./utils/npc-avatar-slug.js";
 export * from "./types/character-catalog.js";
 export * from "./types/lorebook.js";
 export * from "./types/prompt.js";

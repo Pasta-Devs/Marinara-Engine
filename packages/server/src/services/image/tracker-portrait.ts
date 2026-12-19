@@ -7,12 +7,12 @@ import {
   resolveTrackerPortraitRewriteSettings,
   type ImageGenRequest,
   base64ToBytes,
+  npcAvatarSlug,
 } from "@marinara-engine/shared";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import type { DB } from "../../db/connection.js";
 import { logDebugOverride, logger } from "../../lib/logger.js";
 import { openMediaStore, type MediaStore } from "../../platform/media-store.js";
-import { npcAvatarSlug } from "../game/npc-avatar-utils.js";
 import { resolveImageConnectionFallback } from "../generation/media-connection-fallback.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";

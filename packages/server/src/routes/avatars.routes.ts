@@ -1,7 +1,12 @@
 import type { FastifyInstance } from "fastify";
 import { basename } from "../platform/host-path.js";
 import { z } from "zod";
-import { parseAgentSettingsRecord, readImageAppearanceOverride, readImageNegativeTags } from "@marinara-engine/shared";
+import {
+  npcAvatarSlug,
+  parseAgentSettingsRecord,
+  readImageAppearanceOverride,
+  readImageNegativeTags,
+} from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
 import { makeFolderSync, pathExists } from "../platform/files.js";
 import { openMediaStore } from "../platform/media-store.js";
@@ -17,7 +22,6 @@ import {
   readPreferredCharacterReferenceImage,
   suppressesReferencePromptLine,
 } from "../services/image/illustrator-references.js";
-import { npcAvatarSlug } from "../services/game/npc-avatar-utils.js";
 import {
   generateTrackerPortrait,
   TrackerPortraitConflictError,

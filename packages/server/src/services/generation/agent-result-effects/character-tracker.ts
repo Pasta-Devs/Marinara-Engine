@@ -17,6 +17,7 @@ import {
   readTrackerWardrobeChanges,
   type AgentResult,
   type GameNpc,
+  npcAvatarSlug,
 } from "@marinara-engine/shared";
 import { logger } from "../../../lib/logger.js";
 import {
@@ -34,7 +35,7 @@ import { dataPath } from "../../../platform/data-layout.js";
 import { pathExists } from "../../../platform/files.js";
 import { newId } from "../../../utils/id-generator.js";
 import { addNpcEntry } from "../../game/journal.service.js";
-import { npcAvatarSlug, sanitizeGameNpcAvatarUrls } from "../../game/npc-avatar-utils.js";
+import { sanitizeGameNpcAvatarUrls } from "../../game/npc-avatar-utils.js";
 import { createAgentsStorage } from "../../storage/agents.storage.js";
 import { updateJournal } from "../game-journal-runtime.js";
 import { applyTrackerWardrobeChanges } from "./tracker-wardrobe.js";

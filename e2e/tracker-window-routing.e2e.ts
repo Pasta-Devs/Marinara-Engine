@@ -287,8 +287,21 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     ).toBeTruthy();
 
     await prepare(page, chat.id, { theme: "dark", trackerPanelEnabled: true, trackerPanelOpen: true });
+    // Counts the pictures the app itself has finished reading, the last step before it decides to upload one.
+    await page.addInitScript(() => {
+      const read = FileReader.prototype.readAsDataURL;
+      FileReader.prototype.readAsDataURL = function (blob) {
+        this.addEventListener("loadend", () => {
+          document.documentElement.dataset.picturesRead = String(
+            Number(document.documentElement.dataset.picturesRead ?? 0) + 1,
+          );
+        });
+        read.call(this, blob);
+      };
+    });
     await page.goto("/");
     if (isMobile) await page.locator('.mari-window-bubble[data-tracker-panel-toggle="bubble"]').click();
+    const picturesRead = () => page.evaluate(() => Number(document.documentElement.dataset.picturesRead ?? 0));
     const panel = page.locator('[data-component="TrackerDataSidebar"]:visible');
     const picker = page.getByRole("dialog", { name: "Choose a picture for Elara" });
     const open = () => panel.getByRole("button", { name: /^(Change|Upload) Elara avatar$/ }).click();
@@ -301,12 +314,6 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
       await action();
       expect((await upload).ok()).toBeTruthy();
     };
-
-    // A save reads its picture only when its turn comes, so a read that has not started shows it is waiting.
-    let pictureReads = 0;
-    page.on("request", (sent) => {
-      if (sent.resourceType() === "fetch" && sent.url().includes("/api/lorebooks/entry-images/")) pictureReads += 1;
-    });
 
     // The lorebook opens first when it has pictures: this chat's books only, the character's own entry on top.
     await open();
@@ -355,20 +362,24 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     // A second pick made while the first still uploads wins, though both write the same file.
     let finishUpload = () => {};
     const uploadHeld = new Promise<void>((resolve) => (finishUpload = resolve));
+    let finishUnderReload = () => {};
+    const reloadHeld = new Promise<void>((resolve) => (finishUnderReload = resolve));
     let uploads = 0;
     await page.route(`**/api/avatars/npc/${chat.id}`, async (route) => {
       uploads += 1;
+      // The first, and the one the tracker reloads under.
       if (uploads === 1) await uploadHeld;
+      if (uploads === 4) await reloadHeld;
       await route.continue();
     });
     await open();
     await tiles.filter({ hasText: /^Elara$/ }).click();
     await expect.poll(() => uploads).toBe(1);
     await open();
-    const readsBeforeSecond = pictureReads;
+    const readBeforeSecond = await picturesRead();
     await tiles.filter({ hasText: "Elara and Thrum" }).click();
     await expect(picker).toHaveCount(0);
-    expect(pictureReads).toBe(readsBeforeSecond);
+    await expect.poll(picturesRead).toBe(readBeforeSecond + 1);
     expect(uploads).toBe(1);
     const bothUploaded = page.waitForResponse(
       (response) =>
@@ -391,14 +402,40 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
       );
     await open();
     await setReloading(true);
-    const readsBeforeReload = pictureReads;
+    const readBeforeReload = await picturesRead();
     await tiles.filter({ hasText: "Zed" }).click();
     await expect(picker).toHaveCount(0);
-    expect(pictureReads).toBe(readsBeforeReload);
+    await expect.poll(picturesRead).toBe(readBeforeReload + 1);
+    expect(uploads).toBe(2);
     expect(await savedPicture()).toBe("group");
     await untilUploaded(() => setReloading(false));
     await expect.poll(savedPicture).toBe("other");
     expect(uploads).toBe(3);
+
+    // So is one whose upload was already running when the reload began.
+    const avatarPath = async () => {
+      const state = await (await request.get(`/api/chats/${chat.id}/game-state`)).json();
+      return state.presentCharacters.find((character: { name: string }) => character.name === "Elara").avatarPath;
+    };
+    const pathBefore = await avatarPath();
+    await open();
+    await tiles.filter({ hasText: /^Elara$/ }).click();
+    await expect.poll(() => uploads).toBe(4);
+    await setReloading(true);
+    await untilUploaded(finishUnderReload);
+    await setReloading(false);
+    await expect.poll(avatarPath).not.toBe(pathBefore);
+    expect(await savedPicture()).toBe("elara");
+
+    // A picture whose read never ends does not hold up the next pick.
+    let stalled = false;
+    await page.route("**/api/lorebooks/entry-images/**", async (route) => {
+      if (route.request().resourceType() !== "fetch") await route.continue();
+      else stalled = true;
+    });
+    await open();
+    await tiles.filter({ hasText: "Zed" }).click();
+    await expect.poll(() => stalled).toBe(true);
 
     await open();
     const chooser = page.waitForEvent("filechooser");
@@ -409,6 +446,7 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     );
     await expect(picker).toHaveCount(0);
     await expect.poll(savedPicture).toBe("upload");
+    expect(uploads).toBe(5);
 
     // A picture that cannot be read leaves the old one and says so.
     await page.route("**/api/lorebooks/entry-images/**", (route) => route.abort());

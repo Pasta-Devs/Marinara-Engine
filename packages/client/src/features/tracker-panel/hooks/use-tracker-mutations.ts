@@ -12,6 +12,7 @@ import type {
 import {
   characterTrackerLockPrefix,
   normalizeTrackerHiddenFields,
+  npcAvatarSlug,
   removeTrackerCharacterLocks,
   removeTrackerQuestLocks,
   renameTrackerFieldLockPrefix,
@@ -130,8 +131,9 @@ function portraitActionKey(chatId: string | null | undefined, characterId: strin
   return `${chatId ?? ""}\u0000${characterId}`;
 }
 
-// Side characters' pictures are files named after them, so saves for one name run in the order they were picked.
-const lastPictureSaveByName = new Map<string, Promise<void>>();
+// A side character's picture is one file named after them: the newest pick for it wins, and its uploads never overlap.
+const newestPickByFile = new Map<string, number>();
+const uploadByFile = new Map<string, Promise<void>>();
 
 /** Tracker edits are dropped while the game state reloads, so a finished picture waits for the reload to end. */
 function trackerReloadEnd(): Promise<void> {
@@ -285,23 +287,28 @@ export function useTrackerMutations({
       const uploadToken = ++sharedPortraitActionSerial;
       sharedPortraitActionTokenByKey.set(actionKey, uploadToken);
 
-      const nameKey = portraitActionKey(activeChatId, character.name);
-      const earlierSave = lastPictureSaveByName.get(nameKey);
-      const save = (async () => {
+      // A card's scene portraits each get a file of their own.
+      const fileKey = cardId ? actionKey : portraitActionKey(activeChatId, npcAvatarSlug(character.name));
+      newestPickByFile.set(fileKey, uploadToken);
+
+      void (async () => {
         try {
-          // Before the read, so a save whose read fails still ends after the one it follows.
-          await earlierSave;
-          await trackerReloadEnd();
           const dataUrl = await readBlobAsDataUrl(await readPicture());
-          // A reload that began during the read can make this pick stale, and the upload replaces the old file.
-          await trackerReloadEnd();
+          while (uploadByFile.has(fileKey) || useGameStateStore.getState().isRefreshing) {
+            await uploadByFile.get(fileKey);
+            await trackerReloadEnd();
+          }
           if (sharedPortraitActionTokenByKey.get(actionKey) !== uploadToken) return;
+          if (newestPickByFile.get(fileKey) !== uploadToken) return;
           if (!matchesSnapshotTarget(targetSnapshot)) return;
-          const response = await api.post<{ avatarPath: string }>(`/avatars/npc/${activeChatId}`, {
+          const upload = api.post<{ avatarPath: string }>(`/avatars/npc/${activeChatId}`, {
             name: character.name,
             avatar: dataUrl,
             ...(cardId ? { scenePortrait: true } : {}),
           });
+          const uploadEnd = () => void uploadByFile.delete(fileKey);
+          uploadByFile.set(fileKey, upload.then(uploadEnd, uploadEnd));
+          const response = await upload;
           await savePortraitPath(
             actionKey,
             characterId,
@@ -313,7 +320,10 @@ export function useTrackerMutations({
           );
         } catch (error) {
           // The tracker keeps its old picture; a newer action on this character has its own outcome to show.
-          if (sharedPortraitActionTokenByKey.get(actionKey) === uploadToken) {
+          if (
+            sharedPortraitActionTokenByKey.get(actionKey) === uploadToken &&
+            useChatStore.getState().activeChatId === activeChatId
+          ) {
             toast.error(localizeUi("ui.trackerPanel.picturepicker.saveFailed"), {
               description: error instanceof Error ? error.message : undefined,
             });
@@ -322,12 +332,9 @@ export function useTrackerMutations({
           if (sharedPortraitActionTokenByKey.get(actionKey) === uploadToken) {
             sharedPortraitActionTokenByKey.delete(actionKey);
           }
+          if (newestPickByFile.get(fileKey) === uploadToken) newestPickByFile.delete(fileKey);
         }
       })();
-      lastPictureSaveByName.set(nameKey, save);
-      void save.then(() => {
-        if (lastPictureSaveByName.get(nameKey) === save) lastPictureSaveByName.delete(nameKey);
-      });
     },
     [
       activeChatId,

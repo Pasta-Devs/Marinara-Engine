@@ -1,7 +1,7 @@
 // Game: the NPCs a scene's assets are made for (#10605): names found in the narration, their portrait appearance and
 // the avatars saved for them.
-import { type GameNpc, escapeRegExp } from "@marinara-engine/shared";
-import { npcAvatarSlug, sanitizeGameNpcAvatarUrls } from "./npc-avatar-utils.js";
+import { type GameNpc, escapeRegExp, npcAvatarSlug } from "@marinara-engine/shared";
+import { sanitizeGameNpcAvatarUrls } from "./npc-avatar-utils.js";
 import { trimmedStringOrNull } from "../../utils/large-json.js";
 import { normalizeIllustratorAppearance } from "../../routes/generate/illustrator-references.js";
 import { readAvatarBase64 } from "./game-asset-generation.js";
