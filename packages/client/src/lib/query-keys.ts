@@ -55,7 +55,9 @@ export const customFontKeys = {
 export const gamePackKeys = {
   creatures: ["game", "creature-pack"] as const,
   board: (pack: string, environment: string) => ["game", "board-art", pack, environment] as const,
-  art: (kind: string) => ["game", "art-pack", kind] as const,
+  art: (kind: string, pack?: string) =>
+    pack ? (["game", "art-pack", kind, pack] as const) : (["game", "art-pack", kind] as const),
+  iconLibrary: ["game", "art-pack", "icons", "library"] as const,
   map: (packageId: string | null) => ["game", "map-pack", packageId] as const,
 };
 

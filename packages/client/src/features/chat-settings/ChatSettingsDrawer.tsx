@@ -48,6 +48,7 @@ import { ChatVariablesSection } from "./sections/ChatVariablesSection";
 import { ScopedRegexSection } from "./sections/ScopedRegexSection";
 import { GroupChatSection } from "./sections/GroupChatSection";
 import { GameWidgetsSection } from "./sections/GameWidgetsSection";
+import { GameIconsSection } from "./sections/GameIconsSection";
 import { SettingsProfilesSection } from "./sections/SettingsProfilesSection";
 import { ConnectedChatsSection } from "./sections/ConnectedChatsSection";
 import { AutonomousMessagingSection } from "./sections/AutonomousMessagingSection";
@@ -2269,6 +2270,7 @@ export function ChatSettingsDrawer({
             />
           )}
 
+          {isGame && <GameIconsSection chatId={chat.id} choice={metadata.gameIconPack} />}
           {isGame && <GameWidgetsSection chat={chat} metadata={metadata} />}
 
           {!isConversation && !isGame && (

@@ -85,6 +85,20 @@ Tile packs hold the palette and every tile (each kind of ground, settlements by 
 
 A pack only needs the tiles it changes, and anything it leaves out is drawn plain. A pack that names a tile Marinara does not draw keeps the rest and says what it left out.
 
+### Choose inventory icons
+
+Icon packs change the pictures in Game Mode. Your items and rules stay the same.
+
+1. Open **Agents → Icon packs** and click **Import an icon pack**.
+2. Choose a board pack JSON file with `"environment": "icons"`. Check the pictures, version and icon count in the preview.
+3. Click **Import pack**. The pack appears in the list.
+4. Choose a pack under **Default for all campaigns**. **Automatic** picks the first pack by name.
+5. To change one game, open **Chat Settings → Icon packs** in that game. Choose a pack, **Use default** or **No icon pack**.
+
+Click a pack's name under **Agents → Icon packs** to preview it again, **Export** it or **Remove** all its versions.
+
+An item without a matching picture shows its first letter. If you see **Missing pack**, import the pack again or choose another one. If a version already exists with different pictures, give the new file a higher version number.
+
 ### The town
 
 At a settlement, pick it on the overworld and choose **Enter** to see the town. It is laid out from the world: streets and a square, places the world or story has in it (named on their buildings), a hall in a bigger place, workplaces for the trades the place is known for, and homes. People are where the hour puts them: at work by day, in the square at dusk, at home at night.

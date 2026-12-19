@@ -947,6 +947,8 @@ export interface ChatMetadata {
   gameCombatState?: import("./game.js").GameCombatStateSnapshot | null;
   /** Runtime override for combat presentation style (Pattern B). Takes effect next battle. */
   gameCombatStyle?: import("./game.js").GameCombatStyle;
+  /** Game art only. A local pack id, "none" for no icons, or null to follow the library default. */
+  gameIconPack?: string | null;
   /** How much of a battle is told in prose (battle narration). Absent means every blow. */
   gameCombatNarration?: import("../features/combat-narration.js").CombatNarrationMode;
   /** Live tactical (grid) battle snapshot — restored on page refresh while a tactical fight is in progress. */

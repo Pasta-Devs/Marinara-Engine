@@ -214,6 +214,7 @@ import { GAME_DIALOG_CLASS, GAME_SECTION_CLASS } from "../../lib/chat-widget-col
 import { describeGameInventoryRefusal, gameInventoryRefusalKeys } from "../../lib/game-inventory-refusal";
 import { StoryClockStrip, useStoryJournal } from "./StoryClockDial";
 import { ExperienceCreaturePacksContext } from "./CreatureArt";
+import { CampaignIconPackContext, iconPackChoice } from "../../lib/art-pack";
 import {
   filterAudioGenerationConnections,
   matchesAudioGenerationConnectionId,
@@ -14194,7 +14195,11 @@ function GameSurfaceComponent({
   };
 
   return (
-    <ExperienceMapPackProviders creatures={mapPackCreatures} peopleSprites={mapPackPeopleSprites}>
+    <ExperienceMapPackProviders
+      creatures={mapPackCreatures}
+      peopleSprites={mapPackPeopleSprites}
+      iconPack={iconPackChoice(chatMeta.gameIconPack)}
+    >
       <div
         className={cn(
           "relative flex h-full overflow-hidden bg-black mari-card-css",
@@ -15675,16 +15680,18 @@ export const GameSurface = memo(GameSurfaceComponent);
 function ExperienceMapPackProviders({
   creatures,
   peopleSprites,
+  iconPack,
   children,
 }: {
   creatures: CreaturePack[];
   peopleSprites: ReadonlyMap<string, string>;
+  iconPack: string | null;
   children: ReactNode;
 }) {
   return (
     <ExperienceCreaturePacksContext.Provider value={creatures}>
       <ExperiencePeopleSpritesContext.Provider value={peopleSprites}>
-        {children}
+        <CampaignIconPackContext.Provider value={iconPack}>{children}</CampaignIconPackContext.Provider>
       </ExperiencePeopleSpritesContext.Provider>
     </ExperienceCreaturePacksContext.Provider>
   );
