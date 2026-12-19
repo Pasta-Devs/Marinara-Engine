@@ -37,6 +37,7 @@ import {
   isMariPackReleased,
   isMariPackUnlocked,
   MARI_APPEARANCE_PACKS,
+  MARI_ASSET_TIER,
   mariImgLoading,
   playHoursFromMs,
 } from "../../../lib/mari-work-animations";
@@ -511,7 +512,7 @@ function MariPresets() {
                 <img
                   className="omnibar-settings-pack__sprite"
                   src={near ? pack.poses.profile : undefined}
-                  {...mariImgLoading(3)}
+                  {...mariImgLoading(MARI_ASSET_TIER.poses.profile)}
                   width={128}
                   height={128}
                   alt=""

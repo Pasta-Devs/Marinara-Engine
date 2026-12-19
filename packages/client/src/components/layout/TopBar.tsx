@@ -619,12 +619,12 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
               className={TOPBAR_BUTTON_CLASS}
             >
               <img
-                src={mariPoses.profile}
-                width={20}
-                height={20}
+                src={mariPoses.head}
+                width={32}
+                height={32}
                 alt=""
                 draggable={false}
-                className="h-5 w-5 rounded-sm object-cover"
+                className="h-8 w-8 max-h-full rounded-sm object-contain"
               />
               <span className="mari-compact-professor-label text-xs font-semibold whitespace-nowrap">
                 {t("home.browser.professorTab")}

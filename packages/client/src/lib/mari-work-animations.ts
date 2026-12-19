@@ -19,7 +19,7 @@ export const MARI_STORY_STATES = [
 export type MariStoryState = (typeof MARI_STORY_STATES)[number];
 export type MariWorkAnimation = { id: MariStoryState; src: string };
 
-/** Pixel poses for onboarding, FAQ, the Home profile tab and the chibi. */
+/** Pixel poses for onboarding, FAQ, navigation, the preset picker and the chibi. */
 export const MARI_POSES = [
   "wave",
   "greet",
@@ -28,6 +28,7 @@ export const MARI_POSES = [
   "point-down",
   "explaining",
   "thinking",
+  "head",
   "profile",
   "chibi",
 ] as const;
@@ -50,7 +51,7 @@ export interface MariAppearancePack {
     pullHeads: string;
   };
   stories: Record<MariStoryState, MariWorkAnimation>;
-  /** Every pack ships all nine; the Record type makes a missing pose a compile error, not a broken image. */
+  /** Every pack must supply every pose. */
   poses: Record<MariPose, string>;
   /** Locked until the Activity overview's play time reaches this many hours. */
   unlock?: { playHours: number };
@@ -64,7 +65,7 @@ export interface MariAppearancePack {
  * Sprites keep their file names when art is replaced, and the service worker serves them CacheFirst
  * (`mari-sprites` in vite.config.ts). Bump this whenever any Mari art changes.
  */
-export const MARI_SPRITE_VERSION = "115c5490";
+export const MARI_SPRITE_VERSION = "1bef4984";
 
 /** Every Mari URL is loaded by URL from its own pack folder, never imported into the bundle. */
 const sprite = (path: string) => `/sprites/mari/${path}?v=${MARI_SPRITE_VERSION}`;
@@ -210,8 +211,8 @@ export const MARI_APPEARANCE_PACKS: readonly MariAppearancePack[] = [
 ];
 
 /**
- * Loading tier per asset, for the selected pack only. 1: on screen at first paint (the Home
- * profile tab and the Home Mari widget's greet pose): started from `main.tsx` with the page at high
+ * Loading tier per asset, for the selected pack only. 1: on screen at first paint (the navigation
+ * icon and the Home Mari widget's greet pose): started from `main.tsx` with the page at high
  * priority, then `fetchpriority="high"` on the `<img>`. 2: likely next (omnibar, Mari pane, the Home
  * Mari header): prefetched once the app has loaded and is idle. (The top-bar presence line is CSS
  * only, no image.) The portraits stay tier 2 because some packs' portraits weigh ~330 KB. 3: behind
@@ -235,7 +236,8 @@ export const MARI_ASSET_TIER: {
     success: 2,
   },
   poses: {
-    profile: 1,
+    head: 1,
+    profile: 3,
     chibi: 3,
     wave: 3,
     greet: 1,

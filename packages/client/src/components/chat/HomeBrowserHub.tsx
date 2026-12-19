@@ -1904,8 +1904,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
           onClick={() => pickFromTabMenu("professor")}
           icon={
             <img
-              src={mariPoses.profile}
-              {...mariImgLoading(MARI_ASSET_TIER.poses.profile)}
+              src={mariPoses.head}
+              {...mariImgLoading(MARI_ASSET_TIER.poses.head)}
               width={16}
               height={16}
               alt=""
@@ -2135,8 +2135,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
               )}
             >
               <img
-                src={mariPoses.profile}
-                {...mariImgLoading(MARI_ASSET_TIER.poses.profile)}
+                src={mariPoses.head}
+                {...mariImgLoading(MARI_ASSET_TIER.poses.head)}
                 width={16}
                 height={16}
                 alt=""
