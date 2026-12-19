@@ -130,6 +130,21 @@ function portraitActionKey(chatId: string | null | undefined, characterId: strin
   return `${chatId ?? ""}\u0000${characterId}`;
 }
 
+// A side character's uploads share one file named after them, so a newer one waits for the older to finish writing.
+const pictureUploadByFile = new Map<string, Promise<unknown>>();
+
+/** Tracker edits are dropped while the game state reloads, so a finished picture waits for the reload to end. */
+function trackerReloadEnd(): Promise<void> {
+  return new Promise((resolve) => {
+    if (!useGameStateStore.getState().isRefreshing) return resolve();
+    const unsubscribe = useGameStateStore.subscribe((state) => {
+      if (state.isRefreshing) return;
+      unsubscribe();
+      resolve();
+    });
+  });
+}
+
 export function useTrackerMutations({
   activeChatId,
   customFields,
@@ -229,7 +244,7 @@ export function useTrackerMutations({
 
   /** Point the character at a saved portrait, unless a newer action or snapshot change took over. */
   const savePortraitPath = useCallback(
-    (
+    async (
       actionKey: string,
       characterId: string,
       fallbackIndex: number,
@@ -238,6 +253,7 @@ export function useTrackerMutations({
       isCardRow: boolean,
       targetSnapshot: PortraitSnapshotTarget | null,
     ) => {
+      await trackerReloadEnd();
       if (sharedPortraitActionTokenByKey.get(actionKey) !== token) return;
       if (!matchesSnapshotTarget(targetSnapshot)) return;
       const latestCharacters = readPresentCharacters();
@@ -272,14 +288,21 @@ export function useTrackerMutations({
       void (async () => {
         try {
           const dataUrl = await readBlobAsDataUrl(await readPicture());
+          await trackerReloadEnd();
+          const fileKey = portraitActionKey(activeChatId, character.name);
+          await pictureUploadByFile.get(fileKey)?.catch(() => undefined);
           if (sharedPortraitActionTokenByKey.get(actionKey) !== uploadToken) return;
           if (!matchesSnapshotTarget(targetSnapshot)) return;
-          const response = await api.post<{ avatarPath: string }>(`/avatars/npc/${activeChatId}`, {
+          const upload = api.post<{ avatarPath: string }>(`/avatars/npc/${activeChatId}`, {
             name: character.name,
             avatar: dataUrl,
             ...(cardId ? { scenePortrait: true } : {}),
           });
-          savePortraitPath(
+          pictureUploadByFile.set(fileKey, upload);
+          const response = await upload.finally(() => {
+            if (pictureUploadByFile.get(fileKey) === upload) pictureUploadByFile.delete(fileKey);
+          });
+          await savePortraitPath(
             actionKey,
             characterId,
             fallbackIndex,
@@ -340,7 +363,15 @@ export function useTrackerMutations({
           includeOutfit,
           debugMode: useUIStore.getState().debugMode,
         });
-        savePortraitPath(actionKey, characterId, index, token, response.avatarPath, Boolean(cardId), targetSnapshot);
+        await savePortraitPath(
+          actionKey,
+          characterId,
+          index,
+          token,
+          response.avatarPath,
+          Boolean(cardId),
+          targetSnapshot,
+        );
       } catch (error) {
         toast.error(localizeUi("ui.trackerPanel.featuredcharacterportrait.newPortraitFailed"), {
           description: error instanceof Error ? error.message : undefined,

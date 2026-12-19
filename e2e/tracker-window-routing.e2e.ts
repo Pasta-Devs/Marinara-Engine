@@ -293,6 +293,15 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     const picker = page.getByRole("dialog", { name: "Choose a picture for Elara" });
     const open = () => panel.getByRole("button", { name: /^(Change|Upload) Elara avatar$/ }).click();
 
+    /** Runs the action and waits for its upload: Windows cannot replace a picture while `savedPicture` reads it. */
+    const untilUploaded = async (action: () => Promise<unknown> | void) => {
+      const upload = page.waitForResponse(
+        (response) => response.request().method() === "POST" && response.url().endsWith(`/api/avatars/npc/${chat.id}`),
+      );
+      await action();
+      expect((await upload).ok()).toBeTruthy();
+    };
+
     // The lorebook opens first when it has pictures: this chat's books only, the character's own entry on top.
     await open();
     const tiles = picker.locator("button:has(img)");
@@ -301,7 +310,7 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     await picker.getByRole("searchbox", { name: "Search pictures" }).fill("thrum");
     await expect(tiles).toHaveText(["Elara and Thrum"]);
     await picker.getByRole("searchbox", { name: "Search pictures" }).fill("");
-    await tiles.first().click();
+    await untilUploaded(() => tiles.first().click());
     await expect(picker).toHaveCount(0);
     await expect.poll(savedPicture).toBe("elara");
 
@@ -309,7 +318,7 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     await picker.getByRole("button", { name: "Gallery", exact: true }).click();
     await expect(tiles).toHaveCount(1);
     await page.screenshot({ path: info.outputPath("tracker-picker-gallery.png"), animations: "disabled" });
-    await tiles.first().click();
+    await untilUploaded(() => tiles.first().click());
     await expect.poll(savedPicture).toBe("gallery");
 
     // A picture made since the gallery was last open is listed, and a search is not "no match" before it has run.
@@ -320,17 +329,77 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     await picker.getByRole("button", { name: "Gallery", exact: true }).click();
     await expect(tiles).toHaveCount(2);
     const search = picker.getByRole("searchbox", { name: "Search pictures" });
+    // While a search loads, the last one's pictures cannot be picked by mistake.
+    let finishSearch = () => {};
+    const searchHeld = new Promise<void>((resolve) => (finishSearch = resolve));
+    await page.route("**/api/gallery/assets/**search=nothing**", async (route) => {
+      await searchHeld;
+      await route.continue();
+    });
     await search.fill("nothing like this");
+    await expect(picker.getByRole("status", { name: "Loading pictures" })).toBeVisible();
+    await expect(tiles).toHaveCount(0);
+    finishSearch();
     await expect(picker.getByText("No pictures match your search.")).toBeVisible();
     await search.fill("gallery");
     await expect(picker.getByRole("status", { name: "Loading pictures" })).toBeVisible();
     await expect(tiles).toHaveCount(2);
     await picker.getByRole("button", { name: "Close", exact: false }).first().click();
 
+    // A second pick made while the first still uploads wins, though both write the same file.
+    let finishUpload = () => {};
+    const uploadHeld = new Promise<void>((resolve) => (finishUpload = resolve));
+    let uploads = 0;
+    await page.route(`**/api/avatars/npc/${chat.id}`, async (route) => {
+      uploads += 1;
+      if (uploads === 1) await uploadHeld;
+      await route.continue();
+    });
+    await open();
+    await tiles.filter({ hasText: /^Elara$/ }).click();
+    await expect.poll(() => uploads).toBe(1);
+    await open();
+    await tiles.filter({ hasText: "Elara and Thrum" }).click();
+    await expect(picker).toHaveCount(0);
+    // Time for the second to overtake the first, which it must not.
+    await page.waitForTimeout(1_000);
+    expect(uploads).toBe(1);
+    const bothUploaded = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" && response.url().includes("/api/avatars/npc/") && uploads === 2,
+    );
+    finishUpload();
+    expect((await bothUploaded).ok()).toBeTruthy();
+    await expect.poll(savedPicture).toBe("group");
+    await page.unroute(`**/api/avatars/npc/${chat.id}`);
+
+    // A pick made while the tracker reloads is saved once the reload ends.
+    const setReloading = (reloading: boolean) =>
+      page.evaluate(
+        async ([id, on]) => {
+          const { useGameStateStore } = await import("/src/stores/game-state.store.ts" as string);
+          const store = useGameStateStore.getState();
+          if (on) store.setRefreshingChat(id);
+          else store.clearRefreshingChat(id);
+        },
+        [chat.id, reloading] as const,
+      );
+    await open();
+    await setReloading(true);
+    await tiles.filter({ hasText: "Zed" }).click();
+    await expect(picker).toHaveCount(0);
+    await page.waitForTimeout(1_000);
+    expect(await savedPicture()).toBe("group");
+    await untilUploaded(() => setReloading(false));
+    await expect.poll(savedPicture).toBe("other");
+
     await open();
     const chooser = page.waitForEvent("filechooser");
     await picker.getByRole("button", { name: "Upload from this device" }).click();
-    await (await chooser).setFiles({ name: "upload.png", mimeType: "image/png", buffer: pictures.upload });
+    const fileChooser = await chooser;
+    await untilUploaded(() =>
+      fileChooser.setFiles({ name: "upload.png", mimeType: "image/png", buffer: pictures.upload }),
+    );
     await expect(picker).toHaveCount(0);
     await expect.poll(savedPicture).toBe("upload");
 

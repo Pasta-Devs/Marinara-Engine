@@ -113,13 +113,13 @@ export function TrackerPicturePicker({
   const source =
     chosenSource ?? (lorebookLoading || lorebookPictures.length > 0 ? ("lorebook" as const) : ("gallery" as const));
   const gallery = useChatAssetSearch(source === "gallery" ? chatId : undefined, gallerySearch, { browse: true });
+  // While a search is typed or loading, the last one's pictures are hidden: one of them could be picked by mistake.
+  const gallerySettled = gallerySearch === search.trim() && !gallery.isPlaceholderData;
   // A tracker picture has to be a bitmap, so an SVG sprite could be picked but never saved.
-  const galleryPictures = flattenPaginatedItems(gallery.data?.pages).filter(
+  const galleryPictures = (gallerySettled ? flattenPaginatedItems(gallery.data?.pages) : []).filter(
     (asset) => !/\.svg(?:\?|$)/i.test(asset.url),
   );
-  // The last results stay up while a search loads, unless they were empty: then it shows as loading, not as no match.
-  const gallerySettled = gallerySearch === search.trim() && !gallery.isPlaceholderData;
-  const galleryLoading = gallery.isLoading || (!gallerySettled && !gallery.isError && galleryPictures.length === 0);
+  const galleryLoading = gallery.isLoading || !gallerySettled;
 
   const pickFromDevice = () =>
     pickFiles({
