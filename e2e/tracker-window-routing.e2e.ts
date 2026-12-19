@@ -566,7 +566,8 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     await showReply(replyId, 1);
     await expect(picker).toHaveCount(0);
     await showReply(replyId, 0);
-    await picker.getByRole("button", { name: "Close" }).first().click();
+    await expect(avatar).toBeVisible();
+    await expect(picker).toHaveCount(0);
 
     // A picture whose read never ends does not hold up the next pick.
     let stalled = false;
@@ -609,6 +610,7 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     await tiles.first().click();
     await expect(failure).toBeVisible();
     expect(await savedPicture()).toBe("upload");
+    expect(uploads).toBe(7);
   } finally {
     await request.delete(`/api/chats/${chat.id}?force=true`);
     await request.delete(`/api/characters/${cardId}`);

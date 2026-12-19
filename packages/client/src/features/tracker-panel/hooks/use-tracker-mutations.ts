@@ -434,9 +434,13 @@ export function useTrackerMutations({
     setPictureTarget(null);
     savePicture(pictureTarget, readPicture);
   };
+  const pickerSceneShown =
+    pictureTarget?.chatId === activeChatId && matchesSnapshotTarget(pictureTarget?.snapshot ?? null);
+  // Closed for good, so coming back to the scene does not open it again.
+  if (pictureTarget && !pickerSceneShown) setPictureTarget(null);
   /** The open picker's props; null while it is closed, or when the chat or scene changed under it. */
   const picturePicker =
-    pictureTarget && pictureTarget.chatId === activeChatId && matchesSnapshotTarget(pictureTarget.snapshot)
+    pictureTarget && pickerSceneShown
       ? {
           chatId: pictureTarget.chatId,
           characterName: pictureTarget.name,
