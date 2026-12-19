@@ -1,6 +1,6 @@
 # Conversation을 Roleplay나 Game에 연결하기
 
-이 가이드에서는 Conversation(대화) 채팅을 Roleplay(롤플레이)나 Game 채팅에 연결해 두 채팅이 컨텍스트를 공유하게 하는 방법을 설명합니다. Roleplay와 연결할 때는 Conversation이 무엇인지 고를 수 있습니다. 이야기에 대해 캐릭터 밖(OOC)에서 이야기하는 곳으로 쓰거나, 이야기 안에서 캐릭터와 주고받는 문자 메시지로 쓸 수 있습니다.
+이 가이드에서는 Conversation(대화) 채팅을 Roleplay(롤플레이)나 Game 채팅에 연결해 두 채팅이 컨텍스트를 공유하게 하는 방법을 설명합니다. Roleplay와 연결할 때는 Conversation이 무엇인지 고를 수 있습니다. 이야기에 대해 캐릭터 밖(OOC)에서 대화하는 곳으로 쓰거나, 이야기 안에서 캐릭터와 주고받는 문자 메시지로 쓸 수 있습니다.
 
 **Chat Settings**(채팅 설정)의 **Connected Chats**(연결된 채팅) 섹션에는 서로 다른 기능 두 가지가 있습니다. **Connected Chats** 연결은 일대일이며 직접 설정합니다. **Cross-Chat Awareness**(채팅방 인지)는 따로 동작하는 토글로, 캐릭터가 자신이 등장하는 다른 Conversation 채팅을 기억하게 합니다.
 
@@ -34,10 +34,10 @@ Game 채팅에서 시작하려면 그 채팅의 **Chat Settings → Connected Ch
 
 ## 캐릭터 밖인지, 이야기의 일부인지
 
-연결된 채팅 아래에서 **Connected Chats**는 **The Conversation is**(Conversation의 역할)를 묻습니다. 이 선택은 두 채팅의 설정에서 같게 보이므로 어느 쪽에서든 바꿀 수 있습니다.
+연결된 채팅 아래에서 **Connected Chats**는 **The Conversation is**(Conversation의 역할)를 묻습니다. 이 선택은 두 채팅의 설정이 공유하므로 어느 쪽에서든 바꿀 수 있습니다.
 
-- **Out of character**(캐릭터 밖): roleplay에 대해 이야기 바깥에서 대화합니다. 이야기와 Conversation은 서로 분리되어, 거기에 쓴 내용은 이야기의 일부가 되지 않고, 나와 캐릭터 사이의 문자는 비공개 채팅으로 갑니다. 새 연결은 이 상태로 시작합니다.
-- **Part of the story**(이야기의 일부): 나와 캐릭터가 roleplay 안에서 Conversation으로 문자를 주고받습니다. [연결이 이야기의 일부일 때](#when-the-link-is-part-of-the-story)를 참고하세요.
+- **Out of character**(캐릭터 밖): Roleplay에 대해 이야기 바깥에서 대화합니다. 이야기와 Conversation은 서로 분리되어, 거기에 쓴 내용은 이야기의 일부가 되지 않고, 나와 캐릭터 사이의 문자는 비공개 채팅으로 갑니다. 새 연결은 이 상태로 시작합니다.
+- **Part of the story**(이야기의 일부): 나와 캐릭터가 Roleplay 안에서 Conversation으로 문자를 주고받습니다. [연결이 이야기의 일부일 때](#when-the-link-is-part-of-the-story)를 참고하세요.
 
 언제든 바꿀 수 있습니다. Conversation이 캐릭터 밖이던 동안 오간 내용은 바꾼 뒤에도 이야기에 들어가지 않습니다.
 
@@ -45,7 +45,7 @@ Game 채팅에서 시작하려면 그 채팅의 **Chat Settings → Connected Ch
 
 - 비공개 채팅을 그 채팅을 연 Roleplay에 연결하면, 원래 이야기의 일부였으므로 계속 이야기의 일부로 남습니다.
 - 이 선택이 생기기 전의 연결은 이전처럼 동작합니다. **Follow roleplay time**이나 **Allow character DMs**가 켜져 있었으면 이야기의 일부이고, 아니면 캐릭터 밖입니다. 그런 연결이 지금 캐릭터 밖이라면, 이야기에서 보낸 문자는 더 이상 그곳에 도착하지 않습니다.
-- Game에 대한 연결에는 선택이 없고, 진행 중인 장면에도 없습니다.
+- Game과의 연결에는 이 선택이 없고, 진행 중인 장면에도 없습니다.
 
 <a id="count-the-roleplay-as-time-together"></a>
 
