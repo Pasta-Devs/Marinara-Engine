@@ -386,24 +386,29 @@ try {
     await chatApi.edit(nextTarget, { npcPortraitPicks: [[alice.name, bobs]] });
     assert.equal((await lastPick()).file, fileOf(latest), "a picture that is not this NPC's is ignored");
 
-    // Picks are ordered by when their files were written, so no two uploads may share that time, however coarse the
-    // disk's clock is: this one moves every 10 ms.
+    // Picks are ordered by when their files were written, so no two uploads may share that time, also on a disk whose
+    // clock moves in steps.
     const realStat = fs.statSync;
-    fs.statSync = ((...args: Parameters<typeof realStat>) => {
-      const stats = realStat(...args);
-      if (stats) stats.mtimeMs = Math.floor(Number(stats.mtimeMs) / 10) * 10;
-      return stats;
-    }) as typeof realStat;
-    syncBuiltinESMExports();
-    try {
-      const burst = await Promise.all(Array.from({ length: 40 }, () => upload()));
-      const writtenAt = burst.map(
-        (path) => fs.statSync(join(store.dir, "avatars", "npc", chat.id, fileOf(path)!)).mtimeMs,
-      );
-      assert.equal(new Set(writtenAt).size, burst.length, "every upload has its own time");
-    } finally {
-      fs.statSync = realStat;
+    for (const [uploads, stepMs] of [
+      [40, 10],
+      [4, 100],
+    ] as const) {
+      fs.statSync = ((...args: Parameters<typeof realStat>) => {
+        const stats = realStat(...args);
+        if (stats) stats.mtimeMs = Math.floor(Number(stats.mtimeMs) / stepMs) * stepMs;
+        return stats;
+      }) as typeof realStat;
       syncBuiltinESMExports();
+      try {
+        const burst = await Promise.all(Array.from({ length: uploads }, () => upload()));
+        const writtenAt = burst.map(
+          (path) => fs.statSync(join(store.dir, "avatars", "npc", chat.id, fileOf(path)!)).mtimeMs,
+        );
+        assert.equal(new Set(writtenAt).size, burst.length, `every upload has its own time, in steps of ${stepMs} ms`);
+      } finally {
+        fs.statSync = realStat;
+        syncBuiltinESMExports();
+      }
     }
     const proto = await upload("__proto__");
     await chatApi.edit(nextTarget, { npcPortraitPicks: [["__proto__", proto]] });
