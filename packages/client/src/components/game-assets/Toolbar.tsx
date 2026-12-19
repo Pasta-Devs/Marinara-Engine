@@ -151,7 +151,7 @@ export function Toolbar({
           <div
             data-chat-floating-panel
             ref={ref}
-            className="fixed z-[60] min-w-[10rem] rounded-lg border border-[var(--border)] bg-[var(--card)] py-1 shadow-xl"
+            className="mari-menu fixed z-[60] min-w-[10rem] py-1"
             style={{ left: pos.x, top: pos.y }}
           >
             {children}

@@ -768,7 +768,7 @@ export function LorebookEntryRow({
               ref={statusMenuRef}
               role="menu"
               aria-label={localizeUi("ui.lorebooks.lorebookentryrow.chooseEntryType")}
-              className="fixed z-[120] rounded-lg border border-[var(--border)] bg-[var(--popover)] p-1 text-[var(--popover-foreground)] shadow-xl ring-1 ring-[var(--border)]"
+              className="mari-menu fixed z-[120] p-1"
               style={{
                 left: statusMenuPosition.left,
                 top: statusMenuPosition.top,
@@ -918,7 +918,7 @@ export function LorebookEntryRow({
             <CircleDashed size="0.75rem" />
           )}
           {showVectorStatus && (
-            <span className="pointer-events-none absolute left-1/2 top-full z-20 mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-[var(--popover)] px-2 py-1 text-[0.625rem] font-medium text-[var(--popover-foreground)] shadow-lg ring-1 ring-[var(--border)]">
+            <span className="mari-menu pointer-events-none absolute left-1/2 top-full z-20 mt-1 -translate-x-1/2 whitespace-nowrap px-2 py-1 text-[0.625rem] font-medium">
               {vectorStatusLabel}
             </span>
           )}
@@ -944,7 +944,7 @@ export function LorebookEntryRow({
           </button>
 
           {showMobileControls && (
-            <div className="absolute right-0 top-full z-30 mt-1 w-64 max-w-[calc(100vw-2rem)] space-y-2 rounded-xl border border-[var(--border)] bg-[var(--popover)] p-3 text-[var(--popover-foreground)] shadow-xl">
+            <div className="mari-menu absolute right-0 top-full z-30 mt-1 w-64 max-w-[calc(100vw-2rem)] space-y-2 p-3">
               <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
                 <p className="text-[0.6875rem] font-semibold">
                   {localizeUi("ui.lorebooks.lorebookentryrow.entryControls")}

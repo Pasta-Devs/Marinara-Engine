@@ -140,6 +140,7 @@
 }
 
 /* Without blur a menu lies on the opaque page (globals.css, .mari-menu), the solid chooser included. */
+:root[data-chat-widget-apply-colors="true"][data-mari-ios-webkit] .mari-modal-panel.mari-menu.mari-chat-style-surface,
 :root[data-chat-widget-apply-colors="true"][data-marinara-reduced-effects="true"] .mari-menu.mari-chat-style-surface {
   --mari-menu-source: var(--mari-chat-resolved-bg);
   --mari-rp-preset-bg: var(--mari-menu-paint);
@@ -488,6 +489,14 @@
 /* Conversation message corners and grouping always keep their own shape. */
 :root[data-chat-widget-apply-shape="true"] .mari-chat-style-surface {
   border-radius: var(--mari-chat-radius, var(--mari-window-radius, var(--mari-widget-radius, 1rem)));
+}
+
+/* A menu that opens as a phone sheet stands on the screen's bottom edge. */
+@media (max-width: 39.99rem) {
+  :root[data-chat-widget-apply-shape="true"] .mari-modal-panel.mari-menu.mari-chat-style-surface {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
 }
 
 :root[data-chat-widget-apply-shape="true"] [data-chat-input-popup="dice"].px-0 {

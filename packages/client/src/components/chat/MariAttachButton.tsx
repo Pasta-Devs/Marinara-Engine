@@ -87,7 +87,7 @@ export function MariAttachButton({
           ref={menuRef}
           role="menu"
           onKeyDown={onMenuKeyDown}
-          className="mari-composer-menu__popover"
+          className="mari-menu mari-composer-menu__popover"
           data-component="MariAttachMenu"
         >
           <p className="mari-composer-menu__head">{localizeUi("mari.composerCommands.section.attach")}</p>

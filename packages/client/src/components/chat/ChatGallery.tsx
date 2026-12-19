@@ -645,7 +645,7 @@ export function ChatGallery({
                   <div
                     role="menu"
                     aria-label={localizeUi("ui.chat.chatgallery.chooseImageAgent")}
-                    className="absolute left-0 top-full z-30 mt-1.5 w-full min-w-52 overflow-hidden rounded-xl bg-[var(--popover)] p-1.5 text-[var(--popover-foreground)] shadow-xl ring-1 ring-[var(--border)]"
+                    className="mari-menu absolute left-0 top-full z-30 mt-1.5 w-full min-w-52 overflow-hidden p-1.5"
                   >
                     {onIllustrate ? (
                       <button

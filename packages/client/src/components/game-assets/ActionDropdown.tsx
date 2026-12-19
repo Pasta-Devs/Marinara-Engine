@@ -58,7 +58,7 @@ export function ActionDropdown({
       data-chat-floating-panel
       ref={ref}
       role="menu"
-      className="fixed z-[calc(var(--mari-layer-dialog)+2)] min-w-[10rem] rounded-lg border border-[var(--border)] bg-[var(--card)] py-1 shadow-xl"
+      className="mari-menu fixed z-[calc(var(--mari-layer-dialog)+2)] min-w-[10rem] py-1"
       style={{ left: position.left, top: position.top }}
     >
       {items.map((item, i) => (

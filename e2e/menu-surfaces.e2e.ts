@@ -1,4 +1,5 @@
 // #11160: every floating menu wears the floating windows' surface, from one shared base (.mari-menu in globals.css).
+// #11169: so do Professor Mari's menus and the menus that open as a sheet on a phone.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createChat, openChat } from "./chat-fixture.js";
 import { openChatSettings } from "./chat-settings-tools.js";
@@ -117,9 +118,26 @@ async function openWithWindow(page: Page, chatId: string, theme: "dark" | "light
   return window;
 }
 
-test.describe("menu surfaces @desktop-only", () => {
-  let chatId = "";
-  let characterId = "";
+async function useWidgetColors(page: Page, on = true) {
+  await page.evaluate(async (on) => {
+    const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+    useUIStore.getState().setChatWidgetApplyColors(on);
+  }, on);
+}
+
+/** What a menu looks like here: the surface of a bare .mari-menu on the page. */
+async function menuLook(page: Page) {
+  await page.evaluate(() =>
+    document.body.insertAdjacentHTML("beforeend", '<div id="bare-menu" class="mari-menu"></div>'),
+  );
+  const look = await surface(page.locator("#bare-menu"));
+  await page.evaluate(() => document.getElementById("bare-menu")!.remove());
+  return look;
+}
+
+let chatId = "";
+let characterId = "";
+test.describe("menu surfaces", () => {
   test.beforeEach(async ({ request }) => {
     const created = await request.post("/api/characters", { data: { data: { name: "Hope" } } });
     expect(created.ok()).toBeTruthy();
@@ -139,152 +157,243 @@ test.describe("menu surfaces @desktop-only", () => {
   });
 
   for (const look of ["dark", "light", "a theme that styles its windows"] as const) {
-    test(`menus match the floating windows in ${look}`, async ({ page }) => {
-      const themed = look === "a theme that styles its windows";
-      const window = await openWithWindow(
-        page,
-        chatId,
-        look === "light" ? "light" : "dark",
-        themed ? WINDOW_THEME : "",
-      );
-      const expected = await surface(window);
-      expect(expected.blur).not.toBe("none");
-      await eachMenu(page, async (target) => expect(await surface(target)).toEqual(expected));
+    test(`Professor Mari's menus match the others in ${look}`, async ({ page }) => {
+      await openChat(page, chatId, { theme: look === "light" ? "light" : "dark", appAccentPulseMode: false });
+      await expect(message(page)).toBeVisible();
+      if (look.startsWith("a theme")) await page.addStyleTag({ content: WINDOW_THEME });
+      const expected = await menuLook(page);
+      const shortcut = await page.evaluate(async () => {
+        const { isApplePlatform } = await import("/src/lib/command-center.ts" as string);
+        return isApplePlatform() ? "Meta+j" : "Control+j";
+      });
+      await page.keyboard.press(shortcut);
+      const pane = page.locator('[data-component="GlobalOmnibar.Mari"]:not([aria-hidden="true"])');
+      for (const trigger of ["Attach", "Mode"] as const) {
+        await pane
+          .locator(trigger === "Attach" ? ".mari-composer-icon" : ".mari-composer-menu__trigger[data-mode]")
+          .first()
+          .click();
+        const menu = pane.locator(".mari-composer-menu__popover");
+        await expect(menu).toBeVisible();
+        await settled(menu);
+        expect(await surface(menu), trigger).toEqual(expected);
+        await page.keyboard.press("Escape");
+        await expect(menu).toBeHidden();
+      }
     });
   }
 
-  test("Apply preset colors gives menus the window's paint, not the message bubbles'", async ({ page }) => {
-    const window = await openWithWindow(page, chatId, "dark", WINDOW_THEME);
-    await page.evaluate(async () => {
-      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-      useUIStore.getState().setChatWidgetApplyColors(true);
-    });
-    await expect(page.locator("html")).toHaveAttribute("data-chat-widget-apply-colors", "true");
-    const expected = await surface(window);
-    await eachMenu(page, async (target) => expect(await surface(target)).toEqual(expected));
-  });
+  test.describe("phone sheets", () => {
+    test.skip(({ isMobile }) => !isMobile, "a wide screen opens these menus as popovers");
 
-  test("--mari-menu-* restyles menus and leaves the windows alone", async ({ page }) => {
-    const window = await openWithWindow(page, chatId, "dark", WINDOW_THEME);
-    const before = await surface(window);
-    await page.addStyleTag({
-      content: ":root { --mari-menu-bg: rgb(10 20 30 / 0.4); --mari-menu-radius: 3px; --mari-menu-text: rgb(1 2 3); }",
-    });
-    await eachMenu(page, async (target) => {
-      expect(await surface(target)).toMatchObject({ color: "rgba(10, 20, 30, 0.4)", image: "none", radius: "3px" });
-      await expect(target).toHaveCSS("color", "rgb(1, 2, 3)");
-    });
-    expect(await surface(await openChatSettings(page))).toEqual(before);
-  });
-
-  test("the UI Editor's menus part reaches every menu", async ({ page }) => {
-    await openWithWindow(page, chatId, "dark");
-    await page.evaluate(async () => {
-      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-      useUIStore.getState().saveUiStyleOverride("menus", { background: "rgb(4, 5, 6)" });
-    });
-    await eachMenu(page, async (target) => {
-      expect(await surface(target)).toMatchObject({ color: "rgb(4, 5, 6)", image: "none" });
-    });
-  });
-
-  test("the model chooser is solid, in the window's paint and the text color that goes with it", async ({ page }) => {
-    await openWithWindow(
-      page,
-      chatId,
-      "dark",
-      ":root { --mari-window-bg: rgb(245 245 245 / 0.8); --mari-window-text: #111111; }",
-    );
-    await composer(page)
-      .getByRole("button", { name: /^Model:/ })
-      .click();
-    const chooser = page.locator("[data-quick-connection-menu]");
-    await expect(chooser).toBeVisible();
-    const { color, image } = await surface(chooser);
-    expect(color, "the bottom layer is opaque").toMatch(/^rgb\(/u);
-    expect(image).toContain("rgba(245, 245, 245, 0.8)");
-    await expect(chooser).toHaveCSS("color", "rgb(17, 17, 17)");
-  });
-
-  test("all text in a menu is readable on light windows in a dark app", async ({ page }) => {
-    await openWithWindow(
-      page,
-      chatId,
-      "dark",
-      ":root { --mari-window-bg: rgb(245 245 245); --mari-window-text: #111111; }",
-    );
-    /** Text that is fainter on the window's color than the faintest menu text is in light mode (section titles, 2.6:1). */
-    const faint = (target: Locator) =>
-      target.evaluate((menu) => {
-        const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
-        // Drawn, so any color syntax and any transparency comes back as the color on the light window.
-        const luminance = (color: string) => {
-          context.fillStyle = "rgb(245, 245, 245)";
-          context.fillRect(0, 0, 1, 1);
-          context.fillStyle = color;
-          context.fillRect(0, 0, 1, 1);
-          const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((value) => {
-            const channel = value / 255;
-            return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    const openSheet = {
+      "the + menu": async (page: Page) => {
+        await page.getByRole("button", { name: "Attach and more", exact: true }).click();
+        return page.locator('[data-component="ComposerMenu.Sheet"] .mari-modal-panel');
+      },
+      "Quick Switcher": async (page: Page) => {
+        await page.getByTitle("Quick Switcher", { exact: true }).click();
+        return page.locator(".mari-modal-panel").filter({ has: page.locator("[data-quick-switcher-mobile-menu]") });
+      },
+      "a list in Chat Settings": async (page: Page) => {
+        const settings = await openChatSettings(page);
+        await settings.getByRole("button", { name: "Profile", exact: true }).click();
+        return page.locator(".mari-modal-panel").filter({ has: page.locator("[data-pick-row]") });
+      },
+    };
+    for (const [name, open] of Object.entries(openSheet)) {
+      for (const look of ["dark", "light", "a theme that styles its windows"] as const) {
+        test(`${name} looks like a menu in ${look}`, async ({ page }) => {
+          await openChat(page, chatId, {
+            theme: look === "light" ? "light" : "dark",
+            appAccentPulseMode: false,
+            chatSettingsMoveTipDismissed: true,
           });
-          return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-        };
-        const paper = luminance("transparent");
-        const found = new Map<string, string>();
-        const texts = document.createTreeWalker(menu, NodeFilter.SHOW_TEXT);
-        while (texts.nextNode()) {
-          const parent = texts.currentNode.parentElement!;
-          const text = texts.currentNode.textContent!.trim();
-          if (!text || !parent.checkVisibility() || parent.closest(":disabled, [aria-disabled='true'], .sr-only"))
-            continue;
-          const contrast = (paper + 0.05) / (luminance(getComputedStyle(parent).color) + 0.05);
-          if (contrast < 2.5) found.set(text.slice(0, 30), `${contrast.toFixed(1)} ${parent.className}`);
-        }
-        return [...found];
+          await expect(message(page)).toBeVisible();
+          if (look.startsWith("a theme")) await page.addStyleTag({ content: WINDOW_THEME });
+          const { color, image, blur } = await menuLook(page);
+          const sheet = await open(page);
+          await expect(sheet).toBeVisible();
+          await settled(sheet);
+          const actual = await surface(sheet);
+          if (name === "Quick Switcher") {
+            // Solid like the model chooser on a wide screen (#8833), in the same paint.
+            expect(actual.color, "the bottom layer is opaque").toMatch(/^rgb\(/u);
+            expect(actual.image).toContain(image === "none" ? color : image);
+            await useWidgetColors(page);
+          }
+          // With the chat's widget colors on, and no widget color set, the theme paints the sheet as it paints a menu.
+          if (name !== "Quick Switcher" || look.startsWith("a theme"))
+            await expect.poll(() => surface(sheet)).toMatchObject({ color, image, blur });
+          // Edge to edge on the screen's bottom.
+          await expect(sheet).toHaveCSS("border-bottom-left-radius", "0px");
+        });
+      }
+    }
+
+    test("Use widget colors in chat paints the + menu's sheet", async ({ page }) => {
+      await openChat(page, chatId, {
+        theme: "dark",
+        appAccentPulseMode: false,
+        chatWidgetPreset: "mari",
+        chatWidgetApplyColors: true,
+        chatWidgetApplyShape: true,
       });
-    await eachMenu(page, async (target) => {
-      expect.soft(await faint(target)).toEqual([]);
+      await expect(message(page)).toBeVisible();
+      const sheet = await openSheet["the + menu"](page);
+      await expect(sheet).toBeVisible();
+      await settled(sheet);
+      const on = await surface(sheet);
+      await useWidgetColors(page, false);
+      await expect.poll(() => surface(sheet)).not.toMatchObject({ color: on.color, image: on.image });
+      await expect(sheet).toHaveCSS("border-bottom-left-radius", "0px");
     });
-    await composer(page)
-      .getByRole("button", { name: /^Model:/ })
-      .click();
-    const chooser = page.locator("[data-quick-connection-menu]");
-    await expect(chooser).toBeVisible();
-    expect(await faint(chooser)).toEqual([]);
   });
 
-  // Light windows in a dark app, and see-through menus: without blur, both must end up on an opaque background.
-  for (const [look, css, paint] of [
-    ["the app's colors", "", "rgba(20, 20, 20, 0.85)"],
-    [
-      "light windows",
-      ":root { --mari-window-bg: rgb(245 245 245 / 0.8); --mari-window-text: #111111; }",
-      "rgba(245, 245, 245, 0.8)",
-    ],
-    [
-      "see-through menus",
-      ":root { --mari-menu-bg: linear-gradient(rgb(40 62 90 / 0.5), rgb(13 22 36 / 0.5)); }",
-      "90, 0.5)",
-    ],
-  ] as const) {
-    for (const presetColors of [false, true]) {
-      test(`reduced effects put menus on an opaque background: ${look}, Apply preset colors ${presetColors ? "on" : "off"}`, async ({
-        page,
-      }) => {
-        await openWithWindow(page, chatId, "dark", css);
-        await page.evaluate(async (presetColors) => {
-          document.documentElement.dataset.marinaraReducedEffects = "true";
-          const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-          useUIStore.getState().setChatWidgetApplyColors(presetColors);
-        }, presetColors);
-        await eachMenu(page, async (target) => {
-          const { color, image, blur } = await surface(target);
-          expect(blur).toBe("none");
-          expect(color, "the bottom layer is opaque").toMatch(/^rgb\(/u);
-          expect(image, "the theme's paint lies on it").toContain(paint);
-          if (look === "light windows") await expect(target).toHaveCSS("color", "rgb(17, 17, 17)");
-        });
+  test.describe("@desktop-only", () => {
+    for (const look of ["dark", "light", "a theme that styles its windows"] as const) {
+      test(`menus match the floating windows in ${look}`, async ({ page }) => {
+        const themed = look === "a theme that styles its windows";
+        const window = await openWithWindow(
+          page,
+          chatId,
+          look === "light" ? "light" : "dark",
+          themed ? WINDOW_THEME : "",
+        );
+        const expected = await surface(window);
+        expect(expected.blur).not.toBe("none");
+        await eachMenu(page, async (target) => expect(await surface(target)).toEqual(expected));
       });
     }
-  }
+
+    test("Use widget colors in chat gives menus the window's paint, not the message bubbles'", async ({ page }) => {
+      const window = await openWithWindow(page, chatId, "dark", WINDOW_THEME);
+      await useWidgetColors(page);
+      await expect(page.locator("html")).toHaveAttribute("data-chat-widget-apply-colors", "true");
+      const expected = await surface(window);
+      await eachMenu(page, async (target) => expect(await surface(target)).toEqual(expected));
+    });
+
+    test("--mari-menu-* restyles menus and leaves the windows alone", async ({ page }) => {
+      const window = await openWithWindow(page, chatId, "dark", WINDOW_THEME);
+      const before = await surface(window);
+      await page.addStyleTag({
+        content:
+          ":root { --mari-menu-bg: rgb(10 20 30 / 0.4); --mari-menu-radius: 3px; --mari-menu-text: rgb(1 2 3); }",
+      });
+      await eachMenu(page, async (target) => {
+        expect(await surface(target)).toMatchObject({ color: "rgba(10, 20, 30, 0.4)", image: "none", radius: "3px" });
+        await expect(target).toHaveCSS("color", "rgb(1, 2, 3)");
+      });
+      expect(await surface(await openChatSettings(page))).toEqual(before);
+    });
+
+    test("the UI Editor's menus part reaches every menu", async ({ page }) => {
+      await openWithWindow(page, chatId, "dark");
+      await page.evaluate(async () => {
+        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+        useUIStore.getState().saveUiStyleOverride("menus", { background: "rgb(4, 5, 6)" });
+      });
+      await eachMenu(page, async (target) => {
+        expect(await surface(target)).toMatchObject({ color: "rgb(4, 5, 6)", image: "none" });
+      });
+    });
+
+    test("the model chooser is solid, in the window's paint and the text color that goes with it", async ({ page }) => {
+      await openWithWindow(
+        page,
+        chatId,
+        "dark",
+        ":root { --mari-window-bg: rgb(245 245 245 / 0.8); --mari-window-text: #111111; }",
+      );
+      await composer(page)
+        .getByRole("button", { name: /^Model:/ })
+        .click();
+      const chooser = page.locator("[data-quick-connection-menu]");
+      await expect(chooser).toBeVisible();
+      const { color, image } = await surface(chooser);
+      expect(color, "the bottom layer is opaque").toMatch(/^rgb\(/u);
+      expect(image).toContain("rgba(245, 245, 245, 0.8)");
+      await expect(chooser).toHaveCSS("color", "rgb(17, 17, 17)");
+    });
+
+    test("all text in a menu is readable on light windows in a dark app", async ({ page }) => {
+      await openWithWindow(
+        page,
+        chatId,
+        "dark",
+        ":root { --mari-window-bg: rgb(245 245 245); --mari-window-text: #111111; }",
+      );
+      /** Text that is fainter on the window's color than the faintest menu text is in light mode (section titles, 2.6:1). */
+      const faint = (target: Locator) =>
+        target.evaluate((menu) => {
+          const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+          // Drawn, so any color syntax and any transparency comes back as the color on the light window.
+          const luminance = (color: string) => {
+            context.fillStyle = "rgb(245, 245, 245)";
+            context.fillRect(0, 0, 1, 1);
+            context.fillStyle = color;
+            context.fillRect(0, 0, 1, 1);
+            const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((value) => {
+              const channel = value / 255;
+              return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+          };
+          const paper = luminance("transparent");
+          const found = new Map<string, string>();
+          const texts = document.createTreeWalker(menu, NodeFilter.SHOW_TEXT);
+          while (texts.nextNode()) {
+            const parent = texts.currentNode.parentElement!;
+            const text = texts.currentNode.textContent!.trim();
+            if (!text || !parent.checkVisibility() || parent.closest(":disabled, [aria-disabled='true'], .sr-only"))
+              continue;
+            const contrast = (paper + 0.05) / (luminance(getComputedStyle(parent).color) + 0.05);
+            if (contrast < 2.5) found.set(text.slice(0, 30), `${contrast.toFixed(1)} ${parent.className}`);
+          }
+          return [...found];
+        });
+      await eachMenu(page, async (target) => {
+        expect.soft(await faint(target)).toEqual([]);
+      });
+      await composer(page)
+        .getByRole("button", { name: /^Model:/ })
+        .click();
+      const chooser = page.locator("[data-quick-connection-menu]");
+      await expect(chooser).toBeVisible();
+      expect(await faint(chooser)).toEqual([]);
+    });
+
+    // Light windows in a dark app, and see-through menus: without blur, both must end up on an opaque background.
+    for (const [look, css, paint] of [
+      ["the app's colors", "", "rgba(20, 20, 20, 0.85)"],
+      [
+        "light windows",
+        ":root { --mari-window-bg: rgb(245 245 245 / 0.8); --mari-window-text: #111111; }",
+        "rgba(245, 245, 245, 0.8)",
+      ],
+      [
+        "see-through menus",
+        ":root { --mari-menu-bg: linear-gradient(rgb(40 62 90 / 0.5), rgb(13 22 36 / 0.5)); }",
+        "90, 0.5)",
+      ],
+    ] as const) {
+      for (const widgetColors of [false, true]) {
+        test(`reduced effects put menus on an opaque background: ${look}, Use widget colors in chat ${widgetColors ? "on" : "off"}`, async ({
+          page,
+        }) => {
+          await openWithWindow(page, chatId, "dark", css);
+          await page.evaluate(() => void (document.documentElement.dataset.marinaraReducedEffects = "true"));
+          await useWidgetColors(page, widgetColors);
+          await eachMenu(page, async (target) => {
+            const { color, image, blur } = await surface(target);
+            expect(blur).toBe("none");
+            expect(color, "the bottom layer is opaque").toMatch(/^rgb\(/u);
+            expect(image, "the theme's paint lies on it").toContain(paint);
+            if (look === "light windows") await expect(target).toHaveCSS("color", "rgb(17, 17, 17)");
+          });
+        });
+      }
+    }
+  });
 });

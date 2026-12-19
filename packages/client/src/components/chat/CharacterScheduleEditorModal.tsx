@@ -1682,7 +1682,7 @@ export function CharacterScheduleEditorModal({
                                   aria-label={localizeUi(
                                     "ui.chat.characterscheduleeditormodal.chooseScheduleBlockStatus",
                                   )}
-                                  className="absolute left-0 top-[calc(100%+0.375rem)] z-20 w-44 rounded-lg border border-[var(--border)] bg-[var(--popover)] p-1 text-[var(--popover-foreground)] shadow-xl ring-1 ring-[var(--border)]"
+                                  className="mari-menu absolute left-0 top-[calc(100%+0.375rem)] z-20 w-44 p-1"
                                 >
                                   {STATUS_OPTIONS.map((option) => {
                                     const selected = status === option.value;

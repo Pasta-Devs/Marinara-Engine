@@ -1429,7 +1429,7 @@ function InlinePreviewPortal({
     <span
       ref={previewRef}
       data-roleplay-inline-preview
-      className="pointer-events-none fixed z-(--mari-layer-dialog) animate-message-in whitespace-normal break-words rounded border border-[var(--border)] bg-[var(--popover)] px-1.5 py-1 text-[0.5625rem] text-[var(--foreground)]/80 shadow-xl"
+      className="mari-menu pointer-events-none fixed z-(--mari-layer-dialog) animate-message-in whitespace-normal break-words px-2 py-1 text-[0.5625rem]"
       style={{
         top: position?.top ?? -9999,
         left: position?.left ?? -9999,

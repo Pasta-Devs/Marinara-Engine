@@ -179,7 +179,7 @@ export function ChatSettingsBubble({
         <span
           role="note"
           data-chat-settings-move-tip
-          className="pointer-events-none fixed flex items-start gap-2 rounded-lg bg-[var(--popover)] py-2 pl-3 pr-1.5 text-left text-[0.6875rem] leading-relaxed text-[var(--popover-foreground)] shadow-xl ring-1 ring-[var(--border)]"
+          className="mari-menu mari-menu--solid pointer-events-none fixed flex items-start gap-2 py-2 pl-3 pr-1.5 text-left text-[0.6875rem] leading-relaxed"
           style={{
             left: tipLeft,
             top: point.y + size + 10,
@@ -190,7 +190,7 @@ export function ChatSettingsBubble({
         >
           <span
             aria-hidden="true"
-            className="absolute -top-1 h-2 w-2 rotate-45 bg-[var(--popover)] ring-1 ring-[var(--border)] [clip-path:polygon(0_0,100%_0,0_100%)]"
+            className="absolute -top-1 h-2 w-2 rotate-45 [background:var(--mari-menu-paint)] [border:inherit] [clip-path:polygon(0_0,100%_0,0_100%)]"
             style={{ left: Math.max(8, point.x + size / 2 - 4 - tipLeft) }}
           />
           <span className="min-w-0 flex-1">{t("chat.settings.moveTip")}</span>

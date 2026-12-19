@@ -182,7 +182,7 @@ export function CardTagsField({
             id={tagListboxId}
             role="listbox"
             aria-label={localizeUi("ui.characters.metadatatab.tags")}
-            className="absolute inset-x-0 top-full z-30 mt-1 max-h-48 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--background)] py-1 shadow-lg"
+            className="mari-menu absolute inset-x-0 top-full z-30 mt-1 max-h-48 overflow-y-auto py-1"
           >
             {tagSuggestions.map(([tag, count], index) => (
               <button

@@ -24,7 +24,7 @@ export function ImageInfoPopover({ node, onClose }: { node: TreeNode; onClose: (
   return (
     <div
       ref={ref}
-      className="fixed z-[60] rounded-lg border border-[var(--border)] bg-[var(--card)] p-4 shadow-xl max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-b-none max-sm:border-b-0 sm:right-4 sm:top-20 sm:w-64"
+      className="mari-menu fixed z-[60] p-4 max-sm:inset-x-0 max-sm:bottom-0 max-sm:rounded-b-none max-sm:border-b-0 sm:right-4 sm:top-20 sm:w-64"
     >
       <div className="mb-3 flex items-center justify-between">
         <h4 className="text-sm font-semibold text-[var(--foreground)]">

@@ -1731,13 +1731,21 @@
     --marinara-chat-message-action-text-hover: color-mix(in srgb, var(--mari-menu-tone) 70%, transparent);
   }
 
+  /* A menu that opens as a phone sheet (Modal's `menu`) has the Modal's header, which reads the chat chrome's panel tones. */
+  .mari-modal-panel.mari-menu > * {
+    --marinara-chat-chrome-panel-title: var(--mari-menu-ink);
+    --marinara-chat-chrome-panel-text: var(--mari-menu-ink);
+    --marinara-chat-chrome-panel-muted: color-mix(in srgb, var(--mari-menu-ink) 60%, transparent);
+  }
+
   /* Without blur, whatever lies under a see-through menu stays readable through it. So a menu that skips the blur, or
-     loses it to reduced effects, lays its paint on the opaque page. A theme's paint may be a color or a gradient: each
+     loses it to reduced effects or to iOS (its sheets, see data-mari-ios-webkit below), lays its paint on the opaque page. A theme's paint may be a color or a gradient: each
      registered property below takes the one it can hold and stays transparent for the other. Menus marked
-     .mari-chat-solid-surface (the model chooser) are solid too, unless Apply preset colors is on: then
+     .mari-chat-solid-surface (the model chooser) are solid too, unless Use widget colors in chat is on: then
      chat-widget-surfaces.css paints them. */
   .mari-menu--solid,
   html:not([data-chat-widget-apply-colors="true"]) .mari-menu.mari-chat-solid-surface,
+  html[data-mari-ios-webkit] .mari-modal-panel.mari-menu,
   html[data-marinara-reduced-effects="true"] .mari-menu {
     --mari-menu-color: var(--mari-menu-source);
     --mari-menu-image: var(--mari-menu-source);
@@ -2914,10 +2922,6 @@
   color: var(--marinara-chat-chrome-panel-text);
 }
 
-.mari-chrome-selection-bar--opaque {
-  background: var(--marinara-chat-chrome-panel-bg);
-}
-
 .mari-selection-action-bar {
   border-top: 1px solid var(--marinara-chat-chrome-panel-divider);
   background-color: var(--background);
@@ -3767,13 +3771,14 @@ html[data-mari-ios-webkit] :is(.mari-modal, .mari-right-panel-content) [class*="
 
 /* Resolve the app background before the panel remaps its neutral-surface tokens.
    An opaque backing keeps covered settings from showing through without blur.
-   An editor shell (the connection window, a character's sprite window) keeps its editor surface, as in other browsers.
+   An editor shell (the connection window, a character's sprite window) keeps its editor surface, as in other browsers,
+   and a menu sheet backs its own paint (.mari-menu above).
    :where() keeps that exclusion at zero specificity, so Apply Colors on a chat-styled panel still outranks the backing. */
 html[data-mari-ios-webkit] .mari-modal {
   --mari-modal-opaque-bg: var(--marinara-app-background-color, var(--background));
 }
 
-html[data-mari-ios-webkit] .mari-modal .mari-modal-panel:not(:where(.mari-editor-shell)) {
+html[data-mari-ios-webkit] .mari-modal .mari-modal-panel:not(:where(.mari-editor-shell, .mari-menu)) {
   background-color: var(--mari-modal-opaque-bg);
   background-image: linear-gradient(var(--marinara-chat-chrome-panel-bg), var(--marinara-chat-chrome-panel-bg));
 }
@@ -3784,7 +3789,7 @@ html[data-mari-ios-webkit]:not(
     [data-chat-widget-apply-colors="true"]
   )[data-chat-widget-apply-shape="true"][data-chat-widget-shape="cut-corner"]
   .mari-modal
-  .mari-modal-panel.mari-chat-style-surface::after {
+  .mari-modal-panel.mari-chat-style-surface:not(:where(.mari-menu))::after {
   background-color: var(--mari-modal-opaque-bg);
   background-image: linear-gradient(var(--marinara-chat-chrome-panel-bg), var(--marinara-chat-chrome-panel-bg));
 }
@@ -3862,12 +3867,6 @@ html[data-mari-ios-webkit] :is([data-component="RightPanelMobile"], [data-compon
 .mari-editor-navigation-select:focus-visible {
   border-color: var(--marinara-editor-border-strong);
   --tw-ring-color: var(--marinara-editor-focus-ring);
-}
-
-.mari-editor-navigation-menu {
-  border-color: var(--marinara-editor-border);
-  background: var(--marinara-editor-surface-bg);
-  color: var(--marinara-editor-text);
 }
 
 .mari-editor-navigation-menu-item {

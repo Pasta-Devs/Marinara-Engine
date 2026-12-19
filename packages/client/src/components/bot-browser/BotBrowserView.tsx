@@ -2733,7 +2733,7 @@ export function BotBrowserView() {
                   onClick={() => setSourceOpen(false)}
                 />
                 <div
-                  className="mari-chrome-token-scope mari-chrome-selection-bar mari-chrome-selection-bar--opaque fixed z-(--mari-layer-popup) min-w-[180px] overflow-y-auto shadow-xl"
+                  className="mari-menu mari-chrome-token-scope fixed z-(--mari-layer-popup) min-w-[180px] overflow-y-auto"
                   style={{
                     left: sourceMenuPosition.left,
                     top: sourceMenuPosition.top,
