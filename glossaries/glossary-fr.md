@@ -767,3 +767,12 @@ These are translation choices, not a new native-reader review.
 ## Menus in the theme guide (#11166)
 
 - `appearance/custom-css-themes.md`: *see-through* is **translucide** and *solid* (not see-through) **opaque**; a phone *sheet* is **le panneau**, kept apart from the floating panels by **ce panneau** / **ces panneaux**. The three **Use widget … in chat** switches (were **Apply preset …**) are glossed *(utiliser la police / la forme / les couleurs du widget dans le chat)*.
+
+## The linked chat choice (#11192)
+
+Terms in `chats/connected-chats.md`:
+
+- Glosses: **The Conversation is** (la Conversation est), **Out of character** (hors personnage), **Part of the story** (partie de l'histoire), **Roleplay counts as time together** (le Roleplay compte comme du temps passé ensemble), **Game counts as time together** (le Game compte comme du temps passé ensemble).
+- *Out of character* (OOC) is **hors personnage** everywhere in this file, also in the gloss of the label.
+
+These are translation choices, not a new native-reader review.
