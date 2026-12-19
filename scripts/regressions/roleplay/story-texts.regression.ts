@@ -521,7 +521,13 @@ try {
   await say(clock.id, "user", "hi");
   assert.deepEqual(times(await previewOf(clock.id, "hey")), { real: 1, story: 0 });
   assert.deepEqual(times(await peekPrompt(clock.id)), { real: 1, story: 0 });
+  // The chat's presence window says the same, with the time on the Roleplay's tracker.
+  const { createConversationPresence } =
+    await import("../../../packages/server/src/services/conversation/conversation-presence.js");
+  const sign = async (chatId: string) => (await createConversationPresence(db).conversationStatuses(chatId))!.storyTime;
+  assert.equal(await sign(clock.id), null);
   await textFromStory(clock.id, mia.id);
+  assert.deepEqual(await sign(clock.id), { now: null, roundsLeft: 8, roundsOnceHeard: 2 });
   for (let round = 1; round < 8; round++) {
     await say(clock.id, "user", `line ${round}`);
     await say(clock.id, "assistant", `answer ${round}`, mia.id);
@@ -530,7 +536,9 @@ try {
   assert.deepEqual(times(eighth), { real: 0, story: 1 });
   await say(clock.id, "user", "the eighth");
   assert.deepEqual(times(await peekPrompt(clock.id)), { real: 0, story: 1 });
+  assert.equal((await sign(clock.id))?.roundsLeft, 1);
   await say(clock.id, "assistant", "answer 8", mia.id);
+  assert.equal(await sign(clock.id), null, "the next message is on real time");
   assert.deepEqual(
     times(await previewOf(clock.id, "the ninth")),
     { real: 1, story: 0 },

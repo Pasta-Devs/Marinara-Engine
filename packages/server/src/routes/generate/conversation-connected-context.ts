@@ -16,6 +16,7 @@ import {
   formatChatEventLine,
   roleplayEvents,
 } from "../../services/conversation/chat-events.js";
+import { storyClockNow } from "../../services/conversation/story-time.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { parseGameStateRow, resolveVisibleGameStateAnchor } from "./generate-route-utils.js";
 
@@ -203,8 +204,8 @@ export async function resolveConversationConnectedChatContext(args: {
         roleplayMessages: rpMessages,
       }).open
     ) {
-      const now = [rpState?.time, rpState?.date].filter(Boolean).map(safe).join(", ");
-      storyTime = { now: now || null };
+      const now = storyClockNow(rpState);
+      storyTime = { now: now && safe(now) };
     }
     commandStory = {
       mode: "roleplay",

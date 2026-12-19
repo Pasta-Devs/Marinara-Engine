@@ -58,6 +58,8 @@ const STORY_LOOP_ROUNDS_AFTER_HEARING_BACK = 2;
 
 type StoryLoopRow = { role?: unknown; characterId?: unknown; extra?: unknown; createdAt?: unknown };
 
+type StoryLoop = { rounds: number; turnAt: string | null; roundsSinceHeard: number | null };
+
 /**
  * Which messages of a DM chat belong to its Roleplay (#11157). A text from the story (the narrator's or the player's
  * /dm) opens a loop: until it closes, the chat is on the story's time and its texts join the story. The rest of the
@@ -80,9 +82,13 @@ export function readStoryLoop(args: {
   inStory: boolean[];
   /** Where the last round starts while it isn't the story's: a later reply in it can still pass it on. */
   pendingFrom: number | null;
+  /** How many rounds from now on are the story's, with a last one that still waits for its reply. */
+  roundsLeft: number;
+  /** How many are left from when the story hears back; null once it has. */
+  roundsOnceHeard: number | null;
 } {
   const inStory = args.messages.map(() => false);
-  let loop: { rounds: number; turnAt: string | null; roundsSinceHeard: number | null } | null = null;
+  let loop: StoryLoop | null = null;
   let roundStart = 0;
   let roundInStory = true;
   let roundPassedOn = false;
@@ -133,7 +139,22 @@ export function readStoryLoop(args: {
     roundInStory = loop !== null || roundPassedOn;
     inStory[index] = roundInStory;
   });
-  return { open: loop !== null, inStory, pendingFrom: roundInStory ? null : roundStart };
+  const last = loop as StoryLoop | null;
+  // A turn the player took in the Roleplay since the last text counts as soon as the next one is written.
+  const sinceHeard = last ? (last.roundsSinceHeard ?? (last.turnAt ? 0 : null)) : null;
+  const left = last
+    ? Math.min(
+        STORY_LOOP_ROUNDS - last.rounds,
+        sinceHeard === null ? STORY_LOOP_ROUNDS : STORY_LOOP_ROUNDS_AFTER_HEARING_BACK - sinceHeard,
+      )
+    : 0;
+  return {
+    open: last !== null,
+    inStory,
+    pendingFrom: roundInStory ? null : roundStart,
+    roundsLeft: last && previousRole === "user" ? left + 1 : left,
+    roundsOnceHeard: last && sinceHeard === null ? STORY_LOOP_ROUNDS_AFTER_HEARING_BACK : null,
+  };
 }
 
 export type RoleplayDmThreadPrompt = {

@@ -95,15 +95,24 @@ export type ConversationStatusEntry = {
   lastContact?: string;
 };
 
+/** The chat's next message goes by its Roleplay's time (#11182): what it is there, and for how many more rounds. */
+export type ConversationStoryTime = {
+  now: string | null;
+  roundsLeft: number;
+  /** How many are left from when the Roleplay hears back; null once it has. */
+  roundsOnceHeard: number | null;
+};
+
 /** Each character's live presence in a Conversation, as the presence card and Get reply now's row show it. */
 export function useConversationStatuses(chatId: string, enabled: boolean) {
   return useQuery({
     queryKey: conversationStatusKeys.detail(chatId),
     queryFn: async ({ signal }) =>
-      api.get<{ statuses: Record<string, ConversationStatusEntry>; needsRefresh?: boolean }>(
-        `/conversation/status/${chatId}`,
-        { signal },
-      ),
+      api.get<{
+        statuses: Record<string, ConversationStatusEntry>;
+        needsRefresh?: boolean;
+        storyTime?: ConversationStoryTime | null;
+      }>(`/conversation/status/${chatId}`, { signal }),
     enabled: !!chatId && enabled,
     refetchInterval: () => (document.hidden ? false : 60_000),
   });
