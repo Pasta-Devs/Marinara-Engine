@@ -282,7 +282,7 @@ For example, this makes every menu clearer than the windows, with a stronger blu
 
 - **Model for this chat** stays solid, so a busy chat background never shows through the model names. With **Apply preset colors** on, it follows `--mari-menu-bg` and `--mari-window-bg` like the other menus.
 - With **Apply preset colors** on, the chat's menus take the chat widget style's colors when the theme sets neither variable. The `--mari-chat-*` variables paint messages and input boxes, not menus.
-- Where effects are reduced there is no blur, so menus lie on the solid page background unless the theme sets `--mari-menu-bg`.
+- Where effects are reduced there is no blur, so a see-through menu background lies on the solid page color.
 - On a phone, some menus open as a sheet from the bottom of the screen, and most of those are solid.
 
 ## Styling floating panels

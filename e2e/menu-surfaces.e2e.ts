@@ -188,13 +188,38 @@ test.describe("menu surfaces @desktop-only", () => {
     });
   });
 
-  test("with reduced effects a menu has no blur and an opaque background", async ({ page }) => {
-    await openWithWindow(page, chatId, "dark");
-    await page.evaluate(() => (document.documentElement.dataset.marinaraReducedEffects = "true"));
-    await eachMenu(page, async (target) => {
-      const { color, blur } = await surface(target);
-      expect(blur).toBe("none");
-      expect(color, "the bottom layer is opaque").toMatch(/^rgb\(/u);
-    });
-  });
+  // Light windows in a dark app, and see-through menus: without blur, both must end up on an opaque background.
+  for (const [look, css, paint] of [
+    ["the app's colors", "", "rgba(20, 20, 20, 0.85)"],
+    [
+      "light windows",
+      ":root { --mari-window-bg: rgb(245 245 245 / 0.8); --mari-window-text: #111111; }",
+      "rgba(245, 245, 245, 0.8)",
+    ],
+    [
+      "see-through menus",
+      ":root { --mari-menu-bg: linear-gradient(rgb(40 62 90 / 0.5), rgb(13 22 36 / 0.5)); }",
+      "90, 0.5)",
+    ],
+  ] as const) {
+    for (const presetColors of [false, true]) {
+      test(`reduced effects put menus on an opaque background: ${look}, Apply preset colors ${presetColors ? "on" : "off"}`, async ({
+        page,
+      }) => {
+        await openWithWindow(page, chatId, "dark", css);
+        await page.evaluate(async (presetColors) => {
+          document.documentElement.dataset.marinaraReducedEffects = "true";
+          const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+          useUIStore.getState().setChatWidgetApplyColors(presetColors);
+        }, presetColors);
+        await eachMenu(page, async (target) => {
+          const { color, image, blur } = await surface(target);
+          expect(blur).toBe("none");
+          expect(color, "the bottom layer is opaque").toMatch(/^rgb\(/u);
+          expect(image, "the theme's paint lies on it").toContain(paint);
+          if (look === "light windows") await expect(target).toHaveCSS("color", "rgb(17, 17, 17)");
+        });
+      });
+    }
+  }
 });

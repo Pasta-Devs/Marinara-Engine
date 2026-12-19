@@ -135,6 +135,12 @@
   );
 }
 
+/* Without blur a menu lies on the opaque page (globals.css, .mari-menu), the solid chooser included. */
+:root[data-chat-widget-apply-colors="true"][data-marinara-reduced-effects="true"] .mari-menu.mari-chat-style-surface {
+  --mari-menu-source: var(--mari-chat-resolved-bg);
+  --mari-rp-preset-bg: var(--mari-menu-paint);
+}
+
 /* Action windows and Game sections use the same chat palette inside their own shell.
    Resolve these aliases on the shell before remapping descendant chrome tokens:
    Default has no widget palette, so remapping on the shell would create cycles.
