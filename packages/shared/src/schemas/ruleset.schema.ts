@@ -16692,7 +16692,21 @@ export interface RulesetCombatDyingSaves {
   instantDeath?: "overflow-at-least-max";
   knockOut?: { blow: "melee"; label?: string; condition?: string };
 }
-const combatDyingSchema: z.ZodType<RulesetCombatDyingSaves, unknown> = z.discriminatedUnion("kind", [
+/** A dying rule kept as one number (Capability API 1.875): a character at 0 carries `track` up by what dropped them,
+ *  makes a flat check each turn that moves it, and dies on reaching `diesAt` less their doomed count. */
+export interface RulesetCombatDyingValue {
+  kind: "value";
+  track: string;
+  wounded?: string;
+  doomed?: string;
+  diesAt: number | RulesetValueRef;
+  down: { normal: number; critical: number };
+  recovery: { dice: { count: 1; sides: number }; dc: number };
+  damageWhileDown: { normal: number; critical: number };
+  condition?: string;
+  movesInitiative?: true;
+}
+const combatDyingSchema: z.ZodType<RulesetCombatDying, unknown> = z.discriminatedUnion("kind", [
   z
     .object({
       kind: z.literal("saves"),
@@ -16728,6 +16742,32 @@ const combatDyingSchema: z.ZodType<RulesetCombatDyingSaves, unknown> = z.discrim
         .object({ blow: z.literal("melee"), label: label.optional(), condition: sheetId.optional() })
         .strict()
         .optional(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("value"),
+      /** The counter a downed character carries, and the two beside it that change how far it may go. */
+      track: sheetId,
+      wounded: sheetId.optional(),
+      doomed: sheetId.optional(),
+      /** Where the counter kills: a number, or a value the sheet works out. */
+      diesAt: z.union([z.number().int().min(1).max(20), rulesetValueRefSchema]),
+      /** How far a blow that drops them puts the counter, and one that was a critical hit. */
+      down: z.object({ normal: z.number().int().min(1).max(10), critical: z.number().int().min(1).max(10) }).strict(),
+      /** The flat check made as each turn of theirs starts. */
+      recovery: z
+        .object({
+          dice: z.object({ count: z.literal(1), sides: z.number().int().min(2).max(1000) }).strict(),
+          dc: z.number().int().min(1).max(100),
+        })
+        .strict(),
+      /** What a blow does to the counter while they are down. */
+      damageWhileDown: z
+        .object({ normal: z.number().int().min(1).max(10), critical: z.number().int().min(1).max(10) })
+        .strict(),
+      condition: sheetId.optional(),
+      movesInitiative: z.literal(true).optional(),
     })
     .strict(),
 ]);
@@ -22123,7 +22163,49 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
       }
     }
 
-    if (combat.dying) {
+    if (combat.dying?.kind === "value") {
+      const dying = combat.dying;
+      // Each is a plain counter the fight sets by number: a wound track is marked with kinds, and a hidden
+      // one reads as nothing at all.
+      const named = (["track", "wounded", "doomed"] as const).flatMap((key) =>
+        dying[key] === undefined ? [] : [[key, dying[key]] as const],
+      );
+      const seen = new Set<string>();
+      // A fight fills the track health is kept on, so a count on it would go up and down with their wounds.
+      const healths = [combat.health, def.battle?.health].flatMap((one) => (one && "track" in one ? [one.track] : []));
+      for (const [key, id] of named) {
+        if (healths.includes(id)) issue(at("dying", key), `"${id}" is the track health is kept on, not a counter`);
+        if (!tracks.has(id)) issue(at("dying", key), `Unknown track "${id}"`);
+        else if (woundTracks.has(id)) issue(at("dying", key), `"${id}" is a wound track, not a counter`);
+        else {
+          const track = sheet.live.tracks.find((entry) => entry.id === id)!;
+          if (track.hideWhen) issue(at("dying", key), `"${id}" is counted by the dying rule, so it cannot be hidden`);
+          // Nothing dying, wounded or doomed is 0, and a death or a recovery puts the count back there.
+          if (track.min !== 0 || (track.default ?? 0) !== 0 || track.startFrom) {
+            issue(at("dying", key), `"${id}" is counted by the dying rule, so its min is 0 and it starts at 0`);
+          }
+        }
+        if (seen.has(id)) issue(at("dying", key), "Dying, wounded and doomed are counted on different tracks");
+        seen.add(id);
+      }
+      if (typeof dying.diesAt !== "number") checkRef(dying.diesAt, at("dying", "diesAt"), derivedIds);
+      // A constant written as a reference is the number it says.
+      const said = (value: number | RulesetValueRef | undefined) => (typeof value === "object" ? value.const : value);
+      const limit = said(dying.diesAt);
+      if (limit !== undefined) {
+        const max = said(sheet.live.tracks.find((entry) => entry.id === dying.track)?.max);
+        if (!Number.isInteger(limit) || limit < 1 || limit > 20) {
+          issue(at("dying", "diesAt"), `Dying kills at a whole number from 1 to 20, not ${limit}`);
+        } else if (typeof max === "number" && limit > max) {
+          issue(at("dying", "diesAt"), `"${dying.track}" tops out at ${max}, short of ${limit}`);
+        }
+      }
+      if (dying.condition !== undefined && !conditions.has(dying.condition)) {
+        issue(at("dying", "condition"), `Unknown condition "${dying.condition}"`);
+      }
+    }
+
+    if (combat.dying?.kind === "saves") {
       const dying = combat.dying;
       for (const key of ["successes", "failures"] as const) {
         if (!tracks.has(dying[key])) issue(at("dying", key), `Unknown track "${dying[key]}"`);
@@ -22545,7 +22627,7 @@ export type RulesetCombatDistance = NonNullable<RulesetCombat["distance"]>;
 /** A distance carried by one column of an attack list, or the same on every row of it. */
 export type RulesetCombatDistanceSource = z.infer<typeof combatDistanceSourceSchema>;
 export type RulesetCombatConcentration = NonNullable<RulesetCombat["concentration"]>;
-export type RulesetCombatDying = RulesetCombatDyingSaves;
+export type RulesetCombatDying = RulesetCombatDyingSaves | RulesetCombatDyingValue;
 export type RulesetCombatThreatTier = NonNullable<RulesetCombat["threat"]>["tiers"][number];
 /** Where a community ruleset was imported from. `url` is null for a file the user picked. */
 export type CommunityRulesetSource = { kind: "repository" | "local"; url: string | null };

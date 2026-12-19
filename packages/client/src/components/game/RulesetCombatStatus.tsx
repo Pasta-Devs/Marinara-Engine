@@ -21,6 +21,7 @@ import { rulesetEffectPhrase } from "./RulesetItemPicker";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { rulesetKindLine } from "./RulesetTurnOrder";
+import { RulesetDyingValue } from "./RulesetDyingValue";
 import { useRulesetLineNarration } from "../../lib/ruleset-combat-narration";
 import { SM_UP_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 
@@ -76,6 +77,8 @@ export function RulesetCombatStatus({
     const combatant = byId.get(id);
     return combatant ? [combatant] : [];
   });
+  const dyingRule = definition.combat?.dying;
+  const dyingSaves = dyingRule?.kind === "saves" ? dyingRule : undefined;
   const budgets = definition.combat?.economy.budgets ?? [];
   const actor = view.actorId ? byId.get(view.actorId) : undefined;
   // Where attacks move initiative, the number is something a player spends, so it is shown.
@@ -254,13 +257,21 @@ export function RulesetCombatStatus({
                         {line}
                       </span>
                     ))}
-                  {deathTrack && (
+                  {deathTrack && "dying" in deathTrack && (
+                    <RulesetDyingValue
+                      track={deathTrack}
+                      names={names}
+                      t={t}
+                      className="mt-0.5 text-[0.65rem] text-[var(--muted-foreground)]"
+                    />
+                  )}
+                  {deathTrack && "successes" in deathTrack && (
                     <span className="mt-0.5 block text-[0.65rem] tabular-nums text-[var(--muted-foreground)]">
                       {t("game.combat.ruleset.status.deathTrack", {
-                        successes: names.track(definition.combat?.dying?.successes ?? ""),
+                        successes: names.track(dyingSaves?.successes ?? ""),
                         successesValue: deathTrack.successes,
                         successesMax: deathTrack.successesMax,
-                        failures: names.track(definition.combat?.dying?.failures ?? ""),
+                        failures: names.track(dyingSaves?.failures ?? ""),
                         failuresValue: deathTrack.failures,
                         failuresMax: deathTrack.failuresMax,
                       })}

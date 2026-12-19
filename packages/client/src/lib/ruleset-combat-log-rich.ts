@@ -161,7 +161,7 @@ export function rulesetRichLogLines(
   const trimmed = (view.events[0]?.seq ?? 1) > 1;
   let round = firstRound?.type !== "round" ? Math.max(1, view.round) : trimmed ? 0 : Math.max(1, firstRound.round - 1);
   let turnOf: string | undefined;
-  const quiet = rulesetQuietEvents(view.events);
+  const quiet = rulesetQuietEvents(view.events, names.dyingValue?.track);
   for (const entry of view.events) {
     // A new round ends the last turn too: its opening line belongs to nobody's turn.
     if (entry.event.type === "round") {

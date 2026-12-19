@@ -11,7 +11,9 @@ import {
   rollRulesetItemGate,
   rulesetCombatRoller,
   rulesetItemUseLine,
+  rulesetSheetDead,
   rulesetSheetItems,
+  settleRulesetSheetDying,
   revealGameInventoryFake,
   useRulesetItemOutsideFight,
   type RulesetItemRecharge,
@@ -418,6 +420,12 @@ export async function restGameRulesetCharacter(
               found.holder,
             )
           : undefined;
+        // Where dying is a value, the dead are not rested back, as by the Game Master's own rest.
+        if (
+          context.definition.combat?.dying?.kind === "value" &&
+          rulesetSheetDead(context.definition, found.card.build, stored[key], held)
+        )
+          throw new RestRefused("dead");
         const rested = applyRulesetSheetOp(
           context.definition,
           found.card.build,
@@ -443,6 +451,12 @@ export async function restGameRulesetCharacter(
           rested.live = (used.live ?? {}) as typeof rested.live;
           rested.now = [rested.now, ...used.now].join("; ");
         }
+        // Where dying is a value, whoever it all brought above 0 is no longer dying.
+        const settled = settleRulesetSheetDying(context.definition, found.card.build, stored[key], rested.live, held, {
+          setsWounded: rested.setsWounded,
+        });
+        rested.live = settled.live;
+        rested.now = [rested.now, ...settled.said].join("; ");
         let recharged: RulesetItemRecharge[] = [];
         const committed = book
           ? await applyGameInventoryChangeHeld(db, chatId, (stacks) => {

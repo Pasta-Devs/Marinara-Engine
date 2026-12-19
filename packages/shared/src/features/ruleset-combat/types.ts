@@ -4,6 +4,7 @@
 // The state is a plain serialisable object on purpose: no Maps, no class instances and no
 // functions, so a later slice can persist a fight as JSON and read it back exactly.
 
+import type { RulesetRecoveryBand } from "./dying-value.js";
 import type {
   RulesetCatalogItem,
   RulesetCatalogMechanics,
@@ -2683,7 +2684,6 @@ export interface RulesetCombatant {
   hover?: true;
   /** Harm its regeneration is stopped by was taken since its last turn started (1.396). */
   regenHeld?: true;
-  /** Down at 0 but not out while it may regenerate (1.396): a troll, until its turn. */
   /** Who dealt them damage last (1.412), for what grants points as a foe drops. */
   harmedBy?: string;
   /** What they have done this fight: the health they took off the other side and gave back to their
@@ -2693,6 +2693,8 @@ export interface RulesetCombatant {
   stirred?: true;
   /** The presence senses already said since they came on (1.444), by condition. */
   presenceSaid?: string[];
+  /** Down at 0 but not out while it may regenerate (1.396): a troll, until its turn. Or dying where dying
+   *  is a value (1.875), for as long as they may. */
   regrowing?: true;
   /** What was left of each condition that came off before it ran out (1.616), by condition: its
    *  rounds then and the round it came off. Wind Walk's cloud, for the way back into it. */
@@ -2769,8 +2771,18 @@ export interface RulesetEncounterState {
   round: number;
   /** Where in `order` the turn is. */
   turn: number;
+  /** The number of the turn being taken, where whoever drops changes place in the order (1.875), so it
+   *  is the same turn wherever its place goes: its place as it began, or past the one before it in the
+   *  round where that is further. */
+  turnId?: number;
   /** Where in `order` a turn put in after another stands (1.320), taken out once it is over. */
   interjected?: number;
+  /** Dying is a value here (1.875), which no check brings anybody back up from: a party with nobody
+   *  standing has lost, whoever is still dying. */
+  dyingIsValue?: true;
+  /** Who dropped to 0 in the turn being taken, in order, where dying is a value (1.875): they make no
+   *  recovery check in it, and as it ends their turns move to just before it where the ruleset says so. */
+  droppedThisTurn?: string[];
   order: string[];
   combatants: RulesetCombatant[];
   /** The events the fight opened with, so a caller printing a log never rebuilds them. */
@@ -4505,6 +4517,24 @@ export type RulesetCombatEvent =
       /** The failures a blow while down cost, with no roll: said whether or not it kills (a death at 2 passed and 1 failed with no blow shown). */
       harmed?: number;
     }
+  /** Dying moved, where the ruleset keeps it as a value (1.875): by dropping to 0, harm while dying, a
+   *  recovery check, being steadied, being healed, or doomed catching up with it. `to` is the number
+   *  reached and `diesAt` the one that kills as it stood then. */
+  | {
+      type: "dyingValue";
+      actorId: string;
+      cause: "down" | "harmed" | "recovery" | "stabilized" | "healed" | "doomed";
+      /** Who did it, where somebody did: the one who steadied them. */
+      sourceId?: string;
+      from: number;
+      to: number;
+      diesAt: number;
+      /** The flat check a recovery made. */
+      roll?: { kept: number; difficulty: number; band: RulesetRecoveryBand };
+      /** How wounded losing dying left them, where that changed. */
+      wounded?: { from: number; to: number };
+      result: "dying" | "stable" | "dead" | "recovered";
+    }
   | { type: "down"; actorId: string; dying: boolean }
   | { type: "defeated"; actorId: string }
   | { type: "revived"; actorId: string; health: number }
@@ -4931,6 +4961,9 @@ export interface RulesetEncounterSummary {
     conditions: string[];
     /** The number each of them that holds one is at (1.860). */
     conditionPoints?: Record<string, number>;
+    /** Where dying is a value (1.875): the number they are at, the one that kills, and wounded and doomed
+     *  above 0. Absent for the dead, who are told as dead. */
+    dyingValue?: { dying: number; diesAt: number; wounded?: number; doomed?: number };
     /** Gone from the fight alive, by a teleport that leaves it (1.279). */
     left?: true;
     /** Called into the fight (a summon) and kept by no sheet: no member of the story's party. */
@@ -5236,6 +5269,8 @@ export interface RulesetCombatZone {
   /** The turn ("round:turn") a wind first reached it, for a fog it disperses only after a while
    *  (1.289); gone once no wind reaches it. */
   blown?: string;
+  /** Whose turn that was, where whoever drops changes place in the order (1.875). */
+  blownIn?: string;
   /** The cells on a wall's chosen side that catch as its `side` says (1.177). */
   sideCells?: RulesetCombatCell[];
   payWith?: string;

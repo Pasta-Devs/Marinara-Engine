@@ -10,6 +10,9 @@
  *   - The Game Master's sheet block says who is dead.
  *   - The sheet context counts away a card whose member left the stored party list, and nobody when
  *     a member of that list cannot be named.
+ *   - Where dying is a value, the sheet's Rest button wakes the dying and refuses the dead, as a rest by
+ *     command does, and settles once what the rest gives back has landed. A companion who is a bestiary
+ *     creature with a sheet stays out of a fight when dead, as any member does.
  */
 import assert from "node:assert/strict";
 
@@ -26,7 +29,8 @@ const { applyGameRulesetSheetTurn, loadGameRulesetSheetContext, renderGameRulese
   await import("../../../packages/server/src/services/game/ruleset-sheet-turn.service.js");
 const { createRulesetFight } =
   await import("../../../packages/server/src/services/game/ruleset-combat-director.service.js");
-const { characterDataSchema } = await import("../../../packages/shared/src/index.js");
+const { characterDataSchema, parseRulesetDefinition, readRulesetLive, rowsFromCatalogEntry, rulesetSheetBuildSchema } =
+  await import("../../../packages/shared/src/index.js");
 
 const db = await getDB();
 try {
@@ -298,6 +302,144 @@ try {
   // And a game with no stored party list counts nobody away.
   await chats.patchMetadata(chat.id, { gamePartyCharacterIds: null });
   assert.equal((await loadGameRulesetSheetContext(db, chat.id))!.away, undefined);
+
+  // ── The sheet's Rest button, where dying is a value ──
+  {
+    const { restGameRulesetCharacter } =
+      await import("../../../packages/server/src/services/game/game-item-use.service.js");
+    const { createGameStateStorage, parseStoredRulesetLive } =
+      await import("../../../packages/server/src/services/storage/game-state.storage.js");
+    const valued = JSON.parse(fiveEText) as Record<string, any>;
+    valued.sheet.live.tracks.push(
+      { id: "dying", label: "Dying", min: 0, max: 4 },
+      { id: "wounded", label: "Wounded", min: 0, max: 3 },
+    );
+    valued.combat.dying = {
+      kind: "value",
+      track: "dying",
+      wounded: "wounded",
+      diesAt: 4,
+      down: { normal: 1, critical: 2 },
+      recovery: { dice: { count: 1, sides: 20 }, dc: 10 },
+      damageWhileDown: { normal: 1, critical: 2 },
+      condition: "unconscious",
+    };
+    // What a short rest offers to give back: health itself, a level a point.
+    valued.sheet.live.pools.find((pool: any) => pool.id === "hp").group = "vital";
+    const mending = {
+      id: "second-breath",
+      label: "Second Breath",
+      rows: [{ list: "features", values: { name: "Second Breath", text: "Up again as a short rest ends." } }],
+      mechanics: {
+        kind: "buff",
+        targets: "self",
+        recovers: { group: "vital", upTo: { const: 5 }, atRest: "short" },
+      },
+    };
+    valued.catalogs.find((catalog: any) => catalog.id === "feats").entries.push(mending);
+    const body = {
+      abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+      fields: { level: 5, hp_max: 20 },
+    };
+    const mended = {
+      ...body,
+      lists: { features: rowsFromCatalogEntry("feats", mending as never).map((row) => row.row) },
+    };
+    await createGameRulesetsStorage(db).put({
+      rulesetId: "local/rest-value",
+      version: 1,
+      sourceKind: "local",
+      definition: JSON.stringify({ ...valued, id: "rest-value" }),
+    });
+    const game = await chats.create({ name: "Rest by value", mode: "game", characterIds: [] });
+    await chats.patchMetadata(game.id, {
+      gameRuleset: { id: "local/rest-value", version: 1, packageId: null, options: {} },
+      gameCharacterCards: [
+        { name: "Aldric" },
+        { name: "Mara" },
+        { name: "Finn", rulesetSheet: { v: 1, build: mended } },
+      ],
+    });
+    const anchor = await chats.createMessage({ chatId: game.id, role: "assistant", content: "Night falls." });
+    await createGameStateStorage(db).create({
+      chatId: game.id,
+      messageId: anchor!.id,
+      swipeIndex: 0,
+      date: null,
+      time: null,
+      location: null,
+      weather: null,
+      temperature: null,
+      presentCharacters: [],
+      recentEvents: [],
+      playerStats: null,
+      personaStats: null,
+      rulesetLive: {
+        aldric: { pools: { hp: { value: 0 } }, tracks: { dying: 4 }, conditions: ["unconscious"] },
+        mara: { pools: { hp: { value: 0 } }, tracks: { dying: 2 }, conditions: ["unconscious"] },
+        finn: { pools: { hp: { value: 0 } }, tracks: { dying: 2 }, conditions: ["unconscious"] },
+      },
+    } as never);
+    const rested = await restGameRulesetCharacter(db, game.id, "Mara", "long");
+    assert.ok(rested.ok, JSON.stringify(rested));
+    // Read back from what was saved.
+    const result = parseRulesetDefinition(valued);
+    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
+    const definition = result.definition;
+    const saved = async (who: string) => {
+      const row = await createGameStateStorage(db).getLatest(game.id);
+      const live = parseStoredRulesetLive(row!.rulesetLive)![who]!;
+      const sheet = readRulesetLive(definition, rulesetSheetBuildSchema.parse(body), live);
+      return {
+        up: sheet.pools.find((one) => one.key === "hp")!.value > 0,
+        dying: sheet.tracks.find((one) => one.id === "dying")!.value,
+        wounded: sheet.tracks.find((one) => one.id === "wounded")!.value,
+        conditions: live.conditions ?? [],
+      };
+    };
+    const awake = { up: true, dying: 0, wounded: 1, conditions: [] };
+    assert.deepEqual(await saved("mara"), awake, "up, no longer dying, wounded and awake");
+    assert.match(rested.now, /Dying 0; Wounded 1; Unconscious off/);
+    const refused = await restGameRulesetCharacter(db, game.id, "Aldric", "long");
+    assert.equal(refused.ok, false);
+    if (!refused.ok) assert.equal(refused.reason, "dead");
+    // What the rest itself does not give back, what they use as it ends may.
+    const breath = [{ name: "Second Breath", recover: [{ pool: "hp", count: 5 }] }];
+    const up = await restGameRulesetCharacter(db, game.id, "Finn", "short", () => 1, undefined, breath);
+    assert.ok(up.ok, JSON.stringify(up));
+    assert.deepEqual(await saved("finn"), awake, "woken by it");
+
+    // A companion who is a bestiary creature with a sheet of its own.
+    const twin = { id: "twin", label: "Twin", creature: { sheet: rulesetSheetBuildSchema.parse(body), actions: [] } };
+    const beside = (dying: number, under = definition) =>
+      createRulesetFight({
+        definition: under,
+        seed: 3,
+        party: ["Mara", "Twin"].map((name) => ({ id: name.toLowerCase(), name })),
+        enemies: [{ id: "bandit", name: "Bandit", tier: "cr_1_4" }],
+        cards: [
+          { name: "Mara", rulesetSheet: { v: 1, build: rulesetSheetBuildSchema.parse(body) } },
+          { name: "Twin", rulesetCreature: { catalogId: "beasts", entryId: "twin" } },
+        ],
+        playerName: "Mara",
+        live: { twin: { pools: { hp: { value: 0 } }, tracks: { dying } } },
+        partyCatalogs: {},
+        bestiary: { beasts: [twin] },
+      } as never);
+    const lying = beside(2);
+    assert.ok(lying.ok, lying.ok ? "" : lying.error);
+    assert.ok(lying.fight.encounter.combatants.find((one) => one.id === "twin")!.down, "dying, she is there");
+    // Hers is the first turn, so it starts with the check the dying make.
+    const checked = lying.fight.events.flatMap(({ event }) => (event.type === "dyingValue" ? [event] : []));
+    assert.deepEqual(
+      checked.map((event) => [event.actorId, event.cause, event.from]),
+      [["twin", "recovery", 2]],
+    );
+    const gone = beside(4);
+    assert.ok(gone.ok, gone.ok ? "" : gone.error);
+    assert.ok(!gone.fight.encounter.combatants.some((one) => one.id === "twin"));
+    assert.ok(gone.fight.adjustments.includes("Twin is dead and stays out of the fight."));
+  }
 
   console.log("A party command passes by the dead and those taken out of the party.");
 } finally {

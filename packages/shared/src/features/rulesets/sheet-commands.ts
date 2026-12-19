@@ -43,8 +43,11 @@ import {
   rulesetRecoveriesOfGroup,
   rulesetRestOnlyPool,
   readRulesetLive,
+  rulesetTrackMoved,
+  rulesetTrackNamed,
 } from "./live-state.js";
 import { rulesetSheetDead } from "./combat-bridge.js";
+import { rulesetDyingTally, settleRulesetSheetDying, type RulesetDyingTally } from "./sheet-dying.js";
 import { applyRulesetPrepare, rulesetPreparableEntry } from "./prepare.js";
 import type { RulesetBuilderState } from "./sheet-builder.js";
 
@@ -453,7 +456,8 @@ export function applySheetCommandTags(
   // hero to 1 of 38), and a condition taken off (her Unconscious and Prone).
   // Nor are their dying saves wiped (a "Death save failures" set to 0 brought Mara
   // Thorne back dying in the next fight).
-  const failures = ctx.definition.combat?.dying?.failures;
+  const dyingRule = ctx.definition.combat?.dying;
+  const failures = dyingRule?.kind === "saves" ? dyingRule.failures : undefined;
   const failuresLabel = ctx.definition.sheet.live.tracks.find((track) => track.id === failures)?.label;
   const healthOf = ctx.definition.combat?.health;
   const healthPoolOf = healthOf && "pool" in healthOf ? healthOf.pool : undefined;
@@ -466,6 +470,17 @@ export function applySheetCommandTags(
     op.op === "track" &&
     failures !== undefined &&
     (plain(op.track) === plain(failures) || (!!failuresLabel && plain(op.track) === plain(failuresLabel)));
+  const dyingValue = dyingRule?.kind === "value" ? dyingRule : undefined;
+  const namesTrack = (card: SheetCommandCard, op: RulesetSheetOp, id: string | undefined) =>
+    op.op === "track" &&
+    id !== undefined &&
+    rulesetTrackNamed(
+      readRulesetLive(ctx.definition, card.build, live[normalizeCharacterLookupName(card.name)], card.items).tracks,
+      op.track,
+    )?.id === id;
+  /** A pool left out is health's, where the ruleset keeps health in a pool. */
+  const withHealthPool = (op: RulesetSheetOp): RulesetSheetOp =>
+    "pool" in op && !op.pool && healthPoolOf !== undefined ? { ...op, pool: healthPoolOf } : op;
   const healsHealth = (card: SheetCommandCard, op: RulesetSheetOp) =>
     (op.op === "restore" || op.op === "temp") &&
     healthPoolOf !== undefined &&
@@ -481,7 +496,19 @@ export function applySheetCommandTags(
   // Nor are conditions put on them (laptop 0706 Party B: Restrained set on a dead Lyra): the dead are
   // past them, and a revival that takes Unconscious or Prone off is the one change that reaches them.
   const raisesDead = (card: SheetCommandCard, op: RulesetSheetOp) =>
-    op.op === "rest" || op.op === "condition" || wipesFailures(op) || healsHealth(card, op);
+    op.op === "rest" ||
+    op.op === "condition" ||
+    wipesFailures(op) ||
+    namesTrack(card, op, dyingValue?.track) ||
+    namesTrack(card, op, dyingValue?.doomed) ||
+    healsHealth(card, op);
+  // Where dying is a value it is moved by hand, so only all of it cleared is a revival's clearing.
+  const clearsDying = (card: SheetCommandCard, op: RulesetSheetOp) => {
+    if (op.op !== "track" || !dyingValue || !namesTrack(card, op, dyingValue.track)) return wipesFailures(op);
+    const now = trackOf(card, live[normalizeCharacterLookupName(card.name)], dyingValue.track);
+    const landed = now && rulesetTrackMoved(now, op);
+    return !!landed?.ok && landed.value <= 0;
+  };
 
   // The dying rule's counts outside a fight (a hero stabilised in the
   // story stayed dying and rolled death saves again in the next fight, and the Game Master wrote two
@@ -491,7 +518,7 @@ export function applySheetCommandTags(
   // is: both counts go back and they stay stable, which the next fight reads, until their health
   // comes back or they are hurt again.
   const dying = ctx.definition.combat?.dying;
-  const successes = dying?.successes;
+  const successes = dying?.kind === "saves" ? dying.successes : undefined;
   const successesLabel = ctx.definition.sheet.live.tracks.find((track) => track.id === successes)?.label;
   const namesSuccesses = (op: RulesetSheetOp) =>
     op.op === "track" &&
@@ -525,10 +552,55 @@ export function applySheetCommandTags(
     const to = op.to ?? now + (op.by ?? 0);
     return to > now;
   };
+  /** What this reply has raised of each character's dying and wounded, and who was dead as it began. */
+  const dyingTallies = new Map<string, RulesetDyingTally>();
+  const deadBefore = new Set(
+    dyingValue ? cards.filter(deadOnSheet).map((card) => normalizeCharacterLookupName(card.name)) : [],
+  );
+  /** What a dying kept as a value makes of a command just applied. */
+  const settleDyingValue = (
+    card: SheetCommandCard,
+    op: RulesetSheetOp,
+    before: unknown,
+    result: RulesetSheetOpResult,
+  ): RulesetSheetOpResult => {
+    const key = normalizeCharacterLookupName(card.name);
+    if (!result.ok) return result;
+    // What is stored rather than what came back, which a use that cost nothing leaves empty. A sheet at
+    // its defaults stores nothing.
+    const after = live[key] ?? {};
+    const tally = dyingTallies.get(key) ?? rulesetDyingTally();
+    dyingTallies.set(key, tally);
+    const track = namesTrack(card, op, dyingValue?.track)
+      ? "dying"
+      : namesTrack(card, op, dyingValue?.wounded)
+        ? "wounded"
+        : undefined;
+    const settled = settleRulesetSheetDying(ctx.definition, card.build, before, after, card.items, {
+      blows: hurtsHealth(card, op) ? 1 : result.harmed,
+      raises: revived.has(key) && raisesDead(card, op),
+      setsWounded: result.setsWounded,
+      ...(op.op === "track" && track ? { byHand: { track, to: op.to, by: op.by, upTo: op.upTo } } : {}),
+      wasDead: deadBefore.has(key),
+      tally,
+    });
+    if ((healthAt(card, settled.live) ?? 0) > 0) deadBefore.delete(key);
+    if (settled.live === after) return result;
+    store(key, settled.live);
+    // A number written by hand that the rule then set right is not said: only where it stands is.
+    const moved = track && dyingValue![track === "dying" ? "track" : "wounded"]!;
+    const corrected = !!moved && trackOf(card, after, moved)?.value !== trackOf(card, settled.live, moved)?.value;
+    return {
+      ...result,
+      live: settled.live,
+      now: [...(corrected ? [] : [result.now]), ...settled.said].join("; "),
+    };
+  };
   /** What the dying rule makes of a command just applied: the failures a blow while down marks, the
    *  stable the full successes make, and stable lost again. */
   const settleDying = (card: SheetCommandCard, op: RulesetSheetOp, before: unknown, result: RulesetSheetOpResult) => {
-    if (!result.ok || !dying || dying.kind !== "saves") return result;
+    if (dying?.kind === "value") return settleDyingValue(card, op, before, result);
+    if (!result.ok || !dying) return result;
     let state = result.live;
     const said: string[] = [];
     const at = (track: string, value: number) => {
@@ -586,21 +658,41 @@ export function applySheetCommandTags(
   {
     const wiped = new Set<string>();
     const healed = new Set<string>();
-    for (const match of content.matchAll(createSheetCommandTagRegex())) {
+    /** Sheets with the conditions the reply has taken off by then, for trying a heal on. */
+    const tried = new Map<string, unknown>();
+    // A command past what one reply may hold is refused, so it raises nobody and rests nobody.
+    for (const match of [...content.matchAll(createSheetCommandTagRegex())].slice(0, MAX_SHEET_COMMANDS)) {
       const parsed = parseSheetCommandTagBody(match[1] ?? "");
       if (!parsed.op || parsed.sheet !== undefined) continue;
-      if (parsed.op.op === "use") castsToo = true;
+      const op = withHealthPool(parsed.op);
+      if (op.op === "use") castsToo = true;
       const targets = findTargets(parsed.who);
       if ("refusal" in targets) continue;
-      const op = parsed.op;
       const wanted = op.op === "rest" ? op.rest.trim().toLowerCase() : undefined;
       const rest = wanted
         ? ctx.definition.rests.find((one) => one.id === wanted || one.label.trim().toLowerCase() === wanted)
         : undefined;
       for (const card of targets.cards) {
         const key = normalizeCharacterLookupName(card.name);
-        if (wipesFailures(op)) wiped.add(key);
-        if (op.op === "restore" && healsHealth(card, op)) healed.add(key);
+        const tries = () =>
+          applyRulesetSheetOp(
+            ctx.definition,
+            card.build,
+            tried.has(key) ? tried.get(key) : live[key],
+            op,
+            undefined,
+            card.items,
+          );
+        if (clearsDying(card, op)) wiped.add(key);
+        if (dyingValue && op.op === "condition" && !op.active) {
+          const off = tries();
+          if (off.ok) tried.set(key, off.live);
+        }
+        // Where dying is a value, a heal that will be refused or gives nothing back raises nobody.
+        if (op.op === "restore" && healsHealth(card, op)) {
+          const result = dyingValue ? tries() : undefined;
+          if (!result || (result.ok && (healthAt(card, result.live) ?? 0) > 0)) healed.add(key);
+        }
         if (rest && !restedAlready(key, rest.id))
           restsTaken.set(key, new Set([...(restsTaken.get(key) ?? []), rest.id]));
       }
@@ -692,12 +784,9 @@ export function applySheetCommandTags(
     if ("refusal" in targets) return record(named, { ok: false, reason: targets.refusal });
     if (numbered && parsed.badValue !== undefined) return record(named, { ok: false, reason: "bad-amount" });
 
-    // A pool left out is health's, where the ruleset keeps health in a pool.
-    const health = ctx.definition.combat?.health;
-    const healthPool = health && "pool" in health ? health.pool : undefined;
-    if ("pool" in parsed.op && !parsed.op.pool && !healthPool)
+    if ("pool" in parsed.op && !parsed.op.pool && !healthPoolOf)
       return record(named, { ok: false, reason: "unknown-pool" });
-    const op = "pool" in parsed.op && !parsed.op.pool ? { ...parsed.op, pool: healthPool! } : parsed.op;
+    const op = withHealthPool(parsed.op);
     // The saved reply says which pool it was.
     parsed.op = op;
     // Damage or a spend whose `now` is what the sheet already reads was already paid: by the fight

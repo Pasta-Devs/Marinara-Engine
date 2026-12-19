@@ -129,6 +129,7 @@ import {
   keepHeldGroundPending,
   pendingRelease,
   rollStoryOwingWith,
+  settlePendingReleaseWith,
 } from "../game/story-held-ground.service.js";
 import { gameStorySpends } from "../game/story-item-uses.service.js";
 import {
@@ -2481,17 +2482,7 @@ export function createGenerationRunner(
                 const left = pendingRelease(chatMeta);
                 if (left && unfinished !== "unknown" && left.fight !== unfinished) {
                   const { fight: _fight, ...owed } = left;
-                  const rolled = owed.owing
-                    ? rollStoryOwingWith(await owingSheets(), chatMeta, { ...turn, released: owed })
-                    : turn;
-                  turn = {
-                    ...rolled,
-                    released: turn.released,
-                    tells: [
-                      ...rolled.tells,
-                      `${owed.label ?? "Held Ground"} was let go as the fight on it ended, so what came due is settled now.`,
-                    ],
-                  };
+                  turn = settlePendingReleaseWith(owed.owing ? await owingSheets() : null, chatMeta, turn, owed);
                   await dropHeldGroundPending(db, input.chatId);
                 }
                 if (released) {

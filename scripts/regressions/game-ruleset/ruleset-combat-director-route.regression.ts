@@ -8,6 +8,9 @@
  *     with a stable `code` when the rules refuse it.
  *   - The party's live sheet state is written where the sheet reads it after every accepted step,
  *     and rides back on the response so the client's store needs no refetch.
+ *   - So it is as the fight starts, where the first turn's recovery check changed a sheet; a start that
+ *     changed none writes none, one that could not be saved leaves them alone, and reopening it writes
+ *     nothing.
  *   - A classic fight in a game with no ruleset behaves exactly as it did before this style existed.
  *   - The boss window asks the Game Master for one candidate id, and a good id, a bad id and
  *     garbage all leave the fight resolvable.
@@ -41,6 +44,7 @@ const { createGameRulesetsStorage } =
   await import("../../../packages/server/src/services/storage/game-rulesets.storage.js");
 const { createGameEngineStateStorage } =
   await import("../../../packages/server/src/services/storage/game-engine-state.storage.js");
+const { gameEngineState } = await import("../../../packages/server/src/db/schema/index.js");
 const { combatDirectorRoutes } = await import("../../../packages/server/src/routes/combat-director.routes.js");
 const { COMBAT_DIRECTOR_NAMESPACE } =
   await import("../../../packages/server/src/services/game/combat-director-session.js");
@@ -1441,6 +1445,116 @@ try {
       assert.equal(health.value, health.max, `${id} is a fresh one`);
     }
     assert.ok(!grouped.ruleset!.adjustments.some((line) => line.includes("the same one the party met before")));
+  }
+
+  // ── Dying kept as a value: what beginning the fight did to a sheet is written as it starts ──
+  {
+    const valued = JSON.parse(fixtureText) as Record<string, any>;
+    valued.id = "5e-dying-value";
+    for (const id of ["dying", "wounded"]) valued.sheet.live.tracks.push({ id, label: id, min: 0, max: 4 });
+    valued.combat.dying = {
+      kind: "value",
+      track: "dying",
+      wounded: "wounded",
+      diesAt: 4,
+      down: { normal: 1, critical: 2 },
+      recovery: { dice: { count: 1, sides: 20 }, dc: 10 },
+      damageWhileDown: { normal: 1, critical: 2 },
+      condition: "unconscious",
+    };
+    await createGameRulesetsStorage(db).put({
+      rulesetId: "local/5e-dying-value",
+      version: 1,
+      sourceKind: "local",
+      definition: JSON.stringify(valued),
+    });
+    const read = parseRulesetDefinition(valued);
+    assert.ok(read.ok, read.ok ? "" : read.issues.join("; "));
+    const dyingOf = (live: unknown) => {
+      const { tracks } = readRulesetLive(read.definition, fighterBuild, live);
+      return tracks.find((one) => one.id === "dying")!.value;
+    };
+    const random = Math.random;
+    const seeded = (seed: number, payload: unknown) => {
+      // The fight's seed, so which of them goes first is the same on every run.
+      Math.random = () => seed / 100;
+      return post("/combat/start", payload).finally(() => (Math.random = random));
+    };
+    /** A start with Brenna down beside Corwin, on a seed that gives her the first turn, or does not. */
+    const open = async (more: { positioned?: true; rulesetId?: string; dying?: number; first: boolean }) => {
+      for (let seed = 1; seed < 60; seed++) {
+        const game = await newGame({ ruleset: true, rulesetId: more.rulesetId ?? "local/5e-dying-value" });
+        // Played by the Engine, so on a board there is nobody for the player to set down.
+        await chats.patchMetadata(game.chat.id, { combatControllers: { brenna: "ai", corwin: "ai" } });
+        const tracks = more.rulesetId ? {} : { dying: more.dying ?? 2 };
+        const sheets = { brenna: { pools: { hp: { value: 0 } }, tracks, conditions: ["unconscious"] } };
+        await states.updateLatest(game.chat.id, { rulesetLive: sheets });
+        const payload = {
+          chatId: game.chat.id,
+          anchor: game.anchor.id,
+          style: "ruleset",
+          ...(more.positioned ? { positioned: true } : {}),
+          party: [unit("brenna", "Brenna", "player"), unit("corwin", "Corwin", "player")],
+          enemies: [{ ...unit("lurker", "Thorn Lurker", "enemy"), creature: "creatures/thorn-lurker" }],
+        };
+        const before = await storedLive(game.chat.id);
+        const answer = await seeded(seed, payload);
+        assert.equal(answer.statusCode, 200, answer.body);
+        const { session, rulesetLive } = answer.json() as { session: DirectedCombatView; rulesetLive?: any };
+        assert.equal(session.ruleset!.deploy, undefined, "nobody is set down");
+        const told = session.ruleset!.events.map(({ event }) => event);
+        const turn = told.find((event) => event.type === "turn");
+        if ((turn?.type === "turn" && turn.actorId === "brenna") !== more.first) continue;
+        return { game, payload, seed, before, session, rulesetLive, after: await storedLive(game.chat.id) };
+      }
+      assert.fail("no seed gave the first turn as asked");
+    };
+    for (const positioned of [undefined, true] as const) {
+      const begun = await open({ first: true, ...(positioned ? { positioned } : {}) });
+      const brenna = begun.session.ruleset!.combatants.find((one) => one.id === "brenna")!;
+      const checks = begun.session.ruleset!.events.filter(({ event }) => event.type === "dyingValue");
+      assert.equal(checks.length, 1, "her check was made");
+      const stands = (checks[0]!.event as { to: number }).to;
+      assert.notEqual(stands, 2);
+      assert.equal(dyingOf(begun.after!.brenna), stands, "the stored sheet is where the fight has her");
+      assert.equal(brenna.defeated === true, stands >= 4);
+      assert.deepEqual(begun.rulesetLive, begun.after, "and the answer carries it");
+      // Reopened, it is the same fight, and nothing is written again.
+      const edited = { ...begun.after, brenna: { ...(begun.after!.brenna as object), tracks: { dying: 1 } } };
+      await states.updateLatest(begun.game.chat.id, { rulesetLive: edited as never });
+      const again = await post("/combat/start", begun.payload);
+      assert.equal(again.json().rulesetLive, undefined);
+      assert.deepEqual(again.json().session, begun.session);
+      assert.deepEqual(await storedLive(begun.game.chat.id), edited);
+
+      // A start that could not be saved leaves the sheets as they were, and no fight.
+      const failing = await newGame({ ruleset: true, rulesetId: "local/5e-dying-value" });
+      await chats.patchMetadata(failing.chat.id, { combatControllers: { brenna: "ai", corwin: "ai" } });
+      await states.updateLatest(failing.chat.id, { rulesetLive: begun.before as never });
+      const insert = db.insert;
+      let refused = 0;
+      (db as any).insert = function (table: unknown) {
+        if (table !== gameEngineState) return insert.call(this, table as never);
+        refused++;
+        throw new Error("The fight could not be saved.");
+      };
+      const lost = await seeded(begun.seed, {
+        ...begun.payload,
+        chatId: failing.chat.id,
+        anchor: failing.anchor.id,
+      }).finally(() => ((db as any).insert = insert));
+      assert.equal(refused, 1);
+      assert.equal(lost.statusCode, 400);
+      assert.deepEqual(await storedLive(failing.chat.id), begun.before);
+      const query = `chatId=${failing.chat.id}&anchor=${failing.anchor.id}`;
+      assert.equal((await app.inject({ method: "GET", url: `/combat/state?${query}` })).statusCode, 404);
+    }
+    // A start that changes no sheet writes none: another's turn, and dying counted in saves.
+    const quiet = [await open({ first: false }), await open({ first: true, rulesetId: RULESET_ID })];
+    for (const { before, after, rulesetLive } of quiet) {
+      assert.equal(rulesetLive, undefined);
+      assert.deepEqual(after, before);
+    }
   }
 
   console.log(

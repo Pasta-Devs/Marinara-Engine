@@ -127,6 +127,7 @@ import {
   rulesetConditionEconomy,
   rulesetIsAttack,
   rulesetOnOwnTurn,
+  rulesetTurnStamp,
   rulesetAttackNamed,
   rulesetItemMatches,
   rulesetAbilityScore,
@@ -1593,7 +1594,7 @@ function defenseModifierReaches(
   return (
     // Only against an attacker that has hit them already this turn (1.430): Multiattack Defense.
     (!modifier.afterHitBy ||
-      (!!attacker && target.hitBy?.at === `${state.round}:${state.turn}` && target.hitBy.ids.includes(attacker.id))) &&
+      (!!attacker && target.hitBy?.at === rulesetTurnStamp(state) && target.hitBy.ids.includes(attacker.id))) &&
     // Only against one kind of attack (1.509): Arrow-Catching Shield's ranged ones.
     (!modifier.blow || (!!attacker && !!action && rulesetBlowKind(state, attacker, target, action) === modifier.blow))
   );
@@ -4066,7 +4067,7 @@ export function rulesetOncePerTurnLeft(
   entry: RulesetConditionModifier,
 ): boolean {
   if (!rulesetOnOwnTurn(state, holder)) return false;
-  const at = `${state.round}:${state.turn}`;
+  const at = rulesetTurnStamp(state);
   return holder.oncePerTurn?.at !== at || !holder.oncePerTurn.keys.includes(rulesetOnceKey(entry));
 }
 
@@ -6383,7 +6384,7 @@ export function rulesetUncompelledOptions(
     // One moved on a check is moved by anybody near, its caster too, below.
     if (!move || move.check || (actor.budgets[move.budget] ?? 0) < 1) continue;
     // Rammed into somebody, it has stopped for the turn (1.175).
-    if (zone.rammed === `${state.round}:${state.turn}`) continue;
+    if (zone.rammed === rulesetTurnStamp(state)) continue;
     const cells = rulesetZoneMoveCells(state, zone, move.distance);
     if (cells.length === 0) continue;
     options.push({

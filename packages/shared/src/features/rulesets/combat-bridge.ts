@@ -31,6 +31,7 @@ import {
   type RulesetSheetOp,
   type RulesetSheetRefusal,
 } from "./live-state.js";
+import { readRulesetSheetDying } from "./sheet-dying.js";
 import { clamp } from "../../utils/clamp.js";
 
 /** What a party combatant takes from the sheet at the start of a battle. `attack`, `defense`,
@@ -173,15 +174,17 @@ export function rulesetHealthWords(definition: RulesetDefinition): string[] {
   return label ? [label] : [];
 }
 
-/** Whether a sheet is dead by the ruleset's dying saves: every failure it allows marked. False for a
- *  ruleset with none. */
+/** Whether a sheet is dead by the ruleset's dying rule: every failure it allows marked, or a dying kept as
+ *  a value at its limit. False for a ruleset with none. */
 export function rulesetSheetDead(
   definition: RulesetDefinition,
   build: RulesetSheetBuild,
   storedLive: unknown,
   items?: ReadonlyArray<RulesetSheetItem>,
 ): boolean {
-  const failures = definition.combat?.dying?.failures;
+  const dying = definition.combat?.dying;
+  if (dying?.kind === "value") return !!readRulesetSheetDying(definition, build, storedLive, items)?.dead;
+  const failures = dying?.failures;
   if (!failures) return false;
   const track = readRulesetLive(definition, build, storedLive, items).tracks.find((entry) => entry.id === failures);
   return !!track && track.max > 0 && track.value >= track.max;
