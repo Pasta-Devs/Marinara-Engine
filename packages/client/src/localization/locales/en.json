@@ -8575,6 +8575,7 @@
   "settings.application.language.refresh": "Refresh language pack",
   "settings.application.title": "App Behavior",
   "settings.backgroundPicker.chooseFromLibrary": "Choose from library",
+  "settings.backgroundPicker.randomBackground": "Random background",
   "settings.backgroundPicker.resetToDefault": "Reset to default",
   "settings.colors.chatChrome": "Chat interface text color",
   "settings.colors.chatChromeHelp": "Colors text in trackers, folder labels, settings and chat windows. Buttons and active icons use the accent color. Text that needs a solid color uses a fallback.",

@@ -6,6 +6,7 @@ import {
   ArrowUpDown,
   Check,
   ChevronRight,
+  Dices,
   RotateCcw,
   Folder,
   FolderInput,
@@ -501,6 +502,10 @@ export function BackgroundPicker({
     onSettled: () => qc.invalidateQueries({ queryKey: backgroundKeys.all }),
   });
 
+  const canRandomize = useMemo(() => {
+    return backgrounds.some((b) => b.url !== selected);
+  }, [backgrounds, selected]);
+
   const allTags = useMemo(() => {
     const values = new Set<string>();
     for (const background of backgrounds) {
@@ -589,6 +594,14 @@ export function BackgroundPicker({
     }),
     [allCharacterBackgrounds.length, backgrounds, hasChat, ownerBackgrounds.length],
   );
+
+  const handleRandomBackground = useCallback(() => {
+    const otherBackgrounds = backgrounds.filter((b) => b.url !== selected);
+    if (otherBackgrounds.length > 0) {
+      const randomIndex = Math.floor(Math.random() * otherBackgrounds.length);
+      onSelect(otherBackgrounds[randomIndex].url);
+    }
+  }, [backgrounds, selected, onSelect]);
 
   /**
    * Selecting a background closes the library shortly after, which is a race against any control
@@ -1359,6 +1372,16 @@ export function BackgroundPicker({
               </span>
               <ChevronRight size="0.875rem" className="shrink-0 text-[var(--muted-foreground)]" aria-hidden="true" />
             </button>
+            {canRandomize && (
+              <IconButton
+                onClick={handleRandomBackground}
+                size="icon"
+                className="!min-h-11 !min-w-11 shrink-0"
+                label={localizeUi("settings.backgroundPicker.randomBackground")}
+              >
+                <Dices size="0.875rem" aria-hidden="true" />
+              </IconButton>
+            )}
             {selected && (
               <IconButton
                 onClick={() => onSelect(null)}
