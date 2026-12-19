@@ -947,3 +947,12 @@ These are translation choices, not a new native-reader review.
 ## Menus in the theme guide (#11166)
 
 - `appearance/custom-css-themes.md`: *see-through* is **translúcido** and *solid* (not see-through) **opaco**, never **sólido**, which in this guide is a color that isn't a gradient. The three **Use widget … in chat** switches (were **Apply preset …**) are glossed *(usar a fonte / a forma / as cores do widget no chat)*.
+
+## The linked chat choice (#11192)
+
+Terms in `chats/connected-chats.md`:
+
+- Glosses: **The Conversation is** (a Conversation é), **Out of character** (fora do personagem), **Part of the story** (parte da história), **Roleplay counts as time together** (o Roleplay conta como tempo juntos), **Game counts as time together** (o Game conta como tempo juntos).
+- *Out of character* (OOC) is **fora do personagem** everywhere in this file, also in the gloss of the label.
+
+These are translation choices, not a new native-reader review.

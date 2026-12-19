@@ -1,6 +1,6 @@
 # Conectar uma Conversation a um Roleplay ou Game
 
-Ligue um chat de Conversation a um chat de Roleplay ou Game para que os dois compartilhem contexto. Com um Roleplay, você escolhe o que a Conversation é: um lugar para falar da história fora do personagem (OOC, out-of-character), ou as suas mensagens de texto com os personagens dentro dela.
+Ligue um chat de Conversation a um chat de Roleplay ou Game para que os dois compartilhem contexto. Com um Roleplay, você escolhe o que a Conversation é: um lugar para falar da história fora do personagem (OOC, out-of-character), ou as suas mensagens de texto com os personagens dentro da história.
 
 A seção **Connected Chats** (chats conectados) de **Chat Settings** (configurações do chat) reúne dois recursos diferentes. Uma ligação de **Connected Chats** é um para um, e você a cria manualmente. **Cross-Chat Awareness** (consciência entre chats) é um botão liga/desliga que funciona por conta própria e deixa um personagem lembrar os outros chats de Conversation dele.
 
@@ -34,24 +34,24 @@ Abra **Chat Settings → Connected Chats** e clique no botão de desfazer a liga
 
 ## Fora do personagem ou parte da história
 
-Abaixo do chat ligado, **Connected Chats** pergunta o que a Conversation é (**The Conversation is**, ou seja, A Conversation é). A escolha é a mesma nas configurações dos dois chats, então você pode mudá-la em qualquer um deles:
+Abaixo do chat ligado, **Connected Chats** mostra a opção **The Conversation is** (a Conversation é). A escolha é a mesma nas configurações dos dois chats, então você pode mudá-la em qualquer um deles:
 
-- **Out of character** (Fora do personagem): você fala do roleplay de fora. A história e a Conversation ficam separadas: o que você escreve ali não faz parte da história, e as mensagens entre você e um personagem vão para chats privados. Uma ligação nova começa assim.
-- **Part of the story** (Parte da história): você e os personagens trocam mensagens de texto na Conversation, dentro do roleplay. Veja [Quando a ligação faz parte da história](#when-the-link-is-part-of-the-story).
+- **Out of character** (fora do personagem): você fala sobre o roleplay pelo lado de fora. A história e a Conversation ficam separadas: o que você escreve ali não faz parte da história, e as mensagens entre você e um personagem vão para chats privados. Uma ligação nova começa assim.
+- **Part of the story** (parte da história): você e os personagens trocam mensagens de texto na Conversation, dentro do roleplay. Veja [Quando a ligação faz parte da história](#when-the-link-is-part-of-the-story).
 
 Você pode mudar a qualquer momento. O que foi dito enquanto a Conversation estava fora do personagem continua fora da história depois da troca.
 
-Algumas ligações começam de outro jeito ou não têm escolha:
+Algumas ligações começam de outro jeito ou não permitem escolher:
 
-- Ligar um chat privado ao Roleplay que o abriu o mantém como parte da história, porque ele já era.
-- Ligações anteriores a esta escolha continuam funcionando como antes: parte da história se **Follow roleplay time** (acompanhar o tempo do Roleplay) ou **Allow character DMs** estava ativado, fora do personagem se não. Se uma ligação assim está agora fora do personagem, as mensagens da história deixam de chegar a ela.
-- Uma ligação com um Game não tem escolha, e uma cena em andamento também não.
+- Um chat privado ligado ao Roleplay que o abriu continua sendo parte da história, porque já fazia parte dela.
+- Ligações anteriores a esta escolha continuam funcionando como antes: parte da história se **Follow roleplay time** (acompanhar o tempo do Roleplay) ou **Allow character DMs** estava ativado, e fora do personagem caso contrário. Se uma ligação assim está agora fora do personagem, as mensagens da história deixam de chegar a ela.
+- Uma ligação com um Game não permite escolher, e uma cena em andamento também não.
 
 <a id="count-the-roleplay-as-time-together"></a>
 
 ## Contar o Roleplay como tempo juntos
 
-**Roleplay counts as time together** (o Roleplay conta como tempo juntos) é um botão liga/desliga na seção **Connected Chats** de uma Conversation ligada a um Roleplay. Com um Game, chama-se **Game counts as time together** (o Game conta como tempo juntos). Um chat privado que um Roleplay abriu também o mostra, e então conta esse Roleplay. Vem desativado por padrão e antigamente se chamava **Follow roleplay time**.
+**Roleplay counts as time together** (o Roleplay conta como tempo juntos) é um botão liga/desliga na seção **Connected Chats** de uma Conversation ligada a um Roleplay. Com um Game, chama-se **Game counts as time together** (o Game conta como tempo juntos). Um chat privado que um Roleplay abriu também o mostra, e então conta esse Roleplay. Vem desativado por padrão e antes se chamava **Follow roleplay time**.
 
 Quando ele está ativado, o seu tempo com os personagens do chat ligado conta como tempo com eles na Conversation:
 
@@ -59,13 +59,13 @@ Quando ele está ativado, o seu tempo com os personagens do chat ligado conta co
 - As mensagens autônomas deixam de dizer aos personagens que você ficou em silêncio ou ausente.
 - **Last contact** no card de presença conta as mensagens dos personagens no chat ligado.
 
-Ele funciona do mesmo jeito, esteja a Conversation fora do personagem ou seja parte da história.
+Ele funciona do mesmo jeito, quer a Conversation esteja fora do personagem, quer faça parte da história.
 
 <a id="when-the-link-is-part-of-the-story"></a>
 
 ## Quando a ligação faz parte da história
 
-A Conversation passa a ser mensagens de texto entre você e os personagens da história, e não um chat sobre a história visto de fora:
+Nesse caso, a Conversation é uma troca de mensagens de texto entre você e os personagens da história, e não uma conversa de fora sobre a história:
 
 - O Roleplay recebe o que a Conversation passa adiante como mensagens de texto que os personagens conhecem, e não como notas fora do personagem.
 - O Roleplay deixa de oferecer a tag `<ooc>` aos personagens dele.
