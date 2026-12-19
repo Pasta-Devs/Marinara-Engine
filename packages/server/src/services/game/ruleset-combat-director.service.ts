@@ -180,6 +180,7 @@ import {
   rulesetSheetBuildsByName,
   rulesetSheetDead,
   rulesetCardCreaturesByName,
+  rulesetCreatureBlock,
   readProposedRulesetSheet,
   rulesetCanPaySheetEntry,
   rulesetProposedSheetWithEntries,
@@ -940,6 +941,15 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     // A member who is a bestiary creature (a copy of one, 5e's Simulacrum) fights as that creature.
     const creature = build ? undefined : creatures.get(key);
     if (creature) {
+      // One with a sheet may lie dead by it, as a member of their own sheet does, where dying is a value.
+      const sheet =
+        combat.dying?.kind === "value"
+          ? rulesetCreatureBlock(definition, findRulesetCreatureEntry(input.bestiary, creature))?.sheet
+          : undefined;
+      if (sheet && rulesetSheetDead(definition, sheet, input.live?.[key])) {
+        adjustments.push(`${member.name} is dead and stays out of the fight.`);
+        continue;
+      }
       combatants.push({ id: member.id, name: member.name, side: "party", creature, live: input.live?.[key] ?? {} });
       continue;
     }

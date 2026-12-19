@@ -929,8 +929,12 @@ for (const setup of [
 
   // What the fight screen is told: the number, the limit, and wounded and doomed above 0.
   {
-    const state = open(1, { brenna: { tracks: { dying: 2, wounded: 1 } }, corwin: { tracks: { doomed: 1 } } });
+    const state = open(1, {
+      brenna: { pools: { hp: { value: 0 } }, tracks: { dying: 2, wounded: 1 } },
+      corwin: { tracks: { doomed: 1 } },
+    });
     const told = view(valueFive, state).combatants;
+    assert.equal(told.find((one) => one.id === "brenna")!.down, true);
     assert.deepEqual(told.find((one) => one.id === "brenna")!.deathTrack, { dying: 2, diesAt: 4, wounded: 1 });
     assert.deepEqual(
       told.find((one) => one.id === "corwin")!.deathTrack,
@@ -998,10 +1002,9 @@ for (const setup of [
       const other = rulesetCombatant(board, "corwin")!;
       other.x = at.x!;
       other.y = at.y! + 1;
-      if (cruel) {
-        state.cruel = true;
-        unitOf(state, "a").aiHints = { temperament: "cruel" };
-      }
+      // It is cruel either way: whether the game allows it is all that differs.
+      unitOf(state, "a").aiHints = { temperament: "cruel" };
+      state.cruel = cruel;
       syncRulesetCombatants(definition, state);
       const encounter = state.rulesetFight!.encounter;
       assert.ok(rulesetCombatant(encounter, "brenna")!.down, "she starts down");

@@ -7512,6 +7512,25 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
   // a cell, and then nothing about distance is read at all: the fight is exactly what it was before.
   const perCell = combat.distance?.perCell;
 
+  /** A member who walked in at zero is already down, which is the honest reading of their sheet. */
+  const walkIn = (combatant: RulesetCombatant, live: unknown) => {
+    const health = rulesetCombatHealth(definition, combat, combatant);
+    if (health.value <= 0 && health.max > 0) {
+      combatant.down = true;
+      combatant.dying = !!combat.dying;
+      // Stable as the story or the last fight left them, they roll no saves until hurt again (a hero stabilised in the story rolled death saves again in the next fight).
+      const stable = readStoredLive(live).stable === true;
+      if (dyingValue) dyingAtStart.push(...walkInDying(definition, combatant, dyingValue, stable));
+      else if (combat.dying && stable) combatant.stable = true;
+      if (combat.dying?.condition) {
+        writeRulesetSheet(definition, combatant, { op: "condition", condition: combat.dying.condition, active: true });
+      }
+    } else if (dyingValue && rulesetTrackValue(definition, combatant, dyingValue.track) > 0) {
+      // On their feet they are not dying, whatever an edited sheet was left at.
+      writeRulesetSheet(definition, combatant, { op: "track", track: dyingValue.track, to: 0 });
+    }
+  };
+
   const refused: RulesetCombatEvent[] = [];
   for (const entry of input.combatants) {
     // A stat block or a bestiary creature is built as one, whichever side it stands on (1.394).
@@ -7586,6 +7605,9 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
           refused.push({ type: "refused", actorId: entry.id, reason: "no-health" });
           continue;
         }
+        // One on the party's side reads its card as any member does. Only where dying is a value: under
+        // death saves it has always walked in standing.
+        if (dyingValue && entry.side === "party") walkIn(combatant, "live" in entry ? entry.live : undefined);
         state.combatants.push(combatant);
         continue;
       }
@@ -7709,19 +7731,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
         ? { items: [...rulesetItemsMeetingNeeds(definition, entry.build, entry.live, entry.items)] }
         : {}),
     });
-    // A member who walked in at zero is already down, which is the honest reading of their sheet.
-    const health = rulesetCombatHealth(definition, combat, combatant);
-    if (health.value <= 0 && health.max > 0) {
-      combatant.down = true;
-      combatant.dying = !!combat.dying;
-      // Stable as the story or the last fight left them, they roll no saves until hurt again (a hero stabilised in the story rolled death saves again in the next fight).
-      const stable = readStoredLive(entry.live).stable === true;
-      if (dyingValue) dyingAtStart.push(...walkInDying(definition, combatant, dyingValue, stable));
-      else if (combat.dying && stable) combatant.stable = true;
-      if (combat.dying?.condition) {
-        writeRulesetSheet(definition, combatant, { op: "condition", condition: combat.dying.condition, active: true });
-      }
-    }
+    walkIn(combatant, entry.live);
     state.combatants.push(combatant);
   }
 
