@@ -343,6 +343,45 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
       },
     },
     {
+      name: "days that pass together count each harm, as the same days passed one at a time do",
+      run: () => {
+        const saves = (owed: Record<string, [flat: number, every?: number]>) =>
+          Object.fromEntries(
+            Object.entries(owed).map(([id, [flat, every = 1]]) => [
+              id,
+              { save: "con_save", difficulty: 40, every, harm: { flat } },
+            ]),
+          );
+        const sick = (owed: Record<string, [flat: number, every?: number]>): Sheet => ({
+          conditions: ["unconscious", ...Object.keys(owed)],
+          daySaves: saves(owed),
+        });
+        const pass = (days: number) => `op="pass" days="${days}"`;
+        const alone = (days: number) => Array.from({ length: days }, () => pass(1));
+        // The sheet, the days, and the dying they end at.
+        const rows: Array<[Sheet, number, number, string]> = [
+          [{ dying: 1, ...sick({ poisoned: [3] }) }, 2, 3, "each day raises it"],
+          [{ dying: 1, ...sick({ poisoned: [3] }) }, 3, 4, "to the limit"],
+          [{ dying: 1, ...sick({ poisoned: [3] }) }, 9, 4, "and no further"],
+          [{ stable: true, wounded: 1, ...sick({ poisoned: [3] }) }, 2, 3, "the first starts it, wounded and all"],
+          [{ ...sick({ poisoned: [2] }), hp: 3 }, 3, 2, "the one that drops them starts it"],
+          [{ ...sick({ poisoned: [2] }), hp: 3, temp: 2 }, 3, 1, "a buffer goes first"],
+          [{ dying: 1, ...sick({ poisoned: [3], blinded: [1] }) }, 1, 3, "two conditions in one day are two"],
+          [{ dying: 1, ...sick({ poisoned: [3, 2] }) }, 3, 2, "only the days it is owed"],
+          [{ ...sick({ poisoned: [1], blinded: [9] }), hp: 10 }, 2, 3, "in the order of the days"],
+          [{ ...sick({ poisoned: [1] }), hp: 9 }, 3, 0, "harm that leaves them standing"],
+        ];
+        for (const [sheet, days, dying, what] of rows) {
+          is(play(sheet, [pass(days)]), { dying, dead: dying === 4 }, `${what}, together`);
+          is(play(sheet, alone(days)), { dying, dead: dying === 4 }, `${what}, one at a time`);
+        }
+        const by = 'op="track" track="dying" by="1"';
+        const one = { dying: 1, ...sick({ poisoned: [3] }) };
+        is(play(one, [by, pass(2)]), { dying: 3 }, "one of them written by hand before");
+        is(play(one, [pass(2), by]), { dying: 3 }, "or after");
+      },
+    },
+    {
       name: "a limit that reads doomed is read once doomed is cleared, so the dead stay dead",
       run: () => {
         const reading = rulesOf((doc) => {
@@ -522,6 +561,17 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
           [{ dying: 2 }, [hurt(3), by(-1)], 2, 0],
           [{ dying: 2 }, [by(-1), hurt(3)], 2, 0],
           [{ dying: 3 }, [dyingTo(1)], 1, 0],
+          // A raise taken back no longer stands for the next blow or wound.
+          [{ dying: 1 }, [by(1), by(-1), hurt(3)], 2, 0],
+          [{ dying: 1 }, [by(1), dyingTo(1), hurt(3)], 2, 0],
+          [{ dying: 1 }, [by(2), by(-1), hurt(3)], 2, 0],
+          [{ dying: 1 }, [by(2), by(-1), hurt(3), hurt(3)], 3, 0],
+          [{ dying: 2 }, [by(1), by(-2), hurt(3)], 2, 0],
+          [{ dying: 1 }, [hurt(3), by(-1), by(1)], 2, 0],
+          [{ dying: 1 }, [hurt(3), by(1), by(-1), hurt(3)], 2, 0],
+          [{ dying: 2 }, [by(1, "wounded"), by(-1, "wounded"), heal(5)], 0, 1],
+          [{ dying: 2 }, [by(1, "wounded"), woundedTo(0), heal(5)], 0, 1],
+          [{ dying: 2 }, [heal(5), by(-1, "wounded"), by(1, "wounded")], 0, 1],
           // Wounded by hand stands for the one losing dying adds.
           [{ dying: 2 }, [heal(5), by(1, "wounded")], 0, 1],
           [{ dying: 2 }, [by(1, "wounded"), heal(5)], 0, 1],

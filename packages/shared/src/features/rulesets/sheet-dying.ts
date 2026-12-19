@@ -87,12 +87,23 @@ interface MoveByHand {
   upTo?: number;
 }
 
+/** A count lowered takes back what the reply had raised it by, as far as it goes, so a raise taken back
+ *  stands for nothing that comes after it. */
+function takenBack(raised: Raised, by: number): void {
+  const left = Math.max(0, counted(raised) - Math.max(0, by));
+  raised.hand = Math.min(raised.hand, left);
+  raised.rule = Math.min(raised.rule, left);
+}
+
 /** Where a count stands after a command moved it by hand from `from`: put to a number, it is raised from
  *  where it stood before the reply raised it. Anything but a raise lands where the command put it. */
 function movedByHand(raised: Raised, op: MoveByHand, from: number, landed: number): number {
   const had = counted(raised);
   const unraised = from - had;
-  if (op.to !== undefined ? op.to <= unraised : !op.by || op.by < 0) return landed;
+  if (op.to !== undefined ? op.to <= unraised : !op.by || op.by < 0) {
+    takenBack(raised, from - landed);
+    return landed;
+  }
   raised.hand =
     op.to !== undefined
       ? op.to - unraised
@@ -113,8 +124,9 @@ export function settleRulesetSheetDying(
   after: RulesetLiveState,
   items: ReadonlyArray<RulesetSheetItem> | undefined,
   how: {
-    /** The change harmed them, which somebody already down is the worse for. */
-    hurt?: boolean;
+    /** How many times the change harmed them, which somebody already down is the worse for each time. The
+     *  one that took them down is among them. */
+    blows?: number;
     /** It may bring back the dead, whom anything else leaves as they are. */
     raises?: boolean;
     /** It was this rest, by its id or label: one that sets wounded itself has the last word on it. */
@@ -144,20 +156,28 @@ export function settleRulesetSheetDying(
   const had = was.health?.value ?? 0;
   const down = !!now.health && now.health.max > 0 && now.health.value <= 0;
   const dropped = down && had > 0;
-  const struck = dropped || (down && !!how.hurt);
+  const blows = down ? Math.max(dropped ? 1 : 0, how.blows ?? 0) : 0;
+  const struck = blows > 0;
   // Back above 0, or healed there while a sheet still has them dying.
   const wakes = !!now.health && now.health.value > 0 && (had <= 0 || (now.value > 0 && now.health.value > had));
 
   const tally = how.tally ?? rulesetDyingTally();
   const { byHand } = how;
-  let value = byHand?.track === "dying" ? movedByHand(tally.dying, byHand, was.value, now.value) : now.value;
-  if (struck) {
+  // A change that lowered a count by itself, as a rest may, takes back raises as a lowering by hand does.
+  const moved = (track: "dying" | "wounded", from: number, landed: number) => {
+    if (byHand?.track === track) return movedByHand(tally[track], byHand, from, landed);
+    takenBack(tally[track], from - landed);
+    return landed;
+  };
+  let value = moved("dying", was.value, now.value);
+  for (let blow = 0; blow < blows; blow += 1) {
     const before = value - counted(tally.dying);
     // Starting to die, unless the rule has them dying already.
-    const starts = dropped || (before <= 0 && tally.dying.rule === 0);
+    const starts = (dropped && blow === 0) || (before <= 0 && tally.dying.rule === 0);
     const by = starts ? Math.max(0, rule.down.normal + now.wounded - before) : rule.damageWhileDown.normal;
     value += raisedByRule(tally.dying, by);
-  } else if (wakes) value = 0;
+  }
+  if (!struck && wakes) value = 0;
   const dies = !was.dead && value >= now.limit;
   if (dies) {
     if (now.health && now.health.value > 0)
@@ -168,15 +188,13 @@ export function settleRulesetSheetDying(
   }
   const lost = !was.dead && !how.wasDead && was.value > 0 && value <= 0;
   if (value <= 0) tally.dying = rulesetDyingTally().dying;
-  const wounded =
-    byHand?.track === "wounded" ? movedByHand(tally.wounded, byHand, was.wounded, now.wounded) : now.wounded;
+  const wounded = moved("wounded", was.wounded, now.wounded);
   const rest = how.rest?.trim().toLowerCase();
   const setsWounded = definition.rests.some(
     (entry) =>
       (entry.id.toLowerCase() === rest || entry.label.trim().toLowerCase() === rest) &&
       entry.restore.some((step) => step.track !== undefined && step.track === rule.wounded),
   );
-  if (setsWounded && now.wounded !== was.wounded) tally.wounded = rulesetDyingTally().wounded;
 
   if (value !== now.value) write({ op: "track", track: rule.track, to: value });
   if (rule.wounded && wounded !== now.wounded) write({ op: "track", track: rule.wounded, to: wounded });

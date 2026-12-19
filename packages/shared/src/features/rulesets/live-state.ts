@@ -1615,8 +1615,9 @@ export type RulesetSheetRefusal =
   | "malformed";
 
 export type RulesetSheetOpResult =
-  /** `harmed`: what it did dealt their health damage by itself, as a day passing may. */
-  | { ok: true; live: RulesetLiveState; now: string; build?: RulesetSheetBuild; harmed?: true }
+  /** `harmed`: how many times it dealt their health damage by itself, as a day passing may, that left
+   *  them at none. */
+  | { ok: true; live: RulesetLiveState; now: string; build?: RulesetSheetBuild; harmed?: number }
   | { ok: false; reason: RulesetSheetRefusal };
 
 /** The op names a tag may spell. `heal` is an alias the tag layer folds into `restore`, and `cast`
@@ -1977,10 +1978,15 @@ export function applyRulesetSheetOp(
     );
     return `, ${pool.label}'s maximum back up by ${back}`;
   };
-  let harmed = false;
-  /** Damage a condition deals its holder's health as days pass (1.750), and what of it the condition
-   *  keeps off healing while it holds. Says how much it took. */
-  const dayHarm = (condition: string, harm: { dice?: string; flat?: number; type?: string }, keeps: boolean) => {
+  const harms: Array<{ day: number; amount: number }> = [];
+  /** Damage a condition deals its holder's health as days pass (1.750), on which of those days, and what
+   *  of it the condition keeps off healing while it holds. Says how much it took. */
+  const dayHarm = (
+    condition: string,
+    harm: { dice?: string; flat?: number; type?: string },
+    keeps: boolean,
+    day: number,
+  ) => {
     const rule = definition.combat?.health;
     const pool = rule && "pool" in rule ? resolved.pools.find((entry) => entry.key === rule.pool) : undefined;
     if (!pool) return 0;
@@ -1992,7 +1998,7 @@ export function applyRulesetSheetOp(
       amount += dice.flat;
     }
     if (amount <= 0) return 0;
-    harmed = true;
+    harms.push({ day, amount });
     const stored = own(next.pools, pool.key);
     const value = stored?.value ?? pool.value;
     const temp = stored?.temp ?? 0;
@@ -2009,7 +2015,7 @@ export function applyRulesetSheetOp(
   /** What a condition deals as it ends this way as days pass (1.245, 1.751), its save for half rolled
    *  off the sheet: Midnight tears at midnight. Spared by holding what its `unless` names. Says what
    *  happened as ", …". */
-  const endHarm = (condition: string, how: "expired" | "save"): string => {
+  const endHarm = (condition: string, how: "expired" | "save", day: number): string => {
     const ending = definition.combat?.conditions?.find((one) => one.condition === condition)?.onEnd;
     const harm = ending?.harm;
     if (!harm || (ending.when && !ending.when.includes(how))) return "";
@@ -2044,16 +2050,27 @@ export function applyRulesetSheetOp(
       rolled += dice.flat;
     }
     const amount = half ? Math.floor(rolled / 2) : rolled;
-    const took = amount > 0 ? dayHarm(condition, { flat: amount }, false) : 0;
+    const took = amount > 0 ? dayHarm(condition, { flat: amount }, false, day) : 0;
     const now = own(next.pools, pool.key)?.value ?? pool.value;
     return `${saidSave}, took ${took}${harm.type ? ` ${harm.type}` : ""} (${pool.label} ${now}/${pool.max})`;
   };
-  const done = (now: string): RulesetSheetOpResult => ({
-    ok: true,
-    live: normalizeLiveState(next),
-    now: now.slice(0, MAX_NOW_LENGTH),
-    ...(harmed ? { harmed } : {}),
-  });
+  /** How many of those left them at no health, taken in the order of their days. */
+  const harmedDown = (): number => {
+    const rule = definition.combat?.health;
+    const pool = rule && "pool" in rule ? resolved.pools.find((entry) => entry.key === rule.pool) : undefined;
+    if (!pool) return 0;
+    let left = pool.value > 0 ? pool.value + pool.temp : 0;
+    return harms.sort((a, b) => a.day - b.day).filter(({ amount }) => (left -= amount) <= 0).length;
+  };
+  const done = (now: string): RulesetSheetOpResult => {
+    const harmed = harmedDown();
+    return {
+      ok: true,
+      live: normalizeLiveState(next),
+      now: now.slice(0, MAX_NOW_LENGTH),
+      ...(harmed > 0 ? { harmed } : {}),
+    };
+  };
 
   // Marking a wound track. Its own shape of the damage op, told apart by naming a track rather
   // than a pool, so one verb still means "this hurt" whichever shape the ruleset's health takes.
@@ -2331,6 +2348,7 @@ export function applyRulesetSheetOp(
         continue;
       }
       let counted = (owed.waited ?? 0) + op.days;
+      let day = 0;
       const label = definition.sheet.live.conditions.find((one) => one.id === condition)?.label ?? condition;
       const save = definition.sheet.saves.find((one) => one.id === owed.save);
       const modifier = save
@@ -2350,6 +2368,7 @@ export function applyRulesetSheetOp(
       let took = 0;
       while (counted >= owed.every && !ended) {
         counted -= owed.every;
+        day = op.days - counted;
         let total = modifier;
         if (roll) for (let index = 0; index < dice.count; index += 1) total += roll(dice.sides);
         else total += Math.floor((dice.count * (dice.sides + 1)) / 2);
@@ -2358,7 +2377,7 @@ export function applyRulesetSheetOp(
         ended = made >= needs;
         rolled.push({ total, success });
         // What a failed day's save deals (1.750), kept off healing while it holds when it `keeps`.
-        if (!success && owed.harm) took += dayHarm(condition, owed.harm, owed.keeps === true);
+        if (!success && owed.harm) took += dayHarm(condition, owed.harm, owed.keeps === true, day);
       }
       const named = `${label}: ${save?.label ?? owed.save}`;
       const health = definition.combat?.health;
@@ -2386,7 +2405,7 @@ export function applyRulesetSheetOp(
         const restored = giveBackLowered(condition);
         if (restored) back.push(restored.slice(2));
         // What it leaves as a save ends it (1.751).
-        const left = endHarm(condition, "save");
+        const left = endHarm(condition, "save", day);
         if (left) back.push(`${label} ends${left}`);
       } else daySaves[condition] = { ...owed, waited: counted, ...(made > 0 ? { made } : {}) };
     }
@@ -2401,16 +2420,18 @@ export function applyRulesetSheetOp(
         continue;
       }
       // Days spent resting count more where it says so (1.756): Wish's stress, two a day.
-      const counted = op.resting && dayRests[condition] ? op.days * dayRests[condition] : op.days;
+      const rate = op.resting && dayRests[condition] ? dayRests[condition] : 1;
+      const counted = op.days * rate;
       if (left > counted) {
         dayClocks[condition] = left - counted;
         continue;
       }
+      const expires = Math.ceil(left / rate);
       delete dayClocks[condition];
       delete dayRests[condition];
       next.conditions = (next.conditions ?? []).filter((id) => id !== condition);
       const label = definition.sheet.live.conditions.find((one) => one.id === condition)?.label ?? condition;
-      back.push(`${label} ended${giveBackLowered(condition)}${endHarm(condition, "expired")}`);
+      back.push(`${label} ended${giveBackLowered(condition)}${endHarm(condition, "expired", expires)}`);
     }
     next.dayClocks = dayClocks;
     if (Object.keys(dayRests).length > 0) next.dayRests = dayRests;

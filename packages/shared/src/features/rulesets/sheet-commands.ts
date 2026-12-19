@@ -568,7 +568,7 @@ export function applySheetCommandTags(
         ? "wounded"
         : undefined;
     const settled = settleRulesetSheetDying(ctx.definition, card.build, before, after, card.items, {
-      hurt: hurtsHealth(card, op) || !!result.harmed,
+      blows: hurtsHealth(card, op) ? 1 : result.harmed,
       raises: revived.has(key) && raisesDead(card, op),
       ...(op.op === "rest" ? { rest: op.rest } : {}),
       ...(op.op === "track" && track ? { byHand: { track, to: op.to, by: op.by, upTo: op.upTo } } : {}),

@@ -631,7 +631,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     user.live,
     (live ?? {}) as RulesetLiveState,
     carried,
-    { hurt: parts.some((part) => part.kind === "harm" && !!part.amount), raises: !!use.revives },
+    { blows: parts.some((part) => part.kind === "harm" && !!part.amount) ? 1 : 0, raises: !!use.revives },
   );
   live = settled.live;
   const told = parts.filter((part) => part.now !== undefined).at(-1);
@@ -776,7 +776,7 @@ export function rulesetItemTouchHarm(input: {
   } else op = { op: "damage", pool: health.pool, amount };
   const result = applyRulesetSheetOp(definition, user.build, user.live, op);
   if (!result.ok) return null;
-  const settled = settleRulesetSheetDying(definition, user.build, user.live, result.live, undefined, { hurt: true });
+  const settled = settleRulesetSheetDying(definition, user.build, user.live, result.live, undefined, { blows: 1 });
   return {
     amount,
     ...(line.type !== undefined ? { type: line.type } : {}),
