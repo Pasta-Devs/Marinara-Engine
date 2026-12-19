@@ -722,36 +722,70 @@ test("GM voice in the Journal previews and changes the narrator on the narrator'
       text: string;
       narrator?: boolean;
     }> = [];
-    await page.route("**/api/tts/speak", (route) => {
+    let releaseEmber!: () => void;
+    const pendingEmber = new Promise<void>((resolve) => (releaseEmber = resolve));
+    await page.route("**/api/tts/speak", async (route) => {
       spoken.push(route.request().postDataJSON());
+      if (spoken.length === 1) await pendingEmber;
       return route.fulfill({
         contentType: "audio/wav",
         body: Buffer.from(SILENT_AUDIO_DATA_URI.split(",")[1]!, "base64"),
       });
     });
     await openGame(page, id);
-    await page.getByRole("button", { name: "Logs", exact: true }).click({ timeout: 40000 });
-    await page.getByTitle("Play voice-over", { exact: true }).first().click();
+    const playCount = await page.evaluateHandle(() => {
+      let count = 0;
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        if (this.src.startsWith("blob:")) count++;
+        return play.call(this);
+      };
+      return () => count;
+    });
+    const logs = page.getByRole("button", { name: "Logs", exact: true });
+    const playLine = page.getByTitle("Play voice-over", { exact: true }).first();
+    await logs.click({ timeout: 40000 });
+    await playLine.click();
     await page.getByRole("button", { name: /Close logs/i }).click();
     await expect
       .poll(() => spoken[0])
       .toMatchObject({ text: line, voice: "ember", campaignNarratorSource: "storyteller", narrator: true });
     await openJournal(page);
     const journal = journalOf(page);
+    const session = page.locator('.mari-window[data-window="control:session"]');
+    const chooseVoice = async (name: string) => {
+      await journal.getByRole("combobox", { name: "GM voice" }).click();
+      const saved = page.waitForResponse(
+        (response) =>
+          response.url().endsWith(`/api/chats/${id}/metadata`) &&
+          (response.request().postData() ?? "").includes('"gameGmVoice"'),
+      );
+      await page.getByRole("option", { name, exact: true }).click();
+      expect((await saved).ok()).toBeTruthy();
+      await expect(journal.getByText(`GM voice: ${name}`)).toBeVisible();
+    };
     await journal.getByRole("button", { name: "GM voice: ember" }).click();
-    await journal.getByRole("combobox", { name: "GM voice" }).click();
-    const saved = page.waitForResponse(
-      (response) =>
-        response.url().endsWith(`/api/chats/${id}/metadata`) &&
-        (response.request().postData() ?? "").includes('"gameGmVoice"'),
-    );
-    await page.getByRole("option", { name: "nova", exact: true }).click();
-    expect((await saved).ok()).toBeTruthy();
-    await expect(journal.getByText("GM voice: nova")).toBeVisible();
+    await chooseVoice("nova");
+    // Changing the narrator cancels the queued play. The finished clip is still reusable on demand.
+    const finished = page.waitForResponse("**/api/tts/speak");
+    releaseEmber();
+    await (await finished).finished();
+    await chooseVoice("ember");
+    await session.locator('[data-window-control="close"]').click();
+    await logs.click();
+    await expect(playLine).toBeEnabled();
+    expect(await playCount.evaluate((read) => read())).toBe(0);
+    await playLine.click();
+    await expect.poll(() => playCount.evaluate((read) => read())).toBe(1);
+    expect(spoken).toHaveLength(1);
+    await page.getByRole("button", { name: /Close logs/i }).click();
+    await openJournal(page);
+    await journal.getByRole("button", { name: "GM voice: ember" }).click();
+    await chooseVoice("nova");
     await journal.getByRole("button", { name: "Preview", exact: true }).click();
     await expect
       .poll(() => spoken.find((s) => s.text !== line))
-      .toMatchObject({ voice: "nova", audioConnectionId: "storyteller" });
+      .toMatchObject({ voice: "nova", campaignNarratorSource: "storyteller", narrator: true });
     await expect(journal.getByRole("button", { name: "Preview", exact: true })).toBeEnabled();
     await page.screenshot({ path: testInfo.outputPath("voice-journal.png") });
     autoplayGame = true;
@@ -763,7 +797,6 @@ test("GM voice in the Journal previews and changes the narrator on the narrator'
         expect.objectContaining({ voice: "nova", campaignNarratorSource: "storyteller", narrator: true }),
       ]);
     // The Session window reopens with the saved layout and the history tab selected.
-    const session = page.locator('.mari-window[data-window="control:session"]');
     await session.getByRole("button", { name: "Journal", exact: true }).click();
     await journal.getByRole("button", { name: "GM voice: nova" }).click();
     await journal.getByRole("button", { name: "Use global narrator" }).click();

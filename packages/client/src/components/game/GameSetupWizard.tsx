@@ -211,7 +211,7 @@ export interface GameSetupWizardProps {
   onComplete: (
     config: GameSetupConfig,
     preferences: string,
-    connections: { gmConnectionId?: string; shareLabels?: GameInitialSetupLabels },
+    connections: { gmConnectionId?: string; shareLabels?: GameInitialSetupLabels; gmVoiceEdited: boolean },
     gameName?: string,
     mapPlan?:
       | { mode: "manual" }
@@ -1867,6 +1867,7 @@ export function GameSetupWizard({
       {
         gmConnectionId: gmConnectionId ?? undefined,
         shareLabels: buildSetupShareLabels(),
+        gmVoiceEdited: gmVoiceEdited.current,
       },
       gameName.trim() || undefined,
       enableAgents && hierarchicalMapsInstalled && worldSpatialMap && checkedWorld?.ok && checkedWorldKit?.ok

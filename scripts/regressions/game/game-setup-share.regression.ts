@@ -351,11 +351,15 @@ assert.throws(
   const submitted = sharedGameSetupSource.config;
   const stored = { ...submitted, gmVoice: original, setting: "Saved world", gameImageDynamicPromptEnabled: true };
   for (const madeWorld of [false, true]) {
-    const changed = reopenedGameSetupMetadata(stored, { ...submitted, gmVoice: picked }, madeWorld);
+    // A Journal reset in another tab must survive saving an unrelated wizard setting.
+    const untouched = reopenedGameSetupMetadata(stored, { ...submitted, gmVoice: original }, madeWorld, false);
+    assert.ok(!Object.hasOwn(untouched, "gameGmVoice"));
+    assert.deepEqual({ gameGmVoice: null, ...untouched }.gameGmVoice, null);
+    const changed = reopenedGameSetupMetadata(stored, { ...submitted, gmVoice: picked }, madeWorld, true);
     assert.deepEqual(setupGmVoice(changed.gameGmVoice), picked);
     assert.deepEqual(changed.gameSetupConfig.gmVoice, picked);
     assert.equal(changed.gameSetupConfig.setting, madeWorld ? submitted.setting : stored.setting);
-    const reset = reopenedGameSetupMetadata(stored, submitted, madeWorld);
+    const reset = reopenedGameSetupMetadata(stored, submitted, madeWorld, true);
     assert.equal(reset.gameGmVoice, null);
     assert.equal(reset.gameSetupConfig.gmVoice, undefined);
     assert.equal(setupGmVoice(reset.gameGmVoice), null);
@@ -368,17 +372,17 @@ assert.throws(
       enableSpriteGeneration: true,
       gameImageDynamicPromptEnabled: choice,
     };
-    const saved = reopenedGameSetupMetadata(stored, config, true);
+    const saved = reopenedGameSetupMetadata(stored, config, true, true);
     assert.deepEqual(saved.gameGmVoice, picked);
     assert.equal(saved.gameSetupConfig.gameImageDynamicPromptEnabled, choice ?? true);
     assert.equal(saved.gameImageDynamicPromptEnabled, saved.gameSetupConfig.gameImageDynamicPromptEnabled);
     assert.equal(
-      reopenedGameSetupMetadata(stored, { ...config, enableSpriteGeneration: false }, true)
+      reopenedGameSetupMetadata(stored, { ...config, enableSpriteGeneration: false }, true, true)
         .gameImageDynamicPromptEnabled,
       false,
     );
     assert.equal(
-      Object.hasOwn(reopenedGameSetupMetadata(stored, config, false), "gameImageDynamicPromptEnabled"),
+      Object.hasOwn(reopenedGameSetupMetadata(stored, config, false, false), "gameImageDynamicPromptEnabled"),
       false,
     );
   }

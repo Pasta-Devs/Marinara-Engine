@@ -13346,7 +13346,12 @@ function GameSurfaceComponent({
                   !Array.isArray(chatMeta.gameSetupConfig)
                     ? (chatMeta.gameSetupConfig as Partial<GameSetupConfig>)
                     : {};
-                const setupMetadata = reopenedGameSetupMetadata(storedSetupConfig, config, hasExistingGameWorld);
+                const setupMetadata = reopenedGameSetupMetadata(
+                  storedSetupConfig,
+                  config,
+                  hasExistingGameWorld,
+                  conns.gmVoiceEdited,
+                );
                 try {
                   if (!hasExistingGameWorld) {
                     await updateChatMetadata.mutateAsync({ id: chatId, ...setupMetadata });

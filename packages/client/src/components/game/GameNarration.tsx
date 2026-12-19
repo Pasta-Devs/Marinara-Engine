@@ -2638,10 +2638,22 @@ export function GameNarration({
 
   const restartGameVoiceKey = useCallback((key: string) => playGameVoiceKey(key), [playGameVoiceKey]);
 
+  // A new voice or a later playback command supersedes the queued click.
+  // Let any in-flight clip finish caching so the user can still replay it.
+  const cancelPendingManualPlayback = useCallback(() => {
+    requestedGameVoiceKeysRef.current.clear();
+    playWhenReadyGameVoiceKeyRef.current = null;
+  }, []);
+
+  useLayoutEffect(() => {
+    cancelPendingManualPlayback();
+  }, [cancelPendingManualPlayback, gameVoiceConfigSignature]);
+
   const handleGameVoiceButtonClick = useCallback(
     (event: ReactMouseEvent<HTMLButtonElement>, key: string) => {
       event.preventDefault();
       event.stopPropagation();
+      cancelPendingManualPlayback();
       queueLogScrollTopRestore();
       audioManager.unlock();
       if (!gameVoiceCacheRef.current.has(key) && gameVoiceIdleKeysRef.current.has(key)) {
@@ -2653,28 +2665,30 @@ export function GameNarration({
       }
       toggleGameVoiceKey(key);
     },
-    [queueLogScrollTopRestore, toggleGameVoiceKey],
+    [cancelPendingManualPlayback, queueLogScrollTopRestore, toggleGameVoiceKey],
   );
 
   const handleRestartGameVoiceButtonClick = useCallback(
     (event: ReactMouseEvent<HTMLButtonElement>, key: string) => {
       event.preventDefault();
       event.stopPropagation();
+      cancelPendingManualPlayback();
       queueLogScrollTopRestore();
       audioManager.unlock();
       restartGameVoiceKey(key);
     },
-    [queueLogScrollTopRestore, restartGameVoiceKey],
+    [cancelPendingManualPlayback, queueLogScrollTopRestore, restartGameVoiceKey],
   );
 
   const handleStopGameVoiceButtonClick = useCallback(
     (event: ReactMouseEvent<HTMLButtonElement>) => {
       event.preventDefault();
       event.stopPropagation();
+      cancelPendingManualPlayback();
       queueLogScrollTopRestore();
       stopGameVoicePlayback();
     },
-    [queueLogScrollTopRestore, stopGameVoicePlayback],
+    [cancelPendingManualPlayback, queueLogScrollTopRestore, stopGameVoicePlayback],
   );
 
   const isAmbiguousGameSpeaker = useCallback(

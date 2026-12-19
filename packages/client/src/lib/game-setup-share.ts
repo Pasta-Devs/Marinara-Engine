@@ -44,17 +44,18 @@ export function setupGmVoice(value: unknown, initialVoice?: unknown): GameSetupC
   return voice.success ? (voice.data ?? null) : null;
 }
 
-/** World creation retries keep the saved world inputs. Both completion paths save or clear the GM voice. */
+/** World creation retries keep the saved world inputs. Only a local edit can replace the Journal voice. */
 export function reopenedGameSetupMetadata(
   stored: Partial<GameSetupConfig>,
   submitted: GameSetupConfig,
   hasExistingGameWorld: boolean,
+  gmVoiceEdited: boolean,
 ) {
   const setup = hasExistingGameWorld ? mergeGameSetupConfigPreservingDynamicPrompt(stored, submitted) : stored;
-  const gameSetupConfig = { ...setup, gmVoice: submitted.gmVoice };
+  const gameSetupConfig = { ...setup, gmVoice: gmVoiceEdited ? submitted.gmVoice : stored.gmVoice };
   return {
     gameSetupConfig,
-    gameGmVoice: submitted.gmVoice ?? null,
+    ...(gmVoiceEdited ? { gameGmVoice: submitted.gmVoice ?? null } : {}),
     ...(hasExistingGameWorld
       ? { gameImageDynamicPromptEnabled: resolveGameImageDynamicPromptEnabled(gameSetupConfig) }
       : {}),

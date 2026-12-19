@@ -150,7 +150,7 @@ export function GameVoicePicker({
             </div>
             <VoicePreviewButton
               previewId={npc ? `game-npc-voice-preview:${npc.id || npc.name}` : "game-gm-voice-preview"}
-              audioConnectionId={narratorConnection}
+              campaignNarratorSource={!npc && voiceSource ? getTTSVoiceSourceKey(voiceSource) : undefined}
               voice={previewVoice}
               speaker={npc?.name ?? "GM"}
               spokenName={label}
