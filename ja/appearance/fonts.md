@@ -12,7 +12,7 @@ Marinaraがアプリ全体で使うフォントを変更できます。標準の
 
 選んだフォントはデバイス間で同期します。同じMarinaraサーバーにつながっているブラウザーは、すべてそのフォントに切り替わります。[設定の概要](../settings/settings-overview.md)を参照してください。
 
-チャットウィジェットには、**Chat widget style**(チャットウィジェットのスタイル)の下に別の**Font**の選択があります。そこで**Apply preset font**(プリセットのフォントを適用)をオンにすると、そのフォントがメッセージ、入力欄、チャットの操作部品にも使われます。[用意されているチャットウィンドウのスタイル](custom-css-themes.md#ready-made-chat-window-styles)を参照してください。
+チャットウィジェットには、**Chat widget style**(チャットウィジェットのスタイル)の下に別の**Font**の選択があります。そこで**Use widget font in chat**(チャットでウィジェットのフォントを使う)をオンにすると、そのフォントがメッセージ、入力欄、チャットの操作部品にも使われます。[用意されているチャットウィンドウのスタイル](custom-css-themes.md#ready-made-chat-window-styles)を参照してください。
 
 ## 自分のフォントの追加
 

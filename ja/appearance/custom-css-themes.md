@@ -99,9 +99,9 @@ CSSはCascading Style Sheetsの略で、色、枠線、余白を決めるコー�
 
 | スイッチ | 適用されるもの |
 | --- | --- |
-| **Apply preset font**(プリセットのフォントを適用) | ウィジェットのフォント。メッセージ、入力欄、チャットの操作部品に使います。 |
-| **Apply preset shape**(プリセットの形を適用) | 枠の形。Roleplayメッセージ(クラシックとビジュアルノベル)、Gameの会話ボックス、入力欄、操作部品に使います。Conversationメッセージは元の形を保ちます。 |
-| **Apply preset colors**(プリセットの色を適用) | これらの領域の枠線、背景、文字の色。Conversationメッセージも対象です。独自の色やグラデーションも適用されます。引用符で囲まれたセリフは、キャラクターやペルソナごとのDialogue Highlight Colorを保ちます。エージェントの装飾付きカードのようにHTMLでできたメッセージは、それ自体が指定した文字の色を保ちます。 |
+| **Use widget font in chat**(チャットでウィジェットのフォントを使う) | ウィジェットのフォント。メッセージ、入力欄、チャットの操作部品に使います。 |
+| **Use widget shape in chat**(チャットでウィジェットの形を使う) | 枠の形。Roleplayメッセージ(クラシックとビジュアルノベル)、Gameの会話ボックス、入力欄、操作部品に使います。Conversationメッセージは元の形を保ちます。 |
+| **Use widget colors in chat**(チャットでウィジェットの色を使う) | これらの領域の枠線、背景、文字の色。Conversationメッセージも対象です。独自の色やグラデーションも適用されます。引用符で囲まれたセリフは、キャラクターやペルソナごとのDialogue Highlight Colorを保ちます。エージェントの装飾付きカードのようにHTMLでできたメッセージは、それ自体が指定した文字の色を保ちます。 |
 
 **Load More**(さらに読み込む)や**Show older**(古いものを表示)などの履歴のボタンも、ほかのチャットの操作部品と同じくスイッチに従います。Game Modeでは、スイッチは補足の発言、HUDウィジェット、マップパネル、キャラクターシート、ログ、インベントリー、戦闘画面のパネル、ダイアログにも適用されます。Professor Mariに、これらの領域のカスタムテーマを作成してもらうこともできます。
 
@@ -138,7 +138,7 @@ Marinaraには、カスタムCSSを追加する方法が2つあり、両方を�
 | `--sidebar-border` | サイドバーの枠線 |
 | `--marinara-shell-edge-border` | 画面左右の外枠 |
 | `--destructive` | エラーと削除 |
-| `--popover` | ドロップダウンの背景 |
+| `--popover` | 一部の小さなボタン |
 | `--accent` | ホバー時の強調 |
 
 テーマでは、この一覧に限らず、Marinaraが使うどのCSS変数も設定できます。専用の変数を持つ効果もあります。たとえば`--marinara-theme-accent-pulse: enabled`は、アクセントが脈打つアニメーションを要求します。
@@ -152,7 +152,8 @@ Marinaraには、カスタムCSSを追加する方法が2つあり、両方を�
 | サイドバーと、その横に開いたパネルまたは専用ウィンドウに浮かべたパネル(Settings、Chats、Characters、Personas、Lorebooks、Presets、Connections、Agents) | `--sidebar` |
 | エディターのページ(キャラクター、ペルソナ、プリセット、ロアブック、接続、エージェントの各エディター) | 見た目のスタイルがDefaultのダークモードでは`--sidebar`、それ以外では`--background` |
 | カード、エディター内のボックス、チャットの操作部品のパネルとボタン | `--card` |
-| ドロップダウンメニュー | `--popover` |
+| メニュー: 右クリックメニュー、一覧やピッカー、チャット入力欄とProfessor Mariのメニュー、ポップアップ、ヒントやヘルプの吹き出し | `--mari-menu-bg`。未設定の場合は`--mari-window-bg`、次に`--card`になります([メニューの外観](#styling-menus)を参照) |
+| 着信の応答ボタンと拒否ボタン、ほかの要素の上に重なる一部の小さなボタン | `--popover` |
 | Chat Settingsとその他のチャットウィンドウ | `--mari-window-bg`。未設定の場合は、チャットウィジェットのスタイル自体の色(MariスタイルとDottoreスタイルは色を持っています)、次に`--card`の順で使われます。これらのスタイルでは`--card`だけではウィンドウの色が変わらないので、`--mari-window-bg`を設定してください([チャットウィンドウとドロワーの外観](#styling-chat-windows-and-drawers)を参照) |
 | すべての背後にあるページ | `--background` |
 
@@ -265,6 +266,39 @@ Game controls、Session、Volume、Game Assets、接続したチャット、パ�
 }
 ```
 
+<a id="styling-menus"></a>
+
+## メニューの外観
+
+右クリックメニュー、各欄から開く一覧やピッカー、チャット入力欄とProfessor Mariのメニュー、絵文字などのポップアップ、ヘルプの吹き出しには、すべてクラス`.mari-menu`が付きます。見た目はチャットウィンドウに合わせてあるので、`--mari-window-*`変数を設定したテーマでは、メニューも自動的にそれに揃います。メニューだけ別の見た目にするには、次の変数を設定します。
+
+| 変数 | 制御するもの | 未設定のとき使うもの |
+| --- | --- | --- |
+| `--mari-menu-bg` | メニューの背景 | `--mari-window-bg`、次に`--card` |
+| `--mari-menu-text` | メニューの文字。グレーの文字はこの色を混ぜて作られます | `--mari-window-text`、次に`--foreground` |
+| `--mari-menu-border` | メニューの枠線の色 | `--mari-window-border` |
+| `--mari-menu-radius` | メニューの角の丸み | `--mari-window-radius` |
+| `--mari-menu-shadow` | メニューの影 | `--mari-window-shadow` |
+| `--mari-menu-backdrop-filter` | メニューの背後のぼかし | `--mari-window-backdrop-filter`、次に12pxのぼかし |
+
+たとえば、次の指定ではすべてのメニューがウィンドウよりも透明度が高くなり、ぼかしも強くなります。
+
+```css
+:root {
+  --mari-menu-bg: rgb(24 40 64 / 0.55);
+  --mari-menu-backdrop-filter: blur(20px);
+}
+```
+
+**Settings → Appearance**(設定 → 外観)の**Tint menus with the accent color**(アクセントカラーでメニューを色づけ)がオンのとき、メニューの背景の上にアクセントカラーの薄い半透明の膜が重なります。ここに別の色を使うには、`:root`に`--mari-menu-tint`を設定します。例: `--mari-menu-tint: #7cc8ff;`。指定できるのは1色で、グラデーションは使えません。スイッチがオフの間は何も起こりません。指定した色はそのまま使われるので、その上のグレーの文字が読みやすいか確認してください。
+
+- **Model for this chat**(このチャットのモデル)は不透明のままです。にぎやかなチャットの背景がモデル名の後ろに透けることはありません。ただし、**Use widget colors in chat**がオンのときは、ほかのメニューと同じく`--mari-menu-bg`と`--mari-window-bg`に従います。
+- **Use widget colors in chat**がオンのとき、テーマがこの2つの変数のどちらも設定していなければ、チャットのメニューにはチャットウィジェットのスタイルの色が使われます。`--mari-chat-*`変数が塗るのはメッセージと入力欄で、メニューではありません。
+- 視覚効果が減らされている環境ではぼかしがかからないため、透けるメニュー背景はページの不透明な背景色の上に重なります。
+- ポインターの下にある行には、メニューの文字色がごく薄く付きます。そのため、どんなメニューの背景にも合います。`--accent`はこの色を変えません。
+- **UI Editor**(UIエディター)の**Menus and pop-ups**(メニューとポップアップ)に設定した背景は、メニューの背景全体を置き換えます。上で説明した不透明なメニューの背景や、アクセントカラーの膜も含まれます。ここに透ける色を指定すると、**Model for this chat**も透けます。
+- スマートフォンでは、多くのメニューが画面の下からシートとして開きます。同じ変数を使いますが、シートの上端の角の丸みだけは専用です。iPhoneとiPadではほとんどのシートにぼかしがないため、そこでも透けるメニュー背景はページの不透明な背景色の上に重なります。
+
 ## フローティングパネルの外観
 
 コンピューターでは、Settings、Chats、Characters、Personas、Lorebooks、Presets、Connections、Agentsを専用のウィンドウとして浮かべられます([作業画面の横にパネルを浮かべる](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)を参照)。これらのウィンドウはチャットウィンドウではないため、前述のクラスは適用されません。テーマでは次のものを使えます。
@@ -296,7 +330,7 @@ Game controls、Session、Volume、Game Assets、接続したチャット、パ�
 
 ## メッセージ、入力欄、チャットの操作部品の外観
 
-3つの**Apply preset**スイッチを使うと、カスタムテーマでもチャットのほかの部分にウィジェットのデザインを適用できます。以下の変数で各部分を上書きできます。CSSを自分で書きたくない場合は、Professor Mariに統一感のあるチャットテーマを依頼してください。
+3つの**Use widget … in chat**スイッチを使うと、カスタムテーマでもチャットのほかの部分にウィジェットのデザインを適用できます。以下の変数で各部分を上書きできます。CSSを自分で書きたくない場合は、Professor Mariに統一感のあるチャットテーマを依頼してください。
 
 | 部品 | クラス |
 | --- | --- |
@@ -307,7 +341,7 @@ Game controls、Session、Volume、Game Assets、接続したチャット、パ�
 | 枠のないConversationメッセージの文字 | `.mari-chat-style-text` |
 | CallsとConversationのグループ操作を含むチャットの操作部品 | `.mari-chat-style-control` |
 | 履歴のボタン: **Load More**、**Show older**、**Show newer**、**Latest**と、Gameのログの**Older**、**All**、**Show more older logs**。これらには`.mari-chat-style-control`も付いています | `.mari-chat-history-pager` |
-| エージェントの装飾付きカードのようにHTMLでできたメッセージ。**Apply preset colors**がオンのときも、その中で指定した文字の色が保たれます | `.mari-html-content` |
+| エージェントの装飾付きカードのようにHTMLでできたメッセージ。**Use widget colors in chat**がオンのときも、その中で指定した文字の色が保たれます | `.mari-html-content` |
 
 | 変数 | 制御するもの |
 | --- | --- |
@@ -321,7 +355,7 @@ Game controls、Session、Volume、Game Assets、接続したチャット、パ�
 | `--mari-chat-control-color`, `--mari-chat-control-radius` | チャットボタンのアイコンの色と角の丸み |
 | `--mari-chat-input-bg` | 編集欄の内側の背景 |
 
-たとえば、**Apply preset font**と**Apply preset colors**をオンにすると、次のように指定できます。
+たとえば、**Use widget font in chat**と**Use widget colors in chat**をオンにすると、次のように指定できます。
 
 ```css
 :root {
@@ -332,9 +366,9 @@ Game controls、Session、Volume、Game Assets、接続したチャット、パ�
 }
 ```
 
-未設定の変数は、ウィジェットの設定とプリセットに従います。組み込みのスタイルを通してこれらの変数を適用するには、対応するスイッチがオンである必要があります。**Apply preset shape**がオンでも、Conversationメッセージは元の形を保ちます。カスタムテーマでクラスを直接指定することもできます。装飾のために切り抜く場合も、フォーカスの輪郭、メニュー、メッセージの内容は切り抜かないようにしてください。
+未設定の変数は、ウィジェットの設定とプリセットに従います。組み込みのスタイルを通してこれらの変数を適用するには、対応するスイッチがオンである必要があります。**Use widget shape in chat**がオンでも、Conversationメッセージは元の形を保ちます。カスタムテーマでクラスを直接指定することもできます。装飾のために切り抜く場合も、フォーカスの輪郭、メニュー、メッセージの内容は切り抜かないようにしてください。
 
-Conversationの吹き出しはデフォルトで`32rem`までです。**Apply preset**のスイッチに関係なく、`--mari-conversation-bubble-max-width`で変更できます。例: `:root { --mari-conversation-bubble-max-width: 100%; }`。コンピューターでは**Settings → Appearance → Conversation Presentation**の**Custom bubble width**がオンの間、その設定が優先されます。
+Conversationの吹き出しはデフォルトで`32rem`までです。**Use widget … in chat**のスイッチに関係なく、`--mari-conversation-bubble-max-width`で変更できます。例: `:root { --mari-conversation-bubble-max-width: 100%; }`。コンピューターでは**Settings → Appearance → Conversation Presentation**の**Custom bubble width**がオンの間、その設定が優先されます。
 
 スマートフォンでは、3点メニューを開くと丸いボタンが展開されます。開閉ボタンは`[data-chat-tools-menu-button]`、開いたボタン列は`[data-chat-tools-menu]`で、各リスト項目の`data-chat-tools-menu-item`には、そのウィンドウのIDが設定されます。ツールのボタンは`.mari-window-bubble.mari-chat-tools-button`を使い、`data-chat-tools-menu-tool`にも同じIDが設定されます。ボタン列にはウィンドウの枠がありません。ボタンは丸い形を保ち、チャットのほかの部分に適用する3つのスイッチとは独立して、ウィジェットの色とボタンのサイズに従います。
 
