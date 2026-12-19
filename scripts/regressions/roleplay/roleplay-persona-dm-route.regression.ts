@@ -279,7 +279,7 @@ try {
   assert.equal(ooc.json().chatId, first.chatId, "Raven's private chat, reused");
   const oocEveryone = await send({ message: "Anyone up?" });
   assert.equal(oocEveryone.statusCode, 400);
-  assert.match(oocEveryone.body, /out of character/);
+  assert.equal(oocEveryone.json().code, "linked_chat_out_of_character", "the composer says what to do about it");
   assert.equal((await chats.listMessages(conversation.id)).length, oocRows, "nothing from the story in that chat");
   await chats.patchMetadata(conversation.id, { linkedRoleplayInStory: true });
   await chats.update(roleplay.id, { characterIds: [raven.id, stranger.id] });

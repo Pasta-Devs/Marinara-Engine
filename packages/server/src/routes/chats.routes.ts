@@ -1586,7 +1586,8 @@ export async function chatsRoutes(app: FastifyInstance) {
         private: body.private === true,
       });
     } catch (error) {
-      if (error instanceof PersonaDmError) return reply.status(400).send({ error: error.message });
+      if (error instanceof PersonaDmError)
+        return reply.status(400).send({ error: error.message, ...(error.code ? { code: error.code } : {}) });
       throw error;
     }
   });

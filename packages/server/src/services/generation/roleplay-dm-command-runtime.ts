@@ -266,7 +266,15 @@ async function findOrCreateRoleplayDmChat(
   return { chat, created: true };
 }
 
-export class PersonaDmError extends Error {}
+/** `code` is for a refusal the player can do something about, so the composer can say what. */
+export class PersonaDmError extends Error {
+  constructor(
+    message: string,
+    readonly code?: "linked_chat_out_of_character",
+  ) {
+    super(message);
+  }
+}
 
 /** The longest text a player can send with /dm; longer is refused rather than cut. */
 export const PERSONA_DM_MAX_LENGTH = 4000;
@@ -305,7 +313,8 @@ export async function sendPersonaRoleplayDm(args: {
   // No character: the text goes to the linked chat for everyone, never to a private chat.
   if (characterId === null) {
     if (!link) throw new PersonaDmError("This Roleplay has no linked chat");
-    if (!link.takesTexts) throw new PersonaDmError("The linked chat is out of character");
+    if (!link.takesTexts)
+      throw new PersonaDmError("The linked chat is out of character", "linked_chat_out_of_character");
     if (args.private) throw new PersonaDmError("A private text needs a character");
   }
   const linkedCast = linkedRow ? parseChatCharacterIdsForDm(linkedRow.characterIds) : [];

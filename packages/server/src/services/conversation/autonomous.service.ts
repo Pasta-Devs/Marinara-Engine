@@ -63,8 +63,8 @@ export interface ChatActivityState {
   /** Last status reported by a connected client autonomous poller. */
   clientPresence?: { status: AutonomousClientPresenceStatus; updatedAt: number };
   /**
-   * When the user last wrote in the Roleplay or Game this Conversation follows ("Follow roleplay time", #10811).
-   * Counts as contact for inactivity and follow-ups. Kept apart from lastUserMessageAt, which only this chat's own
+   * When the user last wrote in the Roleplay or Game this Conversation follows ("Roleplay counts as time together",
+   * #10811). Counts as contact for inactivity and follow-ups. Kept apart from lastUserMessageAt, which only this chat's own
    * messages move, so a Roleplay turn never looks like an unanswered DM here.
    */
   followedChatUserContactAt?: number;

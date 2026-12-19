@@ -1,6 +1,7 @@
 // Slash commands: which quick posts run as commands, the arguments of a targeted hide, and the completions offered,
 // including commands that need a capability package, and /as posting the composer's files as the character.
 import assert from "node:assert/strict";
+import { ApiError } from "../../../packages/client/src/lib/api-client.js";
 import {
   getSlashCompletions,
   matchSlashCommand,
@@ -224,6 +225,11 @@ assert.doesNotMatch(macros.feedback ?? "", /^\{\{prompt\}\} - /m);
   const failing = { ...ctx, sendPersonaDm: async () => Promise.reject(new Error("offline")) } as SlashCommandContext;
   const failMatch = matchSlashCommand("/dm Raven hi", { mode: "roleplay" })!;
   await assert.rejects(failMatch.command.execute(failMatch.args, failing), /chat\.slash\.dm\.failed/);
+  // An out-of-character linked chat takes no text to everyone, and the message says why (#11192).
+  const refusal = new ApiError(400, "The linked chat is out of character", { code: "linked_chat_out_of_character" });
+  const outOfCharacter = { ...ctx, sendPersonaDm: async () => Promise.reject(refusal) } as SlashCommandContext;
+  const everyone = matchSlashCommand("/dm group hi all", { mode: "roleplay" })!;
+  await assert.rejects(everyone.command.execute(everyone.args, outOfCharacter), /chat\.slash\.dm\.outOfCharacter/);
 }
 
 // /hide and /unhide also refresh the Roleplays whose "Text from" cards the server rewrote with the reply.

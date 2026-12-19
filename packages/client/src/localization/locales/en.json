@@ -1672,6 +1672,7 @@
   "chat.setup.pickBackground": "Pick a background",
   "chat.slash.dm.failed": "The text couldn't be sent. Try again.",
   "chat.slash.dm.notFound": "No character named \"{{name}}\" in this story.",
+  "chat.slash.dm.outOfCharacter": "The linked chat is out of character, so nobody was texted. Text one character, or make the chat part of the story under Connected Chats in Chat Settings.",
   "chat.slash.dm.roleplayOnly": "/dm works in a Roleplay.",
   "chat.slash.dm.usage": "Usage: /dm [private|group] [name] [message]",
   "chat.slash.illustrate.charactersUsage": "Use /illustrate characters=\"Name, Name\" with at most 12 names, then an optional prompt. Use \"me\" for your persona.",
