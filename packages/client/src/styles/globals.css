@@ -1678,6 +1678,11 @@
      --mari-menu-backdrop-filter  --mari-window-backdrop-filter, then blur(12px)
    ───────────────────────────────────────────── */
 @layer components {
+  /* The page color as the root sees it. Pickers and Settings point --background at their own, see-through panel color. */
+  :root {
+    --mari-menu-page: var(--marinara-app-background-color, var(--background));
+  }
+
   .mari-menu {
     --mari-menu-paint: var(--mari-menu-bg, var(--mari-window-bg, var(--marinara-chat-chrome-panel-bg)));
     /* Resolved here and handed to the rows below: a --foreground that names itself would be a cycle. */
@@ -1702,7 +1707,7 @@
     --mari-menu-paint: var(
       --mari-menu-bg,
       linear-gradient(var(--marinara-chat-chrome-panel-bg), var(--marinara-chat-chrome-panel-bg)),
-      var(--marinara-app-background-color, var(--background))
+      var(--mari-menu-page)
     );
     -webkit-backdrop-filter: none;
     backdrop-filter: none;

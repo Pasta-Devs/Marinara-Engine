@@ -1,0 +1,200 @@
+// #11160: every floating menu wears the floating windows' surface, from one shared base (.mari-menu in globals.css).
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { createChat, openChat } from "./chat-fixture.js";
+import { openChatSettings } from "./chat-settings-tools.js";
+import { settled } from "./settle.js";
+
+const WINDOW_THEME = `:root {
+  --mari-window-bg: linear-gradient(165deg, rgb(38 58 84 / 0.8), rgb(13 22 36 / 0.88));
+  --mari-window-border: rgb(160 205 245 / 0.35);
+  --mari-window-radius: 14px;
+  --mari-window-shadow: 0 14px 42px rgb(0 0 0 / 0.45);
+  --mari-window-backdrop-filter: blur(14px) saturate(1.25);
+  --mari-chat-bg: rgb(40 62 90 / 0.5);
+}`;
+
+const surface = (target: Locator) =>
+  target.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      color: style.backgroundColor,
+      image: style.backgroundImage,
+      blur: style.backdropFilter,
+      border: `${style.borderTopWidth} ${style.borderTopColor}`,
+      radius: style.borderTopLeftRadius,
+      shadow: style.boxShadow,
+    };
+  });
+
+const composer = (page: Page) => page.locator(".marinara-chat-input-shell");
+const message = (page: Page) => page.locator('[data-message-role="assistant"]').first();
+
+type Menu = { name: string; open: (page: Page) => Promise<Locator>; close?: (page: Page) => Promise<unknown> };
+const MENUS: Menu[] = [
+  {
+    name: "the / list",
+    open: async (page) => {
+      await page.locator("textarea[data-chat-composer]").fill("/");
+      return page.locator(".mari-chat-input-popup");
+    },
+    close: (page) => page.locator("textarea[data-chat-composer]").fill(""),
+  },
+  {
+    name: "the + menu",
+    open: async (page) => {
+      await page.getByRole("button", { name: "Attach and more", exact: true }).click();
+      return page.locator(".mari-chat-input-popup");
+    },
+  },
+  {
+    name: "the message menu",
+    open: async (page) => {
+      await message(page).getByText("The lantern swung once").click({ button: "right" });
+      return page.locator('[data-component="MessageActionsContextMenu"]');
+    },
+  },
+  {
+    name: "the avatar menu",
+    open: async (page) => {
+      await message(page).locator(".mari-message-avatar").first().click({ button: "right" });
+      return page.locator(".mari-context-menu:not([data-component])");
+    },
+  },
+  {
+    name: "the emoji picker",
+    open: async (page) => {
+      await composer(page).getByRole("button", { name: "Emoji", exact: true }).click();
+      return page.locator("[data-emoji-picker]");
+    },
+  },
+  {
+    name: "a list in Chat Settings",
+    open: async (page) => {
+      // A click outside closes Chat Settings, so the menus before this one may have shut it.
+      const settings = await openChatSettings(page);
+      await settings.getByRole("combobox").filter({ visible: true }).first().click();
+      const picker = page.locator("body > [role='dialog'][data-chat-floating-panel]");
+      // Until the picker has focus, Escape closes the window behind it instead.
+      await expect.poll(() => picker.evaluate((dialog) => dialog.contains(document.activeElement))).toBe(true);
+      return picker;
+    },
+  },
+  {
+    name: "a help bubble",
+    open: async (page) => {
+      const settings = await openChatSettings(page);
+      await settings
+        .getByRole("button", { name: /^Show help/ })
+        .filter({ visible: true })
+        .first()
+        .hover();
+      return page.locator("body > .mari-menu.pointer-events-none");
+    },
+    close: (page) => page.mouse.move(5, 500),
+  },
+];
+
+/** Opens each menu in turn and checks its surface. */
+async function eachMenu(page: Page, check: (target: Locator) => Promise<void>) {
+  for (const menu of MENUS) {
+    await test.step(menu.name, async () => {
+      const target = await menu.open(page);
+      await expect(target).toBeVisible();
+      await settled(target);
+      await check(target);
+      await (menu.close ? menu.close(page) : page.keyboard.press("Escape"));
+      await expect(target).toBeHidden();
+    });
+  }
+}
+
+async function openWithWindow(page: Page, chatId: string, theme: "dark" | "light", css = "") {
+  await openChat(page, chatId, { theme, appAccentPulseMode: false, chatSettingsMoveTipDismissed: true });
+  await expect(message(page)).toBeVisible();
+  if (css) await page.addStyleTag({ content: css });
+  const window = await openChatSettings(page);
+  await settled(window);
+  return window;
+}
+
+test.describe("menu surfaces @desktop-only", () => {
+  let chatId = "";
+  let characterId = "";
+  test.beforeEach(async ({ request }) => {
+    const created = await request.post("/api/characters", { data: { data: { name: "Hope" } } });
+    expect(created.ok()).toBeTruthy();
+    characterId = ((await created.json()) as { id: string }).id;
+    const chat = await createChat(request, {
+      name: "Menu surfaces",
+      mode: "roleplay",
+      characterIds: [characterId],
+      metadata: { chatSettingsHintDismissed: true, enableAgents: false, windowLayout: null },
+      messages: [{ role: "assistant", characterId, content: "The lantern swung once and settled." }],
+    });
+    chatId = chat.id;
+  });
+  test.afterEach(async ({ request }) => {
+    await request.delete(`/api/chats/${chatId}?force=true`);
+    await request.delete(`/api/characters/${characterId}`);
+  });
+
+  for (const look of ["dark", "light", "a theme that styles its windows"] as const) {
+    test(`menus match the floating windows in ${look}`, async ({ page }) => {
+      const themed = look === "a theme that styles its windows";
+      const window = await openWithWindow(
+        page,
+        chatId,
+        look === "light" ? "light" : "dark",
+        themed ? WINDOW_THEME : "",
+      );
+      const expected = await surface(window);
+      expect(expected.blur).not.toBe("none");
+      await eachMenu(page, async (target) => expect(await surface(target)).toEqual(expected));
+    });
+  }
+
+  test("Apply preset colors gives menus the window's paint, not the message bubbles'", async ({ page }) => {
+    const window = await openWithWindow(page, chatId, "dark", WINDOW_THEME);
+    await page.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().setChatWidgetApplyColors(true);
+    });
+    await expect(page.locator("html")).toHaveAttribute("data-chat-widget-apply-colors", "true");
+    const expected = await surface(window);
+    await eachMenu(page, async (target) => expect(await surface(target)).toEqual(expected));
+  });
+
+  test("--mari-menu-* restyles menus and leaves the windows alone", async ({ page }) => {
+    const window = await openWithWindow(page, chatId, "dark", WINDOW_THEME);
+    const before = await surface(window);
+    await page.addStyleTag({
+      content: ":root { --mari-menu-bg: rgb(10 20 30 / 0.4); --mari-menu-radius: 3px; --mari-menu-text: rgb(1 2 3); }",
+    });
+    await eachMenu(page, async (target) => {
+      expect(await surface(target)).toMatchObject({ color: "rgba(10, 20, 30, 0.4)", image: "none", radius: "3px" });
+      await expect(target).toHaveCSS("color", "rgb(1, 2, 3)");
+    });
+    expect(await surface(await openChatSettings(page))).toEqual(before);
+  });
+
+  test("the UI Editor's menus part reaches every menu", async ({ page }) => {
+    await openWithWindow(page, chatId, "dark");
+    await page.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().saveUiStyleOverride("menus", { background: "rgb(4, 5, 6)" });
+    });
+    await eachMenu(page, async (target) => {
+      expect(await surface(target)).toMatchObject({ color: "rgb(4, 5, 6)", image: "none" });
+    });
+  });
+
+  test("with reduced effects a menu has no blur and an opaque background", async ({ page }) => {
+    await openWithWindow(page, chatId, "dark");
+    await page.evaluate(() => (document.documentElement.dataset.marinaraReducedEffects = "true"));
+    await eachMenu(page, async (target) => {
+      const { color, blur } = await surface(target);
+      expect(blur).toBe("none");
+      expect(color, "the bottom layer is opaque").toMatch(/^rgb\(/u);
+    });
+  });
+});

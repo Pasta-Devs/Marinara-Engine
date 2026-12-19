@@ -5862,6 +5862,14 @@ const CSS_TEMPLATE = `/* ══════════════════�
   /* --mari-window-header-bg: transparent; */
   /* --mari-drawer-border: var(--border); */
   /* --mari-drawer-header-bg-hover: color-mix(in oklab, var(--accent) 50%, transparent); */
+
+  /* ── Menus, pickers, pop-ups and help bubbles (unset, they look like the chat windows) ── */
+  /* --mari-menu-bg: var(--marinara-chat-chrome-panel-bg); */
+  /* --mari-menu-text: var(--foreground); */
+  /* --mari-menu-border: var(--marinara-chat-chrome-panel-border); */
+  /* --mari-menu-radius: calc(var(--radius) + 0.25rem); */
+  /* --mari-menu-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.4); */
+  /* --mari-menu-backdrop-filter: blur(12px); */
 }
 
 /* Uncomment and edit the variables above.
