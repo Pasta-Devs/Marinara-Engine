@@ -757,3 +757,7 @@ Terms in `chats/connected-chats.md`:
 - Card titles (**Texts with Raven**, **Private texts with Raven**, **Texts in**, **Private text from Raven**) stay unglossed, like **Text from Raven**.
 
 These are translation choices, not a new native-reader review.
+
+## Menus in the theme guide (#11166)
+
+- `appearance/custom-css-themes.md`: *see-through* is **translúcido** and *solid* (not see-through) **opaco**, never **sólido**, which in this guide is a color that isn't a gradient. The three **Use widget … in chat** switches (were **Apply preset …**) are glossed *(usar la fuente / la forma / los colores del widget en el chat)*, and **Pulse accent colors** keeps the shipped *(pulso del acento)*: the verb **pulsar** means pressing a button.
