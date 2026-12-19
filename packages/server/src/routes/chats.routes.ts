@@ -7,7 +7,6 @@ import {
   parseLorebookWriterOrder,
   partialInput,
   personaStatBarSchema,
-  npcAvatarSlug,
 } from "@marinara-engine/shared";
 import {
   cleanupDeletedMessagesInfluences,
@@ -146,6 +145,7 @@ import {
 } from "./generate/generate-route-utils.js";
 import { resolveLorebookScopeExclusions } from "../services/lorebook/game-lorebook-scope.js";
 import { collectCapabilityLorebookClaims } from "../services/capability-packages/capability-lorebook-claims.service.js";
+import { npcAvatarSlug } from "../services/game/npc-avatar-utils.js";
 import { parseLorebookWriteApprovalText } from "./generate/agent-write-approval.js";
 import { getLorebookNamingScheme, persistLorebookKeeperUpdates } from "./generate/lorebook-keeper-utils.js";
 import { clampRoleplaySummaryMaxTokens } from "../services/generation/roleplay-summary-runtime.js";

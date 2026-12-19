@@ -12,12 +12,11 @@ import type {
 import {
   characterTrackerLockPrefix,
   normalizeTrackerHiddenFields,
-  npcAvatarSlug,
   removeTrackerCharacterLocks,
   removeTrackerQuestLocks,
   renameTrackerFieldLockPrefix,
 } from "@marinara-engine/shared";
-import { api } from "../../../lib/api-client";
+import { api, requestTimeoutSignal } from "../../../lib/api-client";
 import { readBlobAsDataUrl } from "../../../lib/read-file";
 import { useChatStore } from "../../../stores/chat.store";
 import { useGameStateStore } from "../../../stores/game-state.store";
@@ -130,10 +129,6 @@ const sharedPortraitActionTokenByKey = new Map<string, number>();
 function portraitActionKey(chatId: string | null | undefined, characterId: string): string {
   return `${chatId ?? ""}\u0000${characterId}`;
 }
-
-// A side character's picture is one file named after them: the newest pick for it wins, and its uploads never overlap.
-const newestPickByFile = new Map<string, number>();
-const uploadByFile = new Map<string, Promise<void>>();
 
 /** Tracker edits are dropped while the game state reloads, so a finished picture waits for the reload to end. */
 function trackerReloadEnd(): Promise<void> {
@@ -287,28 +282,18 @@ export function useTrackerMutations({
       const uploadToken = ++sharedPortraitActionSerial;
       sharedPortraitActionTokenByKey.set(actionKey, uploadToken);
 
-      // A card's scene portraits each get a file of their own.
-      const fileKey = cardId ? actionKey : portraitActionKey(activeChatId, npcAvatarSlug(character.name));
-      newestPickByFile.set(fileKey, uploadToken);
-
       void (async () => {
         try {
           const dataUrl = await readBlobAsDataUrl(await readPicture());
-          while (uploadByFile.has(fileKey) || useGameStateStore.getState().isRefreshing) {
-            await uploadByFile.get(fileKey);
-            await trackerReloadEnd();
-          }
+          await trackerReloadEnd();
           if (sharedPortraitActionTokenByKey.get(actionKey) !== uploadToken) return;
-          if (newestPickByFile.get(fileKey) !== uploadToken) return;
           if (!matchesSnapshotTarget(targetSnapshot)) return;
-          const upload = api.post<{ avatarPath: string }>(`/avatars/npc/${activeChatId}`, {
-            name: character.name,
-            avatar: dataUrl,
-            ...(cardId ? { scenePortrait: true } : {}),
-          });
-          const uploadEnd = () => void uploadByFile.delete(fileKey);
-          uploadByFile.set(fileKey, upload.then(uploadEnd, uploadEnd));
-          const response = await upload;
+          // Give each pick its own file, even for NPCs. A timed-out POST can still finish on the server.
+          const response = await api.post<{ avatarPath: string }>(
+            `/avatars/npc/${activeChatId}`,
+            { name: character.name, avatar: dataUrl, scenePortrait: true },
+            { signal: requestTimeoutSignal(60_000) },
+          );
           await savePortraitPath(
             actionKey,
             characterId,
@@ -332,7 +317,6 @@ export function useTrackerMutations({
           if (sharedPortraitActionTokenByKey.get(actionKey) === uploadToken) {
             sharedPortraitActionTokenByKey.delete(actionKey);
           }
-          if (newestPickByFile.get(fileKey) === uploadToken) newestPickByFile.delete(fileKey);
         }
       })();
     },

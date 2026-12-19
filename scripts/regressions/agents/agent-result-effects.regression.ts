@@ -2088,8 +2088,10 @@ try {
           );
           assert.deepEqual(autoRun.portraitCalls, [], `${origin}: scenePortraitPath suppresses auto-draw`);
 
-          // A scene portrait upload or revert landing while fillAvatars is awaiting survives target.save().
+          // A tracker picture changed between the two baseline reads survives target.save().
           const concurrentChat = await trackerChat();
+          const npc = { characterId: "npc-porter", name: "Porter", mood: "calm" };
+          const picked = `/api/avatars/npc/${concurrentChat.chatId}/scene-porter-12345678.png`;
           await gameStates.updateByMessage("msg-1", 0, concurrentChat.chatId, {
             presentCharacters: [
               {
@@ -2098,6 +2100,7 @@ try {
                 mood: "calm",
                 avatarPath: "/api/avatars/alice.png",
               },
+              { ...npc, avatarPath: `/api/avatars/npc/${concurrentChat.chatId}/porter.png` },
             ],
           } as never);
           const concurrentUpload = fakeDeps({ origin }, { chatId: concurrentChat.chatId });
@@ -2116,6 +2119,7 @@ try {
                     scenePortraitPath: scenePortrait,
                     portraitFocusX: 40,
                   },
+                  { ...npc, avatarPath: picked },
                 ],
               } as never);
             }
@@ -2124,7 +2128,7 @@ try {
           await applyAgentResultEffect(
             result({
               ...characterResult,
-              data: { presentCharacters: [{ characterId: "card-alice", name: "Alice", mood: "happy" }] },
+              data: { presentCharacters: [{ characterId: "card-alice", name: "Alice", mood: "happy" }, npc] },
             }),
             concurrentUpload.deps,
           );
@@ -2135,6 +2139,7 @@ try {
             `${origin}: concurrent upload during fillAvatars survives save`,
           );
           assert.equal(rows[0]!.portraitFocusX, 40, `${origin}: concurrent framing during fillAvatars survives save`);
+          assert.equal(rows[1]!.avatarPath, picked, `${origin}: keep the NPC picture picked during a tracker run`);
 
           let revertReads = 0;
           const concurrentRevert = fakeDeps({ origin }, { chatId: concurrentChat.chatId });
