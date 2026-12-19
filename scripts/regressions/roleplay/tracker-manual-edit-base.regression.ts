@@ -441,6 +441,24 @@ try {
     }
   }
 
+  // A regeneration can start from an edit made on a swipe other than the last, which may have no row of its own.
+  {
+    const { chat, chatApi, a2, target } = await setUpEditedReply();
+    await chats.patchMetadata(chat.id, { activeAgentIds: ["world-state"] });
+    const [alice] = (await chatApi.panel()).presentCharacters;
+    const scenePortraitPath = `/api/avatars/npc/${chat.id}/scene-alice-12345678.png`;
+    await chatApi.edit(target, { presentCharacters: [{ ...alice, scenePortraitPath }] });
+    await chats.addSwipe(a2.id, "We walk on, slowly.");
+    trackerOutputs = NO_CHANGES;
+    await chatApi.regenerate(a2.id);
+    const regenerated = await states.getByChatAndMessage(chat.id, a2.id, 2);
+    assert.equal(
+      JSON.parse(regenerated!.presentCharacters!)[0].scenePortraitPath,
+      scenePortraitPath,
+      "a regeneration keeps a picture picked on another swipe",
+    );
+  }
+
   const EDITED = ["Right place", "mood-right", "clue-right"];
   const STALE = ["Old town", "Wrong place", "mood-wrong", "clue-wrong"];
 

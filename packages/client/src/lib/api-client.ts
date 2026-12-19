@@ -417,8 +417,8 @@ async function saveDownload(
 
 export const api = {
   /** Read local media through the same authentication and error boundary as API calls. */
-  blob: async (path: string): Promise<Blob> => {
-    const response = await apiFetch(path);
+  blob: async (path: string, init?: RequestInit): Promise<Blob> => {
+    const response = await apiFetch(path, init);
     if (!response.ok) throw new ApiError(response.status, `HTTP ${response.status}`);
     return response.blob();
   },

@@ -6794,6 +6794,8 @@ export function createGenerationRunner(
         // The row a new reply starts from. A picture picked while the reply is written is saved on the reply before it,
         // and the new row takes it too.
         const newReplyBase = async (store = gameStateStore) => {
+          // A regeneration's baseline already has its reply's edits, which are not in the stored row.
+          if (input.regenerateMessageId) return baseGameStateSnapshot;
           const live = baseGameStateSnapshot?.id ? await store.getById(baseGameStateSnapshot.id, input.chatId) : null;
           if (!baseGameStateSnapshot || !live) return baseGameStateSnapshot;
           const readCharacters = (value: unknown) => parseJsonField<Array<Record<string, unknown>>>(value, []);

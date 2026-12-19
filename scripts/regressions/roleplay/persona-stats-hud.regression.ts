@@ -336,12 +336,13 @@ for (const surface of surfaces) {
   const realFetch = globalThis.fetch;
   const edits: string[] = [];
   let editSaved = Promise.resolve();
+  let editStatus = 200;
   globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
     const url = String(input);
     if (init?.method === "PATCH") {
       edits.push(String(init.body));
       await editSaved;
-      return new Response("{}", { headers: { "content-type": "application/json" } });
+      return new Response("{}", { status: editStatus, headers: { "content-type": "application/json" } });
     }
     if (url.includes("/retry-agents")) {
       await new Promise<void>((resolve) => retries.push(resolve));
@@ -406,6 +407,19 @@ for (const surface of surfaces) {
     await nextReply;
     await until(() => useGameStateStore.getState().current?.weather === "Rain", "the later answer is shown");
     assert.equal(useGameStateStore.getState().current?.location, "Tower");
+
+    // An edit that cannot be saved stays too, as no answer can have it.
+    let lastReplyDone = false;
+    const lastReply = hook.generate({ chatId, connectionId: null }).then(() => (lastReplyDone = true));
+    await until(() => reads.length === 6, "the last reply reads the tracker");
+    editStatus = 500;
+    patchGameStateField(chatId, "location", "Cellar");
+    reads[5]!({ ...tracker, location: "Tower" });
+    await until(() => lastReplyDone || reads.length > 6, "the save fails");
+    assert.equal(reads.length, 6, "the tracker is not read without the edit");
+    await lastReply;
+    assert.equal(useGameStateStore.getState().current?.location, "Cellar", "an unsaved edit stays on screen");
+    discardPendingGameStatePatch(chatId);
   } finally {
     globalThis.fetch = realFetch;
   }

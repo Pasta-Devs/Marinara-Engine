@@ -119,7 +119,13 @@ function withoutPortraitFraming(character: PresentCharacter): PresentCharacter {
 }
 
 type CardCharacterStatus = { status: "card"; characterId: string } | { status: "npc" | "pending" | "error" };
-type PictureTarget = { chatId: string; characterId: string; index: number; name: string };
+type PictureTarget = {
+  chatId: string;
+  characterId: string;
+  index: number;
+  name: string;
+  snapshot: PortraitSnapshotTarget | null;
+};
 type PortraitSnapshotTarget = Pick<GameState, "chatId" | "messageId" | "swipeIndex" | "createdAt">;
 
 function isCardLookupBlocked(status: CardCharacterStatus | undefined): boolean {
@@ -239,9 +245,15 @@ export function useTrackerMutations({
       }
       // Dialogs open in the main window, which a tracker panel detached into its own window can be covering.
       window.focus();
-      setPictureTarget({ chatId: activeChatId, characterId, index, name: targetCharacter?.name ?? "" });
+      setPictureTarget({
+        chatId: activeChatId,
+        characterId,
+        index,
+        name: targetCharacter?.name ?? "",
+        snapshot: captureSnapshotTarget(),
+      });
     },
-    [activeChatId, presentCharacters, readPresentCharacters, resolveCardCharacterStatus],
+    [activeChatId, captureSnapshotTarget, presentCharacters, readPresentCharacters, resolveCardCharacterStatus],
   );
 
   /** Point the character at a saved portrait, unless a newer action or snapshot change took over. */
@@ -276,8 +288,11 @@ export function useTrackerMutations({
   );
 
   const savePicture = useCallback(
-    (characterId: string, fallbackIndex: number, readPicture: () => Promise<Blob>) => {
-      if (!activeChatId) return;
+    (
+      { characterId, index: fallbackIndex, snapshot: targetSnapshot }: PictureTarget,
+      readPicture: () => Promise<Blob>,
+    ) => {
+      if (!activeChatId || !matchesSnapshotTarget(targetSnapshot)) return;
       const currentCharacters = readPresentCharacters();
       const initialIndex = resolveCharacterTargetIndex(currentCharacters, characterId, fallbackIndex);
       const character = initialIndex >= 0 ? currentCharacters[initialIndex] : undefined;
@@ -286,7 +301,6 @@ export function useTrackerMutations({
       const cardStatus = resolveCardCharacterStatus?.(character);
       if (isCardLookupBlocked(cardStatus)) return;
       const cardId = cardStatus?.status === "card" ? cardStatus.characterId : null;
-      const targetSnapshot = captureSnapshotTarget();
       const actionKey = portraitActionKey(activeChatId, characterId);
       const uploadToken = ++sharedPortraitActionSerial;
       sharedPortraitActionTokenByKey.set(actionKey, uploadToken);
@@ -331,7 +345,6 @@ export function useTrackerMutations({
     },
     [
       activeChatId,
-      captureSnapshotTarget,
       localizeUi,
       matchesSnapshotTarget,
       readPresentCharacters,
@@ -419,17 +432,18 @@ export function useTrackerMutations({
   const pickPicture = (readPicture: () => Promise<Blob>) => {
     if (!pictureTarget) return;
     setPictureTarget(null);
-    savePicture(pictureTarget.characterId, pictureTarget.index, readPicture);
+    savePicture(pictureTarget, readPicture);
   };
-  /** The open picker's props; null while it is closed, or when the chat changed under it. */
+  /** The open picker's props; null while it is closed, or when the chat or scene changed under it. */
   const picturePicker =
-    pictureTarget && pictureTarget.chatId === activeChatId
+    pictureTarget && pictureTarget.chatId === activeChatId && matchesSnapshotTarget(pictureTarget.snapshot)
       ? {
           chatId: pictureTarget.chatId,
           characterName: pictureTarget.name,
           onClose: () => setPictureTarget(null),
           onPickFile: (file: File) => pickPicture(async () => file),
-          onPickPicture: (url: string) => pickPicture(() => api.blob(url.replace(/^\/api(?=\/)/, ""))),
+          onPickPicture: (url: string) =>
+            pickPicture(() => api.blob(url.replace(/^\/api(?=\/)/, ""), { signal: requestTimeoutSignal(60_000) })),
         }
       : null;
 
