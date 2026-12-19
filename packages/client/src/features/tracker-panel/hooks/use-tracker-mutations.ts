@@ -289,9 +289,10 @@ export function useTrackerMutations({
       const earlierSave = lastPictureSaveByName.get(nameKey);
       const save = (async () => {
         try {
-          const dataUrl = await readBlobAsDataUrl(await readPicture());
-          await trackerReloadEnd();
+          // Before the read, so a save whose read fails still ends after the one it follows.
           await earlierSave;
+          await trackerReloadEnd();
+          const dataUrl = await readBlobAsDataUrl(await readPicture());
           if (sharedPortraitActionTokenByKey.get(actionKey) !== uploadToken) return;
           if (!matchesSnapshotTarget(targetSnapshot)) return;
           const response = await api.post<{ avatarPath: string }>(`/avatars/npc/${activeChatId}`, {
