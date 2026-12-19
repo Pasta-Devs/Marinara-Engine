@@ -7,6 +7,7 @@
 // visible to every chat tied to the story.
 import {
   getConversationSentInfluences,
+  getRoleplayChatTexts,
   getRoleplayDmReply,
   getRoleplayPersonaDm,
   getRoleplayStoryInfluence,
@@ -95,6 +96,10 @@ export async function roleplayRowEvent(row: Row, ctx: RoleplayEventContext): Pro
   const { reader } = ctx;
   const messageId = typeof row.id === "string" ? row.id : null;
   const extra = parseExtra(row.extra) as Record<string, unknown>;
+
+  // The texts of one of its DM chats (#11157): that chat has them as its own messages, and other chats learn of them
+  // through awareness, which knows who was there.
+  if (getRoleplayChatTexts(extra)) return null;
 
   // The reply to the player's /dm, passed back to the story (#10961): "Text from …".
   const dmReply = getRoleplayDmReply(extra);

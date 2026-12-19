@@ -3,8 +3,13 @@
 // continues in the Roleplay, naming the sender so other characters' plans keep [scene].
 import assert from "node:assert/strict";
 
-const { roleplayLinkIsInWorld, findRoleplayDmThread, describeRoleplayDmThread, roleplayDmThreadPromptLine } =
-  await import("../../../packages/server/src/services/conversation/roleplay-dm-thread.js");
+const {
+  roleplayLinkIsInWorld,
+  readStoryLoop,
+  findRoleplayDmThread,
+  describeRoleplayDmThread,
+  roleplayDmThreadPromptLine,
+} = await import("../../../packages/server/src/services/conversation/roleplay-dm-thread.js");
 const { injectConnectedConversationPromptBlocks } =
   await import("../../../packages/server/src/routes/generate/connected-conversation-injections.js");
 
@@ -24,6 +29,66 @@ const { injectConnectedConversationPromptBlocks } =
     "the link must go both ways",
   );
   assert.equal(roleplayLinkIsInWorld({ ...roleplay(dmOn), mode: "game" }, conversation({})), false);
+}
+
+// --- Story time: from a text of the story until it heard back and two more rounds, eight rounds at most.
+{
+  type Row = { role: string; characterId?: string; extra?: unknown };
+  const dm: Row = { role: "assistant", characterId: "raven", extra: { roleplayDmOrigin: { sourceChatId: "rp" } } };
+  const ownDm: Row = { role: "user", extra: { roleplayDmOrigin: { sourceChatId: "rp", fromPersona: true } } };
+  const you: Row = { role: "user" };
+  const says = (characterId: string): Row => ({ role: "assistant", characterId });
+  const passesOn = (characterId: string): Row => ({
+    ...says(characterId),
+    extra: { sentInfluences: [{ influenceId: "i", targetChatId: "rp", content: "Ylli is on the way." }] },
+  });
+  const round = [you, says("raven"), says("mia"), says("kit")];
+  const rounds = (n: number) => Array.from({ length: n }, () => round).flat();
+  // Row n is written at second n; `turns`: the player wrote in the Roleplay after that many rows.
+  const at = (seconds: number) => new Date(Date.UTC(2026, 0, 1) + seconds * 1000).toISOString();
+  const read = (rows: Row[], ...turns: number[]) =>
+    readStoryLoop({
+      messages: rows.map((row, index) => ({ ...row, createdAt: at(index) })),
+      roleplayChatId: "rp",
+      roleplayMessages: turns.map((after) => ({ role: "user", createdAt: at(after - 0.5) })),
+    });
+  const open = (rows: Row[], ...turns: number[]) => read(rows, ...turns).open;
+
+  assert.equal(open(rounds(1)), false, "no text from the story: real time and schedules");
+  assert.equal(open([dm]), true);
+  assert.equal(open([ownDm, says("raven")]), true, "the player's /dm too");
+  assert.equal(open([{ ...dm, extra: { roleplayDmOrigin: { sourceChatId: "other" } } }, you]), false);
+
+  assert.equal(open([dm, ...rounds(8)]), true, "a round is one message and all its replies");
+  assert.equal(open([dm, ...rounds(8), you]), false, "eight rounds at most");
+  assert.equal(open([dm, ...rounds(9), dm, you]), true, "a new text starts it again");
+  assert.equal(open([dm, ...Array.from({ length: 8 }, () => says("raven"))]), true);
+  assert.equal(open([dm, ...Array.from({ length: 9 }, () => says("raven"))]), false, "unanswered, it ends as well");
+
+  const passed = [dm, you, passesOn("raven"), says("mia")];
+  assert.equal(open([...passed, ...rounds(2)]), true, "two more rounds after an influence");
+  assert.equal(open([...passed, ...rounds(2), you]), false);
+  assert.equal(open([...passed, you, passesOn("raven"), ...rounds(2)]), true, "each influence gives two again");
+  const always = Array.from({ length: 8 }, () => [you, passesOn("raven")]).flat();
+  assert.equal(open([dm, ...always]), true);
+  assert.equal(open([dm, ...always, you]), false, "but never more than eight");
+
+  const answered = [dm, ...rounds(1)];
+  assert.equal(open([...answered, ...rounds(2)], answered.length), true, "a Roleplay turn counts as passed on");
+  assert.equal(open([...answered, ...rounds(2), you], answered.length), false);
+  assert.equal(open([...rounds(1), dm, ...rounds(3)], round.length), true, "the turn that sent the text doesn't");
+  const later = answered.length + round.length;
+  assert.equal(open([...answered, ...rounds(2), you], answered.length, later), false, "only the first turn counts");
+  assert.equal(open([...passed, ...rounds(3), you, passesOn("raven"), you]), false, "closed, it stays closed");
+
+  // What belongs to the story: the loop, and the round of something passed on outside it.
+  const told = (rows: Row[], ...turns: number[]) =>
+    read(rows, ...turns)
+      .inStory.map((yes) => (yes ? "x" : "."))
+      .join("");
+  assert.equal(told(rounds(2)), "........", "other talk stays in its chat");
+  assert.equal(told([...rounds(1), dm, ...rounds(4)], round.length + 1), "....x" + "x".repeat(8) + "........");
+  assert.equal(told([...rounds(1), you, says("mia"), passesOn("raven"), says("kit"), ...rounds(1)]), "....xxxx....");
 }
 
 // --- The thread: a DM the Roleplay sent, or for older DMs the context row before it; only the last ten messages.
@@ -60,7 +125,7 @@ const { injectConnectedConversationPromptBlocks } =
   const characterName = async (id: string) => (id === "raven" ? "Raven" : null);
   assert.deepEqual(
     await describeRoleplayDmThread({ conversation: { connectedChatId: "rp" }, messages: [dm], getChat, characterName }),
-    { characterName: "Raven", roleplayName: "Night Market", linked: true },
+    { characterName: "Raven", roleplayName: "Night Market" },
   );
   assert.deepEqual(
     await describeRoleplayDmThread({
@@ -69,7 +134,7 @@ const { injectConnectedConversationPromptBlocks } =
       getChat,
       characterName,
     }),
-    { characterName: "Raven", roleplayName: "Night Market", linked: true },
+    { characterName: "Raven", roleplayName: "Night Market" },
     "an unlinked DM thread still knows where it came from, and can pass things on to it (#10961)",
   );
   assert.equal(
@@ -82,25 +147,68 @@ const { injectConnectedConversationPromptBlocks } =
     null,
   );
 
-  // The line names the sender, and suggests only commands that are on.
-  const thread = { characterName: "Raven", roleplayName: "Night Market", linked: true };
-  const both = roleplayDmThreadPromptLine(thread, { influenceEnabled: true, sceneEnabled: true });
-  assert.match(both, /answers a text Raven sent in the roleplay "Night Market"/);
-  assert.match(
-    both,
-    /If it leads to meeting Raven, pass that on with <influence> so it continues there instead of starting a \[scene\]\./,
-  );
+  // The line names the sender, and names [scene] only when it is on.
+  const thread = { characterName: "Raven", roleplayName: "Night Market" };
+  const both = roleplayDmThreadPromptLine(thread, { sceneEnabled: true });
+  assert.match(both, /answers a text Raven sent in that roleplay/);
+  assert.match(both, /Being together with Raven in person happens in the roleplay, not in a \[scene\] here\./);
   assert.match(both, /Other plans in this chat are not affected\./);
-  const noInfluence = roleplayDmThreadPromptLine(thread, { influenceEnabled: false, sceneEnabled: true });
-  assert.ok(!noInfluence.includes("<influence>"), noInfluence);
-  assert.match(noInfluence, /leave meeting in person to that roleplay instead of starting a \[scene\]/);
-  const noScene = roleplayDmThreadPromptLine(thread, { influenceEnabled: true, sceneEnabled: false });
+  const noScene = roleplayDmThreadPromptLine(thread, { sceneEnabled: false });
   assert.ok(!noScene.includes("[scene]"), noScene);
-  const unlinked = roleplayDmThreadPromptLine(
-    { ...thread, linked: false },
-    { influenceEnabled: true, sceneEnabled: true },
+}
+
+// --- [influence] and [note] in the commands list (#11157): worded for the link, and read back by the parser.
+{
+  const { storyCommandLines } =
+    await import("../../../packages/server/src/services/generation/conversation-command-runtime.js");
+  const { parseCharacterCommands } =
+    await import("../../../packages/server/src/services/conversation/character-commands.js");
+  const lines = (
+    story: Partial<Parameters<typeof storyCommandLines>[0]["story"]>,
+    options: Partial<Parameters<typeof storyCommandLines>[0]> = {},
+  ) =>
+    storyCommandLines({
+      story: { mode: "roleplay", name: "Night Market", inWorld: true, exampleName: "Raven", ...story },
+      influenceEnabled: true,
+      noteEnabled: true,
+      answersRoleplayText: false,
+      personaName: "Ylli",
+      ...options,
+    });
+
+  const texts = lines({}).influence.join("\n");
+  assert.match(texts, /^- \[influence: summary="/);
+  assert.match(texts, /Use this freely/);
+  assert.doesNotMatch(texts, /the story is waiting/);
+  assert.match(lines({}, { answersRoleplayText: true }).influence.join("\n"), /the story is waiting/);
+  const ooc = lines({ inWorld: false }).influence.join("\n");
+  assert.match(ooc, /tell Raven to meet us/);
+  assert.doesNotMatch(
+    ooc,
+    /These texts happen in that story/,
+    "an out-of-character link is not told it is in the story",
   );
-  assert.ok(!unlinked.includes("<influence>"), "an unlinked thread has no way to pass anything on");
+  assert.match(lines({ mode: "game", inWorld: false }).note.join("\n"), /the game "Night Market"/);
+
+  assert.deepEqual(lines({}, { influenceEnabled: false }).influence, []);
+  assert.doesNotMatch(lines({}, { influenceEnabled: false }).note.join("\n"), /\[influence\]/);
+  assert.deepEqual(lines({}, { noteEnabled: false }).note, []);
+
+  // What the examples teach, with the quotes and brackets a model really writes inside them; the old tags still work.
+  const parsed = (text: string) => {
+    const { commands, cleanContent } = parseCharacterCommands(text);
+    return { commands, cleanContent: cleanContent.trim() };
+  };
+  assert.deepEqual(parsed('see you [influence: summary="Raven said "come over" and Ylli is [finally] on the way."]'), {
+    commands: [{ type: "influence", content: 'Raven said "come over" and Ylli is [finally] on the way.' }],
+    cleanContent: "see you",
+  });
+  assert.deepEqual(parsed('ok [note: text="Raven owes Ylli a coffee."]').commands, [
+    { type: "note", content: "Raven owes Ylli a coffee." },
+  ]);
+  assert.deepEqual(parsed("ok <influence>Ylli is on the way.</influence>").commands, [
+    { type: "influence", content: "Ylli is on the way." },
+  ]);
 }
 
 // --- The Roleplay side: in-world words influences and notes as texts and drops the <ooc> channel; otherwise as before.
@@ -154,7 +262,7 @@ const { injectConnectedConversationPromptBlocks } =
     inWorld.prompt,
     /<story_texts>\nThese came up in Ylli's text messages with the characters \("Texts with Raven"\)/,
   );
-  assert.match(inWorld.prompt, /The texts that led to it, for context only/);
+  assert.doesNotMatch(inWorld.prompt, /led to it/, "the story's texts are in its history (#11157)");
   assert.match(inWorld.prompt, /<story_notes>\nLasting facts from Ylli's text messages/);
   assert.ok(
     !inWorld.prompt.includes("<ooc_influences>") && !inWorld.prompt.includes("out-of-character"),

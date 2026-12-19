@@ -1,7 +1,7 @@
 // Roleplay ↔ Conversation links that are part of the story (#10825). A link is in-world when its Conversation follows
 // the Roleplay's time (#10811) or the Roleplay lets characters send DMs (#10820): the Conversation is then text
 // messages between the same characters, not an out-of-character chat about the story.
-import { isRoleplayCommandEnabled } from "@marinara-engine/shared";
+import { getConversationSentInfluences, isRoleplayCommandEnabled } from "@marinara-engine/shared";
 
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { linkedConversationFollowsRoleplayTime } from "./story-clock.js";
@@ -52,14 +52,91 @@ export function findRoleplayDmThread(
   return null;
 }
 
+/** The loop lasts this many rounds after the last text from the story, and this many once the story has heard back. */
+const STORY_LOOP_ROUNDS = 8;
+const STORY_LOOP_ROUNDS_AFTER_HEARING_BACK = 2;
+
+type StoryLoopRow = { role?: unknown; characterId?: unknown; extra?: unknown; createdAt?: unknown };
+
+/**
+ * Which messages of a DM chat belong to its Roleplay (#11157). A text from the story (the narrator's or the player's
+ * /dm) opens a loop: until it closes, the chat is on the story's time and its texts join the story. The rest of the
+ * time the chat has the real clock and the characters' schedules, and what is said there stays there.
+ *
+ * The story has heard back once the chat sent it an influence, or once the player wrote in the Roleplay again. Each
+ * influence gives the loop its last rounds anew. An influence outside a loop takes only its own round along.
+ *
+ * A round is the player's message with every reply to it. Someone who already spoke in it starts the next one, which
+ * also counts messages the characters send on their own.
+ */
+export function readStoryLoop(args: {
+  messages: readonly StoryLoopRow[];
+  roleplayChatId: string;
+  roleplayMessages: ReadonlyArray<{ role?: unknown; createdAt?: unknown }>;
+}): {
+  /** The loop is open after the last message. */
+  open: boolean;
+  /** Per message, whether it belongs to the story. */
+  inStory: boolean[];
+} {
+  const inStory = args.messages.map(() => false);
+  let loop: { rounds: number; turnAt: string | null; roundsSinceHeard: number | null } | null = null;
+  let roundStart = 0;
+  let roundPassedOn = false;
+  let spoke = new Set<unknown>();
+  let previousRole: unknown = null;
+
+  args.messages.forEach((message, index) => {
+    if (message.role !== "user" && message.role !== "assistant") return;
+    const extra = parseJsonRecord(message.extra);
+    const at = String(message.createdAt ?? "");
+    const speaker = message.characterId ?? null;
+    if (parseJsonRecord(extra.roleplayDmOrigin).sourceChatId === args.roleplayChatId) {
+      const turn = args.roleplayMessages.find((row) => row.role === "user" && String(row.createdAt ?? "") > at);
+      loop = { rounds: 0, turnAt: turn ? String(turn.createdAt) : null, roundsSinceHeard: null };
+      roundStart = index;
+      roundPassedOn = false;
+      spoke = new Set(message.role === "assistant" ? [speaker] : []);
+      // What the player writes next is a round of its own, also right after their own /dm.
+      previousRole = null;
+      inStory[index] = true;
+      return;
+    }
+    if (loop?.turnAt && loop.turnAt < at) {
+      loop.turnAt = null;
+      loop.roundsSinceHeard ??= 0;
+    }
+    if (message.role === "user" ? previousRole !== "user" : spoke.has(speaker)) {
+      roundStart = index;
+      roundPassedOn = false;
+      spoke = new Set();
+      if (loop) {
+        loop.rounds += 1;
+        if (loop.roundsSinceHeard !== null) loop.roundsSinceHeard += 1;
+        if (loop.rounds > STORY_LOOP_ROUNDS || (loop.roundsSinceHeard ?? 0) > STORY_LOOP_ROUNDS_AFTER_HEARING_BACK)
+          loop = null;
+      }
+    }
+    if (message.role === "assistant") spoke.add(speaker);
+    previousRole = message.role;
+    if (getConversationSentInfluences(extra).some((influence) => influence.targetChatId === args.roleplayChatId)) {
+      if (loop) loop.roundsSinceHeard = 0;
+      else {
+        roundPassedOn = true;
+        inStory.fill(true, roundStart, index);
+      }
+    }
+    inStory[index] = loop !== null || roundPassedOn;
+  });
+  return { open: loop !== null, inStory };
+}
+
 export type RoleplayDmThreadPrompt = {
   /** Who sent the DM the thread answers, or who the player texted; null when the thread doesn't say. */
   characterName: string | null;
   /** The player sent the first text, from the Roleplay (/dm). */
   fromUser?: boolean;
   roleplayName: string;
-  /** The thread can pass things on with <influence>: the Roleplay is its linked chat, or the one a private chat came from. */
-  linked: boolean;
 };
 
 /**
@@ -87,8 +164,6 @@ export async function describeRoleplayDmThread(args: {
   return {
     characterName: thread.characterId ? await args.characterName(thread.characterId) : null,
     roleplayName: roleplay.name?.trim() || "the roleplay",
-    // A private DM chat passes things on to the Roleplay that opened it too (#10961).
-    linked: roleplay === linked || !linkedId,
     ...(thread.fromUser ? { fromUser: true } : {}),
   };
 }
@@ -96,22 +171,15 @@ export async function describeRoleplayDmThread(args: {
 /**
  * Tells the Conversation that a reply thread to a Roleplay DM is texting, and that meeting in person continues in the
  * Roleplay. It names the sender so other characters' plans in the chat (a shopping trip, an invitation) keep [scene].
- * Never suggests a command that is switched off.
+ * What to pass on is the influence command's own line, next to the other commands. Never names [scene] when it is off.
  */
-export function roleplayDmThreadPromptLine(
-  thread: RoleplayDmThreadPrompt,
-  options: { influenceEnabled: boolean; sceneEnabled: boolean },
-): string {
+export function roleplayDmThreadPromptLine(thread: RoleplayDmThreadPrompt, options: { sceneEnabled: boolean }): string {
   const who = thread.characterName ?? "the character";
-  const handoff =
-    thread.linked && options.influenceEnabled
-      ? "pass that on with <influence> so it continues there"
-      : "leave meeting in person to that roleplay";
   return [
     thread.fromUser
-      ? `This exchange started with a text the user sent ${thread.characterName ?? "a character"} from the roleplay "${thread.roleplayName}". It is texting: being together in person happens in that roleplay.`
-      : `This exchange answers a text ${thread.characterName ?? "a character"} sent in the roleplay "${thread.roleplayName}". It is texting: being together in person happens in that roleplay.`,
-    `If it leads to meeting ${who}, ${handoff}${options.sceneEnabled ? " instead of starting a [scene]" : ""}. Other plans in this chat are not affected.`,
+      ? `This exchange started with a text the user sent ${thread.characterName ?? "a character"} from that roleplay. It is texting.`
+      : `This exchange answers a text ${thread.characterName ?? "a character"} sent in that roleplay. It is texting.`,
+    `Being together with ${who} in person happens in the roleplay${options.sceneEnabled ? ", not in a [scene] here" : ""}. Other plans in this chat are not affected.`,
   ].join(" ");
 }
 

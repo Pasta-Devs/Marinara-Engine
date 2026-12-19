@@ -69,6 +69,7 @@ import { injectAtDepth } from "../lorebook/prompt-injector.js";
 import { resolveConversationTimeZone } from "../conversation/timezone.js";
 import { buildAwarenessBlock } from "../conversation/awareness.service.js";
 import { storyLinkOf } from "../conversation/story-link.js";
+import { buildStoryCommandsPreview } from "../generation/conversation-command-runtime.js";
 import { hostsLiveRoom } from "../multiplayer/generation-policy.js";
 import { resolveConversationConnectedChatContext } from "../../routes/generate/conversation-connected-context.js";
 import { createAdvancedMemoryService } from "../advanced-memory.js";
@@ -805,11 +806,10 @@ export async function peekChatPrompt(
           const storyLink = hostsLiveRoom(chatMeta)
             ? null
             : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
-          const { connectedChatBlock, systemPromptAppend } = await resolveConversationConnectedChatContext({
+          const { connectedChatBlock, commandStory } = await resolveConversationConnectedChatContext({
             chatId,
             connectedChatId: storyLink?.storyChatId ?? null,
             storyKind: storyLink?.kind,
-            conversationCommandsEnabled: chatMeta.characterCommands !== false,
             chatMeta,
             personaName,
             chats: storage,
@@ -846,10 +846,9 @@ export async function peekChatPrompt(
               content: awarenessBlock,
             });
           }
-          if (systemPromptAppend && messages[0]?.role === "system") {
-            messages[0] = { ...messages[0], content: `${messages[0].content}\n\n${systemPromptAppend}` };
-          }
           if (connectedChatBlock) messages.push({ role: "user", content: connectedChatBlock });
+          const storyCommands = buildStoryCommandsPreview({ story: commandStory, chatMeta, personaName, wrapFormat });
+          if (storyCommands) messages.push({ role: "user", content: storyCommands });
           return {
             messages: toPeekPromptMessages(messages),
             chatMode,

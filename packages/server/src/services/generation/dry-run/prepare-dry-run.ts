@@ -77,6 +77,8 @@ import { buildAwarenessBlock } from "../../conversation/awareness.service.js";
 import { buildImpersonateInstruction } from "../../conversation/impersonate-prompt.js";
 import { characterNameLookup } from "../../conversation/roleplay-dm-thread.js";
 import { storyLinkOf } from "../../conversation/story-link.js";
+import { collectStoryTexts } from "../../conversation/story-texts.js";
+import { buildStoryCommandsPreview } from "../conversation-command-runtime.js";
 import { linkedChatForDmPrompt } from "../roleplay-dm-command-runtime.js";
 import { resolveConversationTimeZone } from "../../conversation/timezone.js";
 import { applyAllSegmentEdits } from "../../game/segment-edits.js";
@@ -299,6 +301,9 @@ function readLorebookEntryStates(chatMeta: Record<string, unknown>) {
   };
 }
 
+/** Ids of the DM texts a preview shows without saving them. */
+const DRY_RUN_STORY_TEXTS_ID = "__dryrun_story_texts_";
+
 /** Runs the generation pipeline without side effects, up to the prompt the model call would send. */
 export async function prepareDryRun(
   db: DB,
@@ -515,6 +520,47 @@ export async function prepareDryRun(
     currentLocation: capabilityPromptLocation(ownerSpatialProjection, chatMode),
   });
   const lorebookTokenBudget = resolveDryRunLorebookTokenBudget(chatMeta);
+  // The DM texts a real turn would add to the story first (#11157), shown without saving them.
+  if (
+    chatMode === "roleplay" &&
+    !impersonate &&
+    !regenerateMessageId &&
+    !hostsLiveRoom(chatMeta) &&
+    chatMeta.sceneStatus !== "active" &&
+    (rawUserMessage.trim() || allChatMessages.at(-1)?.role !== "user")
+  ) {
+    const { rows } = await collectStoryTexts({
+      roleplay: chat,
+      chats,
+      characterName: characterNameLookup(chars),
+      personaName: async () =>
+        (
+          await resolveChatUserIdentity(chars, {
+            id: chatId,
+            personaId: chat.personaId,
+            personaCharacterId: chat.personaCharacterId,
+            mode: chatMode,
+          })
+        )?.name ?? "User",
+    });
+    chatMessages = [
+      ...chatMessages,
+      ...rows.map(
+        (row, index) =>
+          ({
+            id: `${DRY_RUN_STORY_TEXTS_ID}${index}`,
+            chatId,
+            role: "system",
+            characterId: null,
+            content: row.content,
+            extra: JSON.stringify(row.extra),
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            activeSwipeIndex: 0,
+          }) as any,
+      ),
+    ];
+  }
   if (!impersonate && rawUserMessage.trim()) {
     chatMessages = [
       ...chatMessages,
@@ -705,6 +751,7 @@ export async function prepareDryRun(
       (message) =>
         !!message.id &&
         message.id !== "__dryrun_user__" &&
+        !message.id.startsWith(DRY_RUN_STORY_TEXTS_ID) &&
         !allowedIds.has(message.id) &&
         !globallyHidden.has(message.id) &&
         !message.hiddenFromAICharacterIds?.some((id) => audienceCharacterIds.includes(id)),
@@ -712,6 +759,8 @@ export async function prepareDryRun(
     mappedMessages = mappedMessages.filter(
       (message, index) =>
         message.id === "__dryrun_user__" ||
+        // Not in the saved history that memory picks from; a real turn would have saved them and kept them.
+        message.id?.startsWith(DRY_RUN_STORY_TEXTS_ID) ||
         (message.id &&
           (allowedIds.has(message.id) ||
             (hiddenWhisperIds.has(message.id) && windowStart >= 0 && index >= windowStart))),
@@ -1338,12 +1387,10 @@ export async function prepareDryRun(
     const storyLink = hostsLiveRoom(chatMeta)
       ? null
       : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
-    const conversationCommandsEnabled = chatMeta.characterCommands !== false;
-    const { connectedChatBlock, systemPromptAppend } = await resolveConversationConnectedChatContext({
+    const { connectedChatBlock, commandStory } = await resolveConversationConnectedChatContext({
       chatId,
       connectedChatId: storyLink?.storyChatId ?? null,
       storyKind: storyLink?.kind,
-      conversationCommandsEnabled,
       chatMeta,
       personaName,
       chats,
@@ -1351,6 +1398,9 @@ export async function prepareDryRun(
       gameStateStore: createGameStateStorage(db),
       wrapFormat,
     });
+    const storyCommands = impersonate
+      ? null
+      : buildStoryCommandsPreview({ story: commandStory, chatMeta, personaName, wrapFormat });
     const awarenessBlock =
       chatMeta.crossChatAwareness !== false && !regenerateMessageId && !hostsLiveRoom(chatMeta)
         ? await buildAwarenessBlock(
@@ -1374,14 +1424,14 @@ export async function prepareDryRun(
     finalMessages = [
       {
         role: "system" as const,
-        content:
-          formatConversationInstructionsForWrap(
-            `${renderedConversationPrompt}\n${CONVERSATION_NO_REPEAT_INSTRUCTION}`,
-            wrapFormat,
-          ) + (systemPromptAppend ? `\n\n${systemPromptAppend}` : ""),
+        content: formatConversationInstructionsForWrap(
+          `${renderedConversationPrompt}\n${CONVERSATION_NO_REPEAT_INSTRUCTION}`,
+          wrapFormat,
+        ),
       },
       ...finalMessages,
       ...(connectedChatBlock ? [{ role: "user" as const, content: connectedChatBlock }] : []),
+      ...(storyCommands ? [{ role: "user" as const, content: storyCommands }] : []),
     ];
   }
   if (chatMode === "game") {

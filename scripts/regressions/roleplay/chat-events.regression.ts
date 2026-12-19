@@ -182,10 +182,10 @@ const rows = [
 {
   const { resolveConversationConnectedChatContext } =
     await import("../../../packages/server/src/routes/generate/conversation-connected-context.js");
-  const result = await resolveConversationConnectedChatContext({
+  const story = {
     chatId: "raven-dm",
+    storyKind: "private" as const,
     connectedChatId: "rp",
-    conversationCommandsEnabled: false,
     chatMeta: {},
     personaName: "Ylli",
     chats: {
@@ -214,8 +214,13 @@ const rows = [
         return null;
       },
     },
-    wrapFormat: "xml",
-  });
+    wrapFormat: "xml" as const,
+  };
+  const result = await resolveConversationConnectedChatContext(story);
+  assert.equal(result.storyTime, null, "nothing to answer: real time and schedules");
+  const dm = { role: "assistant", characterId: "raven", extra: { roleplayDmOrigin: { sourceChatId: "rp" } } };
+  const answering = await resolveConversationConnectedChatContext({ ...story, messages: [dm] });
+  assert.deepEqual(answering.storyTime, { now: null });
   assert.match(result.connectedChatBlock ?? "", /\[Text message from Raven\]\s+can't sleep\. you\?/);
   assert.doesNotMatch(result.connectedChatBlock ?? "", /anyone up for drinks/);
 }

@@ -97,7 +97,15 @@ export interface RoleplayCommandActivity {
   /** What an html command made: the markup for the player, and the plain text the narrator keeps in later turns. */
   artifact?: { html: string; memory: string };
   /** Where a dm command's message landed, written once it is posted: the Conversation chat, the message, the sender. */
-  dm?: { chatId: string; messageId: string; characterName: string; characterId?: string | null };
+  dm?: {
+    chatId: string;
+    messageId: string;
+    characterName: string;
+    characterId?: string | null;
+    /** It went to a private chat, or to this group chat. Neither: a linked one-to-one chat, or sent before #11157. */
+    private?: boolean;
+    groupName?: string;
+  };
   /** Exact before/after text makes interruption reversible without overwriting later edits. */
   interruption?: {
     targetMessageId: string;
@@ -336,6 +344,82 @@ export function readRoleplayPersonaDmText(content: string): string {
   return lines.length >= 3 && /^\[Text message from .+\]$/u.test(lines[0]!) && lines.at(-1) === "[End of text message]"
     ? lines.slice(1, -1).join("\n")
     : content;
+}
+
+/**
+ * Marks a Roleplay row that holds text messages from the story (`/dm`, its reply, the texts of a DM chat): a system row
+ * Advanced Memory reads as story. Rows saved before #11157 don't have it, so their finished scenes aren't summarized
+ * again.
+ */
+export const STORY_TEXT_ROW_EXTRA = { storyText: true } as const;
+
+export function isStoryTextRow(extra: Record<string, unknown>): boolean {
+  return extra.storyText === true;
+}
+
+/**
+ * A Roleplay row with what was written in one of the story's DM chats since the last turn (#11157), shown as a "Texts
+ * with Raven" card. Its content is a snapshot in the same bracket form as a single text.
+ */
+export interface RoleplayChatTexts {
+  chatId: string;
+  chatName: string | null;
+  /** A "DM with <name>" chat rather than the linked Conversation. */
+  private: boolean;
+  /** The one character in the chat; null for a group. */
+  characterId: string | null;
+  characterName: string | null;
+  /** When the last text it covers was written; a later row starts after it. */
+  through: string | null;
+}
+
+export type RoleplayChatTextsExtra = typeof STORY_TEXT_ROW_EXTRA & { roleplayChatTexts: RoleplayChatTexts };
+
+export function getRoleplayChatTexts(extra: Record<string, unknown>): RoleplayChatTexts | null {
+  const item = extra.roleplayChatTexts;
+  if (!item || typeof item !== "object") return null;
+  const record = item as Record<string, unknown>;
+  if (typeof record.chatId !== "string") return null;
+  const text = (value: unknown) => (typeof value === "string" && value.trim() ? value : null);
+  return {
+    chatId: record.chatId,
+    chatName: text(record.chatName),
+    private: record.private === true,
+    characterId: text(record.characterId),
+    characterName: text(record.characterName),
+    through: text(record.through),
+  };
+}
+
+const CHAT_TEXTS_END = "[End of text messages]";
+
+/** The narrator's history text for the texts of a DM chat. `lines` are already `[Speaker]: text`. */
+export function formatRoleplayChatTexts(args: {
+  personaName: string;
+  characterName: string | null;
+  chatName: string | null;
+  lines: string[];
+  /** Older new texts the row doesn't repeat. */
+  leftOut: number;
+}): string {
+  const where = args.characterName
+    ? `between ${args.personaName} and ${args.characterName}`
+    : args.chatName
+      ? `in the group chat "${args.chatName}"`
+      : "in the group chat";
+  return [
+    `[Text messages ${where}]`,
+    ...(args.leftOut > 0 ? [`(${args.leftOut} earlier left out)`] : []),
+    ...args.lines,
+    CHAT_TEXTS_END,
+  ].join("\n");
+}
+
+/** The texts a DM chat's row holds, without the bracket lines around them and with plain `Speaker: text` lines. */
+export function readRoleplayChatTexts(content: string): string {
+  const lines = content.split("\n");
+  const inner = lines[0]?.startsWith("[Text messages ") && lines.at(-1) === CHAT_TEXTS_END ? lines.slice(1, -1) : lines;
+  return inner.map((line) => line.replace(/^\[([^\]]+)\]: /u, "$1: ")).join("\n");
 }
 
 /** A pending row from `ooc_influences` queued for the linked chat's next reply. */

@@ -116,6 +116,7 @@ import { addGamePartyCards, syncGamePartyIds } from "../services/game/game-party
 import { filterRelevantLorebooks } from "../services/lorebook/index.js";
 import { clearChatActivity, recordUserReaction } from "../services/conversation/autonomous.service.js";
 import { storyChatIdOf } from "../services/conversation/story-link.js";
+import { startStoryTexts } from "../services/conversation/story-texts.js";
 import {
   assertRoomRepliesRemovable,
   assertSoloGameSettled,
@@ -1181,6 +1182,12 @@ export async function chatsRoutes(app: FastifyInstance) {
     ) {
       return reply.status(400).send({ error: "conversationFollowRoleplayTime must be a boolean" });
     }
+    // Before this chat's queue: it may write to the linked Roleplay.
+    const linked = chat.connectedChatId ? await storage.getById(chat.connectedChatId) : null;
+    if (linked) {
+      const patched = { ...chat, metadata: JSON.stringify({ ...currentMetadata, ...incoming }) };
+      await startStoryTexts({ before: [chat, linked], after: [patched, linked], chats: storage });
+    }
     return withChatMetadataPatchQueue(req.params.id, async () => {
       const editsGame = Object.keys(incoming).some((key) => key.startsWith("game") || key.startsWith("multiplayer"));
       const currentGame = editsGame ? await storage.getById(req.params.id) : null;
@@ -1482,6 +1489,14 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (req.params.id === targetChatId) {
       return reply.status(400).send({ error: "Cannot connect a chat to itself" });
     }
+    await startStoryTexts({
+      before: [chat, target],
+      after: [
+        { ...chat, connectedChatId: target.id },
+        { ...target, connectedChatId: chat.id },
+      ],
+      chats: storage,
+    });
     await storage.connectChats(req.params.id, targetChatId);
     return { connected: true, chatId: req.params.id, targetChatId };
   });

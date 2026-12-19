@@ -1,4 +1,5 @@
 import {
+  STORY_TEXT_ROW_EXTRA,
   formatRoleplayDmReplyText,
   readRoleplayTextEnvelope,
   formatRoleplayPersonaDmText,
@@ -402,6 +403,7 @@ export async function sendPersonaRoleplayDm(args: {
       characterId: null,
       content: formatRoleplayPersonaDmText(args.personaName, args.characterName, text),
       extra: {
+        ...STORY_TEXT_ROW_EXTRA,
         roleplayPersonaDm: {
           chatId: targetChat.id,
           messageId: sent.id,
@@ -456,7 +458,7 @@ export async function sendPersonaRoleplayDm(args: {
 /**
  * The reply to a player's /dm comes back to the story (#10961). After a reply is saved in a chat, the first character
  * reply after the player's latest text from a Roleplay becomes a "Text from <name>" card there, or updates the card when
- * that reply was regenerated. Later talk crosses over only with <influence>. A text whose "You texted" card was deleted
+ * that reply was regenerated. Later talk reaches the story with its next turn (story-texts.ts). A text whose "You texted" card was deleted
  * gets no reply card. Returns the Roleplay it wrote to, or null when nothing changed.
  */
 export async function syncPersonaDmReplyCard(
@@ -667,7 +669,7 @@ export async function syncPersonaDmReplyCard(
     role: "system",
     characterId: null,
     content,
-    extra: card,
+    extra: { ...STORY_TEXT_ROW_EXTRA, ...card },
   });
   if (typeof created?.id === "string") {
     await chats.updateMessageExtra(args.replyMessageId, {
@@ -931,11 +933,21 @@ async function runRoleplayDmCommand(
     roleplayDmOrigin: { sourceChatId: args.chatId, sourceMessageId: args.messageId || null },
   };
   // Written only with a real message to point at; the Roleplay's card opens it.
-  const recordDelivery = async (deliveredChatId: string, dmMessageId: unknown) => {
+  const recordDelivery = async (
+    deliveredChatId: string,
+    dmMessageId: unknown,
+    where: { private?: boolean; groupName?: string },
+  ) => {
     if (typeof dmMessageId !== "string" || !dmMessageId) return;
     await patchDmActivity(args.chats, command, (item) => ({
       ...item,
-      dm: { chatId: deliveredChatId, messageId: dmMessageId, characterName: targetName, characterId: targetCharId },
+      dm: {
+        chatId: deliveredChatId,
+        messageId: dmMessageId,
+        characterName: targetName,
+        characterId: targetCharId,
+        ...where,
+      },
     }));
   };
 
@@ -984,7 +996,9 @@ async function runRoleplayDmCommand(
       });
     }
 
-    await recordDelivery(linkedConversationId, dmMessage?.id);
+    const groupName =
+      parseChatCharacterIdsForDm(linkedRow.characterIds).length > 1 ? (linkedRow.name?.trim() ?? "") : "";
+    await recordDelivery(linkedConversationId, dmMessage?.id, groupName ? { groupName } : {});
     args.sendAssistantAction({
       action: "dm_posted",
       chatId: linkedConversationId,
@@ -1056,7 +1070,7 @@ async function runRoleplayDmCommand(
     throw dmWriteErr;
   }
 
-  await recordDelivery(targetChat.id, dmMessage?.id);
+  await recordDelivery(targetChat.id, dmMessage?.id, { private: true });
   args.sendAssistantAction({
     action: createdNewChat ? "chat_created" : "dm_posted",
     chatId: targetChat.id,

@@ -772,11 +772,8 @@ import { appendConversationCustomAssetAdvertisements } from "../../routes/genera
 import { injectConnectedConversationPromptBlocks } from "../../routes/generate/connected-conversation-injections.js";
 import { resolveConversationConnectedChatContext } from "../../routes/generate/conversation-connected-context.js";
 import { storyChatIdOf, storyLinkOf } from "../conversation/story-link.js";
-import {
-  characterNameLookup,
-  describeRoleplayDmThread,
-  roleplayDmThreadPromptLine,
-} from "../conversation/roleplay-dm-thread.js";
+import { carryStoryTexts } from "../conversation/story-texts.js";
+import { characterNameLookup, describeRoleplayDmThread } from "../conversation/roleplay-dm-thread.js";
 import {
   buildConversationCurrentContextBlock,
   replaceConversationContextBlockForTarget,
@@ -1584,6 +1581,44 @@ export function createGenerationRunner(
       travel?: ResolvedSpatialTravel;
     } | null = null;
 
+    // What was texted in the story's DM chats since the last turn joins its history first (#11157), so the player's
+    // message and the reply come after it. Only for a new turn, and never in a scene or a hosted room.
+    let carriedStoryTexts: Array<NonNullable<Awaited<ReturnType<typeof chats.createMessage>>>> = [];
+    if (
+      requestChatMode === "roleplay" &&
+      !input.impersonate &&
+      !input.regenerateMessageId &&
+      !input.continueMessageId &&
+      !roomPolicy &&
+      earlyMeta.sceneStatus !== "active"
+    ) {
+      try {
+        carriedStoryTexts = await carryStoryTexts({
+          roleplayId: input.chatId,
+          // Retrying a failed reply answers the message already there: cards would land below it, so they wait a turn.
+          defer:
+            !input.userMessage &&
+            !input.attachments?.length &&
+            !input.pendingSpatialTransition &&
+            (await chats.listMessages(input.chatId)).at(-1)?.role === "user",
+          chats,
+          characterName: characterNameLookup(chars),
+          personaName: async () =>
+            (
+              await resolveChatUserIdentity(chars, {
+                id: input.chatId,
+                personaId: chat.personaId,
+                personaCharacterId: chat.personaCharacterId,
+                mode: requestChatMode,
+              })
+            )?.name ?? "User",
+        });
+      } catch (error) {
+        // The turn goes on without them; the cursor hasn't moved, so the next turn brings them.
+        logger.warn(error, "[story-texts] Could not add new DM texts to Roleplay %s", input.chatId);
+      }
+    }
+
     // Save user message — skip for impersonate (no real user message to save)
     if (!input.impersonate && (input.userMessage || input.attachments?.length || input.pendingSpatialTransition)) {
       // Commit game state: lock in the game state the user was seeing
@@ -1898,6 +1933,7 @@ export function createGenerationRunner(
     activeGeneration.backendUrl = localAbortAddress({ ...conn, baseUrl });
 
     startSseReply(reply, { "X-Accel-Buffering": "no" });
+    for (const row of carriedStoryTexts) sendSseEvent(reply, { type: "message_saved", data: row });
     if (currentTurnUserMessage) {
       // Let the client replace its optimistic row before the user can edit it.
       sendSseEvent(reply, { type: "message_saved", data: currentTurnUserMessage });
@@ -4757,22 +4793,26 @@ export function createGenerationRunner(
                 getChat: (id) => chats.getById(id),
                 characterName: characterNameLookup(chars),
               });
-          const roleplayDmThreadOptions = {
-            influenceEnabled: conversationCommandsEnabled && isConversationCommandEnabled(chatMeta, "influence"),
+          // The story this chat belongs to: its link, or for a private Roleplay DM thread the Roleplay it came from.
+          const storyLink = roomPolicy ? null : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
+          const { connectedChatBlock, commandStory, storyTime } = await resolveConversationConnectedChatContext({
+            chatId: input.chatId,
+            connectedChatId: storyLink?.storyChatId ?? null,
+            storyKind: storyLink?.kind,
+            messages: allChatMessages,
+            roleplayDmThread,
             sceneEnabled: conversationCommandsEnabled && isConversationCommandEnabled(chatMeta, "scene"),
-          };
-          if (roleplayDmThread) {
-            conversationSystemPrompt +=
-              "\n\n" +
-              wrapContent(
-                roleplayDmThreadPromptLine(roleplayDmThread, roleplayDmThreadOptions),
-                "Roleplay DM Thread",
-                wrapFormat,
-              );
-          }
+            chatMeta,
+            personaName,
+            chats,
+            chars,
+            gameStateStore,
+            wrapFormat,
+          });
 
           conversationCommandsReminder = await buildConversationCommandsReminder({
             roleplayDmThread,
+            story: commandStory,
             enabled: conversationCommandsEnabled,
             chatMode,
             chatMeta,
@@ -4843,6 +4883,7 @@ export function createGenerationRunner(
             autonomousIntentKey: input.autonomousIntentKey,
             followsStoryTime,
             presenceBypass: input.presenceBypass,
+            storyTime,
             respondingCharacterIds: presenceRuntime.respondingCharacterIds,
             wrapFormat,
           });
@@ -4864,6 +4905,7 @@ export function createGenerationRunner(
                   autonomousIntentKey: input.autonomousIntentKey,
                   followsStoryTime,
                   presenceBypass: input.presenceBypass,
+                  storyTime,
                   respondingCharacterIds: presenceRuntime.respondingCharacterIds,
                   primaryCharacterId: character.charId,
                   wrapFormat,
@@ -4893,25 +4935,6 @@ export function createGenerationRunner(
               promptTimeZone,
               wrapFormat,
             );
-          }
-
-          // The story this chat belongs to: its link, or for a private Roleplay DM thread the Roleplay it came from.
-          const storyLink = roomPolicy ? null : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
-          const { connectedChatBlock, systemPromptAppend: connectedChatSystemPrompt } =
-            await resolveConversationConnectedChatContext({
-              chatId: input.chatId,
-              connectedChatId: storyLink?.storyChatId ?? null,
-              storyKind: storyLink?.kind,
-              conversationCommandsEnabled,
-              chatMeta,
-              personaName,
-              chats,
-              chars,
-              gameStateStore,
-              wrapFormat,
-            });
-          if (connectedChatSystemPrompt) {
-            conversationSystemPrompt += "\n\n" + connectedChatSystemPrompt;
           }
 
           conversationImportantMemoryBlock = preparedHistory.importantMemoryBlock;
