@@ -2788,11 +2788,28 @@ function UserStatusFooter({
   const [open, setOpen] = useState(false);
   const [activityFocused, setActivityFocused] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const statusMenuRef = useRef<HTMLDivElement>(null);
+  const statusButtonRef = useRef<HTMLButtonElement>(null);
   const activityInputRef = useRef<HTMLInputElement>(null);
 
   // A press outside the footer, or Escape, closes the status menu. Escape closes it before the sidebar: with Escape off,
   // the open menu would sit on top of the phone sheet's layer and the press would close nothing.
   useDismiss(ref, open, () => setOpen(false), { back: false });
+
+  // The arrow keys work from a row, so opening focuses the current status, like the right-click menus. Closing hands
+  // focus back to the button, unless a press has already moved it elsewhere.
+  useEffect(() => {
+    if (!open) return;
+    const menu = statusMenuRef.current;
+    const button = statusButtonRef.current;
+    (menu?.querySelector<HTMLElement>('[aria-checked="true"]') ?? menu?.querySelector("button"))?.focus({
+      preventScroll: true,
+    });
+    return () => {
+      const active = document.activeElement;
+      if (!active || active === document.body || menu?.contains(active)) button?.focus({ preventScroll: true });
+    };
+  }, [open]);
 
   const current = STATUS_OPTIONS.find((s) => s.value === userStatus) ?? STATUS_OPTIONS[0]!;
   const recentActivitySuggestions = useMemo(() => {
@@ -2823,6 +2840,7 @@ function UserStatusFooter({
       {/* Popup */}
       {open && (
         <div
+          ref={statusMenuRef}
           role="menu"
           aria-label={localizeUi("ui.layout.userstatusfooter.changeActivityStatus")}
           onKeyDown={handleMenuKeyDown}
@@ -2842,7 +2860,10 @@ function UserStatusFooter({
       )}
       <div className="flex min-w-0 items-center gap-1.5">
         <Button
+          ref={statusButtonRef}
           onClick={() => setOpen((v) => !v)}
+          aria-haspopup="menu"
+          aria-expanded={open}
           size="small"
           className="min-w-0 shrink-0 px-1.5 py-1 max-md:h-9 max-md:min-h-9"
           title={localizeUi("ui.layout.userstatusfooter.changeActivityStatus")}

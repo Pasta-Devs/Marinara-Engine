@@ -556,8 +556,22 @@ test.describe("menu surfaces", () => {
       await expect(idle).not.toBeChecked();
       await idle.click();
       await expect(rows).toHaveCount(0);
-      await open.click();
+      // By keyboard: the picked row has the focus, the arrows move it, and closing gives it back to the button.
+      await expect(open).toBeFocused();
+      await page.keyboard.press("Enter");
       await expect(idle).toBeChecked();
+      await expect(idle).toBeFocused();
+      await page.keyboard.press("ArrowDown");
+      await expect(rows.filter({ hasText: "Do Not Disturb" })).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(rows).toHaveCount(0);
+      await expect(open).toBeFocused();
+      // A press elsewhere keeps the focus it gave.
+      await open.click();
+      await expect(rows).toHaveCount(4);
+      await page.locator("textarea[data-chat-composer]").click();
+      await expect(rows).toHaveCount(0);
+      await expect(page.locator("textarea[data-chat-composer]")).toBeFocused();
     });
 
     for (const widgetColors of [false, true]) {
