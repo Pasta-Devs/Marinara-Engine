@@ -79,6 +79,8 @@ Si ça n'a pas marché : si le selfie est créé mais ne peut pas être publié,
 
 Un personnage décide seul quand envoyer un selfie. Tu n'as rien à taper. Marinara génère l'image et la publie, et les réponses suivantes voient une courte note de ce qu'elle montrait.
 
+Si le chat a des [agents personnalisés](../agents/custom-agents.md) qui s'exécutent avant la réponse et y ajoutent du texte, le modèle qui écrit la description de l'image lit ce qu'ils ont écrit pour cette réponse. Il s'agit des agents réglés sur **Pre-Generation** (avant la génération) avec **Context Injection**. Un agent qui suit où se trouve le personnage et ce qu'il porte ou tient en main influence donc aussi l'image. En cas de contradiction, la description du selfie lui-même l'emporte. Un selfie que tu demandes à la main ne lit pas ces notes.
+
 Dans un chat de groupe, si **Character Exchanges** est activé (**Chat Settings → Autonomous Messaging**), un personnage peut aussi prendre un selfie avec d'autres personnages du chat. Le tag les nomme et ils figurent tous sur l'image. Si **Character Exchanges** est désactivé ou si un nom ne correspond à aucun personnage du chat, le selfie montre seulement le personnage qui l'a envoyé. Il en va de même si un personnage demande lui-même un "group selfie with everyone". Quand tu le demandes à la main, ces mots incluent toujours tout le chat.
 
 Si ça n'a pas marché : quand tu vois le texte littéral `[selfie...]` dans un message, vérifie que le chat est en mode Conversation, que **Commands** et **Selfies** sont activés, que **Generated Selfies** est activé, et que **Selfie model** ou ton modèle d'images par défaut est défini. Si la génération démarre mais échoue, lis l'erreur à propos du compte d'image.
