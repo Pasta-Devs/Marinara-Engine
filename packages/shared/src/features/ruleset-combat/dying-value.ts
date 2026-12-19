@@ -5,7 +5,7 @@
 // rule. What is asked of a combatant is read off the combatant's own sheet.
 
 import type { RulesetCombatDyingValue, RulesetDefinition } from "../../schemas/ruleset.schema.js";
-import { readRulesetLive } from "../rulesets/live-state.js";
+import { emptyRulesetSheetPool, readRulesetLive } from "../rulesets/live-state.js";
 import { writeRulesetSheet } from "./encounter.js";
 import { rulesetSheetValue } from "./options.js";
 import type { RulesetCombatant } from "./types.js";
@@ -91,11 +91,16 @@ export function rulesetDyingFrom(
   return (critical ? dying.down.critical : dying.down.normal) + rulesetTrackValue(definition, combatant, dying.wounded);
 }
 
-/** A death told on the sheet, where dying is a value: doomed clears, which puts the limit back up, and
- *  dying goes to the limit as it then stands, so the sheet still reads dead. */
+/** A death told on the sheet, where dying is a value: no health is left, doomed clears, which puts the
+ *  limit back up, and dying goes to the limit as it then stands, so the sheet still reads dead. */
 export function writeRulesetDeath(definition: RulesetDefinition, combatant: RulesetCombatant): void {
   const dying = rulesetDyingValue(definition);
   if (!dying) return;
+  const health = definition.combat?.health;
+  if (combatant.sheet && health && "pool" in health) {
+    const { build, live, items } = combatant.sheet;
+    combatant.sheet.live = emptyRulesetSheetPool(definition, build, live, health.pool, items)?.live ?? live;
+  }
   if (dying.doomed) writeRulesetSheet(definition, combatant, { op: "track", track: dying.doomed, to: 0 });
   writeRulesetSheet(definition, combatant, {
     op: "track",

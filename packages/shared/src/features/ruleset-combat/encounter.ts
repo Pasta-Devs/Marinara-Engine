@@ -7455,12 +7455,14 @@ export function rulesetCatalogWhereReads(
 
 /** Somebody who walks in at 0 where dying is a value (1.875): as far gone as their sheet says; stable
  *  where it has them past dying and says so; else as if just dropped. At the number that kills, they are
- *  dead. What it changed, for the opening. */
+ *  dead: in `round` where they were not yet, so they may be raised as anybody who dies in it. What it
+ *  changed, for the opening. */
 function walkInDying(
   definition: RulesetDefinition,
   combatant: RulesetCombatant,
   dying: RulesetCombatDyingValue,
   stable: boolean,
+  round: number,
 ): RulesetCombatEvent[] {
   const from = rulesetTrackValue(definition, combatant, dying.track);
   if (from <= 0 && stable) {
@@ -7473,6 +7475,7 @@ function walkInDying(
   if (dead) {
     combatant.dying = false;
     combatant.defeated = true;
+    if (to !== from) combatant.diedRound ??= round;
     writeRulesetDeath(definition, combatant);
   } else if (to !== from) writeRulesetSheet(definition, combatant, { op: "track", track: dying.track, to });
   if (to === from) return [];
@@ -7526,9 +7529,9 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
       combatant.dying = !!combat.dying;
       // Stable as the story or the last fight left them, they roll no saves until hurt again (a hero stabilised in the story rolled death saves again in the next fight).
       const stable = readStoredLive(live).stable === true;
-      if (dyingValue) dyingAtStart.push(...walkInDying(definition, combatant, dyingValue, stable));
+      if (dyingValue) dyingAtStart.push(...walkInDying(definition, combatant, dyingValue, stable, state.round));
       else if (combat.dying && stable) combatant.stable = true;
-      if (combat.dying?.condition) {
+      if (combat.dying?.condition && !(dyingValue && combatant.defeated)) {
         writeRulesetSheet(definition, combatant, { op: "condition", condition: combat.dying.condition, active: true });
       }
     } else if (dyingValue && rulesetTrackValue(definition, combatant, dyingValue.track) > 0) {
@@ -8095,6 +8098,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
     state.order.findIndex((id) => !rulesetCombatant(state, id)?.defeated),
   );
   if (dyingValue?.movesInitiative) state.turnId = state.turn;
+  rulesetSyncRegrowing(definition, state);
   const crashed = openCrashes(definition, combat, state);
   state.opening = [
     ...refused,
@@ -8695,6 +8699,44 @@ export function rulesetRegenerations(
     ),
     ...(combatant.block?.regenerates ? [combatant.block.regenerates] : []),
   ];
+}
+
+/** Whether where they are keeps this regeneration off (1.555): sunlight, or running water. */
+export function rulesetRegenerationKeptOff(
+  definition: RulesetDefinition,
+  combat: RulesetCombat,
+  combatant: RulesetCombatant,
+  state: RulesetEncounterState,
+  { notIn }: RulesetRegeneration,
+): boolean {
+  const within = (rule: { light?: NonNullable<typeof notIn>["light"]; terrain?: string[] }) =>
+    rulesetModeRuleHolds(definition, combat, combatant, state, { mode: "advantage", ...rule });
+  return (
+    !!notIn &&
+    ((!!notIn.light && within({ light: notIn.light })) || (!!notIn.terrain && within({ terrain: notIn.terrain })))
+  );
+}
+
+/** Marks whoever is dying, where dying is a value (1.875), and may regenerate from 0 as their turn starts:
+ *  they are not out of the fight yet. Kept on them, as who has won is read off the state alone. Harm that
+ *  stops it stops it for one turn, so it still may. */
+export function rulesetSyncRegrowing(definition: RulesetDefinition, state: RulesetEncounterState): void {
+  const combat = definition.combat;
+  if (!combat || !state.dyingIsValue || "track" in combat.health) return;
+  for (const one of state.combatants) {
+    // Whoever is out at 0 has a mark of its own, set as it drops.
+    if (!one.sheet || one.side === "enemy") continue;
+    const regrows =
+      one.dying &&
+      !one.stable &&
+      !one.defeated &&
+      rulesetRegenerations(definition, combat, one, state).some(
+        (entry) => !entry.notAtZero && !rulesetRegenerationKeptOff(definition, combat, one, state, entry),
+      );
+    const effects = regrows ? rulesetCombatEffects(definition, combat, one, state) : undefined;
+    if (effects && !effects.has("cannot-heal") && !effects.has("cannot-heal-nonmagical")) one.regrowing = true;
+    else delete one.regrowing;
+  }
 }
 
 /** Everything that may leave this combatant at 1 instead of 0 (1.320, 1.400), each with the name its

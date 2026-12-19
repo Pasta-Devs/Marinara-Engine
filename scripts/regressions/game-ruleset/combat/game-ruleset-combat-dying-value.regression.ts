@@ -146,6 +146,25 @@ test("what the schema refuses, naming the key", () => {
     valueRules((dying) => (dying.doomed = "wounded")),
     /combat\.dying\.doomed: .*different tracks/,
   );
+  // Nor is any of them the track health itself is kept on.
+  for (const key of ["track", "wounded", "doomed"])
+    refused(
+      valueRules((dying, doc) => {
+        doc.sheet.live.tracks.push({ id: "harm", label: "Harm", min: 0, max: 5, default: 0 });
+        doc.combat.health = { track: "harm" };
+        dying[key] = "harm";
+      }),
+      new RegExp(`combat\\.dying\\.${key}: .*health is kept on`),
+    );
+  // A level may read one, and what a condition ends in may move one.
+  parsed(
+    valueRules((_dying, doc) => {
+      doc.combat.levels.push({ track: "wounded", at: 1, effects: ["own-checks-disadvantage"] });
+      doc.combat.conditions.find((one: any) => one.condition === "unconscious").onEnd = {
+        tracks: [{ track: "wounded", by: 1 }],
+      };
+    }),
+  );
   refused(
     valueRules((dying) => (dying.diesAt = 6)),
     /combat\.dying\.diesAt: .*5/,
@@ -286,6 +305,12 @@ const spells = [
   spell("doom", { tracks: [{ track: "doomed", by: 1 }] }),
   spell("blast", { kind: "attack", targets: "any", autoHit: true, damageType: "fire", amount: { flat: 50 } }),
   spell("ease", { tracks: [{ track: "dying", by: -1 }] }),
+  // A stench the wind clears once it has blown on it a whole round.
+  spell("reek", {
+    area: { shape: "burst", size: 5 },
+    zone: { rounds: 10, triggers: [], obscures: { dispersed: { after: 1 } } },
+  }),
+  spell("gale", { area: { shape: "burst", size: 10 }, zone: { rounds: 10, triggers: [], disperses: true } }),
   // A zone its caster stands in, harming whoever starts a turn there.
   spell("mire", {
     kind: "attack",
@@ -555,7 +580,7 @@ test("dropped out of the air: the fall is harm to somebody dying already", () =>
     [["down", 4, "dead"]],
   );
   assert.ok(who(gone.state, "a").defeated && !who(gone.state, "a").dying);
-  assert.ok(holds(gone.state, "a"));
+  assert.ok(!holds(gone.state, "a"), "and past lying unconscious");
 });
 
 test("what their concentration ending does to them as they go down is harm to the dying", () => {
@@ -799,6 +824,33 @@ test("a sleep that runs out on somebody at 0 leaves them unconscious, until they
   assert.ok(holds(standing, "a") && !holds(play(standing, 14).state, "a"));
 });
 
+test("a sleep that gave temporary points takes what is left of them as it runs out on somebody at 0", () => {
+  const padded = parsed(
+    fightRules((_dying, doc) => {
+      doc.combat.conditions.find((one: any) => one.condition === "unconscious").temporary = {
+        at: "turn-start",
+        flat: 5,
+        lostWhenEnds: true,
+      };
+    }),
+  );
+  const temp = (state: RulesetEncounterState) => rulesetCombatHealth(padded, padded.combat!, who(state, "a")).temp;
+  // Their own unconsciousness gives them points too, so the sleep's are the bigger ones.
+  let state = act(fight({ a: down({ dying: 3 }) }, padded), "sleep", "a", [], padded).state;
+  state = next(state, [14], padded).state;
+  assert.deepEqual([temp(state), who(state, "a").tracked[0]!.gaveTemp], [5, 5]);
+  const entry = () => who(state, "a").tracked.find((one) => one.condition === "unconscious")!;
+  const lost: RulesetCombatEvent[] = [];
+  while (entry().rounds !== null) {
+    const step = next(state, [14], padded);
+    lost.push(...of(step.events, "temporary").filter((one) => "lost" in one && one.lost));
+    state = step.state;
+  }
+  assert.equal(lost.length, 1, "told once");
+  assert.equal(temp(state), 0);
+  assert.ok(holds(state, "a") && who(state, "a").down);
+});
+
 test("doomed reaching the limit kills somebody standing", () => {
   const short = act(as(fight({ a: { doomed: 2 } }), "b"), "doom", "a");
   assert.deepEqual(tracksOf(short.state, "a"), [0, 0, 3], "dies at 1, and is not dying");
@@ -939,6 +991,31 @@ test("let go of Held Ground: the felled start at the ordinary number plus wounde
   const died = rulesetReleaseHeldGround(rules, felled, dice(), {});
   assert.ok(who(died.state, "a").defeated);
   assert.deepEqual(tracksOf(died.state, "a"), [4, 1, 0]);
+});
+
+test("let go of Held Ground: who fell for good there is not set dying", () => {
+  const state = fight({}, rules, { heldGround: {} });
+  const hound = structuredClone(who(state, "foe"));
+  Object.assign(hound, { id: "hound", name: "Hound", side: "party", x: 5, y: 2 });
+  hound.health!.value = 5;
+  state.combatants.push(hound);
+  state.order.splice(3, 0, "hound");
+  state.turn = 4;
+  const felled = act(state, "smash", "hound", [12]).state;
+  assert.ok(who(felled, "hound").felled && who(felled, "hound").defeated);
+  const step = rulesetReleaseHeldGround(rules, felled, dice(), { felled: "down" });
+  assert.deepEqual(dyingOf(step.events), []);
+  assert.ok(who(step.state, "hound").defeated && !who(step.state, "hound").dying);
+  assert.deepEqual(of(step.events, "heldGroundReleased")[0]?.down, undefined);
+});
+
+test("killed by how wounded they walk in: raised like anybody who died in the fight's first round", () => {
+  const state = fight({ a: { hp: 0, wounded: 3 } });
+  assert.ok(who(state, "a").defeated && !holds(state, "a"));
+  assert.equal(who(state, "a").diedRound, 1);
+  const raised = act(as(state, "b"), "raise", "a");
+  assert.ok(!who(raised.state, "a").defeated);
+  assert.equal(hp(raised.state, "a"), 5);
 });
 
 // ── The order ──
@@ -1126,6 +1203,21 @@ test("once c is moved before b, the turn b is ending is still the one the foe hi
   assert.deepEqual(of(struck.events, "damage"), [], "a 22 against 30: wary of who hit them this turn");
 });
 
+test("a whole round from b's turn is until b's next, though c now has a turn before it", () => {
+  const at = { x: 6, y: 3 };
+  const reeking = act(as(fight(), "a"), "reek", at).state;
+  const blowing = act(next(reeking).state, "gale", at).state;
+  let state = act(blowing, "blast", "c").state;
+  const told: string[] = [];
+  for (let turn = 0; turn < 4; turn++) {
+    const step = next(state);
+    const gone = of(step.events, "zone").some((one) => one.outcome === "dispersed");
+    state = step.state;
+    told.push(`${state.round} ${state.order[state.turn]}${gone ? " clears" : ""}`);
+  }
+  assert.deepEqual(told, ["1 foe", "2 a", "2 c", "2 b clears"]);
+});
+
 test("so it is in the fight's first turn", () => {
   const start = fight();
   start.order = ["b", "c", "a", "foe"];
@@ -1174,6 +1266,68 @@ test("the last one standing drops: a defeat at once, and no check is rolled", ()
   const two = fight({ a: down({ dying: 1 }), b: down({ stable: true }) });
   assert.equal(rulesetEncounterOutcome(two), "ongoing");
   assert.equal(rulesetEncounterOutcome(act(two, "smash", "c", [12]).state), "defeat");
+});
+
+test("the last one standing drops, with regeneration that brings them back up: the fight goes on for them", () => {
+  const mending = (regenerates: Record<string, unknown>, more: Record<string, unknown> = {}) =>
+    parsed(
+      fightRules((_dying, doc) => {
+        doc.sheet.live.conditions.push({ id: "mending", label: "Mending" }, { id: "cursed", label: "Cursed" });
+        doc.combat.conditions.push(
+          { condition: "mending", effects: [], regenerates: { flat: 5, ...regenerates }, ...more },
+          { condition: "cursed", effects: ["cannot-heal"] },
+        );
+      }),
+    );
+  const alone = (definition: RulesetDefinition, conditions = ["mending"], life: Live = {}) => {
+    const state = fight({ a: { conditions, ...life } }, definition, { alone: true });
+    who(state, "foe").actions.push({
+      ...who(state, "foe").actions[0]!,
+      id: "burn",
+      label: "burn",
+      damage: { count: 0, sides: 0, flat: 50, type: "fire" },
+    } as never);
+    return state;
+  };
+  const plain = mending({});
+  const step = hit(alone(plain), plain);
+  assert.deepEqual(of(step.events, "outcome"), []);
+  assert.equal(rulesetEncounterOutcome(step.state), "ongoing");
+  const up = next(step.state, [], plain);
+  assert.deepEqual([hp(up.state, "a"), tracksOf(up.state, "a"), who(up.state, "a").down], [5, [0, 1, 0], false]);
+  assert.equal(rulesetEncounterOutcome(up.state), "ongoing");
+  assert.equal("regrowing" in who(up.state, "a"), false);
+  // Walked in down, it is the same.
+  assert.equal(rulesetEncounterOutcome(alone(plain, ["mending", "unconscious"], { hp: 0, dying: 1 })), "ongoing");
+  // One that does not work at 0, or on somebody nothing heals, brings nobody up.
+  const unable = mending({ notAtZero: true });
+  assert.equal(rulesetEncounterOutcome(hit(alone(unable), unable).state), "defeat");
+  assert.equal(rulesetEncounterOutcome(hit(alone(plain, ["mending", "cursed"]), plain).state), "defeat");
+  // Nor the stable, who take no turn, nor the dead.
+  assert.equal(
+    rulesetEncounterOutcome(alone(plain, ["mending", "unconscious"], { hp: 0, stable: true })),
+    "defeat",
+    "stable",
+  );
+  const killed = hit(alone(plain, ["mending"], { wounded: 3 }), plain);
+  assert.ok(who(killed.state, "a").defeated);
+  assert.deepEqual(
+    of(killed.events, "outcome").map((one) => one.outcome),
+    ["defeat"],
+  );
+  // Stopped for a turn by the harm it names, they check instead, and it works again the turn after.
+  const stopped = mending({ stoppedBy: ["fire"] });
+  let state = act(alone(stopped), "burn", "a", [12], stopped).state;
+  assert.equal(rulesetEncounterOutcome(state), "ongoing");
+  state = next(state, [5], stopped).state;
+  assert.deepEqual([hp(state, "a"), tracksOf(state, "a")[0]], [0, 2]);
+  assert.equal(rulesetEncounterOutcome(state), "ongoing");
+  state = next(next(state, [], stopped).state, [], stopped).state;
+  assert.equal(hp(state, "a"), 5);
+  // Stopped, and the check leaves them stable: nothing more will bring them up.
+  const steadied = next(act(alone(stopped), "burn", "a", [12], stopped).state, [15], stopped);
+  assert.ok(who(steadied.state, "a").stable);
+  assert.equal(rulesetEncounterOutcome(steadied.state), "defeat");
 });
 
 test("an opponent at 0 is out, with nothing said of dying", () => {

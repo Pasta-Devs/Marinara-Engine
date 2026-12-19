@@ -190,7 +190,8 @@ import {
   rulesetHangsOn,
   rulesetMovesOnly,
   rulesetLightMatches,
-  rulesetModeRuleHolds,
+  rulesetRegenerationKeptOff,
+  rulesetSyncRegrowing,
   rulesetConditionLeft,
   rulesetCommandReaches,
   rulesetNoteProvoked,
@@ -719,6 +720,7 @@ function begin(
           ...(points !== undefined ? { points } : {}),
         });
       }
+      rulesetSyncRegrowing(definition, next);
       next.cursor = state.cursor + rolls;
       return { state: next, events: ctx.events, ...(ctx.unanswered?.length ? { unanswered: ctx.unanswered } : {}) };
     },
@@ -2601,7 +2603,8 @@ function dropToZero(
     target.dying = !!dying;
     target.stable = false;
   }
-  if (dying?.condition)
+  // Dead as they dropped, they are past it.
+  if (dying?.condition && !(value && target.defeated))
     applyConditionId(ctx, target, dying.condition, { condition: dying.condition, duration: "instant" });
   if (!value) ctx.events.push({ type: "down", actorId: target.id, dying: !!dying });
 }
@@ -3790,7 +3793,7 @@ function spendAsked(
 ): "attacker" | "target" | undefined {
   const asking = ctx.state.askSpends;
   if (!asking?.length || (ctx.state.window && !ctx.nestHit) || hasFallingAnswer(ctx)) return undefined;
-  if (rulesetEncounterOutcome(ctx.state) !== "ongoing") return undefined;
+  if (outcomeNow(ctx) !== "ongoing") return undefined;
   const held: RulesetHeldAttack = {
     targetId: target.id,
     rest: [],
@@ -5700,6 +5703,38 @@ function releaseHold(ctx: RulesetCombatContext, entry: RulesetTrackedCondition):
   if (action) letGoOfNothing(ctx, holder!, action);
 }
 
+/** What an ended condition kept off a block's healing, healable again (1.750). A sheet's is given back by
+ *  its sheet. */
+function unsealKept(target: RulesetCombatant, ended: RulesetTrackedCondition): void {
+  if (ended.keptDamage && target.health && !target.sheet)
+    target.health.sealed = Math.max(0, (target.health.sealed ?? 0) - ended.keptDamage);
+}
+
+/** What is left of the temporary points an ended condition gave is lost with it (1.274): Heroism's. Points
+ *  the holder has more of than it gave came from something else, and stay. */
+function losePointsGiven(ctx: RulesetCombatContext, target: RulesetCombatant, ended: RulesetTrackedCondition): void {
+  const temporary = ctx.combat.conditions?.find((one) => one.condition === ended.condition)?.temporary;
+  if (!temporary?.lostWhenEnds || !ended.gaveTemp || "track" in ctx.combat.health) return;
+  const left = healthOf(ctx, target).temp;
+  if (left <= 0 || left > ended.gaveTemp) return;
+  if (target.sheet) writeRulesetSheet(ctx.definition, target, { op: "temp", pool: ctx.combat.health.pool, amount: 0 });
+  else if (target.health) target.health.temp = 0;
+  ctx.events.push({ type: "temporary", targetId: target.id, rolls: [], flat: 0, amount: left, lost: true });
+}
+
+/** Whoever went into them while they held an ended condition (1.696) comes out beside them: a ghost out of
+ *  the body. */
+function letPossessorOut(ctx: RulesetCombatContext, target: RulesetCombatant, ended: RulesetTrackedCondition): void {
+  const possessor = ended.source !== undefined ? rulesetCombatant(ctx.state, ended.source) : undefined;
+  if (possessor?.away?.possessing !== target.id || possessor.away.while !== ended.condition) return;
+  const at = rulesetPositionOf(target);
+  if (at) {
+    possessor.x = at.x;
+    possessor.y = at.y;
+  }
+  bringBack(ctx, possessor, "linked");
+}
+
 /** Takes a condition off, whatever holds it: an end of the condition itself, as a cure is. What ends only
  *  one of the effects that hold it (1.860) is `endEntry`'s. */
 function removeCondition(
@@ -5721,14 +5756,17 @@ function removeCondition(
   if (heldDown(ctx.definition, target, condition) && !target.defeated) {
     const over = removed ? rulesetHeldEntries(removed) : [];
     leaveHeldDown(target, condition);
+    if (removed) {
+      unsealKept(target, removed);
+      losePointsGiven(ctx, target, removed);
+      letPossessorOut(ctx, target, removed);
+    }
     for (const entry of over) entryEnded(ctx, target, entry, reason);
     return;
   }
   const beneath = removed ? rulesetHeldEntries(removed).slice(1) : [];
   target.tracked = target.tracked.filter((entry) => entry.condition !== condition);
-  // What it kept off a block's healing, healable again (1.750). A sheet's is given back by its sheet.
-  if (removed?.keptDamage && target.health && !target.sheet)
-    target.health.sealed = Math.max(0, (target.health.sealed ?? 0) - removed.keptDamage);
+  if (removed) unsealKept(target, removed);
   // What was left of it, come off before it ran out (1.616): Wind Walk's cloud, for the way back.
   if (removed?.rounds && removed.rounds > 0 && reason !== "expired")
     (target.conditionLeft ??= {})[condition] = { rounds: removed.rounds, round: ctx.state.round };
@@ -5757,18 +5795,7 @@ function removeCondition(
   // Bandit 2 was killed reads as if it had got up.
   if (!(target.defeated && reason === "concentration"))
     ctx.events.push({ type: "condition", targetId: target.id, condition, active: false, reason });
-  // What is left of the temporary points it gave is lost with it (1.274): Heroism's. Points the
-  // holder has more of than it gave came from something else, and stay.
-  const temporary = ctx.combat.conditions?.find((one) => one.condition === condition)?.temporary;
-  if (temporary?.lostWhenEnds && removed?.gaveTemp && !("track" in ctx.combat.health)) {
-    const left = healthOf(ctx, target).temp;
-    if (left > 0 && left <= removed.gaveTemp) {
-      if (target.sheet)
-        writeRulesetSheet(ctx.definition, target, { op: "temp", pool: ctx.combat.health.pool, amount: 0 });
-      else if (target.health) target.health.temp = 0;
-      ctx.events.push({ type: "temporary", targetId: target.id, rolls: [], flat: 0, amount: left, lost: true });
-    }
-  }
+  if (removed) losePointsGiven(ctx, target, removed);
   // Away only while it held this (1.236), it comes back, or stays gone.
   if (
     target.away?.while === condition &&
@@ -5776,16 +5803,7 @@ function removeCondition(
   ) {
     bringBack(ctx, target, reason);
   }
-  // Whoever went into them while they held this (1.696) comes out beside them: a ghost out of the body.
-  const possessor = removed?.source !== undefined ? rulesetCombatant(ctx.state, removed.source) : undefined;
-  if (possessor?.away?.possessing === target.id && possessor.away.while === condition) {
-    const at = rulesetPositionOf(target);
-    if (at) {
-      possessor.x = at.x;
-      possessor.y = at.y;
-    }
-    bringBack(ctx, possessor, "linked");
-  }
+  if (removed) letPossessorOut(ctx, target, removed);
   // What was put on with it to last only as long as it ends with it (1.202): put on by the same
   // source with the same use, whatever took this one off.
   for (const entry of rulesetAllEntries(target)) {
@@ -6938,11 +6956,16 @@ function disperseFogs(ctx: RulesetCombatContext): void {
       if (!rule?.dispersed || !caster.zones?.includes(zone) || winds.some((wind) => wind.zone === zone)) continue;
       if (!rulesetZoneCells(ctx.state, caster, zone).some((cell) => blown.has(`${cell.x},${cell.y}`))) {
         delete zone.blown;
+        delete zone.blownIn;
         continue;
       }
       if (rule.dispersed !== true) {
-        zone.blown ??= now;
-        if (wholeRoundsSince(ctx, zone.blown) < rule.dispersed.after) continue;
+        if (!zone.blown) {
+          zone.blown = now;
+          // Where whoever drops changes place, the turn's place in a later round is wherever its taker now is.
+          if (ctx.state.turnId !== undefined) zone.blownIn = currentRulesetActor(ctx.state)?.id;
+        }
+        if (wholeRoundsSince(ctx, zone.blown, zone.blownIn) < rule.dispersed.after) continue;
       }
       ctx.events.push({ type: "zone", actorId: caster.id, label: zone.label, outcome: "dispersed" });
       spendZone(ctx, caster, zone);
@@ -7035,10 +7058,15 @@ function zoneMiddle(ctx: RulesetCombatContext, caster: RulesetCombatant, zone: R
 }
 
 /** How many whole rounds have passed since a turn stamped "round:turn": one once the same turn of
- *  the next round has come. */
-function wholeRoundsSince(ctx: RulesetCombatContext, stamp: string): number {
+ *  the next round has come. Where whoever drops changes place (1.875), that is the turn of `whose` it was:
+ *  begun, or passed by as late in the round as it was then. */
+function wholeRoundsSince(ctx: RulesetCombatContext, stamp: string, whose?: string): number {
+  const { state } = ctx;
   const [round, turn] = stamp.split(":").map(Number) as [number, number];
-  return ctx.state.round - round - ((ctx.state.turnId ?? ctx.state.turn) < turn ? 1 : 0);
+  const late = (state.turnId ?? state.turn) >= turn;
+  const come =
+    whose === undefined ? late : state.order.indexOf(whose) <= state.turn && (late || !!state.acted?.includes(whose));
+  return state.round - round - (come ? 0 : 1);
 }
 
 /** A spell's zone used up (1.183), gone off or burned away: the spell is over, and the concentration
@@ -9139,7 +9167,7 @@ function applyChoice(
       else delete walking.airborne;
       ctx.events.push({ type: "lift", actorId: walking.id, up: option.id === RULESET_TAKE_OFF_OPTION });
     } else resolveStand(ctx, walking, option);
-    const ended = rulesetEncounterOutcome(ctx.state);
+    const ended = outcomeNow(ctx);
     if (ended !== "ongoing") pushOutcome(ctx, ended);
     return finish();
   }
@@ -10004,7 +10032,7 @@ function applyChoice(
     // What lasted for this action alone is over before anybody it hurt is asked, as after a blow.
     endActionConditions(ctx);
     // Whoever its result hurt is asked about being hurt, as after any action's harm.
-    if (harmed && rulesetEncounterOutcome(ctx.state) === "ongoing")
+    if (harmed && outcomeNow(ctx) === "ongoing")
       openMoment(
         ctx,
         {
@@ -11562,10 +11590,16 @@ function landFall(ctx: RulesetCombatContext, actor: RulesetCombatant, target: Ru
   }
 }
 
+/** Who has won as everybody now stands, with who may still regenerate from 0 (1.875) read afresh. */
+function outcomeNow(ctx: RulesetCombatContext): RulesetEncounterOutcome {
+  rulesetSyncRegrowing(ctx.definition, ctx.state);
+  return rulesetEncounterOutcome(ctx.state);
+}
+
 /** The outcome, said once. The window path ends a fight in more than one place, and a log that
  *  said so twice would read as two endings. */
 function noteOutcome(ctx: RulesetCombatContext): void {
-  const outcome = rulesetEncounterOutcome(ctx.state);
+  const outcome = outcomeNow(ctx);
   if (outcome === "ongoing") return;
   if (ctx.events[ctx.events.length - 1]?.type === "outcome") return;
   pushOutcome(ctx, outcome);
@@ -11625,7 +11659,9 @@ function releaseHeldGround(
   const down: string[] = [];
   for (const target of ctx.state.combatants) {
     if (!target.felled || target.reaped || target.object) continue;
-    if (release.felled === "down" && target.side !== "enemy") {
+    // Out of it already as they fell, as whoever dies at 0 is, they have no dying to start (1.875).
+    const gone = combat.dying?.kind === "value" && target.defeated;
+    if (release.felled === "down" && target.side !== "enemy" && !gone) {
       // Down as anywhere else: dying, the count from nothing.
       delete target.felled;
       target.down = true;
@@ -12424,11 +12460,7 @@ function takeReaction(
         for (const other of taking.actions)
           if (other.reaction?.oneOf === group && !open.taken.includes(other.id)) open.taken.push(other.id);
       }
-      if (
-        rulesetEncounterOutcome(ctx.state) === "ongoing" &&
-        rulesetWindowOptions(definition, ctx.state, taking.id).length > 0
-      )
-        return;
+      if (outcomeNow(ctx) === "ongoing" && rulesetWindowOptions(definition, ctx.state, taking.id).length > 0) return;
     }
     goOn(definition, combat, ctx);
   };
@@ -12699,7 +12731,7 @@ function goOn(
     ctx.events.push({ type: "pass", actorId: window.waiting[0]!, window: window.id });
     window.waiting.shift();
   }
-  const over = rulesetEncounterOutcome(ctx.state) !== "ongoing";
+  const over = outcomeNow(ctx) !== "ongoing";
   if (window.waiting.length > 0 && !over) return;
   ctx.state.window = undefined;
   // Held inside a legendary cast (1.284): whatever it led to holds the same window, and once it all
@@ -12880,7 +12912,7 @@ function applySignature(
     workingAction.move && destination
       ? only
         ? destination.path
-        : rulesetCombatStanding(working) && rulesetEncounterOutcome(ctx.state) === "ongoing"
+        : rulesetCombatStanding(working) && outcomeNow(ctx) === "ongoing"
           ? rulesetLegendaryMoveCells(definition, ctx.state, working, workingAction).find(
               (cell) => cell.x === destination.x && cell.y === destination.y,
             )?.path
@@ -13417,22 +13449,7 @@ function regenerate(ctx: RulesetCombatContext, actor: RulesetCombatant): void {
         if (one.notAtZero && health.value <= 0) continue;
         if (one.atMostHalf && health.value > Math.floor(health.max / 2)) continue;
         if (health.value >= health.max) continue;
-        // Not in sunlight or running water (1.555).
-        const notIn = one.notIn;
-        if (
-          notIn &&
-          ((notIn.light &&
-            rulesetModeRuleHolds(ctx.definition, ctx.combat, actor, ctx.state, {
-              mode: "advantage",
-              light: notIn.light,
-            })) ||
-            (notIn.terrain &&
-              rulesetModeRuleHolds(ctx.definition, ctx.combat, actor, ctx.state, {
-                mode: "advantage",
-                terrain: notIn.terrain,
-              })))
-        )
-          continue;
+        if (rulesetRegenerationKeptOff(ctx.definition, ctx.combat, actor, ctx.state, one)) continue;
         const dice = one.dice ? parseRulesetCombatDice(one.dice) : null;
         const rolled = rollHealing(ctx, actor, {
           count: dice?.count ?? 0,
@@ -13463,7 +13480,8 @@ function regenerate(ctx: RulesetCombatContext, actor: RulesetCombatant): void {
       if (gained > 0) ctx.events.push({ type: "regenerates", actorId: actor.id, amount: gained });
     }
   }
-  if (!actor.regrowing) return;
+  // Somebody still dying goes on as the dying do (1.875).
+  if (!actor.regrowing || actor.dying) return;
   delete actor.regrowing;
   if (actor.down && !actor.defeated) {
     // Nothing regained at 0: out for good.
@@ -14280,7 +14298,7 @@ function readiedHasTarget(ctx: RulesetCombatContext, holder: RulesetCombatant): 
  */
 function readiedActs(ctx: RulesetCombatContext): void {
   if (!ctx.combat.readying || ctx.state.window || !ctx.acted?.size) return;
-  if (rulesetEncounterOutcome(ctx.state) !== "ongoing") return;
+  if (outcomeNow(ctx) !== "ongoing") return;
   for (const id of ctx.acted) {
     const source = rulesetCombatant(ctx.state, id);
     if (!source) continue;
@@ -14696,7 +14714,7 @@ function walkOn(ctx: RulesetCombatContext, actor: RulesetCombatant, resume: Rule
       !actor.flags.disengaged &&
       !legendary?.noOpportunity &&
       !legendary?.untouchable &&
-      rulesetEncounterOutcome(ctx.state) === "ongoing"
+      outcomeNow(ctx) === "ongoing"
     ) {
       // Nobody it drags or who clings to it: they come along, so it never leaves their reach.
       const threats = threatsLeaving(ctx, actor, at, cell).filter(
@@ -14817,7 +14835,7 @@ function walkOn(ctx: RulesetCombatContext, actor: RulesetCombatant, resume: Rule
             !reachedBefore.has(id) && (rulesetCombatant(ctx.state, id)!.budgets[ctx.combat.readying!.budget] ?? 0) >= 1,
         )
       : [];
-    if (readied.length > 0 && rulesetEncounterOutcome(ctx.state) === "ongoing") {
+    if (readied.length > 0 && outcomeNow(ctx) === "ongoing") {
       for (const id of readied) readyAsked.add(id);
       if (legendary && ctx.state.window) {
         if (ctx.state.window !== outer) {
@@ -15479,7 +15497,7 @@ function harmedBy(
   // A strike made in passing asks nobody about being hurt, held or not (1.243).
   const waiting =
     !resume.outer &&
-    rulesetEncounterOutcome(ctx.state) === "ongoing" &&
+    outcomeNow(ctx) === "ongoing" &&
     hurt.size > 0 &&
     openMoment(
       ctx,
@@ -15501,7 +15519,7 @@ function harmedBy(
     !waiting &&
     !resume.outer &&
     !!caught &&
-    rulesetEncounterOutcome(ctx.state) === "ongoing" &&
+    outcomeNow(ctx) === "ongoing" &&
     openMoment(
       ctx,
       {
@@ -15526,7 +15544,7 @@ function harmedBy(
     !resume.outer &&
     !!attacked &&
     attacked.targetIds.length > 0 &&
-    rulesetEncounterOutcome(ctx.state) === "ongoing" &&
+    outcomeNow(ctx) === "ongoing" &&
     openMoment(
       ctx,
       {
@@ -18856,7 +18874,7 @@ function resolveActionBodyIn(
           landed &&
           (!ctx.state.window || ctx.nestHit) &&
           !hasFallingAnswer(ctx) &&
-          rulesetEncounterOutcome(ctx.state) === "ongoing" &&
+          outcomeNow(ctx) === "ongoing" &&
           hitAnswers(ctx, actor, target, action).length > 0
         ) {
           // Asked before anything is spent, so an answer that turns the blow aside spends nothing.
@@ -18967,7 +18985,7 @@ function resolveActionBodyIn(
           (!ctx.state.window || ctx.nestHit) &&
           !ctx.summonStriking &&
           !hasFallingAnswer(ctx) &&
-          rulesetEncounterOutcome(ctx.state) === "ongoing" &&
+          outcomeNow(ctx) === "ongoing" &&
           hitAnswers(ctx, actor, target, action).length > 0
         ) {
           return {
@@ -19134,7 +19152,7 @@ function resolveActionBodyIn(
           (!ctx.state.window || ctx.nestHit) &&
           !ctx.summonStriking &&
           !hasFallingAnswer(ctx) &&
-          rulesetEncounterOutcome(ctx.state) === "ongoing" &&
+          outcomeNow(ctx) === "ongoing" &&
           hitAnswers(ctx, actor, target, action).length > 0
         ) {
           return {
@@ -20604,7 +20622,7 @@ function openSignatureWindow(ctx: RulesetCombatContext): boolean {
  *  between turns. Only the points' own actions are offered, not a lair's, which keep their count. */
 function openTurnStartSignature(ctx: RulesetCombatContext, actor: RulesetCombatant): boolean {
   if (!ctx.combat.signatureAtTurnStart || !rulesetCombatStanding(actor)) return false;
-  if (rulesetEncounterOutcome(ctx.state) !== "ongoing") return false;
+  if (outcomeNow(ctx) !== "ongoing") return false;
   const waiting = [...new Set(ctx.state.order)].filter((id) => {
     const holder = rulesetCombatant(ctx.state, id);
     return (
@@ -20833,7 +20851,7 @@ function beginNextTurn(
       } else {
         tickConditions(ctx, actor, "turn-end");
         ctx.events.push({ type: "skip", actorId: actor.id, reason: "uncommanded" });
-        if (rulesetEncounterOutcome(ctx.state) === "ongoing") {
+        if (outcomeNow(ctx) === "ongoing") {
           beginNextTurn(definition, combat, ctx);
           return;
         }
@@ -20851,7 +20869,7 @@ function beginNextTurn(
       if (caller && rulesetPositionOf(caller) && budget) drawTarget(ctx, caller, actor, budget);
       tickConditions(ctx, actor, "turn-end");
       ctx.events.push({ type: "skip", actorId: actor.id, reason: "wild" });
-      if (rulesetEncounterOutcome(ctx.state) === "ongoing") {
+      if (outcomeNow(ctx) === "ongoing") {
         beginNextTurn(definition, combat, ctx);
         return;
       }
@@ -20862,13 +20880,13 @@ function beginNextTurn(
       delete actor.dazed;
       if (dazed.condition) removeCondition(ctx, actor, dazed.condition, "expired");
       ctx.events.push({ type: "skip", actorId: actor.id, reason: "daze" });
-      if (rulesetEncounterOutcome(ctx.state) === "ongoing") {
+      if (outcomeNow(ctx) === "ongoing") {
         beginNextTurn(definition, combat, ctx);
         return;
       }
     }
     // Whether it loses heart, or gets away now that it has (1.762): out, the turn goes with it.
-    if (moraleTurn(ctx, actor) && rulesetEncounterOutcome(ctx.state) === "ongoing") {
+    if (moraleTurn(ctx, actor) && outcomeNow(ctx) === "ongoing") {
       beginNextTurn(definition, combat, ctx);
       return;
     }
@@ -20884,7 +20902,7 @@ function beginNextTurn(
       continueCasting(ctx, actor);
     }
   }
-  const after = rulesetEncounterOutcome(ctx.state);
+  const after = outcomeNow(ctx);
   if (after !== "ongoing") pushOutcome(ctx, after);
 }
 
@@ -21406,7 +21424,8 @@ export function rulesetEncounterOutcome(state: RulesetEncounterState): RulesetEn
   if (enemies.length > 0 && enemies.every(out)) return "victory";
   // Nor a party member still rolling to live ("The party has fallen" as the
   // last hero dropped, with no dying save thrown): a natural 20 gets them up, and a party all stable
-  // or dead has fallen. Nor does a check get anybody up where dying is a value (1.875).
+  // or dead has fallen. Where dying is a value (1.875) no check gets anybody up, and only those who may
+  // regenerate are still in it, by `regrowing`.
   if (
     party.length > 0 &&
     party.every(out) &&

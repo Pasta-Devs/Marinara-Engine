@@ -2684,7 +2684,6 @@ export interface RulesetCombatant {
   hover?: true;
   /** Harm its regeneration is stopped by was taken since its last turn started (1.396). */
   regenHeld?: true;
-  /** Down at 0 but not out while it may regenerate (1.396): a troll, until its turn. */
   /** Who dealt them damage last (1.412), for what grants points as a foe drops. */
   harmedBy?: string;
   /** What they have done this fight: the health they took off the other side and gave back to their
@@ -2694,6 +2693,8 @@ export interface RulesetCombatant {
   stirred?: true;
   /** The presence senses already said since they came on (1.444), by condition. */
   presenceSaid?: string[];
+  /** Down at 0 but not out while it may regenerate (1.396): a troll, until its turn. Or dying where dying
+   *  is a value (1.875), for as long as they may. */
   regrowing?: true;
   /** What was left of each condition that came off before it ran out (1.616), by condition: its
    *  rounds then and the round it came off. Wind Walk's cloud, for the way back into it. */
@@ -5268,6 +5269,8 @@ export interface RulesetCombatZone {
   /** The turn ("round:turn") a wind first reached it, for a fog it disperses only after a while
    *  (1.289); gone once no wind reaches it. */
   blown?: string;
+  /** Whose turn that was, where whoever drops changes place in the order (1.875). */
+  blownIn?: string;
   /** The cells on a wall's chosen side that catch as its `side` says (1.177). */
   sideCells?: RulesetCombatCell[];
   payWith?: string;

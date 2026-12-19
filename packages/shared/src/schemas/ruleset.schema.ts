@@ -22171,7 +22171,10 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
         dying[key] === undefined ? [] : [[key, dying[key]] as const],
       );
       const seen = new Set<string>();
+      // A fight fills the track health is kept on, so a count on it would go up and down with their wounds.
+      const healths = [combat.health, def.battle?.health].flatMap((one) => (one && "track" in one ? [one.track] : []));
       for (const [key, id] of named) {
+        if (healths.includes(id)) issue(at("dying", key), `"${id}" is the track health is kept on, not a counter`);
         if (!tracks.has(id)) issue(at("dying", key), `Unknown track "${id}"`);
         else if (woundTracks.has(id)) issue(at("dying", key), `"${id}" is a wound track, not a counter`);
         else {
