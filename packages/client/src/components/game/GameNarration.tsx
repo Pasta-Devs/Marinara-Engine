@@ -267,7 +267,7 @@ function hasExactCachedPrompt(message: Pick<Message, "extra"> | null): boolean {
   return Array.isArray(cachedPrompt) && cachedPrompt.length > 0;
 }
 
-type GameVoiceConfig = TTSConfig & { gameNarratorConnectionId?: string };
+type GameVoiceConfig = TTSConfig & { campaignNarratorSource?: string };
 
 interface GameVoiceAudioJob {
   cacheKey: string;
@@ -277,7 +277,7 @@ interface GameVoiceAudioJob {
   tone?: string;
   voice?: string;
   narrator?: boolean;
-  audioConnectionId?: string;
+  campaignNarratorSource?: string;
 }
 
 interface GameVoiceEntryPlan {
@@ -695,7 +695,7 @@ function buildVoiceConfigSignature(config?: GameVoiceConfig | null): string {
     "all",
     "",
     // A campaign pick can route differently even if it has the same voice name as the global narrator.
-    ...(config.gameNarratorConnectionId !== undefined ? ["gm", config.gameNarratorConnectionId] : []),
+    ...(config.campaignNarratorSource !== undefined ? ["gm", config.campaignNarratorSource] : []),
     ...getTTSNarratorSourceCacheKeyParts(config),
   ].join("|");
 }
@@ -716,7 +716,7 @@ function buildVoiceLineTextCacheKey(
     job.speaker ?? "",
     job.tone ?? "",
     job.chunk,
-    ...(job.audioConnectionId !== undefined ? ["gm", job.audioConnectionId] : []),
+    ...(job.campaignNarratorSource !== undefined ? ["gm", job.campaignNarratorSource] : []),
     ...(job.narrator ? getTTSNarratorSourceCacheKeyParts(config) : []),
   ].join("\n");
   return `game-voice-line-v2:${rawKey.length}:${hashVoiceKey(rawKey)}`;
@@ -742,7 +742,7 @@ function buildGameVoiceAudioJobs(
         tone: request.tone,
         voice: request.voice,
         narrator: request.narrator,
-        audioConnectionId: request.narrator ? config.gameNarratorConnectionId : undefined,
+        campaignNarratorSource: request.narrator ? config.campaignNarratorSource : undefined,
       };
       const textCacheKey = buildVoiceLineTextCacheKey(config, job);
       return {
@@ -806,11 +806,8 @@ async function generateGameVoiceJobBlob(job: GameVoiceAudioJob, controller: Abor
             speaker: job.speaker,
             tone: job.tone,
             voice: job.voice,
-            // The global narrator flag makes the server choose the global voice. A campaign
-            // pick on that source speaks through its connection with the selected voice instead.
-            ...(job.audioConnectionId !== undefined
-              ? { audioConnectionId: job.audioConnectionId }
-              : { narrator: job.narrator }),
+            narrator: job.narrator,
+            campaignNarratorSource: job.campaignNarratorSource,
           }),
         [job.textCacheKey],
       );
@@ -904,7 +901,7 @@ function getGameSegmentVoiceRequest(
   const playerSpeaker =
     isGameVoicePlayerSpeaker(segment.speaker, options.playerSpeakerNames) ||
     (segment.type === "narration" && isGameVoicePlayerTaggedNarration(segment.content, options.playerSpeakerNames));
-  const narratorSource = config.gameNarratorConnectionId !== undefined || Boolean(getTTSNarratorSource(config));
+  const narratorSource = config.campaignNarratorSource !== undefined || Boolean(getTTSNarratorSource(config));
   if (segment.type === "dialogue" || playerSpeaker) {
     const chunks = splitTTSChunks(segment.content, config);
     if (chunks.length === 0) return null;

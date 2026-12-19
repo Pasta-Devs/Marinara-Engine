@@ -468,8 +468,8 @@ export function withGameGmVoice(config: TTSConfigResponse | undefined, choice?: 
     narratorVoice: choice.id,
     narratorSource,
     ...(narratorSource ? { narratorSourceVoice: choice.id } : {}),
-    // Empty string tells the server to use the TTS card, even when another Audio connection is the default.
-    gameNarratorConnectionId: narratorSource,
+    // The server checks this source against its current settings before it accepts the voice.
+    campaignNarratorSource: choice.source,
   };
 }
 

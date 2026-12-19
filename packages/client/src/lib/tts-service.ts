@@ -26,6 +26,8 @@ export interface TTSSpeakOptions {
   voice?: string;
   /** Explicit audio connection to synthesize with. Empty string forces the legacy TTS settings blob. */
   audioConnectionId?: string;
+  /** For campaign narration, the source the chosen voice belongs to. Never a routing override. */
+  campaignNarratorSource?: string;
   /** Read by the separate narrator voice, so the server speaks it with the narrator's own source when one is set. */
   narrator?: boolean;
   signal?: AbortSignal;
@@ -465,6 +467,7 @@ class TTSService {
         ...(options.tone ? { tone: options.tone } : {}),
         ...(options.voice ? { voice: options.voice } : {}),
         ...(options.narrator ? { narrator: true } : {}),
+        campaignNarratorSource: options.campaignNarratorSource,
         // "" is meaningful (legacy-blob sentinel), so gate on undefined.
         ...(options.audioConnectionId !== undefined ? { audioConnectionId: options.audioConnectionId } : {}),
       }),

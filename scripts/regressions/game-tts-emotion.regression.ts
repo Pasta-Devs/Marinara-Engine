@@ -53,6 +53,7 @@ function declarations(source: ts.SourceFile, names: string[]): string {
 }
 
 type VoiceMetadata = {
+  campaignNarratorSource?: string;
   audioConnectionId?: string;
   speaker?: string;
   tone?: string;
@@ -861,18 +862,16 @@ const voiceOf = (npcs: GameNpc[], name: string) => npcs.find((npc) => npc.name =
   assert.notEqual(game.signature(first), game.signature(sameName));
   assert.notEqual(ownJob(first).textCacheKey, ownJob(sameName).textCacheKey);
   await game.generate(ownJob(first), new AbortController());
-  assert.equal(
-    generated.at(-1)?.options.audioConnectionId,
-    "",
-    "use the card's source over a default Audio connection",
-  );
+  assert.equal(generated.at(-1)?.options.campaignNarratorSource, source);
+  assert.equal(generated.at(-1)?.options.audioConnectionId, undefined);
   assert.notEqual(ownJob(override).textCacheKey, ownJob(own).textCacheKey);
   assert.notEqual(ownJob(override).cacheKey, ownJob(own).cacheKey);
   await game.generate(ownJob(override), new AbortController());
   const sent = generated.at(-1)!.options;
   assert.equal(sent.voice, "narrator-a");
-  assert.equal(sent.audioConnectionId, own.narratorSource);
-  assert.equal(sent.narrator, undefined);
+  assert.equal(sent.campaignNarratorSource, own.narratorSource);
+  assert.equal(sent.audioConnectionId, undefined);
+  assert.equal(sent.narrator, true);
   await game.generate(ownJob(own), new AbortController());
   assert.equal(generated.at(-1)?.options.narrator, true);
   assert.equal(generated.at(-1)?.options.audioConnectionId, undefined);

@@ -39,8 +39,8 @@ export const GAME_SETUP_SHARE_FORMAT = "marinara-game-setup";
 export const GAME_SETUP_SHARE_VERSION = 1;
 
 /** A reopened game uses its latest voice, including an explicit reset, over the creation snapshot. */
-export function setupGmVoice(value: unknown): GameSetupConfig["gmVoice"] | null {
-  const voice = gameRouteSetupConfigSchema.shape.gmVoice.safeParse(value);
+export function setupGmVoice(value: unknown, initialVoice?: unknown): GameSetupConfig["gmVoice"] | null {
+  const voice = gameRouteSetupConfigSchema.shape.gmVoice.safeParse(value === undefined ? initialVoice : value);
   return voice.success ? (voice.data ?? null) : null;
 }
 
@@ -447,6 +447,8 @@ function parseShareConfig(value: unknown): GameSetupConfig {
 
 function normalizeShareConfig(config: GameSetupConfig): GameSetupConfig {
   let normalized = { ...config, difficulty: normalizeGameDifficulty(config.difficulty) };
+  // A GM voice can change where narration is sent. Keep it local on both export and import.
+  delete normalized.gmVoice;
   if (config.spatialMapDraftSize !== undefined || config.spatialMapTargetLocationCount !== undefined) {
     const options = resolveGameSpatialMapDraftOptions(config.spatialMapDraftSize, config.spatialMapTargetLocationCount);
     normalized = {

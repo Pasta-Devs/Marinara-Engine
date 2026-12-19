@@ -715,7 +715,13 @@ test("GM voice in the Journal previews and changes the narrator on the narrator'
     await page.route("**/api/tts/voices?connectionId=storyteller", (route) =>
       route.fulfill({ json: { voices: ["alloy", "nova", "ember"], fromProvider: false } }),
     );
-    const spoken: Array<{ voice: string; audioConnectionId?: string; text: string; narrator?: boolean }> = [];
+    const spoken: Array<{
+      voice: string;
+      audioConnectionId?: string;
+      campaignNarratorSource?: string;
+      text: string;
+      narrator?: boolean;
+    }> = [];
     await page.route("**/api/tts/speak", (route) => {
       spoken.push(route.request().postDataJSON());
       return route.fulfill({
@@ -727,7 +733,9 @@ test("GM voice in the Journal previews and changes the narrator on the narrator'
     await page.getByRole("button", { name: "Logs", exact: true }).click({ timeout: 40000 });
     await page.getByTitle("Play voice-over", { exact: true }).first().click();
     await page.getByRole("button", { name: /Close logs/i }).click();
-    await expect.poll(() => spoken[0]).toMatchObject({ text: line, voice: "ember", audioConnectionId: "storyteller" });
+    await expect
+      .poll(() => spoken[0])
+      .toMatchObject({ text: line, voice: "ember", campaignNarratorSource: "storyteller", narrator: true });
     await openJournal(page);
     const journal = journalOf(page);
     await journal.getByRole("button", { name: "GM voice: ember" }).click();
@@ -751,8 +759,8 @@ test("GM voice in the Journal previews and changes the narrator on the narrator'
     await expect
       .poll(() => spoken.filter((s) => s.text === line), { timeout: 40000 })
       .toEqual([
-        expect.objectContaining({ voice: "ember", audioConnectionId: "storyteller" }),
-        expect.objectContaining({ voice: "nova", audioConnectionId: "storyteller" }),
+        expect.objectContaining({ voice: "ember", campaignNarratorSource: "storyteller", narrator: true }),
+        expect.objectContaining({ voice: "nova", campaignNarratorSource: "storyteller", narrator: true }),
       ]);
     // The Session window reopens with the saved layout and the history tab selected.
     const session = page.locator('.mari-window[data-window="control:session"]');

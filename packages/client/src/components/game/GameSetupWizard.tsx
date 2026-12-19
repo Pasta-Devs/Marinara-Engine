@@ -1519,10 +1519,9 @@ export function GameSetupWizard({
     setGmMode(config.gmMode);
     setGameIntro(config.gameIntro ?? null);
     setGmCharacterId(config.gmCharacterId ?? null);
-    // Loading the lists used by restore can outlast a voice edit, including a reset to the global narrator.
-    if (source === "import" || !gmVoiceEdited.current) {
-      const current = source === "restore" ? chatMetadata?.gameGmVoice : undefined;
-      setGmVoice(setupGmVoice(current === undefined ? config.gmVoice : current));
+    // Only this game's own snapshot can restore a voice. A pick or reset while the lists loaded wins.
+    if (source === "restore" && !gmVoiceEdited.current) {
+      setGmVoice(setupGmVoice(chatMetadata?.gameGmVoice, shareFile.setup.config.gmVoice));
     }
     setPartyCharacterIds(config.partyCharacterIds);
     setPersonaId(config.personaId ?? null);

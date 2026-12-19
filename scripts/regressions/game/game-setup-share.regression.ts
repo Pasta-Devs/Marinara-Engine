@@ -322,6 +322,28 @@ assert.throws(
   /invalid generation parameters/u,
 );
 
+// Shared files cannot pick a narration source. A local restore can recover the original choice.
+{
+  const gmVoice = { id: "nova", source: "tts-source:openai" };
+  const config = { ...sharedGameSetupSource.config, gmVoice };
+  const shared = buildGameSetupShareFile({ ...sharedGameSetupSource, config });
+  assert.equal(Object.hasOwn(shared.setup.config, "gmVoice"), false);
+  assert.deepEqual(config.gmVoice, gmVoice);
+  const snapshot = parseGameSetupShareFileJson(JSON.stringify({ ...shared, setup: { ...shared.setup, config } }));
+  const imported = resolveGameSetupImport(snapshot, {
+    characters: [],
+    connections: [],
+    lorebooks: [],
+    personas: [],
+    promptPresets: [],
+  });
+  assert.equal(Object.hasOwn(imported.config, "gmVoice"), false, "ignore even a valid voice in an older setup file");
+  assert.deepEqual(setupGmVoice(undefined, snapshot.setup.config.gmVoice), gmVoice);
+  assert.equal(setupGmVoice(null, snapshot.setup.config.gmVoice), null, "an explicit reset beats the original voice");
+  const current = { ...gmVoice, id: "echo" };
+  assert.deepEqual(setupGmVoice(current, snapshot.setup.config.gmVoice), current);
+}
+
 // A world already made and a retry that still has to build one both use the current GM voice.
 {
   const original = { id: "original", source: "tts-source:openai" };

@@ -288,6 +288,39 @@ try {
   assert.equal(narration.authorization, "Bearer key-a-rotated");
   assert.equal(narration.body?.voice, "alpha-2", "the narrator's own voice on its own source");
   assert.equal((await speakLine({ voice: "beta-1" })).path, "/b/v1/audio/speech", "dialogue keeps the main source");
+  // A campaign can change the voice on the active narrator. A queued line cannot switch the source back.
+  const campaign = { narrator: true, campaignNarratorSource: connectionA.id, voice: "campaign-voice" };
+  const narrated = await speakLine(campaign);
+  assert.equal(narrated.path, "/a/v1/audio/speech");
+  assert.equal(narrated.body?.voice, campaign.voice);
+  const refused = async (payload: Record<string, unknown>, status = 409) => {
+    const before = providerRequests.length;
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/tts/speak",
+      payload: { text: "Rain.", ...payload },
+    });
+    assert.equal(response.statusCode, status);
+    assert.equal(providerRequests.length, before, "a stale campaign request never reaches a voice service");
+  };
+  await db
+    .update(apiConnections)
+    .set({ profileImportReviewRequired: "true" })
+    .where(eq(apiConnections.id, connectionA.id));
+  assert.equal(await setNarrator({}), null);
+  await refused(campaign);
+  await db
+    .update(apiConnections)
+    .set({ profileImportReviewRequired: "false" })
+    .where(eq(apiConnections.id, connectionA.id));
+  await setNarrator({ narratorSource: connectionB.id });
+  await refused(campaign);
+  await refused({ ...campaign, audioConnectionId: connectionA.id });
+  await setNarrator({ narratorSource: "deleted-connection" });
+  await refused(campaign);
+  await setNarrator({ narratorSource: connectionA.id, enabled: false });
+  await refused(campaign, 400);
+  await setNarrator({ enabled: true });
   // A voice service on this device: the card's own OpenAI-compatible settings, with their own key and voice.
   assert.deepEqual(await setNarrator({ narratorSource: "tts-source:openai", narratorSourceVoice: "" }), {
     source: "openai",
@@ -393,6 +426,10 @@ try {
   assert.equal(preview.sent[0]!.authorization, "Bearer legacy-secret");
   assert.equal(preview.sent[0]!.body?.model, "legacy-model");
   assert.equal(preview.sent[0]!.body?.voice, "legacy-voice");
+  const card = await speakLine({ ...campaign, campaignNarratorSource: "tts-source:openai" });
+  assert.equal(card.path, "/legacy/v1/audio/speech");
+  assert.equal(card.body?.voice, campaign.voice);
+  await refused({ ...campaign, campaignNarratorSource: "tts-source:elevenlabs" });
   assertNoKeys((await getRoute("/api/tts/config")).body, "GET /api/tts/config for the card's own source");
 
   // ── #10193: the address may be the whole /audio/speech endpoint. Speech goes there as typed, the voice list asks

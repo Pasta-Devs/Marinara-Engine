@@ -242,7 +242,7 @@ async function setupVoices(page: Page, request: APIRequestContext) {
 }
 
 for (const action of ["selection", "reset"] as const) {
-  test(`late setup restoration preserves a GM voice ${action} until explicit import`, async ({ page, request }) => {
+  test(`late setup restoration preserves a GM voice ${action} through setup import`, async ({ page, request }) => {
     const chat = await unfinishedGame(request, "nova");
     let release!: () => void;
     const slow = new Promise<void>((resolve) => (release = resolve));
@@ -270,7 +270,7 @@ for (const action of ["selection", "reset"] as const) {
       await stepTo(wizard, "Party");
       await expect(edited).toBeVisible();
 
-      // Importing a file deliberately replaces the draft, unlike the automatic restoration above.
+      // Even a file with a valid voice on the same provider leaves the local choice in place.
       await wizard.getByRole("button", { name: "Back", exact: true }).click();
       await wizard.getByRole("button", { name: "Back", exact: true }).click();
       const meta = typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : chat.metadata;
@@ -288,7 +288,8 @@ for (const action of ["selection", "reset"] as const) {
       });
       await expect(wizard.getByText(/other.json loaded/)).toBeVisible();
       await stepTo(wizard, "Party");
-      await expect(wizard.getByText("GM voice: nova")).toBeVisible();
+      await expect(edited).toBeVisible();
+      await expect(wizard.getByText("GM voice: nova")).toHaveCount(0);
     } finally {
       release();
       await request.delete(`/api/chats/${chat.id}`);

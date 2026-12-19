@@ -426,6 +426,8 @@ async function checkGroupAutoplay(
         { type: "assistant_message_ready", data: { ...saved, content: editedText, extra: {} } },
       ];
       // Keep the stream open. Another group turn or final cleanup would refresh the transcript and mask a stale take.
+      const delayed =
+        action === "custom" ? events.splice(events.findIndex((event) => event.type === "text_rewrite")) : [];
       await page.evaluate((events) => {
         const nativeFetch = window.fetch.bind(window);
         window.fetch = async (input, init) => {
@@ -437,6 +439,7 @@ async function checkGroupAutoplay(
                 const send = (event: unknown) =>
                   controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`));
                 events.forEach(send);
+                window.addEventListener("test-rewrite-event", (event) => send((event as CustomEvent).detail));
                 window.addEventListener(
                   "finish-test-rewrite",
                   () => {
@@ -454,6 +457,38 @@ async function checkGroupAutoplay(
       if (continued) await expect(page.getByText("The gate.", { exact: true }).first()).toBeVisible();
       await page.locator("textarea[data-chat-composer]").fill(continued ? "/continue" : "Open the gate.");
       await page.getByRole("button", { name: "Send", exact: true }).filter({ visible: true }).first().click();
+      if (action === "custom") {
+        // A refresh begun on the draft must not roll back the completed edit before autoplay sees it.
+        await expect(page.getByText(saved.content, { exact: true }).first()).toBeVisible();
+        const emit = (detail: unknown) =>
+          page.evaluate((detail) => window.dispatchEvent(new CustomEvent("test-rewrite-event", { detail })), detail);
+        const transcript = (url: URL) => url.pathname === `/api/chats/${chat.id}/messages`;
+        const started = page.waitForRequest((request) => transcript(new URL(request.url())));
+        let releaseDraft!: () => void;
+        const heldDraft = new Promise<void>((resolve) => (releaseDraft = resolve));
+        await page.route(
+          transcript,
+          async (route) => {
+            await heldDraft;
+            await route.fulfill({ json: [saved] });
+          },
+          { times: 1 },
+        );
+        const refreshed = page.evaluate(async (id) => {
+          const { queryClient } = await import("/src/lib/query-client.ts" as string);
+          const { chatKeys } = await import("/src/lib/chat-keys.ts" as string);
+          await queryClient.refetchQueries({ queryKey: chatKeys.messages(id), exact: true });
+        }, chat.id);
+        try {
+          await started;
+          await emit(delayed[0]);
+          await expect(page.getByText(editedText, { exact: true }).first()).toBeVisible();
+        } finally {
+          releaseDraft();
+          await refreshed;
+        }
+        await emit(delayed[1]);
+      }
       await expect(page.getByText(editedText, { exact: true }).first()).toBeVisible();
       await expect.poll(() => spoken).toEqual([`aria-voice: ${editedText}`]);
       if (continued) {

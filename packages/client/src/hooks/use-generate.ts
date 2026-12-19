@@ -2818,6 +2818,8 @@ export function useGenerate() {
                   prior?.role === "assistant" &&
                   useChatStore.getState().abortControllers.get(params.chatId) === abortController
                 ) {
+                  await qc.cancelQueries({ queryKey: chatKeys.messages(params.chatId), exact: true });
+                  if (useChatStore.getState().abortControllers.get(params.chatId) !== abortController) break;
                   const rewrite = (row: Message) => applyMessageTextRewrite(row, rewrittenText, rewriteOriginalText);
                   if (params.continueMessageId === prior.id)
                     forgetUnchangedMessageContentEdit(params.chatId, prior, prior.content);
