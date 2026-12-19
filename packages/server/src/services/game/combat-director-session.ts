@@ -1415,7 +1415,8 @@ export function createCombatDirectorSessions(
           }
           state.rulesetFight = built.fight;
           // A party the Engine plays all of has nobody for the player to set down.
-          if (built.fight.deploy && rulesetDeployers(state, built.fight).length === 0) rulesetBeginFight(built.fight);
+          if (built.fight.deploy && rulesetDeployers(state, built.fight).length === 0)
+            rulesetBeginFight(definition, state, built.fight);
           syncRulesetCombatants(definition, state);
           state.stage = rulesetDirectorStage(state);
           session = { definition, packageId: resolved.packageId };

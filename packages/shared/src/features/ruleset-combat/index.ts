@@ -429,6 +429,7 @@ export {
 export {
   advanceRulesetTurn,
   rulesetOpenLairWindow,
+  rulesetStartFirstTurn,
   rulesetStandingAtStart,
   type RulesetStandingZone,
   applyRulesetCombatChoice,

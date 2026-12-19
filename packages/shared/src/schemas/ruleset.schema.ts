@@ -22190,9 +22190,10 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
       }
       if (typeof dying.diesAt !== "number") checkRef(dying.diesAt, at("dying", "diesAt"), derivedIds);
       // A constant written as a reference is the number it says.
-      const limit = typeof dying.diesAt === "number" ? dying.diesAt : dying.diesAt.const;
+      const said = (value: number | RulesetValueRef | undefined) => (typeof value === "object" ? value.const : value);
+      const limit = said(dying.diesAt);
       if (limit !== undefined) {
-        const max = sheet.live.tracks.find((entry) => entry.id === dying.track)?.max;
+        const max = said(sheet.live.tracks.find((entry) => entry.id === dying.track)?.max);
         if (!Number.isInteger(limit) || limit < 1 || limit > 20) {
           issue(at("dying", "diesAt"), `Dying kills at a whole number from 1 to 20, not ${limit}`);
         } else if (typeof max === "number" && limit > max) {

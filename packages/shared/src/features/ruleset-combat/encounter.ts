@@ -8136,7 +8136,8 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
   const first = currentRulesetActor(state);
   // Whose turn has begun this round (1.327): the first one's, as the fight begins.
   if (first) state.acted = [first.id];
-  if (first) {
+  // One dying by a value starts that turn with a roll first: `rulesetStartFirstTurn` asks after it.
+  if (first && !rulesetOwesFirstCheck(definition, first)) {
     const waiting = [...new Set(state.order)].filter((id) => {
       const holder = rulesetCombatant(state, id);
       return holder && rulesetReactionsAt(definition, combat, state, holder, "turn-start", first.id).length > 0;
@@ -8718,6 +8719,26 @@ export function rulesetRegenerationKeptOff(
   );
 }
 
+/** Whether whoever has the first turn starts it dying, where dying is a value, so is owed a recovery check. */
+export const rulesetOwesFirstCheck = (definition: RulesetDefinition, first: RulesetCombatant): boolean =>
+  !!rulesetDyingValue(definition) && !!first.dying && !first.stable && !first.defeated;
+
+/** What a regeneration adds off its holder's own sheet, 0 where it cannot be worked out. */
+export function rulesetRegenerationAdd(
+  definition: RulesetDefinition,
+  { sheet, abilityConditions }: RulesetCombatant,
+  { add }: RulesetRegeneration,
+): number {
+  if (!add || !sheet) return 0;
+  const value = resolveRulesetValueRef(
+    definition,
+    sheet.build,
+    add,
+    evaluateRulesetSheetLive(definition, sheet.build, sheet.live, sheet.items, abilityConditions),
+  );
+  return Number.isFinite(value) ? value : 0;
+}
+
 /** Marks whoever is dying, where dying is a value (1.875), and may regenerate from 0 as their turn starts:
  *  they are not out of the fight yet. Kept on them, as who has won is read off the state alone. Harm that
  *  stops it stops it for one turn, so it still may. */
@@ -8731,9 +8752,12 @@ export function rulesetSyncRegrowing(definition: RulesetDefinition, state: Rules
       one.dying &&
       !one.stable &&
       !one.defeated &&
-      rulesetRegenerations(definition, combat, one, state).some(
-        (entry) => !entry.notAtZero && !rulesetRegenerationKeptOff(definition, combat, one, state, entry),
-      );
+      rulesetRegenerations(definition, combat, one, state).some((entry) => {
+        if (entry.notAtZero || rulesetRegenerationKeptOff(definition, combat, one, state, entry)) return false;
+        const dice = entry.dice ? parseRulesetCombatDice(entry.dice) : null;
+        const most = (dice ? dice.count * dice.sides + dice.flat : 0) + (entry.flat ?? 0);
+        return Math.floor(most + rulesetRegenerationAdd(definition, one, entry)) > 0;
+      });
     const effects = regrows ? rulesetCombatEffects(definition, combat, one, state) : undefined;
     if (effects && !effects.has("cannot-heal") && !effects.has("cannot-heal-nonmagical")) one.regrowing = true;
     else delete one.regrowing;

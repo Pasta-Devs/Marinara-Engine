@@ -915,6 +915,45 @@ const t = ((key: string, params: Record<string, unknown> = {}) => {
   assert.deepEqual(lastTurn.state.window?.trigger, { kind: "between-turns", nextActorId: "" });
 }
 
+// ── Somebody who drops moves before that turn for the round alone: the numbers order the next ──
+{
+  const downed = variantOf((doc) => {
+    doc.sheet.live.tracks.push({ id: "dying", label: "Dying", min: 0, max: 4 });
+    doc.combat.dying = {
+      kind: "value",
+      track: "dying",
+      diesAt: 4,
+      down: { normal: 1, critical: 2 },
+      recovery: { dice: { count: 1, sides: 20 }, dc: 10 },
+      damageWhileDown: { normal: 1, critical: 2 },
+      movesInitiative: true,
+    };
+  });
+  const state = fight(
+    downed,
+    [warden(downed, "ada"), warden(downed, "bea"), creature("rats", "grave-rats")],
+    ...[8, 9, 8, 2, 2, 3, 4],
+  );
+  for (const [id, number] of [
+    ["ada", 8],
+    ["bea", 6],
+    ["rats", 4],
+  ] as const)
+    rulesetCombatant(state, id)!.initiative = number;
+  state.order = ["ada", "bea", "rats"];
+  const turns = endTurn(downed, endTurn(downed, state, "ada").state, "bea").state;
+  // Four dice of damage, every one of them in: all four rungs.
+  const felled = swing(downed, turns, "rats", "Gnaw", "ada", "telling", 9, 9, 2, 2, 2, 9, 9, 9, 9);
+  assert.ok(rulesetCombatant(felled.state, "ada")!.dying);
+  const round = endTurn(downed, felled.state, "rats", 12);
+  assert.deepEqual(round.state.order, ["ada", "bea", "rats"], "by the numbers, which dropping leaves alone");
+  assert.deepEqual(
+    eventsOf(round.events, "dyingValue").map((event) => [event.actorId, event.cause, event.from, event.to]),
+    [["ada", "recovery", 1, 0]],
+    "so she checks on the next turn",
+  );
+}
+
 // ── A pool thrown again every round, without a number that moves ──
 {
   const rethrowing = variantOf((doc) => {

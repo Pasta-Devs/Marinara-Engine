@@ -191,6 +191,8 @@ import {
   rulesetMovesOnly,
   rulesetLightMatches,
   rulesetRegenerationKeptOff,
+  rulesetOwesFirstCheck,
+  rulesetRegenerationAdd,
   rulesetSyncRegrowing,
   rulesetConditionLeft,
   rulesetCommandReaches,
@@ -12831,6 +12833,8 @@ function windowClosed(
       if (!ctx.state.acted?.includes(first.id)) (ctx.state.acted ??= []).push(first.id);
       // A lair action of its own made just now is none of this turn's attacks (1.856).
       if (ctx.combat.attackRoll?.multipleAttack) delete first.flags.attacks;
+      startFirstTurn(ctx, first);
+      if (outcomeNow(ctx) !== "ongoing") return;
       openMoment(ctx, { kind: "turn-start", sourceId: first.id, label: first.name }, ctx.state.combatants);
       if (!ctx.state.window && !openTurnStartSignature(ctx, first)) {
         completeDelayed(ctx, first);
@@ -13467,22 +13471,8 @@ function regenerate(ctx: RulesetCombatContext, actor: RulesetCombatant): void {
           sides: dice?.sides ?? 0,
           flat: (dice?.flat ?? 0) + (one.flat ?? 0),
         });
-        const added =
-          one.add && actor.sheet
-            ? resolveRulesetValueRef(
-                ctx.definition,
-                actor.sheet.build,
-                one.add,
-                evaluateRulesetSheetLive(
-                  ctx.definition,
-                  actor.sheet.build,
-                  actor.sheet.live,
-                  actor.sheet.items,
-                  actor.abilityConditions,
-                ),
-              )
-            : 0;
-        const amount = Math.max(0, rolled.total + (Number.isFinite(added) ? added : 0));
+        const added = rulesetRegenerationAdd(ctx.definition, actor, one);
+        const amount = Math.max(0, rolled.total + added);
         if (amount <= 0) continue;
         const before = healthOf(ctx, actor).value;
         dealHeal(ctx, actor, { sourceId: actor.id, rolls: rolled.rolls, flat: rolled.flat + added, amount });
@@ -14129,6 +14119,40 @@ export function rulesetOpenLairWindow(
     { type: "window", window: next.window.id, kind: "signature", waiting: [...waiting] },
   ];
   return next;
+}
+
+/**
+ * What the first turn starts with for somebody who walked in dying, where dying is a value: what they
+ * regain, then their recovery check, as any later turn of theirs starts. Call it once, as that turn
+ * begins; a lair window that comes before it does so itself as it closes. Nothing for anybody else.
+ */
+export function rulesetStartFirstTurn(
+  definition: RulesetDefinition,
+  state: RulesetEncounterState,
+  roller: RulesetCombatRoller,
+): RulesetCombatStep {
+  const first = currentRulesetActor(state);
+  if (!definition.combat || state.window || !first || !rulesetOwesFirstCheck(definition, first))
+    return { state, events: [] };
+  return withSaveDifficulties(definition, state, (view) => {
+    const { ctx, finish } = begin(definition, definition.combat!, view, roller);
+    const actor = currentRulesetActor(ctx.state)!;
+    startFirstTurn(ctx, actor);
+    if (outcomeNow(ctx) === "ongoing")
+      openMoment(ctx, { kind: "turn-start", sourceId: actor.id, label: actor.name }, ctx.state.combatants);
+    return finish();
+  });
+}
+
+function startFirstTurn(ctx: RulesetCombatContext, actor: RulesetCombatant): void {
+  if (!rulesetOwesFirstCheck(ctx.definition, actor)) return;
+  regenerate(ctx, actor);
+  if (rulesetOwesFirstCheck(ctx.definition, actor)) recoveryCheck(ctx, actor);
+  // Back up, they walk and act on this turn.
+  refreshRulesetMovement(ctx.definition, ctx.combat, actor, ctx.state);
+  const { budgets } = rulesetConditionEconomy(ctx.definition, ctx.combat, actor, ctx.state);
+  refreshRulesetBudgets(ctx.combat, actor.budgets, "turn", budgets);
+  noteOutcome(ctx);
 }
 
 /**

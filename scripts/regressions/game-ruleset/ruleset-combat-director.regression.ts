@@ -218,6 +218,7 @@ interface StartInput {
   /** Whether this fight is fought on a board, which is what the game's Tactical preference asks
    *  for. The ruleset still has to say what a cell is worth. */
   positioned?: boolean;
+  deploy?: boolean;
 }
 type Started = { ok: true; state: CombatDirectorState } | { ok: false; error: string };
 
@@ -226,6 +227,7 @@ function start(input: StartInput): Started {
     definition: input.definition,
     seed: input.seed ?? 7,
     ...(input.positioned ? { positioned: true } : {}),
+    ...(input.deploy ? { deploy: true } : {}),
     party: input.party,
     enemies: input.enemies,
     cards: input.cards,
@@ -959,6 +961,44 @@ for (const setup of [
       successesMax: 3,
       failuresMax: 3,
     });
+  }
+
+  // Whoever walks in dying and has the first turn starts it with their check, once, whether the fight
+  // begins at once or after the party is set down.
+  {
+    let begun = 0;
+    for (let seed = 1; seed <= 12; seed++)
+      for (const deploy of [false, true]) {
+        const state = started({
+          definition: valueFive,
+          cards: fiveECards,
+          partyCatalogs: spellCatalogs,
+          party: fiveEParty,
+          enemies: [{ id: "a", name: "Thorn Lurker" }],
+          seed,
+          live: downAtStart,
+          ...(deploy ? { positioned: true, deploy } : {}),
+        });
+        const fight = state.rulesetFight!;
+        const checks = () =>
+          fight.events.filter(({ event }) => event.type === "dyingValue" && event.cause === "recovery").length;
+        if (deploy) {
+          assert.ok(fight.deploy, "the party is set down first");
+          assert.equal(checks(), 0, "nobody's turn has begun");
+          assert.ok(commandRulesetCombatDirector(valueFive, state, { type: "deployed" }).ok);
+        }
+        const first = fight.encounter.order[fight.encounter.turn] === "brenna";
+        assert.equal(checks(), first ? 1 : 0, `seed ${seed}`);
+        if (!first) continue;
+        begun++;
+        const types = fight.events.map(({ event }) => event.type);
+        assert.ok(types.lastIndexOf("dyingValue") > types.lastIndexOf("turn"), "as that turn begins");
+        const cursor = fight.encounter.cursor;
+        assert.ok(commandRulesetCombatDirector(valueFive, state, { type: "orders", unitId: "corwin" } as never));
+        assert.equal(fight.encounter.cursor, cursor);
+        assert.equal(checks(), 1);
+      }
+    assert.ok(begun >= 4, `${begun} fights began with her turn`);
   }
 
   // A companion who can mend heals the one who is down before anything else.

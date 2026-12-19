@@ -27,6 +27,8 @@ import {
   rulesetEncounterOutcome,
   rulesetReleaseHeldGround,
   rulesetSheetDead,
+  rulesetStartFirstTurn,
+  RULESET_PASS_OPTION,
   rulesetSheetBuildSchema,
   rulesetTurnStamp,
   rulesetUndoomedLimit,
@@ -196,6 +198,14 @@ test("what the schema refuses, naming the key", () => {
       /combat\.dying\.diesAt/,
     );
   parsed(valueRules((dying) => (dying.diesAt = { const: 5 })));
+  // So is the most its track goes to.
+  const topped = (max: number) =>
+    valueRules((_dying, doc) => {
+      doc.sheet.live.tracks.find((one: any) => one.id === "dying").max = { const: max };
+    });
+  refused(topped(0), /combat\.dying\.diesAt: "dying" tops out at 0, short of 4/);
+  refused(topped(3), /combat\.dying\.diesAt: "dying" tops out at 3, short of 4/);
+  parsed(topped(4));
   // None of the three counts from anywhere but 0.
   for (const key of ["track", "wounded", "doomed"]) {
     const id = valueDying()[key];
@@ -416,8 +426,9 @@ const tracksOf = (state: RulesetEncounterState, id: string) => {
 };
 const hp = (state: RulesetEncounterState, id: string) =>
   rulesetCombatHealth(rules, rules.combat!, who(state, id)).value;
-const holds = (state: RulesetEncounterState, id: string, condition = "unconscious") =>
-  rulesetCombatConditions(rules, who(state, id)).includes(condition);
+/** A condition of a ruleset of the case's own is read with that ruleset. */
+const holds = (state: RulesetEncounterState, id: string, condition = "unconscious", definition = rules) =>
+  rulesetCombatConditions(definition, who(state, id)).includes(condition);
 /** One action by whoever's turn it is, its budget fresh. */
 const act = (
   state: RulesetEncounterState,
@@ -909,6 +920,92 @@ test("walking in at 0: the dying stored, stable as stored, or dying 1 plus wound
   assert.ok(who(fight({ a: down({ dying: 4 }) }), "a").defeated);
 });
 
+test("walking in dying with the first turn: that turn starts with their check, once", () => {
+  const first = (life: Live, faces: number[], definition = rules, alone = false) => {
+    const state = fight({ a: down(life) }, definition, { alone });
+    state.turn = 0;
+    return rulesetStartFirstTurn(definition, state, dice(...faces));
+  };
+  const told = (events: RulesetCombatEvent[]) =>
+    dyingOf(events).map((one) => [one.cause, one.roll?.kept, one.from, one.to, one.result]);
+  const failed = first({ dying: 1 }, [10]);
+  assert.deepEqual(told(failed.events), [["recovery", 10, 1, 2, "dying"]]);
+  // Not again before their next turn.
+  let state = failed.state;
+  for (const id of ["b", "c", "foe"]) {
+    const step = next(state);
+    assert.equal(step.state.order[step.state.turn], id);
+    assert.deepEqual(told(step.events), []);
+    state = step.state;
+  }
+  assert.deepEqual(told(next(state, [12]).events), [["recovery", 12, 2, 1, "dying"]]);
+
+  const steadied = first({ dying: 1 }, [15]);
+  assert.deepEqual(told(steadied.events), [["recovery", 15, 1, 0, "stable"]]);
+  assert.ok(who(steadied.state, "a").stable);
+  assert.equal(next(steadied.state).state.order[1], "b", "and the turn passes on");
+  const killed = first({ dying: 3 }, [5]);
+  assert.deepEqual(told(killed.events), [["recovery", 5, 3, 4, "dead"]]);
+  assert.ok(who(killed.state, "a").defeated);
+  assert.equal(next(killed.state).state.order[next(killed.state).state.turn], "b");
+
+  // What brings them up comes before the check, and they act on that turn.
+  const mends = (regenerates: Record<string, unknown>) =>
+    parsed(
+      fightRules((_dying, doc) => {
+        doc.sheet.live.conditions.push({ id: "mending", label: "Mending" });
+        doc.combat.conditions.push({ condition: "mending", effects: [], regenerates });
+      }),
+    );
+  const mending = { dying: 1, conditions: ["unconscious", "mending"] };
+  const up = first(mending, [], mends({ flat: 5 }));
+  assert.deepEqual([hp(up.state, "a"), tracksOf(up.state, "a"), who(up.state, "a").down], [5, [0, 1, 0], false]);
+  assert.deepEqual(told(up.events), [["healed", undefined, 1, 0, "recovered"]]);
+  assert.ok(who(up.state, "a").budgets.action && who(up.state, "a").movement);
+  // Regaining nothing this once, they check, and the last one standing loses the fight by it, said once.
+  const unlucky = mends({ flat: 0, dice: "1d4", add: { const: -3 } });
+  const lost = first({ ...mending, dying: 3 }, [5], unlucky, true);
+  assert.deepEqual(told(lost.events), [["recovery", 5, 3, 4, "dead"]]);
+  assert.deepEqual(
+    of(lost.events, "outcome").map((one) => one.outcome),
+    ["defeat"],
+  );
+  assert.equal(rulesetEncounterOutcome(lost.state), "defeat");
+
+  // A lair acting before that turn comes first, and the check as its window closes.
+  const held = fight({ a: down({ dying: 1 }) });
+  held.turn = 0;
+  held.windows = 1;
+  held.window = {
+    id: "w1",
+    kind: "signature",
+    trigger: { kind: "between-turns", nextActorId: "a", opening: true },
+    waiting: ["foe"],
+  };
+  assert.deepEqual(rulesetStartFirstTurn(rules, held, dice(10)).events, [], "not while it is open");
+  const passed = applyRulesetCombatChoice(
+    rules,
+    held,
+    { actorId: "foe", optionId: RULESET_PASS_OPTION, targetIds: [], window: "w1" } as never,
+    dice(10),
+  );
+  assert.deepEqual(told(passed.events), [["recovery", 10, 1, 2, "dying"]]);
+
+  // Nobody else has anything to start with, nor anybody where dying is counted in saves.
+  const fiveE = parsed(JSON.parse(fiveEText));
+  for (const [life, definition] of [
+    [{ hp: 20 }, rules],
+    [down({ stable: true }), rules],
+    [down({ dying: 4 }), rules],
+    [down({}), fiveE],
+  ] as const) {
+    const still = fight({ a: life }, definition);
+    still.turn = 0;
+    const step = rulesetStartFirstTurn(definition, still, () => assert.fail("nothing is rolled"));
+    assert.ok(step.state === still && step.events.length === 0);
+  }
+});
+
 test("walking in standing with dying left on the sheet: it is cleared, and nobody is wounded for it", () => {
   const state = fight({ a: { hp: 12, dying: 2, wounded: 1 } });
   const hero = who(state, "a");
@@ -1207,7 +1304,12 @@ test("once c is moved before b, the turn b is ending is still the one the foe hi
     { actorId: "foe", optionId: lash.id, targetIds: ["b"], window: ended.window!.id },
     dice(12),
   );
-  assert.deepEqual(of(struck.events, "damage"), [], "a 22 against 30: wary of who hit them this turn");
+  assert.deepEqual(
+    of(struck.events, "attack").map((one) => [one.targetId, one.defense, one.outcome]),
+    [["b", 30, "miss"]],
+    "a 22 against 30: wary of who hit them this turn",
+  );
+  assert.deepEqual(of(struck.events, "damage"), []);
 });
 
 test("a whole round from b's turn is until b's next, though c now has a turn before it", () => {
@@ -1306,6 +1408,15 @@ test("the last one standing drops, with regeneration that brings them back up: t
   assert.equal("regrowing" in who(up.state, "a"), false);
   // Walked in down, it is the same.
   assert.equal(rulesetEncounterOutcome(alone(plain, ["mending", "unconscious"], { hp: 0, dying: 1 })), "ongoing");
+  // One that comes to nothing at its best brings nobody up.
+  for (const [regenerates, outcome] of [
+    [{ flat: 1, add: { const: -1 } }, "defeat"],
+    [{ flat: 0, dice: "1d4", add: { const: -4 } }, "defeat"],
+    [{ flat: 0, dice: "1d4", add: { const: -3 } }, "ongoing"],
+  ] as const) {
+    const weak = mending(regenerates);
+    assert.equal(rulesetEncounterOutcome(hit(alone(weak), weak).state), outcome, JSON.stringify(regenerates));
+  }
   // One that does not work at 0, or on somebody nothing heals, brings nobody up.
   const unable = mending({ notAtZero: true });
   assert.equal(rulesetEncounterOutcome(hit(alone(unable), unable).state), "defeat");
@@ -1381,7 +1492,7 @@ test("regeneration the dark keeps off: the fight ends as the light goes, and not
   // A fight the party walked away from is not lost as well, where what kept them in it ends with it.
   who(lit, "a").tracked.push({ condition: "mending", rounds: 5 } as never);
   const left = settleRulesetFledFight(torchlit, lit, dice());
-  assert.ok(!holds(left.state, "a", "mending") && !who(left.state, "a").regrowing);
+  assert.ok(!holds(left.state, "a", "mending", torchlit) && !who(left.state, "a").regrowing);
   assert.deepEqual(of(left.events, "outcome"), []);
 });
 

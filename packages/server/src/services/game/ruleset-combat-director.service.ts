@@ -200,6 +200,7 @@ import {
   rulesetZonesShown,
   rulesetBoardShading,
   rulesetOpenLairWindow,
+  rulesetStartFirstTurn,
   rulesetStandingAtStart,
   rulesetKeptCalls,
   rulesetKeptForm,
@@ -535,11 +536,17 @@ export type RulesetCommandResult = { ok: true } | { ok: false; error: string; co
 const refuse = (error: string, code: string): RulesetCommandResult => ({ ok: false, error, code });
 
 /** The fight begun, once the party is set down: whose turn it is, said now. */
-export function rulesetBeginFight(fight: RulesetFightState): void {
+export function rulesetBeginFight(
+  definition: RulesetDefinition,
+  state: CombatDirectorState,
+  fight: RulesetFightState,
+): void {
   if (!fight.deploy) return;
   delete fight.deploy;
   const actor = currentRulesetActor(fight.encounter);
   if (actor) record(fight, [{ type: "turn", actorId: actor.id, round: fight.encounter.round }]);
+  const start = rulesetStartFirstTurn(definition, fight.encounter, rollerFor(fight));
+  if (start.state !== fight.encounter) absorb(definition, state, fight, start);
 }
 
 /** Who of the party the player sets down before the first turn: each they play whom
@@ -576,7 +583,7 @@ export function rulesetDirectorStage(state: CombatDirectorState): CombatDirector
 /** Where a command leaves the session. The director's own view is built once here, because that is
  *  what keeps the Engine's `party`, `enemies` and `CombatSummary` in step with the fight, and a
  *  fight that has ended has no decision open and nobody on turn. */
-function settled(state: CombatDirectorState): RulesetCommandResult {
+function settled(definition: RulesetDefinition, state: CombatDirectorState): RulesetCommandResult {
   const fight = fightOf(state);
   if (fight) {
     // Who picks their own spends follows who the player plays, as that changes.
@@ -588,7 +595,7 @@ function settled(state: CombatDirectorState): RulesetCommandResult {
     if (asked.length > 0) fight.encounter.askSpends = asked;
     else delete fight.encounter.askSpends;
     // With nobody left for the player to set down (each handed to the Engine), the fight begins.
-    if (fight.deploy && rulesetDeployers(state, fight).length === 0) rulesetBeginFight(fight);
+    if (fight.deploy && rulesetDeployers(state, fight).length === 0) rulesetBeginFight(definition, state, fight);
     // A window waiting on somebody comes before any Game Master's decision for anybody else: one left
     // open over it hides the question from the player asked, and the fight stands still (Mara's Hellish Rebuke under Grak's decision). It is asked again after.
     const waiting = fight.encounter.window?.waiting[0];
@@ -2186,6 +2193,12 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
   };
   // Whose turn it is is said once the player begins it, not while they set the party down ("Brom takes their turn" was logged before Begin).
   record(fight, deploy ? encounter.opening.filter((event) => event.type !== "turn") : encounter.opening);
+  // And somebody who has it dying starts it with their recovery check.
+  if (!deploy) {
+    const start = rulesetStartFirstTurn(definition, encounter, rollerFor(fight));
+    fight.encounter = start.state;
+    record(fight, start.events);
+  }
   for (const line of fight.adjustments) logger.info("[game/combat:ruleset] %s", line);
   // The player's own character dead, they play the first of the party still standing until that one
   // lives again ("1 and 3 together"), whoever they gave the Engine before.
@@ -12207,7 +12220,7 @@ export function releaseRulesetHeldGround(
   if (state.outcome) return refuse("Battle already finished.", "ruleset_combat_encounter-over");
   if (!fight.encounter.heldGround) return refuse("This battle is not on Held Ground.", "ruleset_combat_not_held");
   absorb(definition, state, fight, rulesetReleaseHeldGround(definition, fight.encounter, rollerFor(fight), release));
-  return settled(state);
+  return settled(definition, state);
 }
 
 // Commands
@@ -12251,8 +12264,8 @@ function runRulesetCommand(
   if (command.type === "deploy" || command.type === "deployed") {
     if (!fight.deploy) return refuse("The fight has already begun.", "ruleset_combat_deployed");
     if (command.type === "deployed") {
-      rulesetBeginFight(fight);
-      return settled(state);
+      rulesetBeginFight(definition, state, fight);
+      return settled(definition, state);
     }
     const one = rulesetCombatant(fight.encounter, command.unitId);
     if (!one || !rulesetDeployers(state, fight).includes(one.id))
@@ -12278,7 +12291,7 @@ function runRulesetCommand(
       return refuse("Somebody or something is already there.", "ruleset_combat_bad_cell");
     one.x = to.x;
     one.y = to.y;
-    return settled(state);
+    return settled(definition, state);
   }
   if (
     fight.deploy &&
@@ -12294,7 +12307,7 @@ function runRulesetCommand(
   if (command.type === "flee") {
     state.outcome = "flee";
     fight.encounter = settleRulesetFledFight(definition, fight.encounter, rollerFor(fight)).state;
-    return settled(state);
+    return settled(definition, state);
   }
 
   // Given up to opponents who are all honourable: they take the party alive.
@@ -12308,7 +12321,7 @@ function runRulesetCommand(
     fight.encounter = settleRulesetFledFight(definition, fight.encounter, rollerFor(fight)).state;
     // Said in the fight's own log, so a surrender never reads as a wipe.
     record(fight, [{ type: "outcome", outcome: "defeat", yielded: true }]);
-    return settled(state);
+    return settled(definition, state);
   }
 
   if (command.type === "spends") {
@@ -12318,7 +12331,7 @@ function runRulesetCommand(
     if (state.window) return refuse("Resolve the open decision first.", "ruleset_combat_decision_open");
     if (command.choose) fight.chooseSpends = true;
     else delete fight.chooseSpends;
-    return settled(state);
+    return settled(definition, state);
   }
 
   if (command.type === "control") {
@@ -12330,14 +12343,14 @@ function runRulesetCommand(
     fight.controllers[combatant.id] = command.controller;
     // The party panel reads the unit's own controller: said at once, not at the next turn.
     syncRulesetCombatants(definition, state);
-    return settled(state);
+    return settled(definition, state);
   }
 
   if (command.type === "controlCompanions") {
     if (state.window) return refuse("Resolve the open decision first.", "ruleset_combat_decision_open");
     for (const id of rulesetCompanionIds(state, fight)) fight.controllers[id] = command.controller;
     syncRulesetCombatants(definition, state);
-    return settled(state);
+    return settled(definition, state);
   }
 
   if (command.type === "orders") {
@@ -12353,7 +12366,7 @@ function runRulesetCommand(
     }
     if (command.orders) unit.orders = command.orders;
     else delete unit.orders;
-    return settled(state);
+    return settled(definition, state);
   }
 
   // Which stack a weapon shoots first: the fighter's own choice at any time, costing nothing.
@@ -12363,7 +12376,7 @@ function runRulesetCommand(
       return refuse("Only a party member chooses their ammunition.", "ruleset_combat_unknown-actor");
     if (!rulesetChooseAmmo(combatant, command.weapon, command.stack))
       return refuse("That weapon cannot shoot that.", "ruleset_combat_no_ammo");
-    return settled(state);
+    return settled(definition, state);
   }
 
   const actor = currentRulesetActor(fight.encounter);
@@ -12398,7 +12411,7 @@ function runRulesetCommand(
     }
     record(fight, [drawn.event]);
     syncRulesetCombatants(definition, state);
-    return settled(state);
+    return settled(definition, state);
   }
 
   if (command.type === "ruleset") {
@@ -12445,7 +12458,7 @@ function runRulesetCommand(
     if (step.refused && step.refused.type === "refused") {
       return refuse(rulesetRefusalMessage(step.refused.reason), `ruleset_combat_${step.refused.reason}`);
     }
-    return settled(state);
+    return settled(definition, state);
   }
 
   if (command.type === "choose" || command.type === "fallback") {
@@ -12516,7 +12529,7 @@ function runRulesetCommand(
       }
       recordReasons(fight, actorId, gmPick);
       answerRulesetWindows(definition, state, fight);
-      return settled(state);
+      return settled(definition, state);
     }
     // A pick that walks onto somebody now (the board moved under the question) is the local
     // picker's to answer instead, said in the log, so the turn is played rather than lost.
@@ -12562,7 +12575,7 @@ function runRulesetCommand(
       // A blow on the way may have opened a window: it is answered, and the turn ends once it closes.
       answerRulesetWindows(definition, state, fight);
       if (currentRulesetActor(fight.encounter)?.id === actorId) advanceTurn(definition, state, fight);
-      return settled(state);
+      return settled(definition, state);
     }
     // The menu's own "end turn" IS the end of the turn, exactly as the local picker reads it. Asking
     // again would reopen the same window with the same list, and the fight would stand on this actor
@@ -12570,7 +12583,7 @@ function runRulesetCommand(
     if (!choice || choice.optionId === "end-turn") {
       recordReasons(fight, actorId, gmPick);
       if (currentRulesetActor(fight.encounter)?.id === actorId) advanceTurn(definition, state, fight);
-      return settled(state);
+      return settled(definition, state);
     }
     const step = applyChoice(definition, state, fight, choice);
     if (step.refused) {
@@ -12580,32 +12593,32 @@ function runRulesetCommand(
         actorId,
       );
       if (currentRulesetActor(fight.encounter)?.id === actorId) advanceTurn(definition, state, fight);
-      return settled(state);
+      return settled(definition, state);
     }
     recordReasons(fight, actorId, gmPick);
     continueBossTurn(definition, state, fight, actorId);
-    return settled(state);
+    return settled(definition, state);
   }
 
   // `continue`: one whole turn of whoever the player is not playing. A decision still open waits for
   // its answer, unless a window waiting on somebody else stands over it, which puts it away.
-  if (state.window) return settled(state);
+  if (state.window) return settled(definition, state);
   // A window comes first: the turn behind it is standing still, and everybody in it who is not a
   // person's to play answers here. One that is theirs is left for them to answer.
   if (fight.encounter.window) {
     answerRulesetWindows(definition, state, fight);
     // Still standing means it is somebody's own to answer, and no amount of asking again moves it.
-    return settled(state);
+    return settled(definition, state);
   }
-  if (controller === "manual") return settled(state);
+  if (controller === "manual") return settled(definition, state);
   if (controller === "gm") {
     const start: { walked?: boolean } = {};
     if (openRulesetWindow(definition, state, fight, actor.id, start)) return { ok: true };
     // It walked toward the fight and then had nothing to ask about, or the walk ended its turn.
-    if (start.walked) return settled(state);
+    if (start.walked) return settled(definition, state);
   }
   playRulesetTurn(definition, state, fight, actor.id);
-  return settled(state);
+  return settled(definition, state);
 }
 
 /** The resolver's own reason, in a sentence a player can read. The code beside it is what a client
