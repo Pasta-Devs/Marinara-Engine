@@ -3504,7 +3504,7 @@ function drawn(...rows: string[]): TacticalGrid {
   for (const track of [
     { dying: 3, diesAt: 11 },
     { dying: 3, diesAt: 100_000, wounded: 1 },
-  ]) {
+  ] as Array<Record<string, number>>) {
     const written = pips(track);
     assert.doesNotMatch(written, /data-pip=/u);
     assert.match(written, new RegExp(`>Dying 3 of ${track.diesAt}<`, "u"));
