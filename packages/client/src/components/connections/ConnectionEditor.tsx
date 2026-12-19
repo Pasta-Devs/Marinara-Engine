@@ -89,7 +89,7 @@ import { HelpTooltip } from "../ui/HelpTooltip";
 import { PickerChevron, useFieldWindow } from "../ui/PickerField";
 import { PickerFolderList } from "../ui/PickerFolderList";
 import { PickerWindow } from "../ui/PickerWindow";
-import { SELECT_SEARCH_MIN } from "../../lib/select-options";
+import { SELECT_SEARCH_MIN, describedSelectOptions } from "../../lib/select-options";
 import { SettingsCheckbox, SettingsSwitch } from "../panels/settings/SettingControls";
 import {
   CONNECTION_PARAMETER_DEFAULTS,
@@ -4146,7 +4146,7 @@ export function ConnectionEditor({
                 className="mari-preset-native-select mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
                 options={[
                   { value: "", label: localizeUi("ui.connections.connectioneditor.useChatSPromptPreset") },
-                  ...(allPresets ?? []).map((preset) => ({ value: preset.id, label: preset.name })),
+                  ...describedSelectOptions(allPresets ?? []),
                 ]}
               />
             </FieldGroup>

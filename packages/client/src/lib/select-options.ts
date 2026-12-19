@@ -38,6 +38,16 @@ export function typeAheadSelectOption<T extends string>(
   return undefined;
 }
 
+/** Prompts and presets as Select options, each with its description as the second line (none when blank). */
+export function describedSelectOptions(
+  items: readonly { id: string; name: string; description?: string | null }[],
+): { value: string; label: string; description?: string }[] {
+  return items.map((item) => {
+    const description = item.description?.trim();
+    return description ? { value: item.id, label: item.name, description } : { value: item.id, label: item.name };
+  });
+}
+
 /** Consecutive options sharing a `group` (or none), in order: the list shows a header per grouped run. */
 export function groupSelectOptions<T extends { group?: string }>(
   options: readonly T[],
