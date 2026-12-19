@@ -88,10 +88,9 @@ export function useChatAssetSearch(
     },
     getNextPageParam: getNextPageOffset,
     enabled: !!chatId && (browse || !!search),
-    refetchOnMount: browse ? "always" : true,
     // The last results stay up while the next search loads, but never another chat's.
     placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === chatId ? previous : undefined),
-    staleTime: 5 * 60_000,
+    staleTime: browse ? 0 : 5 * 60_000,
   });
 }
 

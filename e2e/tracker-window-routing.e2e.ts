@@ -312,6 +312,21 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
     await tiles.first().click();
     await expect.poll(savedPicture).toBe("gallery");
 
+    // A picture made since the gallery was last open is listed, and a search is not "no match" before it has run.
+    expect(
+      (await request.post(`/api/gallery/${chat.id}/upload`, { multipart: file("later.png", pictures.other) })).ok(),
+    ).toBeTruthy();
+    await open();
+    await picker.getByRole("button", { name: "Gallery", exact: true }).click();
+    await expect(tiles).toHaveCount(2);
+    const search = picker.getByRole("searchbox", { name: "Search pictures" });
+    await search.fill("nothing like this");
+    await expect(picker.getByText("No pictures match your search.")).toBeVisible();
+    await search.fill("gallery");
+    await expect(picker.getByRole("status", { name: "Loading pictures" })).toBeVisible();
+    await expect(tiles).toHaveCount(2);
+    await picker.getByRole("button", { name: "Close", exact: false }).first().click();
+
     await open();
     const chooser = page.waitForEvent("filechooser");
     await picker.getByRole("button", { name: "Upload from this device" }).click();

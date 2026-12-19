@@ -217,6 +217,8 @@ export function useTrackerMutations({
       ) {
         return;
       }
+      // Dialogs open in the main window, which a tracker panel detached into its own window can be covering.
+      window.focus();
       setPictureTarget({ chatId: activeChatId, characterId, index, name: targetCharacter?.name ?? "" });
     },
     [activeChatId, presentCharacters, readPresentCharacters, resolveCardCharacterStatus],
