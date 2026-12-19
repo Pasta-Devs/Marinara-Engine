@@ -55,13 +55,14 @@ function ActionDetails({ option, budgetLabel, distance, variants }: Inspection) 
       : facts?.summary;
   const effects: string[] = [];
   if (facts?.damage && !option.styles?.length) {
-    const { type } = facts.damage;
-    const amount = roll(facts.damage);
-    effects.push(
-      t("game.combat.ruleset.inspect.damage", {
-        amount: type ? t("game.ruleset.catalog.mechanics.amountOfType", { amount, type: word(type) }) : amount,
-      }),
-    );
+    const amount = [facts.damage, ...(facts.damage.plus ?? [])]
+      .map((part) =>
+        part.type
+          ? t("game.ruleset.catalog.mechanics.amountOfType", { amount: roll(part), type: word(part.type) })
+          : roll(part),
+      )
+      .join(" + ");
+    effects.push(t("game.combat.ruleset.inspect.damage", { amount }));
   }
   if (facts?.heal) effects.push(t("game.combat.ruleset.inspect.heal", { amount: roll(facts.heal) }));
   if (facts?.temporary) effects.push(t("game.combat.ruleset.inspect.temporary", { amount: roll(facts.temporary) }));
@@ -77,7 +78,14 @@ function ActionDetails({ option, budgetLabel, distance, variants }: Inspection) 
       result ? t("game.ruleset.catalog.mechanics.byResult", { result: word(result), conditions: named }) : named,
     );
   }
-  if (facts?.ends) effects.push(t("game.ruleset.catalog.mechanics.ends", { conditions: facts.ends.join(", ") }));
+  for (const { labels, count } of facts?.ends ?? []) {
+    const conditions = labels.join(", ");
+    effects.push(
+      count !== undefined && count < labels.length
+        ? t("game.ruleset.catalog.mechanics.endsSome", { count, conditions })
+        : t("game.ruleset.catalog.mechanics.ends", { conditions }),
+    );
+  }
   if (distance && facts?.push)
     effects.push(t("game.combat.ruleset.inspect.push", { distance: rulesetDistanceText(facts.push, distance, t) }));
   for (const { budget, count } of facts?.gives ?? []) {
@@ -202,7 +210,7 @@ export function RulesetActionButton({
           <div
             role="tooltip"
             aria-label={name}
-            className="space-y-1.5 p-3 text-xs leading-relaxed [overflow-wrap:anywhere]"
+            className="space-y-1.5 rounded-lg bg-[var(--background)] p-3 text-xs leading-relaxed [overflow-wrap:anywhere]"
           >
             <div id={tip} className="space-y-1.5">
               <p className="text-sm font-semibold">{name}</p>

@@ -284,7 +284,7 @@ const emberParty = [
     cards: emberCards,
     partyCatalogs: emberCatalogs,
     party: [{ id: "juno", name: "Juno" }],
-    enemies: [{ id: "moth", name: "Cinder Moth" }],
+    enemies: [{ id: "jackal", name: "Rust Jackal" }],
     seed: 1,
   });
   if (view(ember, encounter).controller !== "manual") {
@@ -299,6 +299,35 @@ const emberParty = [
   assert.doesNotMatch(JSON.stringify(toss), /"fromRow"|"filters"|"catalogs"|"rows"|"mechanics"/);
   assert.equal(menu.find((option) => option.label === "Road axe")?.details?.damage?.type, "cut");
   assert.equal(menu.find((option) => option.label === "Last Ember")?.details?.heal?.flat, 3);
+
+  // Give the player the Rust Jackal's Bite, plus a few riders that need a separate check.
+  const fight = encounter.rulesetFight!.encounter;
+  const juno = rulesetCombatant(fight, "juno")!;
+  const bite = structuredClone(rulesetCombatant(fight, "jackal")!.actions.find((one) => one.label === "Bite")!);
+  const flat = { count: 0, sides: 0, flat: 1 };
+  bite.damage!.plus!.push(
+    { ...flat, onCritical: true },
+    { ...flat, whileOn: 0 },
+    { ...flat, targetIs: { types: ["private"] } },
+    { ...flat, save: { save: "brawn", difficulty: 4, onSuccess: "none" } },
+    { count: 1, sides: 4, flat: 0 },
+  );
+  juno.actions.push(bite);
+  juno.actions.find((one) => one.label === "Last Ember")!.ends = { conditions: ["shaken", "wounded"], count: 1 };
+  const updated = view(ember, encounter).options!;
+  assert.deepEqual(updated.find((one) => one.label === "Bite")?.details?.damage, {
+    count: 1,
+    sides: 6,
+    flat: 0,
+    type: "cut",
+    plus: [
+      { ...flat, type: "rust" },
+      { count: 1, sides: 4, flat: 0, type: "cut" },
+    ],
+  });
+  assert.deepEqual(updated.find((one) => one.label === "Last Ember")?.details?.ends, [
+    { labels: ["Shaken", "Wounded"], count: 1 },
+  ]);
 }
 
 // ── The party comes off the sheets, and a member without one is refused by name ──

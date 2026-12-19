@@ -1,4 +1,4 @@
-import { getMovementRange } from "../packages/shared/src/index.js";
+import { getMovementRange, type RulesetDefinition } from "../packages/shared/src/index.js";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
@@ -673,7 +673,14 @@ test("Combat director ruleset on a board: the walk, the log in paces, and the sw
   test.setTimeout(240000);
   // Ember Roads again, and this time positioned: it says a cell is two paces and a turn walks
   // eight of them, so four squares a turn. Nothing about this board is 5e shaped.
-  const emberRoads = readFileSync(new URL("../docs/examples/rulesets/ember-roads.json", import.meta.url), "utf8");
+  const emberRoads = JSON.parse(
+    readFileSync(new URL("../docs/examples/rulesets/ember-roads.json", import.meta.url), "utf8"),
+  ) as RulesetDefinition;
+  // This version of the jar also deals rust damage and burns through one restraint.
+  const knacks = emberRoads.catalogs!.find((catalog) => catalog.id === "knacks")!.entries!;
+  const jar = knacks.find((entry) => entry.id === "coldfire-toss")!.mechanics!;
+  jar.plus = [{ flat: 1, type: "rust" }];
+  jar.ends = { conditions: ["held", "pinned"], count: 1 };
   // The import policy lives in the server's shared settings, so it is read first and put back
   // afterwards, whatever happens in between: another spec on this server must find it as it was.
   const policyBefore = await request.get("/api/agents/import-policy");
@@ -685,7 +692,9 @@ test("Combat director ruleset on a board: the walk, the log in paces, and the sw
   try {
     const policy = await request.patch("/api/agents/import-policy", { data: { enabled: true } });
     expect(policy.ok(), await policy.text()).toBeTruthy();
-    const imported = await request.post("/api/game-rulesets/import", { data: { definition: emberRoads } });
+    const imported = await request.post("/api/game-rulesets/import", {
+      data: { definition: JSON.stringify(emberRoads) },
+    });
     expect(imported.ok(), await imported.text()).toBeTruthy();
     const rulesetId = (await imported.json()).rulesetId as string;
     importedRulesetId = rulesetId;
@@ -874,7 +883,8 @@ test("Combat director ruleset on a board: the walk, the log in paces, and the sw
     }
     const details = page.getByRole("tooltip", { name: "Coldfire Toss" });
     await expect(details).toContainText("A jar of blue fire that burns cold and spreads.");
-    await expect(details).toContainText("2d6");
+    await expect(details).toContainText("2d6 coldfire + 1 rust base damage");
+    await expect(details).toContainText("ends 1 of Held, Pinned");
     await expect(details).toContainText("Shaken (2 rounds)");
     await expect(toss).toHaveAccessibleDescription(/A jar of blue fire/);
     await page.screenshot({ path: testInfo.outputPath("combat-inspection.png"), animations: "disabled" });

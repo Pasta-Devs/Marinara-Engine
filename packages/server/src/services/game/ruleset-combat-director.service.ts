@@ -3251,13 +3251,43 @@ function inspectAction(
     ...(action.contest?.applies ?? []).map((one) => ({ label: label(one.condition), duration: one.rounds })),
   ];
   const { damage, recharge, contest } = action;
+  // Only amounts that ride every hit. A clause with no type inherits the blow's.
+  const plus = damage?.plus
+    ?.filter(
+      (part) =>
+        !part.save &&
+        !part.targetIs &&
+        !part.not &&
+        !part.onCritical &&
+        part.whileOn === undefined &&
+        !part.blow &&
+        part.marked === undefined,
+    )
+    .map(({ count, sides, flat, type }) => ({ count, sides, flat, type: type ?? damage.type }));
+  // An action's limit applies only to its own list, never to the contest's removals.
+  const ends = [];
+  if (action.ends?.conditions.length) {
+    const { conditions, count } = action.ends;
+    ends.push({ labels: conditions.map(label), ...(count !== undefined ? { count } : {}) });
+  }
+  if (contest?.ends?.length) ends.push({ labels: contest.ends.map((one) => label(one.condition)) });
   return {
     ...(summary ? { summary } : {}),
-    ...(damage ? { damage: { count: damage.count, sides: damage.sides, flat: damage.flat, type: damage.type } } : {}),
+    ...(damage
+      ? {
+          damage: {
+            count: damage.count,
+            sides: damage.sides,
+            flat: damage.flat,
+            type: damage.type,
+            ...(plus?.length ? { plus } : {}),
+          },
+        }
+      : {}),
     ...(action.heal ? { heal: action.heal } : {}),
     ...(action.temporary ? { temporary: action.temporary } : {}),
     ...(conditions.length ? { conditions } : {}),
-    ...(contest?.ends ? { ends: contest.ends.map((one) => label(one.condition)) } : {}),
+    ...(ends.length ? { ends } : {}),
     ...(contest?.push ? { push: contest.push } : {}),
     ...(action.gives ? { gives: action.gives } : {}),
     ...(recharge ? { recharge: { dice: recharge.dice, from: recharge.from } } : {}),
