@@ -57,6 +57,8 @@ export interface TTSSpeakSequenceOptions extends Pick<
   TTSSpeakOptions,
   "signal" | "throwOnError" | "volume" | "muted" | "chatId" | "audioConnectionId"
 > {
+  /** An active call may start a line while its tab is hidden. Browser policy still applies. */
+  allowBackgroundPlayback?: boolean;
   progressive?: boolean;
   /** Called once a chunk's audio blob has been synthesized or read from cache (with its index in `requests`). */
   onChunkReady?: (request: TTSSpeakRequest, index: number) => void;
@@ -273,9 +275,11 @@ export async function playWhenAvailable(
   audio: Pick<HTMLAudioElement, "play">,
   signal?: AbortSignal,
   onBlocked?: () => void,
+  allowBackgroundPlayback = false,
 ): Promise<void> {
   let attempts = 0;
-  let waitBeforeRetry = typeof document !== "undefined" && document.visibilityState === "hidden";
+  let waitBeforeRetry =
+    !allowBackgroundPlayback && typeof document !== "undefined" && document.visibilityState === "hidden";
 
   while (true) {
     if (signal?.aborted) throw playbackAbortError();
@@ -792,11 +796,16 @@ class TTSService {
           }
         };
 
-        void playWhenAvailable(audio, abortController.signal, () => {
-          if (this.isCurrentSequence(sequence) && this.audio === audio && this.currentObjectUrl === objectUrl) {
-            this.setState("blocked", request.activeId ?? id ?? null);
-          }
-        })
+        void playWhenAvailable(
+          audio,
+          abortController.signal,
+          () => {
+            if (this.isCurrentSequence(sequence) && this.audio === audio && this.currentObjectUrl === objectUrl) {
+              this.setState("blocked", request.activeId ?? id ?? null);
+            }
+          },
+          options.allowBackgroundPlayback,
+        )
           .then(() => {
             if (!this.isCurrentSequence(sequence) || this.audio !== audio || this.currentObjectUrl !== objectUrl)
               return;

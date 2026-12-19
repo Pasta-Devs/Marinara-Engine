@@ -327,3 +327,89 @@ for (const mode of ["conversation", "roleplay", "game"] as const) {
     }
   });
 }
+
+test("Conversation group autoplay keeps queued replies in order and skips only the reply being regenerated", async ({
+  page,
+  request,
+}) => {
+  const a = await create(request, "/characters", { data: { name: "Aria", first_mes: "" } });
+  const b = await create(request, "/characters", { data: { name: "Bram", first_mes: "" } });
+  const chat = await create(request, "/chats", {
+    name: "Voice queue",
+    mode: "conversation",
+    characterIds: [a.id, b.id],
+  });
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  try {
+    const original = await (await request.get("/api/tts/config")).json();
+    await page.route("**/api/tts/config", (route) =>
+      route.fulfill({
+        json: {
+          ...original,
+          enabled: true,
+          source: "openai",
+          model: chat.id,
+          voiceMode: "per-character",
+          autoplayConvo: true,
+          voiceAssignments: [
+            { characterId: a.id, characterName: "Aria", voice: "aria-voice" },
+            { characterId: b.id, characterName: "Bram", voice: "bram-voice" },
+          ],
+        },
+      }),
+    );
+    const spoken: string[] = [];
+    await page.route("**/api/tts/speak", async (route) => {
+      const { voice, text } = route.request().postDataJSON();
+      spoken.push(`${voice}: ${text}`);
+      if (spoken.length === 1) await held;
+      await route.fulfill({ contentType: "audio/wav", body: silentAudio });
+    });
+    await preparePage(page, chat.id);
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Send", exact: true }).filter({ visible: true }).first()).toBeVisible(
+      { timeout: 40000 },
+    );
+    await page.locator("textarea:visible").first().click();
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const { queryClient } = await import("/src/lib/query-client.ts" as string);
+          const { ttsKeys } = await import("/src/lib/query-keys.ts" as string);
+          return queryClient.getQueryData(ttsKeys.config)?.enabled;
+        }),
+      )
+      .toBe(true);
+    const queue = (id: string, characterId: string, content: string) =>
+      page.evaluate(
+        ({ chatId, message }) => {
+          window.dispatchEvent(new CustomEvent("marinara:tts-autoplay-message-ready", { detail: { chatId, message } }));
+        },
+        { chatId: chat.id, message: { id, characterId, content, role: "assistant" } },
+      );
+    // Keep an earlier reading busy until the next generation starts.
+    await queue("opening", a.id, "Listen.");
+    await expect.poll(() => spoken).toEqual(["aria-voice: Listen."]);
+    await queue("a", a.id, "First.");
+    await queue("old-b", b.id, "Replacing this.");
+    await page.evaluate(
+      async ({ chatId, id }) => {
+        const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+        const state = useChatStore.getState();
+        state.setRegenerateMessageId("old-b", chatId);
+        state.setStreamingCharacterId(id);
+        state.setStreaming(true, chatId);
+        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      },
+      { chatId: chat.id, id: b.id },
+    );
+    await queue("new-b", b.id, "Second.");
+    release();
+    await expect.poll(() => spoken).toEqual(["aria-voice: Listen.", "aria-voice: First.", "bram-voice: Second."]);
+  } finally {
+    release();
+    await request.delete(`/api/chats/${chat.id}`);
+    for (const id of [a.id, b.id]) await request.delete(`/api/characters/${id}`);
+  }
+});

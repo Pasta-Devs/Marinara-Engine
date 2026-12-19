@@ -188,3 +188,27 @@ test("the server refuses a VN game sent with a setting kit @desktop-only", async
   expect(created.status()).toBe(400);
   expect(((await created.json()) as { error?: string }).error).toContain("A VN game has no setting kit or world");
 });
+
+test("Party sets the GM voice for a new campaign", async ({ page, request }, testInfo) => {
+  const config = await (await request.get("/api/tts/config")).json();
+  await page.route("**/api/tts/config", (route) =>
+    route.fulfill({
+      json: { ...config, enabled: true, source: "builtin", connectionId: "", baseUrl: "", voice: "af_heart" },
+    }),
+  );
+  await page.route("**/api/tts/voices**", (route) =>
+    route.fulfill({ json: { voices: ["af_heart", "af_bella"], fromProvider: false } }),
+  );
+  const wizard = await mountWizard(page, testInfo);
+  await wizard.getByTestId("game-style-chooser").getByRole("radio", { name: /^VN/ }).click();
+  await stepTo(wizard, "Party");
+  await wizard.getByRole("button", { name: /^GM voice:/ }).click();
+  await wizard.getByRole("combobox", { name: "GM voice" }).click();
+  await page.getByRole("option", { name: "af_bella", exact: true }).click();
+  await expect(wizard.getByText("GM voice: af_bella")).toBeVisible();
+  await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Wizard connection" })).toHaveCount(0, {
+    timeout: 15_000,
+  });
+  await page.screenshot({ path: testInfo.outputPath("voice-setup.png") });
+  expect((await start(page, wizard)).gmVoice).toEqual({ id: "af_bella", source: "tts-source:builtin" });
+});

@@ -3893,22 +3893,35 @@ const LocalChatArea = memo(function LocalChatArea({
           ).lines;
           return { requests: lines, text };
         };
+        const readingCancelled = () => {
+          const currentGeneration = ttsGenerationRef.current;
+          // Each group member starts a new generation. Only a swipe or continuation of this very
+          // reply supersedes it. An edited earlier reply may no longer be the last one in the chat.
+          const groupReply = !userMessage && mode === "conversation" && chatCharIds.length > 1;
+          const state = useChatStore.getState();
+          const currentMessage = groupReply
+            ? messagesRef.current?.find((message) => message.id === lastMsg.id)
+            : findLatestTTSAutoplayMessage(messagesRef.current ?? []);
+          return (
+            signal?.aborted ||
+            cfg !== ttsConfigRef.current ||
+            state.activeChatId !== targetChatId ||
+            (!userMessage &&
+              currentGeneration !== null &&
+              currentGeneration !== generationAtStart &&
+              (!groupReply ||
+                state.regenerateMessageId === lastMsg.id ||
+                state.continuationStreams.get(targetChatId)?.messageId === lastMsg.id)) ||
+            (currentMessage?.id === lastMsg.id && getTTSAutoplayRevision(currentMessage) !== targetRevision)
+          );
+        };
         // A reply split at scene breaks (#7481) is read part by part, in order, as one sequence. Its parts are
         // prepared at once so playback doesn't wait one round trip per part.
         const parts = await Promise.all(
           [...earlierMessages, lastMsg].map(async (message) => ({ message, ...(await requestsFor(message)) })),
         );
 
-        const currentGeneration = ttsGenerationRef.current;
-        const currentMessage = findLatestTTSAutoplayMessage(messagesRef.current ?? []);
-        if (
-          signal?.aborted ||
-          cfg !== ttsConfigRef.current ||
-          useChatStore.getState().activeChatId !== targetChatId ||
-          (!userMessage && currentGeneration !== null && currentGeneration !== generationAtStart) ||
-          (currentMessage?.id === lastMsg.id && getTTSAutoplayRevision(currentMessage) !== targetRevision)
-        )
-          return;
+        if (readingCancelled()) return;
         const chunks = parts.flatMap(({ message, requests }) =>
           requests.map((_request, index) => ({ messageId: message.id, requests, index })),
         );

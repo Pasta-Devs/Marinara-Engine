@@ -80,9 +80,10 @@ import {
   findTTSCharacterIdBySpeakerName,
   isTTSSpeakerAmbiguous,
   getTTSNarratorSource,
+  withGameGmVoice,
   getTTSNarratorSourceCacheKeyParts,
   getTTSPersonaVoice,
-  isTTSNarratorSourceLine,
+  isTTSNarratorSpeaker,
   resolveTTSNarratorVoice,
   resolveTTSVoiceForSpeaker,
   splitTTSChunks,
@@ -266,6 +267,8 @@ function hasExactCachedPrompt(message: Pick<Message, "extra"> | null): boolean {
   return Array.isArray(cachedPrompt) && cachedPrompt.length > 0;
 }
 
+type GameVoiceConfig = TTSConfig & { gameNarratorConnectionId?: string };
+
 interface GameVoiceAudioJob {
   cacheKey: string;
   textCacheKey: string;
@@ -274,6 +277,7 @@ interface GameVoiceAudioJob {
   tone?: string;
   voice?: string;
   narrator?: boolean;
+  audioConnectionId?: string;
 }
 
 interface GameVoiceEntryPlan {
@@ -663,7 +667,7 @@ function hashVoiceKey(value: string): string {
   return Math.abs(hash).toString(36);
 }
 
-function buildVoiceConfigSignature(config?: TTSConfig | null): string {
+function buildVoiceConfigSignature(config?: GameVoiceConfig | null): string {
   if (!config) return "tts:none";
   return [
     config.connectionId,
@@ -690,7 +694,8 @@ function buildVoiceConfigSignature(config?: TTSConfig | null): string {
     // fields ("all"/"") so existing voice-line cache keys stay valid.
     "all",
     "",
-    // Only a narrator source of its own adds to the key, so every other key stays valid.
+    // A campaign pick can route differently even if it has the same voice name as the global narrator.
+    ...(config.gameNarratorConnectionId !== undefined ? ["gm", config.gameNarratorConnectionId] : []),
     ...getTTSNarratorSourceCacheKeyParts(config),
   ].join("|");
 }
@@ -711,6 +716,7 @@ function buildVoiceLineTextCacheKey(
     job.speaker ?? "",
     job.tone ?? "",
     job.chunk,
+    ...(job.audioConnectionId !== undefined ? ["gm", job.audioConnectionId] : []),
     ...(job.narrator ? getTTSNarratorSourceCacheKeyParts(config) : []),
   ].join("\n");
   return `game-voice-line-v2:${rawKey.length}:${hashVoiceKey(rawKey)}`;
@@ -723,7 +729,7 @@ function buildVoiceLineSegmentCacheKey(segmentVoiceKey: string, jobIndex: number
 function buildGameVoiceAudioJobs(
   key: string,
   requests: GameSegmentVoiceRequest[],
-  config: TTSConfig,
+  config: GameVoiceConfig,
 ): GameVoiceAudioJob[] {
   let voiceJobIndex = 0;
   return requests.flatMap((request) =>
@@ -736,6 +742,7 @@ function buildGameVoiceAudioJobs(
         tone: request.tone,
         voice: request.voice,
         narrator: request.narrator,
+        audioConnectionId: request.narrator ? config.gameNarratorConnectionId : undefined,
       };
       const textCacheKey = buildVoiceLineTextCacheKey(config, job);
       return {
@@ -799,7 +806,11 @@ async function generateGameVoiceJobBlob(job: GameVoiceAudioJob, controller: Abor
             speaker: job.speaker,
             tone: job.tone,
             voice: job.voice,
-            narrator: job.narrator,
+            // The global narrator flag makes the server choose the global voice. A campaign
+            // pick on that source speaks through its connection with the selected voice instead.
+            ...(job.audioConnectionId !== undefined
+              ? { audioConnectionId: job.audioConnectionId }
+              : { narrator: job.narrator }),
           }),
         [job.textCacheKey],
       );
@@ -883,7 +894,7 @@ function shouldSkipGameVoiceSegment(
 
 function getGameSegmentVoiceRequest(
   segment: NarrationSegment,
-  config: TTSConfig,
+  config: GameVoiceConfig,
   gameNpcs: GameNpc[] = [],
   options: GameSegmentVoiceOptions = {},
 ): GameSegmentVoiceRequest | null {
@@ -893,6 +904,7 @@ function getGameSegmentVoiceRequest(
   const playerSpeaker =
     isGameVoicePlayerSpeaker(segment.speaker, options.playerSpeakerNames) ||
     (segment.type === "narration" && isGameVoicePlayerTaggedNarration(segment.content, options.playerSpeakerNames));
+  const narratorSource = config.gameNarratorConnectionId !== undefined || Boolean(getTTSNarratorSource(config));
   if (segment.type === "dialogue" || playerSpeaker) {
     const chunks = splitTTSChunks(segment.content, config);
     if (chunks.length === 0) return null;
@@ -906,7 +918,7 @@ function getGameSegmentVoiceRequest(
           findNpcVoiceHint(segment.speaker, gameNpcs),
           Boolean(options.isAmbiguousSpeaker?.(segment.speaker)),
         );
-    const narrator = !playerSpeaker && isTTSNarratorSourceLine(config, segment.speaker);
+    const narrator = !playerSpeaker && narratorSource && isTTSNarratorSpeaker(segment.speaker);
     if (config.source === "elevenlabs" && !voice && !narrator) return null;
     return {
       chunks,
@@ -922,7 +934,7 @@ function getGameSegmentVoiceRequest(
   if (chunks.length === 0) return null;
   const voice = resolveTTSNarratorVoice(config);
   // Narration with no named speaker is the narrator's, so it goes to the narrator's own source when one is set.
-  const narrator = Boolean(getTTSNarratorSource(config));
+  const narrator = narratorSource;
   if (config.source === "elevenlabs" && !voice && !narrator) return null;
   return { chunks, voice, ...(narrator ? { narrator } : {}) };
 }
@@ -1300,7 +1312,11 @@ export function GameNarration({
   const mobileSegmentPointerStartRef = useRef<{ segmentId: string; x: number; y: number } | null>(null);
   const lastMobileSegmentTapRef = useRef<{ segmentId: string; time: number } | null>(null);
   const segmentSourceMessageIdsRef = useRef<Array<string | null>>([]);
-  const { data: ttsConfig } = useTTSConfig();
+  const { data: globalTtsConfig } = useTTSConfig();
+  const ttsConfig = useMemo(
+    () => withGameGmVoice(globalTtsConfig, parsedActiveChatMetadata.gameGmVoice),
+    [globalTtsConfig, parsedActiveChatMetadata.gameGmVoice],
+  );
   const [gameVoiceVersion, setGameVoiceVersion] = useState(0);
   const [gameVoicePlayingKey, setGameVoicePlayingKey] = useState<string | null>(null);
   const [gameVoicePausedKey, setGameVoicePausedKey] = useState<string | null>(null);

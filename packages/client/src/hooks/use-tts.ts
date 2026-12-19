@@ -186,7 +186,7 @@ export function useTTSVoices(source: TTSSource, baseUrl: string, enabled: boolea
   return useQuery({
     queryKey: ttsKeys.voices(source, baseUrl, connectionId),
     queryFn: ({ signal }) => api.get<TTSVoicesResponse>(ttsCatalogPath("voices", connectionId), { signal }),
-    enabled: enabled && Boolean(baseUrl),
+    enabled: enabled && (source === "builtin" || Boolean(baseUrl)),
     staleTime: 5 * 60_000,
     retry: 1,
   });

@@ -13906,6 +13906,7 @@ function GameSurfaceComponent({
                 generatingNpcPortraitNames={generatingNpcPortraitNames}
                 onNpcImageAppearanceSave={handleNpcImageAppearanceSave}
                 onNpcRemove={handleRemoveNpcFromJournal}
+                gmVoice={chatMeta.gameGmVoice as GameNpcVoice | null | undefined}
                 onNpcVoiceChange={handleNpcVoiceChange}
                 embedded
               />

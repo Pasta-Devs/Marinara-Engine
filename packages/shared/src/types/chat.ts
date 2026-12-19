@@ -921,6 +921,8 @@ export interface ChatMetadata {
   gameGmMode?: import("./game.js").GameGmMode;
   /** Character ID used as GM (when gameGmMode is "character") */
   gameGmCharacterId?: string;
+  /** The current narration voice for this campaign. Inherited by the next session. */
+  gameGmVoice?: import("./game.js").GameNpcVoice | null;
   /** Party member IDs for the player's party; library character IDs or `npc:<slug>` tracked-NPC IDs. */
   gamePartyCharacterIds?: string[];
   /** ID of the linked party chat */

@@ -130,6 +130,7 @@ import {
 import { SettingsSwitchTrack } from "../panels/settings/SettingControls";
 import { useSidecarStore } from "../../stores/sidecar.store";
 import { useEligibleLorebookEntries, useLorebooks, type EligibleLorebookEntry } from "../../hooks/use-lorebooks";
+import { GameVoicePicker } from "./GameVoicePicker";
 import { GameSetupLoreEntryPicker, SETUP_LORE_ENTRY_LIMIT } from "./GameSetupLoreEntryPicker";
 import {
   selectGameExperiencePackages,
@@ -650,6 +651,7 @@ export function GameSetupWizard({
   // The picked Experience's art style (1.372); a setup file's own art style settings come first.
   const [experienceArtStylePrompt, setExperienceArtStylePrompt] = useState<string | null>(null);
   const [gmCharacterId, setGmCharacterId] = useState<string | null>(null);
+  const [gmVoice, setGmVoice] = useState<GameSetupConfig["gmVoice"] | null>(null);
   const [partyCharacterIds, setPartyCharacterIds] = useState<string[]>(() =>
     Array.from(new Set(initialPartyCharacterIds.filter((id) => characters.some((character) => character.id === id)))),
   );
@@ -1515,6 +1517,7 @@ export function GameSetupWizard({
     setGmMode(config.gmMode);
     setGameIntro(config.gameIntro ?? null);
     setGmCharacterId(config.gmCharacterId ?? null);
+    setGmVoice(config.gmVoice ?? null);
     setPartyCharacterIds(config.partyCharacterIds);
     setPersonaId(config.personaId ?? null);
     setPlayerGoals(config.playerGoals);
@@ -1708,6 +1711,7 @@ export function GameSetupWizard({
       ...(violence ? { violence } : {}),
       ...(contentBoundaries.trim() ? { contentBoundaries: contentBoundaries.trim() } : {}),
       gmMode,
+      ...(gmVoice ? { gmVoice } : {}),
       gmCharacterId: gmMode === "character" && gmCharacterId ? gmCharacterId : undefined,
       ...(gameIntroForSetup(gameIntro) ? { gameIntro: gameIntroForSetup(gameIntro) } : {}),
       partyCharacterIds,
@@ -2800,6 +2804,8 @@ export function GameSetupWizard({
                         <CharacterSelect kind="character" allowNone value={gmCharacterId} onChange={setGmCharacterId} />
                       </div>
                     )}
+
+                    <GameVoicePicker gmVoice={gmVoice} onChange={setGmVoice} setup />
 
                     {/* Party Members */}
                     <div>

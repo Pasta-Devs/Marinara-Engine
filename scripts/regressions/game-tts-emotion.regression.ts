@@ -14,11 +14,12 @@ import { parseChatMetadata } from "../../packages/client/src/lib/chat-display.js
 import { patchChatMetadata } from "../../packages/client/src/lib/chat-metadata-patch.js";
 import {
   buildTTSVoiceRequests,
+  withGameGmVoice,
   extractDialogueUtterances,
   getTTSNarratorSource,
   getTTSNarratorSourceCacheKeyParts,
   getTTSPersonaVoice,
-  isTTSNarratorSourceLine,
+  isTTSNarratorSpeaker,
   resolveTTSNarratorVoice,
   resolveTTSVoiceForSpeaker,
   splitTTSChunks,
@@ -51,7 +52,14 @@ function declarations(source: ts.SourceFile, names: string[]): string {
     .join("\n");
 }
 
-type VoiceMetadata = { speaker?: string; tone?: string; voice?: string; narrator?: boolean; signal?: AbortSignal };
+type VoiceMetadata = {
+  audioConnectionId?: string;
+  speaker?: string;
+  tone?: string;
+  voice?: string;
+  narrator?: boolean;
+  signal?: AbortSignal;
+};
 type VoiceRequest = VoiceMetadata & { chunks: string[] };
 type VoiceJob = VoiceMetadata & { chunk: string; cacheKey: string; textCacheKey: string };
 const generated: Array<{ text: string; options: VoiceMetadata }> = [];
@@ -69,7 +77,7 @@ const dependencies = {
   getTTSNarratorSource,
   getTTSNarratorSourceCacheKeyParts,
   getTTSPersonaVoice,
-  isTTSNarratorSourceLine,
+  isTTSNarratorSpeaker,
   resolveTTSNarratorVoice,
   resolveTTSVoiceForSpeaker,
   ttsService,
@@ -826,4 +834,46 @@ const voiceOf = (npcs: GameNpc[], name: string) => npcs.find((npc) => npc.name =
     [["/guard.png", undefined]],
     "a later portrait saves the voice last saved",
   );
+}
+
+// #11124: the voice selected in this campaign follows the active narrator source, never a connection named by a save.
+{
+  const shared = { ...config, local: false };
+  const source = "tts-source:elevenlabs";
+  const first = withGameGmVoice(shared, { source, id: "the-first" })!;
+  const second = withGameGmVoice(shared, { source, id: "the-second" })!;
+  assert.equal(game.request(gameNarration, first)?.voice, "the-first");
+  assert.equal(game.request({ ...main, speaker: "GM" }, first)?.voice, "the-first");
+  assert.equal(game.request(main, first)?.voice, shared.voice);
+  assert.equal(game.request(gameNarration, second)?.voice, "the-second");
+  assert.equal(game.request(gameNarration, shared)?.voice, shared.voice);
+  assert.notEqual(game.signature(first), game.signature(second));
+  assert.equal(withGameGmVoice(shared, null), shared);
+  assert.equal(withGameGmVoice(shared, { source: "unrelated-source", id: "voice-x" }), shared);
+
+  const own = { ...narratorSourceConfig, local: false, narratorSourceVoice: "default-narrator" };
+  const override = withGameGmVoice(own, { source: own.narratorSource, id: "narrator-a" })!;
+  const lost = { ...own, narratorSourceIdentity: null };
+  assert.equal(withGameGmVoice(lost, { source: own.narratorSource, id: "narrator-a" }), lost);
+  assert.equal(withGameGmVoice(own, { source, id: "cast-voice" }), own);
+  const ownJob = (cfg: TTSConfig) => game.jobs("same-line", [game.request(gameNarration, cfg)!], cfg)[0]!;
+  const sameName = { ...shared, narratorVoiceEnabled: true, narratorVoice: "the-first" };
+  assert.notEqual(game.signature(first), game.signature(sameName));
+  assert.notEqual(ownJob(first).textCacheKey, ownJob(sameName).textCacheKey);
+  await game.generate(ownJob(first), new AbortController());
+  assert.equal(
+    generated.at(-1)?.options.audioConnectionId,
+    "",
+    "use the card's source over a default Audio connection",
+  );
+  assert.notEqual(ownJob(override).textCacheKey, ownJob(own).textCacheKey);
+  assert.notEqual(ownJob(override).cacheKey, ownJob(own).cacheKey);
+  await game.generate(ownJob(override), new AbortController());
+  const sent = generated.at(-1)!.options;
+  assert.equal(sent.voice, "narrator-a");
+  assert.equal(sent.audioConnectionId, own.narratorSource);
+  assert.equal(sent.narrator, undefined);
+  await game.generate(ownJob(own), new AbortController());
+  assert.equal(generated.at(-1)?.options.narrator, true);
+  assert.equal(generated.at(-1)?.options.audioConnectionId, undefined);
 }

@@ -210,6 +210,7 @@ export function CharacterVoicePicker({
 /** Plays a short line in `voice` with the Text to Speech settings, or stops it while it plays. */
 export function VoicePreviewButton({
   previewId,
+  audioConnectionId = "",
   voice,
   speaker,
   spokenName,
@@ -217,6 +218,7 @@ export function VoicePreviewButton({
   className,
 }: {
   previewId: string;
+  audioConnectionId?: string;
   voice: string;
   speaker: string;
   /** Said in the line, so a phonetic spelling can be heard. */
@@ -248,7 +250,7 @@ export function VoicePreviewButton({
         throwOnError: true,
         voice,
         speaker: speaker || undefined,
-        audioConnectionId: "",
+        audioConnectionId,
       })
       .catch((error: unknown) => {
         toastError(error, t("ui.characters.voice.previewFailed"));
