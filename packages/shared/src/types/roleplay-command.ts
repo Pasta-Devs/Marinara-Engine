@@ -393,6 +393,14 @@ export function getRoleplayChatTexts(extra: Record<string, unknown>): RoleplayCh
 
 const CHAT_TEXTS_END = "[End of text messages]";
 
+/**
+ * A chat's name in a history label. The seeded "Clean HTML (Outgoing Prompt)" regex runs on history, so a name it would
+ * take for a tag, such as `<Night Owls>`, loses its angle brackets; any other name stays as it is.
+ */
+export function chatNameForHistory(name: string): string {
+  return /<[/!]?[A-Za-z]/.test(name) ? name.replace(/[<>]/g, "") : name;
+}
+
 /** The narrator's history text for the texts of a DM chat. `lines` are already `[Speaker]: text`. */
 export function formatRoleplayChatTexts(args: {
   personaName: string;
@@ -405,7 +413,7 @@ export function formatRoleplayChatTexts(args: {
   const where = args.characterName
     ? `between ${args.personaName} and ${args.characterName}`
     : args.chatName
-      ? `in the group chat "${args.chatName}"`
+      ? `in the group chat "${chatNameForHistory(args.chatName)}"`
       : "in the group chat";
   return [
     `[Text messages ${where}]`,
@@ -445,6 +453,9 @@ export interface RoleplayConnectedInfluence {
   characterName: string | null;
   /** Worded as in-world text messages when it was used, not as an out-of-character note. */
   inWorld: boolean;
+  /** It came from a private chat, or from this group chat. Neither: a linked one-to-one chat, or used before #11182. */
+  private?: boolean;
+  groupName?: string;
 }
 
 const optionalText = (value: unknown) => (typeof value === "string" && value.length > 0 ? value : null);
@@ -462,6 +473,8 @@ export function getRoleplayConnectedInfluences(extra: Record<string, unknown>): 
             anchorMessageId: optionalText(item.anchorMessageId),
             characterName: optionalText(item.characterName),
             inWorld: item.inWorld === true,
+            ...(item.private === true ? { private: true } : {}),
+            ...(optionalText(item.groupName) ? { groupName: item.groupName } : {}),
           },
         ]
       : [],
