@@ -57,6 +57,20 @@ Lo que cabe en un turno lo decide el conjunto de reglas.
 
 Un estado es un efecto duradero sobre un combatiente. Según el conjunto de reglas, puede dificultar o facilitar tus salvaciones (tiradas para resistir un efecto), reducir a la mitad todo tipo de daño, impedirte atacar a quien te lo aplicó o acercarte a esa persona, o terminar cuando esa persona cae. También puede cambiar un número: sumar a tu defensa, añadir o quitar dados en tus ataques, salvaciones y enfrentamientos, o hacerte más lento. El registro muestra cada uno junto a la tirada que cambió, y las probabilidades del menú lo tienen en cuenta. Algunos duran hasta el inicio de tu siguiente turno, o solo hasta el siguiente ataque o salvación a los que se aplican. Un conjunto de reglas también puede contar algo, como el agotamiento, en un contador de tu ficha, de modo que cada nivel empeora un poco las cosas mientras dura.
 
+## Cuando un personaje cae
+
+Algunos conjuntos de reglas cuentan la agonía como un solo número que sube y baja, en lugar de tiradas que se acumulan como éxitos y fallos. La tarjeta de estado muestra el contador como una etiqueta y una fila de pips, uno por cada paso hacia la muerte, rellenos hasta donde está el personaje. En el orden de turnos, la fila del personaje también lo dice, y los pips aparecen al abrir la fila. Un lector de pantalla dice "Dying 2 of 4", y el registro usa la misma redacción. Los nombres son los del propio conjunto de reglas, y también las etiquetas de un personaje que ya ha sido herido antes (herido) y de uno con una condena encima (condenado). Cada una se muestra solo mientras es mayor que 0.
+
+- **Caer.** A 0 puntos de golpe un personaje empieza a morir en el número que fija el conjunto de reglas, por ejemplo 1, o uno más alto como 2 tras un golpe crítico. Herido se suma a eso, así que un personaje que ya estuvo en agonía cae más hondo la siguiente vez. La mayoría de los conjuntos de reglas también dejan inconsciente al personaje y pasan su turno a justo antes del turno en el que cayó. Con esta regla, la fuerza de un golpe nunca mata por sí sola: un personaje muere cuando el contador llega a su límite.
+- **La prueba de recuperación.** Al empezar el turno del personaje en agonía, Marinara tira una prueba simple contra un número que sube con el contador. Tú no la tiras y no puedes saltártela. El éxito baja el contador y un éxito crítico lo baja 2. El fallo lo sube y un fallo crítico lo sube 2. Un resultado es crítico cuando queda 10 o más por encima o por debajo del número. Sea cual sea la diferencia, la cara más alta del dado mejora después el resultado un escalón y la más baja lo empeora un escalón. El registro muestra la tirada, el número que debía alcanzar y el cambio: "Mira's recovery check: 15 against 12, success. Dying 2 to 1."
+- **Recibir daño estando caído.** Cada golpe sube el contador lo que diga el conjunto de reglas, y un golpe crítico puede subirlo más.
+- **Llegar a 0.** Si el contador baja a 0, el personaje deja de estar en agonía y herido sube 1, pero sigue caído a 0 puntos de golpe y no hace más pruebas. Un aliado aún puede curarlo, y un golpe vuelve a iniciar la agonía.
+- **Ser curado.** Curar por encima de 0 puntos de golpe despierta al personaje, que actúa en su siguiente turno. Si seguía en agonía, esta termina y herido sube 1. Un personaje que ya estaba estable conserva el herido que recibió cuando el contador llegó a 0.
+- **Morir.** Cuando el contador llega al límite del conjunto de reglas, el personaje muere. Condenado baja ese límite.
+- **Nadie en pie.** El combate se pierde cuando nadie de tu grupo queda en pie, aunque alguien siga en agonía. Continúa solo si un personaje en agonía regenera salud y eso puede devolverlo a la vida.
+
+La salud, el daño y los contadores se escriben en la ficha a medida que cambian, como en el resto del combate. Lo que tu conjunto de reglas deja al Game Master, como terminar herido con un tratamiento o un descanso, sigue siendo cosa del Game Master.
+
 ## Conjuntos con reservas de dados
 
 Un conjunto de reglas cuyas pruebas tiran un puñado de dados y cuentan los que alcanzan un objetivo combate de la misma forma.
