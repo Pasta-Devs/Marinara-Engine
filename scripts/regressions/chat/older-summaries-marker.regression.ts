@@ -401,12 +401,15 @@ try {
   assertRange(await dryRun(withoutMarker, { injectTrackers: false }), "dry run without trackers");
   assert(!(await dryRun(withoutMarker, { injectChatSummary: false })).includes("Present message range"));
   const parts = (promptParts: Record<string, unknown>) => dryRun(withoutMarker, { promptParts });
-  // An extension's own parts keep the order it asks for, so only the block itself is checked.
-  for (const includeTrackers of [false, true]) {
-    const text = await parts({ includeChatSummary: true, includeTrackers });
-    assert.equal(text.split("Present message range").length, 2, text);
-    assert.match(text, /<\/chat_summary>\s*<context>\s*Present message range[^<]*<\/context>/u);
-  }
+  // An extension's own parts: with trackers the block goes where the extension orders them, else as in a reply.
+  const withTrackers = await parts({ includeChatSummary: true, includeTrackers: true });
+  assert.equal(withTrackers.split("Present message range").length, 2, withTrackers);
+  assert.match(withTrackers, /<\/chat_summary>\s*<context>\s*Present message range[^<]*<\/context>/u);
+  assertRange(await parts({ includeChatSummary: true }), "custom parts without trackers");
+  assertRange(
+    await parts({ includeChatSummary: true, order: ["chatSummary", "history", "lastMessage"] }),
+    "custom order without trackers",
+  );
   assert(!(await parts({ includeTrackers: true })).includes("Present message range"), "custom parts, no summary");
   for (const [label, text] of [
     ["dry run", await dryRun(withoutMarker)],
@@ -424,6 +427,20 @@ try {
     ["reply", await reply(presetless)],
   ] as const) {
     assertRange(text, `${label}, no preset`);
+  }
+
+  // A narrator message at the end is the newest one, so the line goes before it, not before your last message.
+  const narrated = await makeChat(null);
+  await chats.createMessage({ chatId: narrated, role: "narrator", characterId: null, content: "Night falls." });
+  for (const [label, text] of [
+    ["peek", await peek(narrated)],
+    ["dry run", await dryRun(narrated)],
+  ] as const) {
+    assert.match(
+      text,
+      /Where is the dragon\?[^]*Present message range[^]*Night falls\./u,
+      `${label}, narrator last\n${text}`,
+    );
   }
 
   // Headers off: no range line and no context block for it.

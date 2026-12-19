@@ -985,7 +985,10 @@ export async function peekChatPrompt(
             resolveContent: resolvePromptMacros,
             resolveDecisions: lorebookDecisions,
           });
-          let messages: Parameters<typeof toPeekPromptMessages>[0] = [...mappedMessages];
+          let messages: Parameters<typeof toPeekPromptMessages>[0] = mappedMessages.map((message) => ({
+            ...message,
+            contextKind: "history" as const,
+          }));
           const loreContent = [lorebookResult.worldInfoBefore, lorebookResult.worldInfoAfter]
             .filter(Boolean)
             .join("\n");

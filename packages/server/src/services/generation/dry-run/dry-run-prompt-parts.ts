@@ -294,14 +294,21 @@ export async function assembleDryRunPromptParts(
   const historyWithoutLast = lastConvIdx >= 0 ? historyMessages.slice(0, lastConvIdx) : historyMessages;
   const lastMessage = lastConvIdx >= 0 ? historyMessages[lastConvIdx] : null;
 
-  // The trackers, and the present message range that goes with the chat summary.
+  // The trackers, and the present message range that goes with the chat summary. Without trackers the caller placed no
+  // context block, so the range goes where a reply has it: right before the newest message.
   const contextBlock = await args.contextBlock(wrapFormat, {
     includeTrackers,
     presentRange: chatSummaryBlock ? args.presentRange : null,
   });
+  const contextBlockKey: PromptPartKey = includeTrackers ? "trackers" : "lastMessage";
 
   // Assemble finalMessages in the requested order.
   for (const key of order) {
+    if (key === contextBlockKey && contextBlock) {
+      // Trackers already come out wrapped as `<context> ... </context>` when using XML.
+      // In promptParts mode, honor `promptParts.order` strictly.
+      finalMessages.push({ role: "user", content: contextBlock, contextKind: "injection" });
+    }
     if (args.advancedMemoryEnabled && key in MEMORY_TYPE) {
       const placement = createAdvancedMemoryPlacement(MEMORY_TYPE[key as keyof typeof MEMORY_TYPE], wrapFormat);
       advancedMemoryPlacements.push(placement);
@@ -378,13 +385,6 @@ export async function assembleDryRunPromptParts(
     if (key === "lorebook") {
       if (!lorebookPayload.loreBlock) continue;
       insertBeforeFirstTurn(finalMessages, { role: "system", content: lorebookPayload.loreBlock });
-      continue;
-    }
-    if (key === "trackers") {
-      if (!contextBlock) continue;
-      // Trackers already come out wrapped as `<context> ... </context>` when using XML.
-      // In promptParts mode, honor `promptParts.order` strictly.
-      finalMessages.push({ role: "user", content: contextBlock, contextKind: "injection" });
       continue;
     }
   }
