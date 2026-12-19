@@ -144,7 +144,7 @@ Tak jak opcje wyświetlania poniżej, te ustawienia dotyczą każdego czatu Role
 
 ### Opcje wyświetlania
 
-- **Summary headers & present range**: oznacza każdy wpis w prompcie odpowiedzi zakresem wiadomości, ramami czasowymi i tytułem, na przykład `Messages #40–#55 · Day 3 — The harbor`, oraz wskazuje, które wiadomości prompt wysyła w całości. Domyślnie wyłączone. Dotyczy każdego czatu w trybie Roleplay, chyba że zmienisz tę opcję w jednym czacie. Wtedy **Save as default** ustawia wybór z tego czatu jako domyślny, a **Reset** go przywraca.
+- **Summary headers & present range**: oznacza każdy wpis w prompcie odpowiedzi zakresem wiadomości, ramami czasowymi i tytułem, na przykład `Messages #40–#55 · Day 3 — The harbor`, oraz wskazuje, które wiadomości prompt wysyła w całości. Ta linia trafia do bloku `<context>` tuż przed najnowszą wiadomością, razem z danymi trackerów, bo zmienia się z każdą wiadomością. Domyślnie wyłączone. Dotyczy każdego czatu w trybie Roleplay, chyba że zmienisz tę opcję w jednym czacie. Wtedy **Save as default** ustawia wybór z tego czatu jako domyślny, a **Reset** go przywraca.
 - **Private notes**: pozwala podsumowaniom zachować fakty, które znają tylko niektóre postacie. Domyślnie wyłączone, z **Save as default** i **Reset** jak wyżej. Zobacz [Prywatne notatki](#private-notes).
 - **Hide summarised messages** (ukrywanie podsumowanych wiadomości): ukrywa surowe wiadomości, gdy obejmie je podsumowanie. Domyślnie wyłączone.
 - **Recent message tail** (końcówka najnowszych wiadomości): określa, ile najnowszych wiadomości pozostaje widocznych nawet przy włączonym ukrywaniu. Domyślnie jest to 10. Działa każda liczba całkowita od 0 w górę. Wartość 0 ukrywa całą podsumowaną porcję. Wyższe wartości zwiększają rozmiar i koszt promptów.
@@ -178,6 +178,8 @@ Długie czaty zbierają wiele podsumowań. Gdy **Semantic retrieval** jest włą
 - **Older summaries** określa, ile starszych podsumowań odpowiedź może przywołać.
 - **Relevance threshold** odrzuca przywołane podsumowania, które pasują zbyt słabo.
 
+Odpowiedź dostaje oba rodzaje w sekcji **Chat Summary** presetu, przywołane na początku. Aby wysłać przywołane gdzie indziej, na przykład po historii czatu, dodaj do presetu znacznik **Older Summaries**. Zobacz [Przenoszenie przywołanych podsumowań za pomocą Older Summaries](../prompts/presets.md#move-recalled-summaries-with-older-summaries).
+
 Żeby porównywać podsumowania z rozmową, Marinara zamienia każde w wektor (embedding) i zapisuje go razem z czatem. Dopóki Semantic retrieval jest włączone, każde podsumowanie dostaje swój wektor wkrótce po zapisaniu lub edycji, niezależnie od tego, czy napisano je ręcznie, utworzyło je Automatic Summaries, czy backfill albo combine. Pod suwakami Chat Summary pokazuje, ile podsumowań ma wektor, na przykład `12/15 summaries vectorized`, i który model embeddingów je tworzy:
 
 - **Vectorize N missing** tworzy teraz brakujące wektory. Użyj tego po włączeniu Semantic retrieval w czacie, który ma już podsumowania.
@@ -193,7 +195,7 @@ Długie czaty zbierają wiele podsumowań. Gdy **Semantic retrieval** jest włą
 - **RECENT** (najnowsze): jedno z najnowszych podsumowań, które Semantic retrieval zawsze zachowuje.
 - **ALWAYS** (zawsze): wysłane, bo Semantic retrieval jest wyłączone albo jest włączone, ale nie mogło wybrać (na przykład bez źródła embeddingów).
 
-Przywołane podsumowania są na początku, potem najnowsze, tak jak w prompcie. Każdy wiersz pokazuje wiadomości, które obejmuje, na przykład `#12–#40`, oraz wiersz `Known only to …` dla każdej grupy postaci wymienionej w jego prywatnych notatkach. Wybierz wiersz, żeby przeczytać jego tekst i notatki. **Open** (otwarcie) przechodzi do tego wpisu w panelu Chat Summary.
+Przywołane podsumowania są na początku, potem najnowsze. Każdy wiersz pokazuje wiadomości, które obejmuje, na przykład `#12–#40`, oraz wiersz `Known only to …` dla każdej grupy postaci wymienionej w jego prywatnych notatkach. Wybierz wiersz, żeby przeczytać jego tekst i notatki. **Open** (otwarcie) przechodzi do tego wpisu w panelu Chat Summary.
 
 Odpowiedź napisana przez starszą wersję aplikacji Marinara nie ma takiego zapisu. Do następnej odpowiedzi Active Context pokazuje podsumowania, które dostaje każda odpowiedź, i oznacza listę jako oszacowanie; przywołane podsumowania pojawią się po tej odpowiedzi. Przy włączonym Advanced Memory Active Context pokazuje jeden wiersz zamiast wielu wierszy, bo o tym, co dostaje każda odpowiedź, decyduje Advanced Memory.
 
