@@ -178,15 +178,28 @@ function restorePendingPatchesFromStorage() {
   persistPendingPatches();
 }
 
+/** Later fields win; portrait picks merge by name, so a pick of one NPC does not drop another's. */
+function mergePatchFields(earlier: GameStatePatch, later: GameStatePatch): GameStatePatch {
+  const merged = { ...earlier, ...later };
+  if (isJsonRecord(earlier.npcPortraitPicks) && isJsonRecord(later.npcPortraitPicks)) {
+    merged.npcPortraitPicks = { ...earlier.npcPortraitPicks, ...later.npcPortraitPicks };
+  }
+  return merged;
+}
+
+/** A saved pick must not be sent again by a later edit: the chat may have a newer one from another message by then. */
+function withoutPortraitPicks(fields: GameStatePatch): GameStatePatch {
+  const rest = { ...fields };
+  delete rest.npcPortraitPicks;
+  return rest;
+}
+
 function requeuePatch(key: string, queued: QueuedGameStatePatch) {
   const existing = pendingPatches.get(key);
   const next = {
     chatId: queued.chatId,
     target: queued.target,
-    fields: {
-      ...queued.fields,
-      ...(existing?.fields ?? {}),
-    },
+    fields: mergePatchFields(queued.fields, existing?.fields ?? {}),
     revision: getNextPatchRevision(),
   };
   pendingPatches.set(key, next);
@@ -213,10 +226,11 @@ function queuePatch(chatId: string, field: GameStatePatchField, value: unknown) 
   const queued = pendingPatches.get(key) ?? {
     chatId,
     target,
-    fields: { ...(existingDurable?.fields ?? {}) },
+    // Picks still on their way stay with that request, which queues them again if it fails.
+    fields: withoutPortraitPicks(existingDurable?.fields ?? {}),
     revision: getNextPatchRevision(),
   };
-  queued.fields[field] = value;
+  queued.fields = mergePatchFields(queued.fields, { [field]: value });
   queued.revision = getNextPatchRevision();
   pendingPatches.set(key, queued);
   durablePatches.set(key, cloneQueuedPatch(queued));
@@ -428,9 +442,7 @@ export function patchGameStateField(chatId: string, field: GameStatePatchField, 
 export function patchNpcPortrait(chatId: string, presentCharacters: unknown, name: string, avatarPath: string) {
   if (useGameStateStore.getState().isRefreshing) return;
   patchGameStateField(chatId, "presentCharacters", presentCharacters);
-  const key = getPatchKey(chatId, getPatchTarget(getCurrentGameStateForChat(chatId)));
-  const queued = pendingPatches.get(key)?.fields.npcPortraitPicks;
-  queuePatch(chatId, "npcPortraitPicks", { ...(isJsonRecord(queued) ? queued : {}), [name]: avatarPath });
+  queuePatch(chatId, "npcPortraitPicks", { [name]: avatarPath });
 }
 
 export function patchPlayerStatsField(chatId: string, field: keyof PlayerStats, value: unknown) {

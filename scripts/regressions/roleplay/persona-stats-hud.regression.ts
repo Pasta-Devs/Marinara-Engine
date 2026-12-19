@@ -21,7 +21,13 @@ Object.assign(globalThis, { React });
 const { useTrackerMutations } =
   await import("../../../packages/client/src/features/tracker-panel/hooks/use-tracker-mutations.js");
 const { useGameStateStore } = await import("../../../packages/client/src/stores/game-state.store.js");
-const { createEmptyGameState } = await import("../../../packages/client/src/hooks/use-game-state-patcher.js");
+const {
+  createEmptyGameState,
+  discardPendingGameStatePatch,
+  flushGameStatePatch,
+  patchGameStateField,
+  patchNpcPortrait,
+} = await import("../../../packages/client/src/hooks/use-game-state-patcher.js");
 const { usePersonaStatsFieldSettings } =
   await import("../../../packages/client/src/features/tracker-panel/hooks/use-persona-stats-field-settings.js");
 const { PersonaStatsPanel, CombinedPlayerPanel } =
@@ -232,6 +238,56 @@ for (const surface of surfaces) {
   settings([]);
   const hiddenMarkup = render(surface());
   for (const marker of Object.values(markers)) assert.ok(!hiddenMarkup.includes(marker), "all fields can be hidden");
+}
+
+// A picked NPC portrait is sent as a pick once: again after a failed save, never with a later edit once it is saved.
+{
+  const chatId = "npc-picks";
+  const npcs = [{ characterId: "npc-a", name: "Alice", mood: "calm" }];
+  const sent: Array<Record<string, unknown>> = [];
+  let answer: (status: number) => void = () => {};
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+    sent.push(JSON.parse(String(init?.body)));
+    const status = await new Promise<number>((resolve) => (answer = resolve));
+    return new Response("{}", { status, headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
+  const requests = async (count: number) => {
+    const deadline = Date.now() + 10_000;
+    while (sent.length < count && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 5));
+    assert.equal(sent.length, count, "the edit was sent");
+  };
+  const edit = (mood: string) => patchGameStateField(chatId, "presentCharacters", [{ ...npcs[0], mood }]);
+  try {
+    useGameStateStore.setState({ current: createEmptyGameState(chatId), isRefreshing: false });
+    patchNpcPortrait(chatId, npcs, "Alice", "first.png");
+    const firstFlush = flushGameStatePatch(chatId);
+    await requests(1);
+    assert.deepEqual(sent[0]!.npcPortraitPicks, { Alice: "first.png" });
+    edit("tired");
+    answer(200);
+    await firstFlush;
+    const moodFlush = flushGameStatePatch(chatId);
+    await requests(2);
+    assert.equal("npcPortraitPicks" in sent[1]!, false, "a later edit does not send a saved pick again");
+    answer(200);
+    await moodFlush;
+
+    patchNpcPortrait(chatId, npcs, "Alice", "second.png");
+    const failedFlush = flushGameStatePatch(chatId);
+    await requests(3);
+    patchNpcPortrait(chatId, npcs, "Bob", "bob.png");
+    answer(500);
+    await assert.rejects(failedFlush);
+    const againFlush = flushGameStatePatch(chatId);
+    await requests(4);
+    assert.deepEqual(sent[3]!.npcPortraitPicks, { Alice: "second.png", Bob: "bob.png" }, "a failed pick is sent again");
+    answer(200);
+    await againFlush;
+  } finally {
+    discardPendingGameStatePatch(chatId);
+    globalThis.fetch = realFetch;
+  }
 }
 client.clear();
 console.log("persona-stats-hud regression passed");

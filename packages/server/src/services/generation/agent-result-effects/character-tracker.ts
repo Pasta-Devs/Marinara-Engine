@@ -275,11 +275,11 @@ async function applyPresentCharacters(
     const lockedPatch = applyTrackerFieldLocksToGameStatePatch({ presentCharacters: characters }, lockState);
     characters = Array.isArray(lockedPatch.presentCharacters) ? lockedPatch.presentCharacters : characters;
 
-    if (steps.fillAvatars) {
-      // Read now, not when the run started: a picture can be picked while the agent answers.
-      const chat = await deps.chats.getById(deps.chatId);
-      fillAvatars(characters, cardCharacterIds, deps, parseChatMetadata(chat?.metadata).trackerNpcPortraits);
-    }
+    // Read now, not when the run started: a picture can be picked while the agent answers.
+    const readPicks = async () =>
+      parseChatMetadata((await deps.chats.getById(deps.chatId))?.metadata).trackerNpcPortraits;
+    const picksWhenFilled = steps.fillAvatars ? await readPicks() : undefined;
+    if (steps.fillAvatars) fillAvatars(characters, cardCharacterIds, deps, picksWhenFilled);
 
     deps.signal?.throwIfAborted();
     // Refresh before saving so concurrent scene-portrait changes, framing edits, and lock renames survive.
@@ -302,14 +302,16 @@ async function applyPresentCharacters(
     }
     // Last, since a pick on another message is not on this row and may be newer than the one that is.
     if (steps.fillAvatars && target.npcPortraitsAtStart) {
-      const chat = await deps.chats.getById(deps.chatId);
+      const picks = await readPicks();
       deps.signal?.throwIfAborted();
-      const picks = parseChatMetadata(chat?.metadata).trackerNpcPortraits;
       for (const character of characters) {
         if (isManualTrackerCharacterId(character.characterId)) continue;
         if (cardCharacterIds.has(String(character.characterId))) continue;
         const name = (character.name as string) ?? "";
-        const picked = trackerPortraitPickedSince(deps.chatId, name, target.npcPortraitsAtStart, picks);
+        // A drawn portrait reuses its file, so the latest pick can match the start again after another was filled in.
+        const picked =
+          trackerPortraitPickedSince(deps.chatId, name, target.npcPortraitsAtStart, picks) ??
+          trackerPortraitPickedSince(deps.chatId, name, picksWhenFilled, picks);
         if (picked) character.avatarPath = picked;
       }
     }
