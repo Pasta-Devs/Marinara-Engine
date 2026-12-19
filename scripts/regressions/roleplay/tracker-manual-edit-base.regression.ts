@@ -809,6 +809,26 @@ try {
       ["Alice", "Corvin"],
       "a ruleset swipe drops the first swipe's NPC",
     );
+
+    // The sheet save writes a new reply's row before any tracker runs, so that row needs the pictures too.
+    await chats.patchMetadata(chat.id, { activeAgentIds: [] });
+    const shown = await chatApi.panel();
+    const [alice] = shown.presentCharacters;
+    const scenePortraitPath = `/api/avatars/npc/${chat.id}/scene-alice-12345678.png`;
+    await chats.createMessage({ chatId: chat.id, role: "user", content: "Alice waves." });
+    duringMainReply = () =>
+      chatApi.edit(
+        { messageId: shown.messageId, swipeIndex: shown.swipeIndex },
+        { presentCharacters: [{ ...alice, scenePortraitPath }] },
+      );
+    await chatApi.generate();
+    const a3 = await chatApi.lastAssistant();
+    assert.notEqual(a3.id, a2.id);
+    assert.equal(
+      ((await presentOn(chat.id, a3.id, 0))[0] as Record<string, unknown>).scenePortraitPath,
+      scenePortraitPath,
+      "a ruleset reply keeps a picture picked while it was written",
+    );
   }
 
   // #10479: pools share the bars' first-reply regeneration and lock remapping.

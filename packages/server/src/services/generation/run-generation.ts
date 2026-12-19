@@ -6791,6 +6791,20 @@ export function createGenerationRunner(
         const baseGameStateSnapshot = latestGameState;
         const allowLatestGameStateFallback = !input.regenerateMessageId;
         const gameState = latestGameState ? parseGameStateRow(latestGameState as Record<string, unknown>) : null;
+        // The row a new reply starts from. A picture picked while the reply is written is saved on the reply before it,
+        // and the new row takes it too.
+        const newReplyBase = async (store = gameStateStore) => {
+          const live = baseGameStateSnapshot?.id ? await store.getById(baseGameStateSnapshot.id, input.chatId) : null;
+          if (!baseGameStateSnapshot || !live) return baseGameStateSnapshot;
+          const readCharacters = (value: unknown) => parseJsonField<Array<Record<string, unknown>>>(value, []);
+          const characters = readCharacters(baseGameStateSnapshot.presentCharacters);
+          mergeLiveTrackerPortraitChanges(
+            characters,
+            readCharacters(baseGameStateSnapshot.presentCharacters),
+            readCharacters(live.presentCharacters),
+          );
+          return { ...baseGameStateSnapshot, presentCharacters: JSON.stringify(characters) };
+        };
         // The row a regenerated swipe starts from: where the reply began, as the trackers were shown, with the
         // user's Tracker Panel edits, also those made while the reply was written. The swipe before lends only
         // its locks and hidden fields, with the values they hold; the rest belongs to the telling it replaces,
@@ -6798,12 +6812,12 @@ export function createGenerationRunner(
         const personaFieldAgents = resolvedAgents
           .filter((agent) => resolveAgentResultType(agent) === "persona_stats_update")
           .map((agent) => resolvePersonaStatsFieldSettings(agent.settings));
-        const regeneratedSwipeBase = async (messageId: string, swipeIndex: number) => {
+        const regeneratedSwipeBase = async (messageId: string, swipeIndex: number, store = gameStateStore) => {
           const replaced =
             input.regenerateMessageId && messageId && swipeIndex > 0
               ? await gameStateStore.getByChatAndMessage(input.chatId, messageId, swipeIndex - 1)
               : null;
-          if (!replaced) return baseGameStateSnapshot;
+          if (!replaced) return newReplyBase(store);
           const start =
             (await gameStateStore.applyManualEdits(input.chatId, messageId, baseGameStateSnapshot)) ??
             baseGameStateSnapshot;
@@ -6820,22 +6834,6 @@ export function createGenerationRunner(
             personaFieldAgents.find((settings) => settings.fieldsOn.includes("customFields"))?.customFields ?? null,
           ) as typeof baseGameStateSnapshot;
         };
-        // A picture picked while a new reply is written is saved on the reply before it. The new row takes it too.
-        const newReplyBase = async () => {
-          const live = baseGameStateSnapshot?.id
-            ? await gameStateStore.getById(baseGameStateSnapshot.id, input.chatId)
-            : null;
-          if (!baseGameStateSnapshot || !live) return baseGameStateSnapshot;
-          const readCharacters = (value: unknown) => parseJsonField<Array<Record<string, unknown>>>(value, []);
-          const characters = readCharacters(baseGameStateSnapshot.presentCharacters);
-          mergeLiveTrackerPortraitChanges(
-            characters,
-            readCharacters(baseGameStateSnapshot.presentCharacters),
-            readCharacters(live.presentCharacters),
-          );
-          return { ...baseGameStateSnapshot, presentCharacters: JSON.stringify(characters) };
-        };
-
         // Build base agent context (without mainResponse — that comes after generation)
         // Fetch enough history for the hungriest agent — individual agents trim to their own contextSize.
         const agentContextSize =
@@ -12068,7 +12066,7 @@ export function createGenerationRunner(
           // The turn spends from its starting sheet, but new room snapshots inherit any
           // locks or tracker edits the host saved while the model was answering.
           const turnBase = async (tx?: DB) => {
-            if (!tx || !baseGameStateSnapshot?.id) return baseGameStateSnapshot;
+            if (!tx || !baseGameStateSnapshot?.id) return newReplyBase();
             const current = await createGameStateStorage(tx).getById(baseGameStateSnapshot.id, input.chatId);
             if (!current) throw new Error("The shared Game tracker changed during this turn.");
             return projectGameSnapshotLocation(current, await ownerSpatialProjectionPromise);
@@ -12152,7 +12150,7 @@ export function createGenerationRunner(
             // Clone the same row as Game tools or Roleplay trackers. Never inherit a sibling swipe's spending.
             const baseSnapshot =
               chatMode !== "game"
-                ? await regeneratedSwipeBase(messageId, swipeIndex)
+                ? await regeneratedSwipeBase(messageId, swipeIndex, state)
                 : ((input.regenerateMessageId && swipeIndex > 0
                     ? await state.getByChatAndMessage(input.chatId, messageId, swipeIndex - 1)
                     : null) ?? (await turnBase(tx)));
@@ -13335,7 +13333,7 @@ export function createGenerationRunner(
                         input.chatId,
                         locationPatch,
                         undefined,
-                        { baseSnapshot: baseGameStateSnapshot },
+                        { baseSnapshot: await newReplyBase() },
                       );
                       sendSseEvent(reply, { type: "game_state_patch", data: locationPatch });
                     }
@@ -15501,9 +15499,7 @@ export function createGenerationRunner(
               : typeof (lastSavedMsg as { activeSwipeIndex?: unknown } | null)?.activeSwipeIndex === "number"
                 ? (lastSavedMsg as { activeSwipeIndex: number }).activeSwipeIndex
                 : 0;
-          const trackerBaseGameStateSnapshot = input.regenerateMessageId
-            ? await regeneratedSwipeBase(messageId, targetSwipeIndex)
-            : await newReplyBase();
+          const trackerBaseGameStateSnapshot = await regeneratedSwipeBase(messageId, targetSwipeIndex);
 
           const defaultResultMessageId = messageId;
           const defaultResultSwipeIndex = targetSwipeIndex;

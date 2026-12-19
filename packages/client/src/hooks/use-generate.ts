@@ -1246,9 +1246,9 @@ async function refreshVisibleGameStateAfterGeneration(chatId: string, { fresh = 
       let editsBefore: number;
       do {
         // An edit the answer does not have yet would be undone on screen, so save it and read again.
-        // A failed save reports itself and is sent again later.
-        await flushGameStatePatch(chatId).catch(() => {});
+        // Counted before the save, which misses an edit made while it runs. A failed save is sent again later.
         editsBefore = trackerEditCount();
+        await flushGameStatePatch(chatId).catch(() => {});
         gs = await api.get<import("@marinara-engine/shared").GameState | null>(`/chats/${chatId}/game-state`, {
           signal: requestTimeoutSignal(15_000),
         });

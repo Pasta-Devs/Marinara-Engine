@@ -335,10 +335,12 @@ for (const surface of surfaces) {
   const retries: Array<() => void> = [];
   const realFetch = globalThis.fetch;
   const edits: string[] = [];
+  let editSaved = Promise.resolve();
   globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
     const url = String(input);
     if (init?.method === "PATCH") {
       edits.push(String(init.body));
+      await editSaved;
       return new Response("{}", { headers: { "content-type": "application/json" } });
     }
     if (url.includes("/retry-agents")) {
@@ -387,11 +389,20 @@ for (const surface of surfaces) {
     const nextReply = hook.generate({ chatId, connectionId: null });
     await until(() => reads.length === 3, "the next reply reads the tracker last");
     patchGameStateField(chatId, "location", "Tower");
+    let finishEdit = () => {};
+    editSaved = new Promise<void>((resolve) => (finishEdit = resolve));
     reads[2]!({ ...tracker, location: "Harbor" });
+    await until(() => edits.some((edit) => edit.includes("Tower")), "the edit is saved");
+    // Nor does one made while the first is being saved.
+    patchGameStateField(chatId, "time", "Dusk");
+    finishEdit();
     await until(() => reads.length === 4, "it reads again");
-    assert.ok(edits.at(-1)?.includes("Tower"), "once the edit is saved");
     assert.equal(useGameStateStore.getState().current?.location, "Tower", "the older answer does not undo the edit");
-    reads[3]!({ ...tracker, location: "Tower", weather: "Rain" });
+    reads[3]!({ ...tracker, location: "Tower" });
+    await until(() => reads.length === 5, "and once more for the second edit");
+    assert.ok(edits.at(-1)?.includes("Dusk"), "which is saved by then");
+    assert.equal(useGameStateStore.getState().current?.time, "Dusk", "nor the second edit");
+    reads[4]!({ ...tracker, location: "Tower", time: "Dusk", weather: "Rain" });
     await nextReply;
     await until(() => useGameStateStore.getState().current?.weather === "Rain", "the later answer is shown");
     assert.equal(useGameStateStore.getState().current?.location, "Tower");
