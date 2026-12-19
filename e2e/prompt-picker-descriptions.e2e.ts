@@ -150,8 +150,13 @@ for (const theme of ["dark", "light"] as const) {
       }
     });
 
-    test("the preset picker in Chat Settings shows a preset's description", async ({ page, request }) => {
-      const created = await request.post("/api/prompts", { data: PRESET });
+    test("the preset picker in Chat Settings shows a preset's description", async ({ page, request }, info) => {
+      // The phone projects share one server and can run at the same time, so each names its own preset.
+      const data = {
+        name: `${PRESET.name} ${info.project.name}`,
+        description: `${PRESET.description} (${info.project.name})`,
+      };
+      const created = await request.post("/api/prompts", { data });
       expect(created.ok(), await created.text()).toBeTruthy();
       const preset = (await created.json()) as { id: string };
       let chatId = "";
@@ -164,8 +169,8 @@ for (const theme of ["dark", "light"] as const) {
         await expand(drawer);
         await drawer.locator("[data-preset-picker-trigger]").click();
         const list = page.getByRole("dialog", { name: "Prompt Preset", exact: true });
-        await expect(list.getByText(PRESET.description, { exact: true })).toBeVisible();
-        await expect(row(list, PRESET.name)).toContainText(PRESET.description);
+        await expect(list.getByText(data.description, { exact: true })).toBeVisible();
+        await expect(row(list, data.name)).toContainText(data.description);
       } finally {
         if (chatId) await request.delete(`/api/chats/${chatId}?force=true`);
         await request.delete(`/api/prompts/${preset.id}`);
