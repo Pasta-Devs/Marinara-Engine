@@ -156,7 +156,7 @@ export function rulesetCombatRecapLines(definition: RulesetDefinition, summary: 
       )
       .join("; ");
     lines.push(
-      `Still dying: ${who}. This goes on in the story. For each recovery check, roll ${dice.count}d${dice.sides} against ${dc} plus their ${trackLabel(dyingRule.track)}: success lowers it by 1, failure raises it by 1, and 10 or more past it either way by 2. Write where it then stands as [sheet: who="Name" op="track" track="${dying}" to="N"], the one number above you do change. At 0 the Engine marks them stable${dyingRule.wounded ? ` and adds ${trackLabel(dyingRule.wounded)}` : ""} by itself.`,
+      `Still dying: ${who}. This goes on in the story. For each recovery check, roll ${dice.count}d${dice.sides} against ${dc} plus their ${trackLabel(dyingRule.track)}: success lowers it by 1, failure raises it by 1, and 10 or more past it either way by 2. A ${dice.sides} makes the result one step better and a 1 one step worse. Write where it then stands as [sheet: who="Name" op="track" track="${dying}" to="N"], the one number above you do change. At 0 the Engine marks them stable${dyingRule.wounded ? ` and adds ${trackLabel(dyingRule.wounded)}` : ""} by itself.`,
     );
   }
   // A condition does not expire because the fighting stopped. It is still on the sheet, and the

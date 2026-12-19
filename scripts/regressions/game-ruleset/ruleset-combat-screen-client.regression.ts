@@ -3525,7 +3525,7 @@ function drawn(...rows: string[]): TacticalGrid {
   assert.ok(going[still - 1]!.startsWith("Sheets: "), going.join("\n"));
   assert.equal(
     going[still],
-    'Still dying: Brenna (dying 2 of 4). This goes on in the story. For each recovery check, roll 1d20 against 10 plus their dying: success lowers it by 1, failure raises it by 1, and 10 or more past it either way by 2. Write where it then stands as [sheet: who="Name" op="track" track="Dying" to="N"], the one number above you do change. At 0 the Engine marks them stable and adds wounded by itself.',
+    'Still dying: Brenna (dying 2 of 4). This goes on in the story. For each recovery check, roll 1d20 against 10 plus their dying: success lowers it by 1, failure raises it by 1, and 10 or more past it either way by 2. A 20 makes the result one step better and a 1 one step worse. Write where it then stands as [sheet: who="Name" op="track" track="Dying" to="N"], the one number above you do change. At 0 the Engine marks them stable and adds wounded by itself.',
   );
   const perilous = valueRules(["Peril", "Scarred", "Cursed"]);
   assert.match(
