@@ -143,7 +143,7 @@ export function StatIconPicker({
         // button does not close it, as before.
         dismiss={{ escape: false, back: false }}
         // Without the shared fade-in, as before.
-        className="flex max-h-[352px] w-80 flex-col overflow-hidden rounded-xl animate-none!"
+        className="flex max-h-[352px] w-80 flex-col overflow-hidden animate-none!"
       >
         {/* A box-less wrapper for the panel's own key and focus handling. */}
         <div

@@ -24,10 +24,7 @@ const MAX_SUGGESTIONS = 20;
  * --secondary tint, with the neutral chrome tokens re-applied since the layer is portaled out of the editor.
  * Rows copy PickRow (PickerParts).
  */
-const SUGGESTION_SURFACE = cn(
-  "max-h-48 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--marinara-chat-chrome-panel-bg)] bg-[image:linear-gradient(var(--secondary),var(--secondary)),linear-gradient(var(--marinara-chat-chrome-panel-bg),var(--marinara-chat-chrome-panel-bg))] p-1 text-[var(--foreground)] shadow-2xl backdrop-blur-md",
-  NEUTRAL_SURFACE_VARIABLES,
-);
+const SUGGESTION_SURFACE = cn("max-h-48 overflow-y-auto p-1", NEUTRAL_SURFACE_VARIABLES);
 
 const isKeyword = (triggerTags: string[] | undefined, tag: string) =>
   !!triggerTags?.some((entry) => entry.toLocaleLowerCase() === tag.toLocaleLowerCase());

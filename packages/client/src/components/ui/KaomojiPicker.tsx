@@ -164,7 +164,7 @@ export function KaomojiPicker({ open, onClose, onSelect, anchorRef, containerRef
       role="dialog"
       aria-label={t("chat.kaomoji.title")}
       // Without the shared fade-in, as before.
-      className="flex max-h-[360px] w-[320px] flex-col overflow-hidden rounded-xl shadow-2xl animate-none!"
+      className="flex max-h-[360px] w-[320px] flex-col overflow-hidden animate-none!"
     >
       {body}
     </Popover>

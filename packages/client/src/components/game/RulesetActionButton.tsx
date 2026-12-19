@@ -205,7 +205,7 @@ export function RulesetActionButton({
           gap={0}
           onClose={hide}
           dismiss={{ openerRef: info, openerInside: true, swallowOutsideClick: shown === "pinned" }}
-          className="w-72 text-[var(--foreground)]"
+          className="w-72"
         >
           <div
             role="tooltip"

@@ -912,10 +912,8 @@ function TopbarMoreMenu({
       style={{
         top: menuTop + 4,
         maxHeight: `calc(100dvh - ${menuTop + 12}px)`,
-        backgroundColor: "var(--background)",
-        backgroundImage: "linear-gradient(var(--card), var(--card))",
       }}
-      className="mari-topbar-more-menu mari-chrome-token-scope fixed z-(--mari-layer-shell-overlay) w-[min(16.5rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] p-1.5 text-[var(--foreground)] shadow-2xl"
+      className="mari-menu mari-menu--solid mari-topbar-more-menu mari-chrome-token-scope fixed z-(--mari-layer-shell-overlay) w-[min(16.5rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain p-1.5"
     >
       {items.map((item) => (
         <button
