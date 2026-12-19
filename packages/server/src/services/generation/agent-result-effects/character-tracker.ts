@@ -101,17 +101,23 @@ export function stripServerOwnedCharacterFields(presentCharacters: unknown): unk
 }
 
 /** Every card in the chat, the active ones first: tracked rows link to switched-off characters too. */
-async function loadChatCards(deps: AgentResultEffectDeps): Promise<CharacterTrackerTarget["cards"]> {
-  const target = deps.trackers.characters;
+export async function loadTrackerChatCards(
+  active: CharacterTrackerTarget["cards"],
+  loadInactiveCards: CharacterTrackerTarget["loadInactiveCards"],
+  origin: AgentResultEffectOrigin,
+): Promise<CharacterTrackerTarget["cards"]> {
   let inactive: CharacterTrackerTarget["cards"] = [];
   try {
-    inactive = (await target.loadInactiveCards?.()) ?? [];
+    inactive = (await loadInactiveCards?.()) ?? [];
   } catch (err) {
     // Without them the active characters are still worth saving.
-    logger.warn(err, "[agent-effects] character-tracker could not load the inactive cards origin=%s", deps.origin);
+    logger.warn(err, "[agent-effects] character-tracker could not load the inactive cards origin=%s", origin);
   }
-  return [...target.cards, ...inactive.map((card) => ({ ...card, inactive: true }))];
+  return [...active, ...inactive.map((card) => ({ ...card, inactive: true }))];
 }
+
+const loadChatCards = ({ trackers: { characters }, origin }: AgentResultEffectDeps) =>
+  loadTrackerChatCards(characters.cards, characters.loadInactiveCards, origin);
 
 /** Character Tracker agent: merges the present characters into this message's snapshot, then any outfit change. */
 export async function applyCharacterTrackerResult(result: AgentResult, deps: AgentResultEffectDeps): Promise<void> {
