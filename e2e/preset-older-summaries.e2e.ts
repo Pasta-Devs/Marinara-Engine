@@ -54,6 +54,7 @@ for (const { name, sections, expected } of cases) {
       await page.locator(".mari-editor-toolbar").getByRole("button", { name: "Add Section", exact: true }).click();
       const row = page.locator('[data-pick-row][title="Older Summaries"]');
       await expect(row).toContainText("Older summaries that Semantic retrieval finds for each reply");
+      await row.scrollIntoViewIfNeeded();
       await page.screenshot({ path: info.outputPath("add-section.png") });
       await row.click();
 
