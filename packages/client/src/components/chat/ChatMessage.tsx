@@ -14,7 +14,9 @@ import {
   getRoleplayDirectMessages,
   getRoleplayDmReply,
   getRoleplayPersonaDm,
+  getRoleplayChatTexts,
   getRoleplayStoryInfluence,
+  readRoleplayChatTexts,
   readRoleplayPersonaDmText,
   getRoleplayCommandActivity,
   getRoleplayCommandNoticeDisplay,
@@ -4704,23 +4706,48 @@ export const ChatMessage = memo(function ChatMessage({
       />
     );
   }
-  // What the linked Conversation passed on, in the Roleplay story where it happened (#10825).
+  // What the linked Conversation passed on, in the Roleplay story where it happened (#10825), and the texts written in
+  // a DM chat since the last turn (#11157).
+  const chatTexts = isSystem && isRoleplay ? getRoleplayChatTexts(extra) : null;
   const storyInfluence = isSystem && isRoleplay ? getRoleplayStoryInfluence(extra) : null;
-  if (storyInfluence) {
-    return (
-      <RoleplayDmContextCard
-        kind="from-texts"
-        sourceChatName={storyInfluence.sourceChatName}
-        title={
-          storyInfluence.characterName
+  const storyNote = chatTexts
+    ? {
+        kind: "chat-texts" as const,
+        chatId: chatTexts.chatId,
+        chatName: chatTexts.chatName,
+        characterId: chatTexts.characterId,
+        characterName: chatTexts.characterName,
+        title: chatTexts.characterName
+          ? localizeUi("roleplay.linkedChat.textsWith", { name: chatTexts.characterName })
+          : chatTexts.chatName
+            ? localizeUi("roleplay.linkedChat.textsIn", { name: chatTexts.chatName })
+            : localizeUi("roleplay.linkedChat.textsInLinkedChat"),
+        text: readRoleplayChatTexts(message.content),
+      }
+    : storyInfluence
+      ? {
+          kind: "from-texts" as const,
+          chatId: storyInfluence.sourceChatId,
+          chatName: storyInfluence.sourceChatName,
+          characterId: storyInfluence.characterId,
+          characterName: storyInfluence.characterName,
+          title: storyInfluence.characterName
             ? localizeUi("roleplay.linkedChat.fromTextsWith", { name: storyInfluence.characterName })
             : storyInfluence.sourceChatName
               ? localizeUi("roleplay.linkedChat.fromChat", { name: storyInfluence.sourceChatName })
-              : localizeUi("roleplay.linkedChat.fromLinkedChat")
+              : localizeUi("roleplay.linkedChat.fromLinkedChat"),
+          text: message.content,
         }
-        icon={linkedChatAvatar(storyInfluence.characterId, storyInfluence.characterName ?? "", "mt-0.5 h-6 w-6")}
-        openChatId={storyInfluence.sourceChatId}
-        text={message.content}
+      : null;
+  if (storyNote) {
+    return (
+      <RoleplayDmContextCard
+        kind={storyNote.kind}
+        sourceChatName={storyNote.chatName}
+        title={storyNote.title}
+        icon={linkedChatAvatar(storyNote.characterId, storyNote.characterName ?? "", "mt-0.5 h-6 w-6")}
+        openChatId={storyNote.chatId}
+        text={storyNote.text}
         messageId={message.id}
         messageRef={msgRef}
         className={cn(multiSelectMode && isSelected && cn("rounded-lg", MESSAGE_SELECTION_SURFACE_CLASS))}

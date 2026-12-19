@@ -1,3 +1,4 @@
+import { createServer } from "node:http";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { prepareApp } from "./ui-state-fixture.js";
 import { createChat as createApiChat } from "./chat-fixture.js";
@@ -24,8 +25,9 @@ async function addMessage(
   content: string,
   extra: Record<string, unknown>,
   role: "assistant" | "user" | "system" = "assistant",
+  characterId: string | null = null,
 ): Promise<string> {
-  const created = await request.post(`/api/chats/${chatId}/messages`, { data: { role, content } });
+  const created = await request.post(`/api/chats/${chatId}/messages`, { data: { role, content, characterId } });
   expect(created.ok(), await created.text()).toBeTruthy();
   const message = (await created.json()) as { id: string };
   const patched = await request.patch(`/api/chats/${chatId}/messages/${message.id}/extra`, { data: extra });
@@ -222,6 +224,102 @@ test("Text a character sends a text from the story", async ({ page, request }, i
   } finally {
     await request.delete(`/api/chats/${roleplay.id}`);
     await request.delete(`/api/chats/${conversation.id}`);
+    await request.delete(`/api/characters/${raven.id}`);
+  }
+});
+
+// What was texted since the last turn joins the story (#11157): the player texts with Raven, writes in the Roleplay, and
+// the card appears above their message without a reload.
+test("New texts join the story at the next turn", async ({ page, request }, info) => {
+  const raven = (await (
+    await request.post("/api/characters", { data: { data: { name: "Raven", first_mes: "" } } })
+  ).json()) as { id: string };
+  const roleplay = await createChat(request, "Night Market", "roleplay", [raven.id]);
+  const conversation = await createChat(request, "Texts with Raven", "conversation", [raven.id]);
+  // The narrator's model.
+  const reply =
+    '*The door is open a crack. Raven looks up from the couch.* "Ten minutes, huh. You\'re dripping on my floor."';
+  const provider = createServer((req, res) => {
+    req.resume();
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    res.write(
+      `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: reply }, finish_reason: null }] })}\n\n`,
+    );
+    res.end(
+      `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
+    );
+  });
+  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
+  const address = provider.address();
+  const port = address && typeof address === "object" ? address.port : 0;
+  const connection = (await (
+    await request.post("/api/connections", {
+      data: {
+        name: "Local fixture",
+        provider: "custom",
+        baseUrl: `http://127.0.0.1:${port}/v1`,
+        model: "fixture",
+        apiKey: "fixture",
+      },
+    })
+  ).json()) as { id: string };
+  try {
+    const patched = await request.patch(`/api/chats/${roleplay.id}`, { data: { connectionId: connection.id } });
+    expect(patched.ok(), await patched.text()).toBeTruthy();
+    const connected = await request.post(`/api/chats/${roleplay.id}/connect`, {
+      data: { targetChatId: conversation.id },
+    });
+    expect(connected.ok(), await connected.text()).toBeTruthy();
+    const allowed = await request.patch(`/api/chats/${roleplay.id}/metadata`, {
+      data: { roleplayDmCommandsEnabled: true },
+    });
+    expect(allowed.ok(), await allowed.text()).toBeTruthy();
+    await addMessage(request, roleplay.id, buzz, {});
+    await addMessage(request, conversation.id, "did you get home okay?", {}, "user");
+    await addMessage(
+      request,
+      conversation.id,
+      "yeah. left the door open, in case you want to come over",
+      {},
+      "assistant",
+      raven.id,
+    );
+    await addMessage(request, conversation.id, "give me ten minutes", {}, "user");
+
+    await openChat(page, roleplay.id, "dark");
+    await expect(page.getByText("Raven sits in the dim café corner", { exact: false }).first()).toBeVisible();
+    await expect(page.locator('[data-linked-chat-card="chat-texts"]')).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath("texts-before.png"), animations: "disabled" });
+    const box = page.locator("textarea").last();
+    await box.fill("*I run through the rain to her door and knock.*");
+    await box.press("Control+Enter");
+    const card = page.locator('[data-linked-chat-card="chat-texts"]');
+    await expect(card).toContainText("Texts with Raven");
+    await expect(card).not.toContainText("[Text messages");
+    const turn = page.getByText("I run through the rain", { exact: false }).first();
+    await expect(turn).toBeVisible();
+    await expect(page.getByText("dripping on my floor", { exact: false }).first()).toBeVisible();
+    await expect
+      .poll(async () => (await turn.boundingBox())!.y - (await card.boundingBox())!.y, { timeout: 10_000 })
+      .toBeGreaterThan(0);
+    await card.getByRole("button", { name: "Show all" }).click();
+    await expect(card).toContainText("Raven: yeah. left the door open");
+    await expect(card).toContainText("give me ten minutes");
+    await page.screenshot({ path: info.outputPath("texts-after.png"), animations: "disabled" });
+
+    await openChat(page, roleplay.id, "light");
+    await expect(card).toHaveCount(1);
+    await card.getByRole("button", { name: "Show all" }).click();
+    await card.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath("texts-after-light.png"), animations: "disabled" });
+    await card.getByRole("button", { name: "Open chat" }).click();
+    await expect(page.getByText("give me ten minutes").first()).toBeVisible();
+  } finally {
+    await request.delete(`/api/chats/${roleplay.id}`);
+    await request.delete(`/api/chats/${conversation.id}`);
+    await request.delete(`/api/connections/${connection.id}`);
+    provider.closeAllConnections();
+    provider.close();
     await request.delete(`/api/characters/${raven.id}`);
   }
 });

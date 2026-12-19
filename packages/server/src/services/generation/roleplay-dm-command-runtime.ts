@@ -458,7 +458,7 @@ export async function sendPersonaRoleplayDm(args: {
 /**
  * The reply to a player's /dm comes back to the story (#10961). After a reply is saved in a chat, the first character
  * reply after the player's latest text from a Roleplay becomes a "Text from <name>" card there, or updates the card when
- * that reply was regenerated. Later talk crosses over only with <influence>. A text whose "You texted" card was deleted
+ * that reply was regenerated. Later talk reaches the story with its next turn (story-texts.ts). A text whose "You texted" card was deleted
  * gets no reply card. Returns the Roleplay it wrote to, or null when nothing changed.
  */
 export async function syncPersonaDmReplyCard(
