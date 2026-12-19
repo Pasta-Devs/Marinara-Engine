@@ -476,6 +476,8 @@ test("a tracked character's picture comes from a lorebook, the gallery or a file
       },
       { times: 1 },
     );
+    // The empty retry above says no agents ran, which covers the button on a phone.
+    await page.getByRole("button", { name: "Close toast" }).first().click();
     const lateRequest = page.waitForRequest(`**${stateUrl}`);
     await panel.getByRole("button", { name: "Re-run character tracker" }).click();
     await lateRequest;
