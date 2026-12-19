@@ -188,6 +188,24 @@ test.describe("menu surfaces @desktop-only", () => {
     });
   });
 
+  test("the model chooser is solid, in the window's paint and the text color that goes with it", async ({ page }) => {
+    await openWithWindow(
+      page,
+      chatId,
+      "dark",
+      ":root { --mari-window-bg: rgb(245 245 245 / 0.8); --mari-window-text: #111111; }",
+    );
+    await composer(page)
+      .getByRole("button", { name: /^Model:/ })
+      .click();
+    const chooser = page.locator("[data-quick-connection-menu]");
+    await expect(chooser).toBeVisible();
+    const { color, image } = await surface(chooser);
+    expect(color, "the bottom layer is opaque").toMatch(/^rgb\(/u);
+    expect(image).toContain("rgba(245, 245, 245, 0.8)");
+    await expect(chooser).toHaveCSS("color", "rgb(17, 17, 17)");
+  });
+
   // Light windows in a dark app, and see-through menus: without blur, both must end up on an opaque background.
   for (const [look, css, paint] of [
     ["the app's colors", "", "rgba(20, 20, 20, 0.85)"],

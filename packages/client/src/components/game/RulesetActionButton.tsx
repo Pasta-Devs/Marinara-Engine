@@ -210,7 +210,7 @@ export function RulesetActionButton({
           <div
             role="tooltip"
             aria-label={name}
-            className="space-y-1.5 rounded-lg bg-[var(--background)] p-3 text-xs leading-relaxed [overflow-wrap:anywhere]"
+            className="space-y-1.5 p-3 text-xs leading-relaxed [overflow-wrap:anywhere]"
           >
             <div id={tip} className="space-y-1.5">
               <p className="text-sm font-semibold">{name}</p>

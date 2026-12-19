@@ -2202,11 +2202,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
             anchorRef={tabMenuTriggerRef}
             align="start"
             gap={6}
-            className="mari-chrome-token-scope mari-compact-home-menu w-80 p-1.5"
-            style={{
-              backgroundColor: "var(--background)",
-              backgroundImage: "linear-gradient(var(--card), var(--card))",
-            }}
+            className="mari-menu--solid mari-chrome-token-scope mari-compact-home-menu w-80 p-1.5"
           >
             <div
               ref={tabMenuRef}
