@@ -303,6 +303,29 @@ await runNamedCases([
     },
   },
   {
+    name: "somebody else's NPC id that a row remembers doesn't make them one person",
+    run: () => {
+      const key = (id: string) => characterTrackerLockKey({ characterId: id }, 0, "mood");
+      // The model once wrote Garrick's old id for Bram, who remembers it since.
+      const bram = npc("m", "Bram", { idAliases: ["npc-old"] });
+      const history = historyOf([[bram], [npc("new", "Garrick Thum")], [npc("old", "Garrick Thum")]]);
+      const locks = { [key("npc-old")]: true };
+      const { characters, handover } = applyTurn([npc("old", "Garrick Thum")], [], history, { locks });
+      assert.deepEqual(idsOf(characters), ["npc-new"]);
+      assert.deepEqual(handover.fieldLocks, { [key("npc-new")]: true });
+      // Nor does a card that took such a row over swallow the other one.
+      const card = { characterId: "card-mara", name: "Mara Vex", idAliases: ["npc-m", "npc-old"] };
+      const beside = historyOf([[card], [npc("m", "Sparrow")], [npc("old", "Garrick Thum")]], [mara]);
+      assert.deepEqual(idsOf(beside), ["card-mara", "npc-old"]);
+      assert.deepEqual(applyTurn([], [], beside, { cards: [mara], locks }).handover.fieldLocks, locks);
+      // An id from before NPC ids is no proof either, whoever has it.
+      const unnumbered = historyOf([[{ characterId: "guard", name: "Garrick Thum" }]]);
+      assert.ok(
+        isMinted(applyTurn([{ characterId: "guard", name: "Guard" }], [], unnumbered).characters[0]!.characterId),
+      );
+    },
+  },
+  {
     name: "people who were in one scene under other names stay two, and so do rows without a name",
     run: () => {
       const history = historyOf([[npc("a", "Guard")], [npc("a", "Prisoner"), npc("b", "Guard")]]);
@@ -374,6 +397,11 @@ await runNamedCases([
           locks: lastLocks,
         }).handover.fieldLocks,
         { [key("garrick_thum", "mood")]: true, [key("garrick_thum", "thoughts")]: true },
+      );
+      const cased = ["garrick_thum", "Garrick_Thum"].map((id) => [{ characterId: id, name: "Garrick Thum" }]);
+      assert.deepEqual(
+        applyTurn([], [], historyOf(cased), { locks: { [key("Garrick_Thum", "mood")]: true } }).handover.fieldLocks,
+        { [key("garrick_thum", "mood")]: true },
       );
       const present = applyTurn([], [npc("new", "Garrick Thum")], historyOf(turns), { locks });
       assert.deepEqual(present.handover.fieldLocks, locks);

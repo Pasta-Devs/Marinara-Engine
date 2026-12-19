@@ -1427,9 +1427,15 @@ export function assignTrackerCharacterIds(
     matchedRows.set(row, past);
     usedIds.add(id.toLowerCase());
   };
-  // 3. Ids from earlier turns, the surest first: the person's id, then one the history merged away...
+  // 3. Ids from earlier turns, the surest first: the person's id (one from before NPC ids needs the name too), then one
+  // the history merged away...
   const findPast: Array<(id: string, row: Record<string, unknown>) => Record<string, unknown> | undefined> = [
-    (id) => pastNpcs.find((past) => npcIdOf(past) === id),
+    (id, row) =>
+      pastNpcs.find(
+        (past) =>
+          npcIdOf(past) === id &&
+          (isTrackerNpcId(id) || trackerCharacterNameKey(past) === trackerCharacterNameKey(row)),
+      ),
     (id) => (isTrackerNpcId(id) ? pastNpcs.find((past) => trackerCharacterFormerIds(past).includes(id)) : undefined),
     // ...then one the model wrote itself. Over this many turns such an id says little, so the name has to agree too,
     // and a stored row of that name goes before history as it does below.
@@ -1633,9 +1639,19 @@ export function collectLatestTrackerCharacters<Snapshot extends { presentCharact
     return [...people.filter((row) => !isNpcRow(row)), ...people.filter(isNpcRow)];
   });
   const cardsByOldId = indexTrackerCardsByOldId(turns.flat(), cardsById);
-  // Card rows also remember ids the model made up ("guard"), which may be somebody else's: only the server's count.
-  const takenOverBy = (row: Record<string, unknown>) =>
-    isTrackerNpcId(row.characterId) ? cardsByOldId.get(trackerIdentitySlug(row.characterId)) : undefined;
+  // A remembered id can be somebody else's: one the model made up ("guard"), or an NPC's it put on the wrong person. So
+  // only the server's count, and only when a row with that id goes by a name of the card.
+  const cardRowNames = new Set(
+    turns.flat().map((row) => `${trackerCharacterIdKey(row)}|${trackerCharacterNameKey(row)}`),
+  );
+  const takenOver = new Map<string, TrackerCharacterCardIdentity>();
+  for (const row of turns.flat()) {
+    const card = isTrackerNpcId(row.characterId) && cardsByOldId.get(trackerIdentitySlug(row.characterId));
+    if (!card) continue;
+    const named = cardRowNames.has(`${card.id.trim().toLowerCase()}|${trackerCharacterNameKey(row)}`);
+    if (named || cardFor(row)?.card === card) takenOver.set(trackerCharacterIdKey(row), card);
+  }
+  const takenOverBy = (row: Record<string, unknown>) => takenOver.get(trackerCharacterIdKey(row));
   const cardOf = (row: Record<string, unknown>) =>
     isNpcRow(row) ? (takenOverBy(row) ?? cardFor(row)?.card) : cardsById.get(trackerCharacterIdKey(row));
   const groupOf = (row: Record<string, unknown>) => {
@@ -1709,14 +1725,13 @@ export function collectLatestTrackerCharacters<Snapshot extends { presentCharact
         people.set(key, person);
       }
       if (id) person.ids.push((row.characterId as string).trim());
-      if (Array.isArray(row.idAliases)) person.ids.push(...row.idAliases.filter(isTrackerNpcId));
     }
   }
 
   return [...people.values()].map(({ row, snapshot, ids, modelIds }) => {
     const characterId = trackerCharacterIdKey(row) ? row.characterId : ids[0];
     if (!characterId) return { row, snapshot };
-    const { idAliases: _own, ...rest } = row;
+    const { idAliases: _own, formerIds: _stray, ...rest } = row;
     const idAliases = withTrackerIdAlias([...ids, ...modelIds], undefined, characterId);
     const formerIds = [...new Set(ids)].filter((id) => id !== characterId);
     return {
@@ -1860,7 +1875,8 @@ export function handOverTrackerNpcsToCards(input: {
     if (!id || presentIds.has(id.toLowerCase())) continue;
     const toPrefix = characterTrackerLockPrefix(past as LockRef, 0);
     for (const formerId of trackerCharacterFormerIds(past)) {
-      if (keptIds.has(formerId.toLowerCase())) continue;
+      // Another spelling of their own id is theirs; any other kept id is somebody else's.
+      if (formerId.toLowerCase() !== id.toLowerCase() && keptIds.has(formerId.toLowerCase())) continue;
       const fromPrefix = characterTrackerLockPrefix({ characterId: formerId } as LockRef, 0);
       const keys = [...Object.keys(fieldLocks), ...Object.keys(hiddenFields)];
       if (!keys.some((key) => key.startsWith(`${fromPrefix}.`))) continue;

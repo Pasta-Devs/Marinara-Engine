@@ -69,7 +69,7 @@ function portraitKey(chatId: string, character: TrackedCharacter): string {
 }
 
 /**
- * Row fields the server and the UI own: avatar, crop, portrait framing and id aliases. The model
+ * Row fields the server and the UI own: avatar, crop, portrait framing, id aliases and former ids. The model
  * never sees them (#9555), so a value it sends is a guess; dropping it before the merge keeps the
  * stored, card or server-resolved value, exactly as when the model leaves the field out.
  */
@@ -81,6 +81,7 @@ const SERVER_OWNED_CHARACTER_FIELDS = [
   "portraitFocusY",
   "portraitZoom",
   "idAliases",
+  "formerIds",
 ] as const;
 
 function withoutServerOwnedFields(row: unknown): unknown {
