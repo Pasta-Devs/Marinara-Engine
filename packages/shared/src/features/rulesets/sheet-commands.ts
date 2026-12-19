@@ -655,6 +655,9 @@ export function applySheetCommandTags(
   {
     const wiped = new Set<string>();
     const healed = new Set<string>();
+    /** Healed with something on them that keeps every heal off, where dying is a value. */
+    const barred = new Set<string>();
+    const lifted = new Set<string>();
     // A command past what one reply may hold is refused, so it raises nobody and rests nobody.
     for (const match of [...content.matchAll(createSheetCommandTagRegex())].slice(0, MAX_SHEET_COMMANDS)) {
       const parsed = parseSheetCommandTagBody(match[1] ?? "");
@@ -670,12 +673,18 @@ export function applySheetCommandTags(
       for (const card of targets.cards) {
         const key = normalizeCharacterLookupName(card.name);
         if (clearsDying(card, op)) wiped.add(key);
-        if (op.op === "restore" && healsHealth(card, op)) healed.add(key);
+        if (op.op === "restore" && healsHealth(card, op)) {
+          const kept =
+            dyingValue && applyRulesetSheetOp(ctx.definition, card.build, live[key], op, undefined, card.items);
+          (kept && !kept.ok && kept.reason === "cannot-heal" ? barred : healed).add(key);
+        }
+        if (op.op === "condition" && !op.active) lifted.add(key);
         if (rest && !restedAlready(key, rest.id))
           restsTaken.set(key, new Set([...(restsTaken.get(key) ?? []), rest.id]));
       }
     }
-    for (const key of wiped) if (healed.has(key)) revived.add(key);
+    // A heal that will be refused raises nobody, unless the reply takes off what is in its way.
+    for (const key of wiped) if (healed.has(key) || (barred.has(key) && lifted.has(key))) revived.add(key);
   }
 
   // The healing items each character uses in this reply, which the Engine heals them with after the

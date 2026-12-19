@@ -536,6 +536,28 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
         is(play({ dying: 4 }, [heal(1), ...others.slice(1), dyingTo(0)]), { hp: 1, dead: false }, "the 40th counts");
         is(play({ dying: 4 }, [heal(1), ...others, dyingTo(0)]), dead, "the 41st does not");
         is(play({ dying: 4 }, [dyingTo(0), ...others, heal(1)]), dead, "in either order");
+        // Nor one whose heal something on them keeps off, until the reply takes that off too.
+        const cursed = rulesOf((doc) => {
+          doc.sheet.live.conditions.push({ id: "cursed", label: "Cursed" });
+          doc.combat.conditions.push({ condition: "cursed", effects: ["cannot-heal"] });
+        });
+        const curse = { [KEY]: { ...(at({ dying: 4 }) as any), conditions: ["unconscious", "cursed"] } };
+        const kept = (commands: string[]) =>
+          stands(
+            applySheetCommandTags(commands.map((command) => `[sheet: who="Mara" ${command}]`).join(" "), {
+              definition: cursed,
+              cards: [{ name: "Mara", build: body }],
+              playerName: "Mara",
+              live: curse as never,
+            }).live[KEY],
+          );
+        is(kept([heal(1), dyingTo(0)]), dead, "cursed");
+        is(kept([dyingTo(0), heal(1)]), dead, "cursed, in either order");
+        is(
+          kept(['op="condition" condition="cursed" state="off"', dyingTo(0), heal(1)]),
+          { hp: 1, dead: false },
+          "lifted",
+        );
         const saves = (commands: string[]) =>
           hp(
             tell(commands.map((command) => `[sheet: who="Mara" ${command}]`).join(" "), {
