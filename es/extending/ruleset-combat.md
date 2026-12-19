@@ -378,7 +378,7 @@ Lo que hace un combate con ella, para un miembro del grupo con ficha:
 | Momento | Resultado |
 | --- | --- |
 | Cae a 0 | El contador pasa a `down.normal`, o a `down.critical` tras un golpe crítico o un fallo crítico del propio personaje en una salvación contra el daño que pasó, más herido. Se le pone el `condition`, salvo que la caída lo mate. |
-| Cae, con `movesInitiative` | Su turno pasa a justo antes del turno en el que cayó, así que la primera prueba queda a una ronda de distancia. Nadie pierde ni repite un turno. |
+| Cae, con `movesInitiative` | Su turno pasa a justo antes del turno en el que cayó, así que la primera prueba queda a una ronda de distancia. Nadie pierde ni repite un turno. Cuando la iniciativa es un `resource` o se tira en cada ronda (`each`), la ronda siguiente sigue esos números, así que la prueba puede llegar antes. |
 | Al empezar su turno | La prueba de recuperación. Alcanzar la dificultad es un éxito y quedarse corto es un fallo. Diez o más por encima o por debajo es un resultado crítico. La cara más alta del dado sube el resultado un escalón y la más baja lo baja un escalón. El contador cambia en -2, -1, +1 o +2. |
 | Recibe daño estando caído | El contador sube `damageWhileDown.normal`, o `.critical` tras un golpe crítico o un fallo crítico así. Herido no se suma otra vez. |
 | El contador llega a 0 por una prueba, o alguien lo estabiliza | Herido sube 1. Sigue con 0 de salud y conserva el `condition`, y ya no hace más pruebas. |

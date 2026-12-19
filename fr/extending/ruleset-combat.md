@@ -378,7 +378,7 @@ Ce qu'un combat en fait, pour un membre de l'équipe qui a une fiche :
 | Moment | Résultat |
 | --- | --- |
 | Tombe à 0 | Le compteur passe à `down.normal`, ou à `down.critical` après un coup critique ou un échec critique du personnage lui-même à une sauvegarde contre des dégâts qui sont passés, plus meurtri. La `condition` lui est appliquée, sauf si la chute le tue. |
-| Tombe, avec `movesInitiative` | Son tour passe juste avant le tour pendant lequel il est tombé : le premier test est donc à un round de là. Personne ne perd ni ne répète un tour. |
+| Tombe, avec `movesInitiative` | Son tour passe juste avant le tour pendant lequel il est tombé : le premier test est donc à un round de là. Personne ne perd ni ne répète un tour. Quand l'initiative est une `resource` ou est relancée à chaque round (`each`), le round suivant suit plutôt ces nombres, et le test peut donc arriver plus tôt. |
 | Début de son tour | Le test de récupération. Atteindre la difficulté est une réussite, rester en deçà un échec. Dix points ou plus au-delà, dans un sens ou dans l'autre, donnent un résultat critique. La face la plus haute du dé relève le résultat d'un cran et la plus basse l'abaisse d'un cran. Le compteur change de -2, -1, +1 ou +2. |
 | Blessé alors qu'il est à terre | Le compteur monte de `damageWhileDown.normal`, ou de `.critical` après un coup critique ou un tel échec critique. Meurtri n'est pas ajouté une seconde fois. |
 | Le compteur atteint 0 par un test, ou quelqu'un le stabilise | Meurtri monte de 1. Il reste à 0 de santé et garde la `condition`, et il ne fait plus de tests. |

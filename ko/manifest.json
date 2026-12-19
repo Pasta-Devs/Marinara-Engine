@@ -1,6 +1,6 @@
 {
   "language": "ko",
-  "sourceCommit": "9186ea7ab569d7fbea5436f18d50eda46c4a71c3",
+  "sourceCommit": "f80da748be1483207f0857b0295448cb771572d6",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -449,8 +449,8 @@
     },
     {
       "path": "extending/ruleset-combat.md",
-      "sha256": "f26a93aa927f6ffeac17591e557594426c0fd1e458ad88888d09984d793dc748",
-      "bytes": 210711
+      "sha256": "f2be1b5f22726d23bed70de27f0db30e5d7ccc5d28720b30a803035848d0a82a",
+      "bytes": 210882
     },
     {
       "path": "extending/ruleset-items.md",

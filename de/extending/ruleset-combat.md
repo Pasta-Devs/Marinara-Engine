@@ -379,7 +379,7 @@ Was ein Kampf damit macht, für ein Gruppenmitglied mit Bogen:
 | Augenblick | Ergebnis |
 | --- | --- |
 | Auf 0 gefallen | Der Zähler geht auf `down.normal`, nach einem kritischen Treffer oder einem eigenen kritischen Fehlschlag des Charakters bei einem Rettungswurf gegen Schaden, der durchgekommen ist, auf `down.critical`; dazu kommt Verwundet. Der `condition` wird ihm angelegt, außer der Sturz tötet ihn. |
-| Gefallen, mit `movesInitiative` | Sein Zug rückt direkt vor den Zug, in dem er gefallen ist, die erste Probe liegt also eine Runde entfernt. Niemand verliert oder wiederholt einen Zug. |
+| Gefallen, mit `movesInitiative` | Sein Zug rückt direkt vor den Zug, in dem er gefallen ist, die erste Probe liegt also eine Runde entfernt. Niemand verliert oder wiederholt einen Zug. Wo die Initiative eine `resource` ist oder in jeder Runde neu geworfen wird (`each`), richtet sich die nächste Runde stattdessen nach diesen Zahlen, die Probe kann also früher kommen. |
 | Beginn seines Zuges | Die Erholungsprobe. Den Schwierigkeitsgrad zu erreichen ist ein Erfolg, ihn zu verfehlen ein Fehlschlag. Liegt das Ergebnis um 10 oder mehr darüber oder darunter, ist es kritisch. Die höchste Augenzahl des Würfels hebt das Ergebnis um eine Stufe, die niedrigste senkt es um eine Stufe. Der Zähler ändert sich um -2, -1, +1 oder +2. |
 | Am Boden verletzt | Der Zähler steigt um `damageWhileDown.normal`, nach einem kritischen Treffer oder einem solchen kritischen Fehlschlag um `.critical`. Verwundet wird nicht noch einmal addiert. |
 | Der Zähler erreicht 0 durch eine Probe, oder jemand stabilisiert ihn | Verwundet steigt um 1. Er hat weiterhin 0 Gesundheit und behält den `condition`, und er macht keine Proben mehr. |

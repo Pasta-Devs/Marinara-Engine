@@ -374,7 +374,7 @@ Co z tym robi walka, dla członka drużyny z kartą:
 | Moment | Wynik |
 | --- | --- |
 | Spadek do 0 | Licznik przechodzi na `down.normal` albo na `down.critical` po trafieniu krytycznym lub po własnej krytycznej porażce postaci w rzucie obronnym przeciw obrażeniom, które przeszły, plus zranienie. Nakładany jest `condition`, chyba że upadek zabija postać. |
-| Spadek z `movesInitiative` | Jej tura przesuwa się tuż przed turę, w której upadła, więc pierwszy test jest za rundę. Nikt nie traci ani nie powtarza tury. |
+| Spadek z `movesInitiative` | Jej tura przesuwa się tuż przed turę, w której upadła, więc pierwszy test jest za rundę. Nikt nie traci ani nie powtarza tury. Gdy inicjatywa jest `resource` albo jest rzucana w każdej rundzie (`each`), następna runda idzie według tych liczb, więc test może nadejść wcześniej. |
 | Początek jej tury | Test odzyskiwania sił. Osiągnięcie trudności to sukces, a niedobór to porażka. Dziesięć lub więcej ponad nią albo pod nią to wynik krytyczny. Najwyższa ściana kości przesuwa wynik o stopień w górę, a najniższa o stopień w dół. Licznik zmienia się o -2, -1, +1 lub +2. |
 | Obrażenia w czasie powalenia | Licznik rośnie o `damageWhileDown.normal` albo `.critical` po trafieniu krytycznym lub takiej krytycznej porażce. Zranienie nie jest dodawane ponownie. |
 | Licznik dochodzi do 0 po teście albo ktoś stabilizuje postać | Zranienie rośnie o 1. Postać nadal ma 0 zdrowia i zachowuje `condition`, a nie wykonuje już testów. |
