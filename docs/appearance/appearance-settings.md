@@ -47,10 +47,12 @@ A value such as `#050312` is a hex color code, a short way to write a color.
 
 Two switches change how the accent behaves. Only one can be on at a time.
 
-- **Accent Pulse** animates your accent. Solid colors brighten and darken, and gradients cycle through their colors. It is on by default on desktop and off on phones.
+- **Pulse accent colors** animates your accent. Solid colors brighten and darken, and gradients cycle through their colors. It is on by default on desktop and off on phones.
 - **RGB Mode** cycles the accent through a rainbow. Your saved **Accent Color** stays unchanged. It is off by default.
 
 If your device asks for reduced motion, both animations are skipped.
+
+**Tint menus with the accent color** (off by default) lays a see-through wash of your accent over every menu, list and pop-up, on phones too. The wash is stronger at the top left and fades toward the bottom right. It changes color along with **Pulse accent colors** and **RGB Mode**, and with a gradient accent it uses the gradient's main color. Very bright accents are toned down in Dark, and very dark ones in Light, so the text stays readable. The floating windows keep their own color.
 
 ### Other App Style controls
 

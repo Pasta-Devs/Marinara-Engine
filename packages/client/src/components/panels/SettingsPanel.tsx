@@ -3345,6 +3345,8 @@ function AppearanceSettings() {
   const appAccentPulseMode = useUIStore((s) => s.appAccentPulseMode);
   const setAppAccentPulseMode = useUIStore((s) => s.setAppAccentPulseMode);
   const appAccentRgbMode = useUIStore((s) => s.appAccentRgbMode);
+  const tintMenus = useUIStore((s) => s.tintMenus);
+  const setTintMenus = useUIStore((s) => s.setTintMenus);
   const setAppAccentRgbMode = useUIStore((s) => s.setAppAccentRgbMode);
   const customCursorEnabled = useUIStore((s) => s.customCursorEnabled);
   const setCustomCursorEnabled = useUIStore((s) => s.setCustomCursorEnabled);
@@ -3907,6 +3909,14 @@ function AppearanceSettings() {
             onChange={handleAppAccentRgbModeChange}
             switchClassName={appAccentRgbMode ? "mari-rgb-toggle-track" : undefined}
             help={localizeUi("settings.controls.rainbowAccent.help")}
+          />
+
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("menu-tint")}
+            label={localizeUi("settings.controls.menuTint.label")}
+            checked={tintMenus}
+            onChange={setTintMenus}
+            help={localizeUi("settings.controls.menuTint.help")}
           />
 
           <fieldset
@@ -5870,6 +5880,7 @@ const CSS_TEMPLATE = `/* ══════════════════�
   /* --mari-menu-radius: calc(var(--radius) + 0.25rem); */
   /* --mari-menu-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.4); */
   /* --mari-menu-backdrop-filter: blur(12px); */
+  /* --mari-menu-tint: var(--primary); */ /* with Tint menus with the accent color on */
 }
 
 /* Uncomment and edit the variables above.

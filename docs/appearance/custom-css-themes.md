@@ -280,10 +280,12 @@ For example, this makes every menu clearer than the windows, with a stronger blu
 }
 ```
 
+When **Tint menus with the accent color** is on in **Settings → Appearance**, a wash of the accent lies over your menu background. To use another color for it, set `--mari-menu-tint` on `:root`, for example `--mari-menu-tint: #7cc8ff;`. It takes one color, not a gradient, and it does nothing while the switch is off. Your color is used as you wrote it, so check that the gray text on it is still readable.
+
 - **Model for this chat** stays solid, so a busy chat background never shows through the model names. With **Use widget colors in chat** on, it follows `--mari-menu-bg` and `--mari-window-bg` like the other menus.
 - With **Use widget colors in chat** on, the chat's menus take the chat widget style's colors when the theme sets neither variable. The `--mari-chat-*` variables paint messages and input boxes, not menus.
 - Where effects are reduced there is no blur, so a see-through menu background lies on the solid page color.
-- A background set for **Menus and pop-ups** in the UI Editor replaces the whole menu background, the solid ones above included. A see-through color there makes **Model for this chat** see-through too.
+- A background set for **Menus and pop-ups** in the UI Editor replaces the whole menu background, the solid ones above and the accent tint included. A see-through color there makes **Model for this chat** see-through too.
 - On a phone, many menus open as a sheet from the bottom of the screen. They use the same variables, except that a sheet has its own rounding at the top. On iPhone and iPad most sheets have no blur, so a see-through menu background lies on the solid page color there too.
 
 ## Styling floating panels

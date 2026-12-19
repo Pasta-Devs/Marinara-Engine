@@ -1676,6 +1676,8 @@
      --mari-menu-radius           --mari-window-radius, then calc(var(--radius) + 0.25rem)
      --mari-menu-shadow           --mari-window-shadow, then 0 25px 50px -12px rgb(0 0 0 / 0.4)
      --mari-menu-backdrop-filter  --mari-window-backdrop-filter, then blur(12px)
+   With Tint menus with the accent color on (html[data-menu-tint]), a wash of one color lies over all of that:
+     --mari-menu-tint             the accent color, live while it pulses or cycles
    ───────────────────────────────────────────── */
 @property --mari-menu-color {
   syntax: "<color>";
@@ -1689,10 +1691,39 @@
   initial-value: linear-gradient(transparent, transparent);
 }
 
+/* Registered, so a theme's value that is no color tints nothing instead of voiding the menu's whole background. */
+@property --mari-menu-tint-color {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+/* A background layer with its comma, or nothing, so it can stand in front of any other paint. The comma is followed by
+   a variable nobody sets, because formatters drop a comma at the end. Not inherited: a surface inside a menu isn't
+   tinted twice. */
+@property --mari-menu-tint-layer {
+  syntax: "*";
+  inherits: false;
+}
+
 @layer components {
   /* The page color as the root sees it. Pickers and Settings point --background at their own, see-through panel color. */
   :root {
     --mari-menu-page: var(--marinara-app-background-color, var(--background));
+  }
+
+  /* The accent as the root sees it, because chat styles rename it further in. Capped toward the middle of the
+     brightness scale: white or yellow on dark, and black on light, would wash out the small gray text. */
+  :root[data-menu-tint="true"] {
+    --mari-menu-accent: var(--marinara-app-accent-solid);
+  }
+  @supports (color: oklch(from red min(l, 0.66) c h)) {
+    :root[data-menu-tint="true"] {
+      --mari-menu-accent: oklch(from var(--marinara-app-accent-solid) min(l, 0.66) c h);
+    }
+    :root[data-menu-tint="true"][data-theme="light"] {
+      --mari-menu-accent: oklch(from var(--marinara-app-accent-solid) max(l, 0.55) c h);
+    }
   }
 
   .mari-menu {
@@ -1713,7 +1744,7 @@
     --mari-menu-chrome-muted: var(--marinara-chat-chrome-panel-muted);
     border: 1px solid var(--mari-menu-border, var(--mari-window-border, var(--marinara-chat-chrome-panel-border)));
     border-radius: var(--mari-menu-radius, var(--mari-window-radius, calc(var(--radius) + 0.25rem)));
-    background: var(--mari-menu-paint);
+    background: var(--mari-menu-tint-layer,) var(--mari-menu-paint);
     color: var(--mari-menu-ink);
     box-shadow: var(--mari-menu-shadow, var(--mari-window-shadow, 0 25px 50px -12px rgb(0 0 0 / 0.4)));
     -webkit-backdrop-filter: var(--mari-menu-backdrop-filter, var(--mari-window-backdrop-filter, blur(12px)));
@@ -1737,6 +1768,21 @@
     --mari-menu-tone: var(--mari-menu-text, var(--mari-window-text, var(--marinara-chat-chrome-text)));
     --marinara-chat-message-action-text: color-mix(in srgb, var(--mari-menu-tone) 40%, transparent);
     --marinara-chat-message-action-text-hover: color-mix(in srgb, var(--mari-menu-tone) 70%, transparent);
+  }
+
+  /* A background layer, not a ::before: right-click menus scroll, and the wash would scroll away with the rows.
+     Without color-mix() there is no tint: the build's fallback for it would be the full, solid accent. */
+  @supports (color: color-mix(in srgb, red, red)) {
+    html[data-menu-tint="true"] .mari-menu {
+      --mari-menu-tint-color: var(--mari-menu-tint, var(--mari-menu-accent));
+      --mari-menu-tint-layer:
+        linear-gradient(
+          135deg,
+          color-mix(in srgb, var(--mari-menu-tint-color) 31%, transparent),
+          color-mix(in srgb, var(--mari-menu-tint-color) 12%, transparent)
+        ),
+        var(--mari-menu-tint-end,);
+    }
   }
 
   /* Without blur, whatever lies under a see-through menu stays readable through it. So a menu that skips the blur, or

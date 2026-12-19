@@ -190,7 +190,7 @@ export function ChatSettingsBubble({
         >
           <span
             aria-hidden="true"
-            className="absolute -top-1 h-2 w-2 rotate-45 [background:var(--mari-menu-paint)] [border:inherit] [clip-path:polygon(0_0,100%_0,0_100%)]"
+            className="absolute -top-1 h-2 w-2 rotate-45 [--mari-menu-tint-layer:inherit] [background:var(--mari-menu-tint-layer,)_var(--mari-menu-paint)] [border:inherit] [clip-path:polygon(0_0,100%_0,0_100%)]"
             style={{ left: Math.max(8, point.x + size / 2 - 4 - tipLeft) }}
           />
           <span className="min-w-0 flex-1">{t("chat.settings.moveTip")}</span>

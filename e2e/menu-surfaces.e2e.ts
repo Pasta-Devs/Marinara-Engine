@@ -4,6 +4,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createChat, openChat } from "./chat-fixture.js";
 import { openChatSettings } from "./chat-settings-tools.js";
 import { settled } from "./settle.js";
+import { clickTopbarPanel } from "./topbar-navigation.js";
 
 const WINDOW_THEME = `:root {
   --mari-window-bg: linear-gradient(165deg, rgb(38 58 84 / 0.8), rgb(13 22 36 / 0.88));
@@ -133,6 +134,15 @@ async function useWidgetColors(page: Page, on = true) {
   }, on);
 }
 
+/** Tint menus with the accent color, as the switch in Settings sets it. */
+async function tintMenus(page: Page, settings: Record<string, unknown> = {}) {
+  await page.evaluate(async (settings) => {
+    const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+    useUIStore.setState({ tintMenus: true, ...settings });
+  }, settings);
+  await expect(page.locator("html")).toHaveAttribute("data-menu-tint", "true");
+}
+
 /** What a menu looks like here: the surface of a bare .mari-menu on the page. */
 async function menuLook(page: Page) {
   await page.evaluate(() =>
@@ -257,6 +267,23 @@ test.describe("menu surfaces", () => {
       }
     }
 
+    test("Tint menus with the accent color reaches every sheet", async ({ page }) => {
+      await openChat(page, chatId, { theme: "dark", appAccentPulseMode: false, chatSettingsMoveTipDismissed: true });
+      await expect(message(page)).toBeVisible();
+      await tintMenus(page);
+      const tint = (await menuLook(page)).image.replace(/, none$/u, "");
+      expect(tint).toContain("linear-gradient(135deg");
+      for (const [name, open] of Object.entries(openSheet)) {
+        await test.step(name, async () => {
+          const sheet = await open(page);
+          await expect(sheet).toBeVisible();
+          expect((await surface(sheet)).image.startsWith(tint)).toBe(true);
+          await page.keyboard.press("Escape");
+          await expect(sheet).toBeHidden();
+        });
+      }
+    });
+
     test("Use widget colors in chat paints the + menu's sheet", async ({ page }) => {
       await openChat(page, chatId, {
         theme: "dark",
@@ -324,6 +351,101 @@ test.describe("menu surfaces", () => {
         expect(await surface(target)).toMatchObject({ color: "rgb(4, 5, 6)", image: "none" });
       });
     });
+
+    test("the switch in Settings tints menus, and it is off at first", async ({ page }) => {
+      await openChat(page, chatId, { theme: "dark", appAccentPulseMode: false, chatSettingsMoveTipDismissed: true });
+      await expect(message(page)).toBeVisible();
+      const plain = await menuLook(page);
+      expect(plain.image).toBe("none");
+      await clickTopbarPanel(page, "settings");
+      await page.getByRole("tab", { name: "Appearance", exact: true }).click();
+      await page.getByRole("button", { name: "All settings", exact: true }).click();
+      const toggle = page.getByLabel("Tint menus with the accent color", { exact: true });
+      await expect(toggle).not.toBeChecked();
+      await page.getByText("Tint menus with the accent color", { exact: true }).click();
+      await expect(toggle).toBeChecked();
+      const tinted = await menuLook(page);
+      expect(tinted).toEqual({ ...plain, image: tinted.image });
+      expect(tinted.image).toContain("linear-gradient(135deg");
+    });
+
+    for (const paint of ["a theme's windows", "the chat's widget colors", "a theme and the widget colors"] as const) {
+      test(`the accent tint lies over ${paint} on every menu, and leaves the windows alone`, async ({ page }) => {
+        const window = await openWithWindow(page, chatId, "dark", paint.includes("theme") ? WINDOW_THEME : "");
+        if (paint.includes("widget")) await useWidgetColors(page);
+        const expected = await surface(window);
+        await tintMenus(page);
+        expect(await surface(window)).toEqual(expected);
+        const tint = (await menuLook(page)).image;
+        const layer = tint.slice(0, tint.length - `, ${expected.image}`.length);
+        expect(layer).toMatch(/^linear-gradient\(135deg/u);
+        await eachMenu(page, async (target) =>
+          expect(await surface(target)).toEqual({ ...expected, image: `${layer}, ${expected.image}` }),
+        );
+      });
+    }
+
+    test("the accent tint follows RGB Mode, a theme can set its color, and the UI Editor replaces it", async ({
+      page,
+    }) => {
+      await openChat(page, chatId, { theme: "dark", appAccentPulseMode: false, chatSettingsMoveTipDismissed: true });
+      await expect(message(page)).toBeVisible();
+      const plain = await menuLook(page);
+      await tintMenus(page, { appAccentRgbMode: true });
+      const first = (await menuLook(page)).image;
+      await expect.poll(async () => (await menuLook(page)).image).not.toBe(first);
+
+      const theme = await page.addStyleTag({ content: ":root { --mari-menu-tint: rgb(0 0 255); }" });
+      expect((await menuLook(page)).image).toMatch(/color\(srgb 0 0 1 \/ 0\.31\)/u);
+      // A value that is no color tints nothing; the menu keeps its own background.
+      await theme.evaluate((style) => (style.textContent = ":root { --mari-menu-tint: linear-gradient(red, blue); }"));
+      const broken = await menuLook(page);
+      expect(broken.color).toBe(plain.color);
+      expect(broken.image).not.toMatch(/0\.31/u);
+
+      await page.evaluate(async () => {
+        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+        useUIStore.getState().saveUiStyleOverride("menus", { background: "rgb(4, 5, 6)" });
+      });
+      await expect.poll(() => menuLook(page)).toMatchObject({ color: "rgb(4, 5, 6)", image: "none" });
+    });
+
+    for (const [accent, theme] of [
+      ["#ffffff", "dark"],
+      ["#ffe14d", "dark"],
+      ["#000000", "light"],
+    ] as const) {
+      test(`small gray text stays readable on a menu tinted with ${accent} in ${theme}`, async ({ page }) => {
+        await openChat(page, chatId, { theme, appAccentPulseMode: false, chatSettingsMoveTipDismissed: true });
+        await expect(message(page)).toBeVisible();
+        await tintMenus(page, { appAccentColor: accent });
+        await expect(page.locator("html")).toHaveCSS("--marinara-app-accent-solid", new RegExp(accent, "iu"));
+        const contrast = await page.evaluate(() => {
+          const menu = document.body.appendChild(document.createElement("div"));
+          menu.className = "mari-menu";
+          // The second line of a list's rows (PickerParts).
+          const text = menu.appendChild(document.createElement("span"));
+          text.className = "text-foreground/65";
+          const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+          const strongest = /color\(srgb [^)]+\)/u.exec(getComputedStyle(menu).backgroundImage)![0];
+          const page = getComputedStyle(document.documentElement).getPropertyValue("--background");
+          const luminance = (...layers: string[]) => {
+            for (const layer of [page, getComputedStyle(menu).backgroundColor, strongest, ...layers]) {
+              context.fillStyle = layer;
+              context.fillRect(0, 0, 1, 1);
+            }
+            const [red, green, blue] = [...context.getImageData(0, 0, 1, 1).data].map((value) =>
+              value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4,
+            ) as [number, number, number];
+            return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+          };
+          const [behind, ink] = [luminance(), luminance(getComputedStyle(text).color)];
+          menu.remove();
+          return (Math.max(behind, ink) + 0.05) / (Math.min(behind, ink) + 0.05);
+        });
+        expect(contrast).toBeGreaterThan(4.2);
+      });
+    }
 
     test("the model chooser is solid, in the window's paint and the text color that goes with it", async ({ page }) => {
       await openWithWindow(
