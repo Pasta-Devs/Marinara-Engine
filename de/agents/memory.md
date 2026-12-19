@@ -144,7 +144,7 @@ Wie die Anzeigeoptionen unten gelten sie für jeden Roleplay-Chat, bis du sie in
 
 ### Anzeigeoptionen
 
-- **Summary headers & present range**: kennzeichnet jeden Eintrag im Antwort-Prompt mit seinen Nachrichten, seinem Zeitraum und seinem Titel, zum Beispiel `Messages #40–#55 · Day 3 — The harbor`, und gibt an, welche Nachrichten der Prompt vollständig sendet. Standardmäßig aus. Die Einstellung gilt für jeden Roleplay-Chat, sofern du sie nicht in einem Chat änderst. Dann macht **Save as default** die Auswahl dieses Chats zum Standard, und **Reset** kehrt zu diesem zurück.
+- **Summary headers & present range**: kennzeichnet jeden Eintrag im Antwort-Prompt mit seinen Nachrichten, seinem Zeitraum und seinem Titel, zum Beispiel `Messages #40–#55 · Day 3 — The harbor`, und gibt an, welche Nachrichten der Prompt vollständig sendet. Diese Zeile steht im Block `<context>` direkt vor der neuesten Nachricht, bei den Tracker-Daten, weil sie sich mit jeder Nachricht ändert. Standardmäßig aus. Die Einstellung gilt für jeden Roleplay-Chat, sofern du sie nicht in einem Chat änderst. Dann macht **Save as default** die Auswahl dieses Chats zum Standard, und **Reset** kehrt zu diesem zurück.
 - **Private notes**: lässt Zusammenfassungen Fakten behalten, die nur manche Charaktere kennen. Standardmäßig aus, mit **Save as default** und **Reset** wie oben. Siehe [Private Notizen](#private-notes).
 - **Hide summarised messages**: blendet die Originalnachrichten aus, sobald eine Zusammenfassung sie abdeckt. Standardmäßig aus.
 - **Recent message tail**: hält so viele der neuesten Nachrichten sichtbar, auch wenn das Ausblenden an ist. Der Standard ist 10. Jede ganze Zahl ab 0 ist möglich. Bei 0 wird der ganze zusammengefasste Block ausgeblendet. Höhere Werte machen Prompts größer und teurer.
@@ -178,6 +178,8 @@ Lange Chats sammeln viele Zusammenfassungen. Ist **Semantic retrieval** an, beh�
 - **Older summaries** legt fest, wie viele der älteren eine Antwort abrufen darf.
 - **Relevance threshold** verwirft abgerufene Zusammenfassungen, die zu schwach passen.
 
+Eine Antwort bekommt beide Arten im Abschnitt **Chat Summary** des Presets, die abgerufenen zuerst. Um die abgerufenen woandershin zu schicken, etwa hinter den Chatverlauf, füge dem Preset einen Marker **Older Summaries** hinzu. Siehe [Abgerufene Zusammenfassungen mit Older Summaries verschieben](../prompts/presets.md#move-recalled-summaries-with-older-summaries).
+
 Um Zusammenfassungen mit dem Gespräch zu vergleichen, wandelt Marinara jede in einen Vektor um (ein Embedding) und speichert ihn mit dem Chat. Solange Semantic retrieval an ist, bekommt jede Zusammenfassung kurz nach dem Speichern oder Bearbeiten ihren Vektor, egal ob du sie geschrieben hast, Automatic Summaries sie erzeugt hat oder ein Backfill oder Combine sie erstellt hat. Unter den Schiebereglern zeigt Chat Summary, wie viele Zusammenfassungen einen haben, zum Beispiel `12/15 summaries vectorized`, und welches Embedding-Modell sie erzeugt:
 
 - **Vectorize N missing** erzeugt die fehlenden Vektoren jetzt. Nutze es, nachdem du Semantic retrieval in einem Chat eingeschaltet hast, der schon Zusammenfassungen hat.
@@ -193,7 +195,7 @@ Um Zusammenfassungen mit dem Gespräch zu vergleichen, wandelt Marinara jede in 
 - **RECENT** (neueste): eine der neuesten Zusammenfassungen, die Semantic retrieval immer behält.
 - **ALWAYS** (immer): gesendet, weil Semantic retrieval aus ist oder an ist, aber nichts auswählen konnte (zum Beispiel ohne Embedding-Quelle).
 
-Abgerufene Zusammenfassungen stehen zuerst, danach die neuesten, wie im Prompt. Jede Zeile zeigt die Nachrichten, die sie abdeckt, etwa `#12–#40`, und für jede Charaktergruppe, die ihre privaten Notizen nennen, eine Zeile `Known only to …`. Wähl eine Zeile, um ihren Text und ihre Notizen zu lesen. **Open** (öffnen) springt zu diesem Eintrag im Panel Chat Summary.
+Abgerufene Zusammenfassungen stehen zuerst, danach die neuesten. Jede Zeile zeigt die Nachrichten, die sie abdeckt, etwa `#12–#40`, und für jede Charaktergruppe, die ihre privaten Notizen nennen, eine Zeile `Known only to …`. Wähl eine Zeile, um ihren Text und ihre Notizen zu lesen. **Open** (öffnen) springt zu diesem Eintrag im Panel Chat Summary.
 
 Eine Antwort, die eine ältere Version von Marinara geschrieben hat, hat keine solche Aufzeichnung. Bis zur nächsten Antwort zeigt Active Context die Zusammenfassungen, die jede Antwort bekommt, und kennzeichnet die Liste als Schätzung; abgerufene Zusammenfassungen erscheinen nach dieser Antwort. Ist Advanced Memory an, zeigt Active Context statt mehrerer Zeilen eine einzelne Zeile, weil Advanced Memory entscheidet, was jede Antwort bekommt.
 

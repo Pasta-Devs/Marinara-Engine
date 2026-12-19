@@ -106,6 +106,7 @@
 - `lootTables`(Capability API 1.63)：可选，最多 24 个。打赢的战斗中的生物，以及 Game Master 的 `[loot:]` 会掉落什么（见下文“战利品”）。
 - `gathering`(Capability API 1.870)：可选，最多 40 个。世界地图上的采集点会掷哪个战利品表（见下文“采集与配方”）。
 - `recipes`(Capability API 1.870)：可选，最多 64 个。队伍可以在营地或工坊制作什么（见下文“采集与配方”）。
+- `supplies`(Capability API 1.873)：可选，最多 12 个。队伍在野外携带和消耗的补给：食物和水、照明、帐篷、载具的维护物资（见下文“补给”）。
 
 <a id="an-item"></a>
 
@@ -543,6 +544,45 @@ Game Mode 的世界地图计划加入采集点（草药、矿石、木材、可�
 - 采集或制作出来的东西有什么作用，由该物品自身的 `use` 决定（见**在战斗外使用物品**）。吃下去会让人生病的生根，与用它熬成、能暖身和治疗的补剂，是两件物品：根的 `use` 造成伤害或施加状态，补剂的 `use` 则治疗。
 
 Engine 会拒绝指定了未声明的表的采集声明、使用了目录中不存在的物品的配方，以及两个共用一个 ID 的配方。如果物品所在的目录借自另一个规则集，或保存在单独的文件中，导入时只会检查其目录，与初始装备相同，因此执行配方制作的功能仍须在更改背包之前找到该物品。提供任一键的包都要声明 Capability API 1.870。
+
+<a id="supplies"></a>
+## 补给
+
+有些游戏需要队伍清点口粮、火把和饲料。Capability API 1.873 在 `items` 块中添加了 `supplies`：队伍在野外会消耗哪些物品、消耗多快，以及耗尽后有什么后果。与采集和配方一样，它们用于 Game Mode 的世界地图；世界地图是另行规划的功能。在世界地图开始读取它们之前，它们只会在导入时接受检查，没有其他功能会使用它们：
+
+```json
+"supplies": [
+  {
+    "id": "rations",
+    "label": "Food and water",
+    "items": ["kit/trail-ration", "kit/waterskin"],
+    "use": "day",
+    "harsh": { "habitats": ["desert"] },
+    "out": { "effects": ["no-recovery"], "puts": "exhausted", "after": 2 }
+  },
+  { "id": "tent", "items": ["kit/tent"], "use": "rest", "per": "party", "kept": true, "out": { "effects": ["half-rest"] } },
+  { "id": "light", "items": ["kit/torch"], "use": "dark", "per": "party", "every": 1, "out": { "effects": ["short-sight", "more-ambush"] } },
+  {
+    "id": "fodder",
+    "items": ["kit/fodder"],
+    "use": "distance",
+    "per": "vehicle",
+    "every": 10,
+    "vehicles": ["horse", "wagon"],
+    "out": { "effects": ["no-travel"] }
+  }
+]
+```
+
+- `items` 用 `<catalog>/<entry>` 列出最多八件你的物品；持有其中任意一种都算持有该补给，每件算一份。
+- `use` 指定何时消耗：`day`（队伍在城镇或家园之外度过的每一天，无论行走还是扎营）、`rest`（在野外每次休息时）、`dark`（在黑暗中每度过 `every` 小时，如地牢、洞穴或夜路）或 `distance`（载具每行进 `every` 个地图格）。`every` 省略时为 1，对 `day` 和 `rest` 无效。
+- `per` 指定按谁计算：`member`（默认，队伍的每个成员）、`party` 或 `vehicle`（队伍乘坐的每辆载具）。载具的补给按 `distance` 消耗，并用 `vehicles` 指定它供给的交通工具，所列词语须完整出现在交通工具名称中（`horse`、`car`、`ship`）。
+- `count` 是每次消耗的数量，默认为 1。
+- `harsh` 让补给在某些地形上消耗得更快：在其 `habitats`（世界地图的地形名称）上，消耗量变为 `times` 倍（默认为 2）。例如沙漠中的食物和水。
+- `kept: true` 用于只需持有、不会消耗的补给，例如帐篷：野外的 `rest` 需要 `count` 个，缺少时休息会触发 `out`。
+- `out` 指定补给不足的后果：`effects` 从 Engine 支持执行的固定选项中选择（`no-recovery`：野外休息不恢复任何东西；`half-rest`：只恢复一半；`short-sight`：队伍周围的可见距离缩短；`more-ambush`：伏击更频繁；`no-travel`：无法使用载具），还可以用 `puts` 指定人物卡中的一个实时状态，在补给不足后又经过 `after` 次使用（默认为 0）时施加。重新拥有补给后，这些效果会解除；状态则会一直保留，直到休息等其他机制将其清除。
+
+配方可以制作补给：营地配方可以用队伍采集的东西烹制口粮，工坊配方可以制作火把。Engine 会拒绝以下声明：补给物品不在目录中，状态未在人物卡中声明，载具补给没有 `vehicles` 或不按 `distance` 消耗，其他补给带有 `vehicles`，不是休息用的补给带有 `kept`，`out` 没有任何作用，以及两个补给共用一个 ID。提供 `supplies` 的包要声明 Capability API 1.873。
 
 <a id="money"></a>
 

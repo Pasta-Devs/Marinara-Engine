@@ -69,8 +69,8 @@
     },
     {
       "path": "agents/memory.md",
-      "sha256": "8c793d6b8eb226451e28f8927e117b902c63e1543fded82935eb792fd311e629",
-      "bytes": 67586
+      "sha256": "6a5484d8bedebeb33d617a81775af6725d37e49f8e561ce7f516104701bd3d44",
+      "bytes": 68086
     },
     {
       "path": "agents/noodle-settings.md",
@@ -454,8 +454,8 @@
     },
     {
       "path": "extending/ruleset-items.md",
-      "sha256": "8910bc3db95ec0c73231bcb4925a2c1e310996691aa96f7241790eb5f75f777b",
-      "bytes": 92922
+      "sha256": "22a2166d83e05f3e2c4b486e8d7b932ed101c2609f25b5237c4896b30370b774",
+      "bytes": 97018
     },
     {
       "path": "extending/ruleset-layers-and-translations.md",
@@ -704,8 +704,8 @@
     },
     {
       "path": "prompts/macros.md",
-      "sha256": "4a0a104a5ab489020447e3719a9d3e2581e31c41f040323fbca05302c730446e",
-      "bytes": 32271
+      "sha256": "2711fb5bba230b808029f6511a81e92a0c850829cf86af2c0d362c288c49d4ea",
+      "bytes": 32259
     },
     {
       "path": "prompts/preset-variables.md",
@@ -714,8 +714,8 @@
     },
     {
       "path": "prompts/presets.md",
-      "sha256": "05c4b4da0afcc724e2d26a566525cacc34e8a1ab407834d3448ea08f40940dc7",
-      "bytes": 22809
+      "sha256": "5eacb2343e60912dc4b6b4ca7945459b9f90280a56a42f82a9a0f1b8872355b6",
+      "bytes": 25734
     },
     {
       "path": "prompts/prompt-overrides.md",
