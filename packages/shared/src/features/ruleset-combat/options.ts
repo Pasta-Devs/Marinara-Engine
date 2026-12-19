@@ -2094,17 +2094,18 @@ export function rulesetPaymentPools(
   action: RulesetCombatAction,
 ): string[] {
   const group = action.use?.group;
+  if (!group) return [];
   const family = rulesetPoolFamily(definition, group);
   const from = family.indexOf(action.use?.pool ?? "");
-  if (from < 0) return [];
+  // A cost naming the family already tries its available slots. Another group may still pay.
+  if (from < 0 && action.use?.pool !== group) return [];
+  const higher = from < 0 ? [] : family.slice(from + 1);
   const base = rulesetPaidLevel(definition, combatant, action);
   const others = definition.sheet.live.pools
-    .filter((pool) => pool.group !== group && pool.pays?.includes(group!))
+    .filter((pool) => pool.group !== group && pool.pays?.includes(group))
     .filter((pool) => rulesetPaidLevel(definition, combatant, action, pool.id) >= base)
     .map((pool) => pool.id);
-  return [...family.slice(from + 1), ...others].filter(
-    (pool) => planRulesetCombatCost(definition, combatant, action, pool) !== null,
-  );
+  return [...higher, ...others].filter((pool) => planRulesetCombatCost(definition, combatant, action, pool) !== null);
 }
 
 /** How many targets an action takes when paid for this way: one more for each step of a higher cost

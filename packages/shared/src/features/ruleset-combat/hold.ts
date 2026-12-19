@@ -691,7 +691,7 @@ function healthField(definition: RulesetDefinition, poolId: string): Extract<Rul
  *  legendary Elminster or Daurgothoth level entity or literal Deity". */
 export const RULESET_INVENTED_CASTER_MOST = 6;
 
-/** Can a fresh sheet use this entry at its own cost or with a higher slot in the same family? */
+/** Can a fresh sheet use this entry at its own cost, with a higher slot, or from a pool that pays for its family? */
 export function rulesetCanPaySheetEntry(
   definition: RulesetDefinition,
   build: RulesetSheetBuild,
@@ -700,17 +700,21 @@ export function rulesetCanPaySheetEntry(
 ): boolean {
   const pools = definition.sheet.live.pools;
   const plan = planRulesetUse(definition, build, {}, catalogs, { op: "use", name: label });
-  if (!plan.ok) return false;
-  const spent = plan.steps.find((step) => step.op.op === "spend")?.op as { pool: string } | undefined;
-  const own = pools.find((pool) => pool.id === spent?.pool);
-  const rungs = own?.group !== undefined ? pools.filter((pool) => pool.group === own.group) : [];
-  // Out of its own pool or a bigger one of the family, as `capRulesetCasterSheet` reads it.
-  return [undefined, ...rungs.slice(rungs.indexOf(own!) + 1).map((pool) => pool.id)].some((pool) => {
-    const tried = planRulesetUse(definition, build, {}, catalogs, {
-      op: "use",
-      name: label,
-      ...(pool ? { pool } : {}),
-    });
+  if (!plan.ok && plan.reason !== "insufficient") return false;
+  const spent = plan.ok
+    ? (plan.steps.find((step) => step.op.op === "spend")?.op as { pool: string } | undefined)
+    : undefined;
+  const ownIndex = pools.findIndex((pool) => pool.id === spent?.pool);
+  const group = pools[ownIndex]?.group;
+  // A missing family may still have an explicit payer. The planner checks its family and level.
+  // Within the same family, only try higher slots.
+  const alternatives = pools.filter((pool, index) =>
+    group !== undefined && pool.group === group ? index > ownIndex : !!pool.pays?.length,
+  );
+  return [undefined, ...alternatives].some((pool) => {
+    const tried = pool
+      ? planRulesetUse(definition, build, {}, catalogs, { op: "use", name: label, pool: pool.id })
+      : plan;
     if (!tried.ok) return false;
     let live: unknown = {};
     for (const step of tried.steps) {
@@ -901,17 +905,6 @@ export function capRulesetCasterSheet(
   const families = new Set(
     definition.sheet.live.pools.flatMap((pool) => (pool.group !== undefined ? [pool.id, pool.group] : [])),
   );
-  const pays = (name: string, pool?: string) => {
-    const plan = planRulesetUse(definition, proposed, {}, catalogs, { op: "use", name, ...(pool ? { pool } : {}) });
-    if (!plan.ok) return null;
-    let live: unknown = {};
-    for (const step of plan.steps) {
-      const result = applyRulesetSheetOp(definition, proposed, live, step.op);
-      if (!result.ok) return null;
-      live = result.live;
-    }
-    return plan;
-  };
   const uncastable: string[] = [];
   const over: string[] = [];
   // Each row paid out of a family, with how far up the family its own pool is (a spell's level).
@@ -927,22 +920,21 @@ export function capRulesetCasterSheet(
       const entry = catalogs[catalogId]?.find((candidate) => candidate.id === mark.slice(mark.indexOf("/") + 1));
       if (!entry?.mechanics) return true;
       const asked = planRulesetUse(definition, proposed, {}, catalogs, { op: "use", name: entry.label });
-      const fromFamily = (plan: typeof asked) =>
-        plan.ok && plan.steps.some((step) => step.op.op === "spend" && families.has(step.op.pool));
-      if (!asked.ok || !fromFamily(asked)) return true;
-      // Out of its own pool, or a bigger one of the same family (a 2nd level spell off a 3rd level
-      // slot), never a smaller one.
-      const spent = asked.steps.find((step) => step.op.op === "spend")!.op as { pool: string };
+      // If the family is absent the default plan has no steps, but another pool may pay for it.
+      const spend = asked.ok
+        ? asked.steps.find((step) => step.op.op === "spend" && families.has(step.op.pool))?.op
+        : undefined;
+      const price =
+        spend?.op === "spend"
+          ? spend.pool
+          : !asked.ok && asked.reason === "insufficient"
+            ? entry.mechanics.cost?.find((term) => families.has(term.pool))?.pool
+            : undefined;
+      if (!price) return true;
       const pools = definition.sheet.live.pools;
-      const own = pools.find((pool) => pool.id === spent.pool);
+      const own = pools.find((pool) => pool.id === price);
       const family = own?.group !== undefined ? pools.filter((pool) => pool.group === own.group) : [];
-      const paid =
-        pays(entry.label) ??
-        family
-          .slice(family.indexOf(own!) + 1)
-          .map((pool) => pays(entry.label, pool.id))
-          .find((plan) => plan);
-      if (!paid) {
+      if (!rulesetCanPaySheetEntry(definition, proposed, catalogs, entry.label)) {
         uncastable.push(entry.label);
         return false;
       }

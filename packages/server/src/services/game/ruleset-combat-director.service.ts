@@ -1590,8 +1590,6 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     // An invented one's reactions, written as the Engine's own attacks (a
     // duelist's "Parry" never fired), are each the reaction this ruleset's bestiary has by that name;
     // one it has nowhere is said, since nothing in the fight could take it.
-    // Put on its sheet already as the entry of that name (a Counterspell that is a spell here).
-    const onSheet = new Set<string>();
     const withReactions = <T extends RulesetStatBlock>(block: T): T => {
       const has = new Set(block.actions.flatMap((one) => [one.id, one.name.toLowerCase()]));
       const lent: RulesetStatBlockAction[] = [];
@@ -1600,7 +1598,9 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         if ((!attack.reaction && !attack.kind) || has.has(attack.name.toLowerCase())) continue;
         const reaction = rulesetBestiaryReaction(definition, input.bestiary, attack.name);
         if (!reaction || has.has(reaction.id)) {
-          if (reaction || !attack.reaction || onSheet.has(attack.name.toLowerCase())) continue;
+          if (reaction || !attack.reaction) continue;
+          // The caster cap or tier can remove a reaction after placement. Only the final sheet counts.
+          if (block.sheet && rulesetCanPaySheetEntry(definition, block.sheet, input.bestiary, attack.name)) continue;
           // One this ruleset has as an entry that answers (a Counterspell that is a spell here),
           // on a block with no sheet to write it on: cast as its own, once this fight (an invented Cult Mage's Counterspell never countered).
           // Its sheet's own when it could pay for it there; one it could not (a Cult Mage's sheet with no slots "held Counterspell, but could not pay for
@@ -1690,7 +1690,6 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         placed = rulesetProposedSheetWithEntries(definition, armed, reactionNames, input.bestiary);
         read = readProposedRulesetSheet(definition, placed.sheet, input.bestiary);
       }
-      for (const name of reactionNames) if (!placed.missing.includes(name)) onSheet.add(name.toLowerCase());
       read.adjusted.forEach(said);
       // A list the ruleset closes to invented opponents is never theirs, boss or not.
       const uninvented = dropRulesetUninventedLists(definition, read.sheet);

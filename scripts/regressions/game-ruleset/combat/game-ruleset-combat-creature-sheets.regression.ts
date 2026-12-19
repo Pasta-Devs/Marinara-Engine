@@ -52,6 +52,7 @@ import {
   parseRulesetCatalogFile,
   parseRulesetDefinition,
   planRulesetCombatCost,
+  rulesetPaymentPools,
   readRulesetLive,
   resolveRulesetLayers,
   rulesetBestiarySheetCatalogIds,
@@ -2027,6 +2028,72 @@ const spellbook = parsedOrThrow(
         assert.ok(planRulesetCombatCost(limited, mage, actions[0]!), name);
       }
     }
+
+    // The slot family is unavailable, but this ruleset lets a different group pay for Ward.
+    ward.mechanics!.cost![0]!.pool = "slots";
+    limited.sheet.live.pools.push({
+      id: "focus",
+      label: "Focus",
+      group: "discipline",
+      pays: ["slots"],
+      max: { const: 1 },
+      start: "full",
+      allowTemp: false,
+    });
+    const sheet = { fields: { class: "Fighter", level: 1, spellcasting_ability: "none", slots_max_1: 0 } };
+    const result = sheetless(limited, [{ name: "Ward", reaction: "counter" }], { tier: "cr_1", sheet }, { boss: true });
+    const mage = who(result.encounter, "mage");
+    const actions = mage.actions.filter((action) => action.label === "Ward");
+    assert.deepEqual(
+      mage.sheet!.build.lists.spells?.map((row) => row.name),
+      ["Ward"],
+      result.adjustments.join("; "),
+    );
+    assert.equal(actions.length, 1);
+    assert.ok(!actions[0]!.innate);
+    assert.equal(planRulesetCombatCost(limited, mage, actions[0]!), null);
+    assert.equal(planRulesetCombatCost(limited, mage, actions[0]!, "focus")?.cost[0]?.pool, "focus");
+    assert.deepEqual(rulesetPaymentPools(limited, mage, actions[0]!), ["focus"]);
+
+    // Two entries that can only spend Focus still count toward the caster's limit.
+    limited.sheet.lists.find((list) => list.id === "spells")!.maxItems = 2;
+    hex.mechanics!.cost![0]!.pool = "slots";
+    const pair = sheetless(limited, attacks, { tier: "cr_1", sheet }, { boss: true });
+    const build = who(pair.encounter, "mage").sheet!.build;
+    assert.equal(build.lists.spells?.length, 2);
+    assert.equal(capRulesetCasterSheet(limited, build, fightCatalogs(limited), 1).sheet.lists.spells?.length, 1);
+  }
+
+  // The spell cap can remove a paid reaction after placement. Keep its one-use fallback.
+  {
+    const crowded = structuredClone(spellbook);
+    const entries = crowded.catalogs!.find((catalog) => catalog.id === "spells")!.entries!;
+    const spark = entries.find((entry) => entry.id === "spark-lash")!;
+    const spells = Array.from({ length: 6 }, (_, index) => {
+      const copy = structuredClone(spark);
+      copy.id = `spark-${index}`;
+      copy.label = `Spark ${index}`;
+      copy.rows![0]!.values.name = copy.label;
+      entries.push(copy);
+      return { name: copy.label, prepared: true };
+    });
+    const sheet = {
+      fields: { class: "Sorcerer", level: 5, spellcasting_ability: "cha", slots_max_1: 1 },
+      lists: { spells },
+    };
+    const result = sheetless(
+      crowded,
+      [{ name: "Hex Counter", reaction: "counter" }],
+      { tier: "cr_1", sheet },
+      { boss: true },
+    );
+    const mage = who(result.encounter, "mage");
+    assert.equal(mage.sheet!.build.lists.spells?.length, 6, result.adjustments.join("; "));
+    assert.ok(!mage.sheet!.build.lists.spells?.some((row) => row.name === "Hex Counter"));
+    assert.ok(
+      mage.actions.some((one) => one.label === "Hex Counter" && one.innate),
+      result.adjustments.join("; "),
+    );
   }
 
   // A closed spell can also be present as a damaging numeric action or inside a sequence.
