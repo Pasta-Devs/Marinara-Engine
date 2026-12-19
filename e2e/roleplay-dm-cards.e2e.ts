@@ -358,3 +358,97 @@ test("New texts join the story at the next turn", async ({ page, request }, info
     await request.delete(`/api/characters/${kitty.id}`);
   }
 });
+
+// While a chat answers a text from the story, its characters go by the story's time. A clock next to their name says so,
+// and the presence window says what time it is there and for how long (#11182).
+test("A DM chat shows when it is on the roleplay's time", async ({ page, request }, info) => {
+  const raven = (await (
+    await request.post("/api/characters", { data: { data: { name: "Raven", first_mes: "" } } })
+  ).json()) as { id: string };
+  const roleplay = await createChat(request, "Night Market", "roleplay", [raven.id]);
+  const conversation = await createChat(request, "DM with Raven", "conversation", [raven.id]);
+  const provider = createServer((req, res) => {
+    req.resume();
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    res.write(
+      `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: "bring an umbrella" }, finish_reason: null }] })}\n\n`,
+    );
+    res.end(
+      `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
+    );
+  });
+  await new Promise<void>((done) => provider.listen(0, "127.0.0.1", done));
+  const address = provider.address();
+  const port = address && typeof address === "object" ? address.port : 0;
+  const connection = (await (
+    await request.post("/api/connections", {
+      data: {
+        name: "Local fixture",
+        provider: "custom",
+        baseUrl: `http://127.0.0.1:${port}/v1`,
+        model: "fixture",
+        apiKey: "fixture",
+      },
+    })
+  ).json()) as { id: string };
+  const pill = page.locator('[data-chat-help="identity"]');
+  const clock = pill.getByRole("img", { name: "On the roleplay's time: 4:05 PM, Friday" });
+  const panel = page.locator("[data-chat-floating-panel]").filter({ hasText: "Conversation Presence" });
+  try {
+    for (const response of [
+      await request.patch(`/api/chats/${conversation.id}`, { data: { connectionId: connection.id } }),
+      await request.patch(`/api/chats/${conversation.id}/metadata`, {
+        data: { dmOriginChatId: roleplay.id, dmTargetCharacterId: raven.id, roleplayDmThread: true },
+      }),
+    ])
+      expect(response.ok(), await response.text()).toBeTruthy();
+    await addMessage(request, roleplay.id, buzz, {});
+    const state = await request.patch(`/api/chats/${roleplay.id}/game-state`, {
+      data: { manual: true, time: "4:05 PM", date: "Friday" },
+    });
+    expect(state.ok(), await state.text()).toBeTruthy();
+
+    await addMessage(request, conversation.id, "long day. tea?", {}, "assistant", raven.id);
+
+    await openChat(page, conversation.id, "dark");
+    await expect(pill).toContainText("Raven");
+    await expect(page.getByText("long day. tea?").last()).toBeVisible();
+    await page.screenshot({ path: info.outputPath("story-time-off.png"), animations: "disabled" });
+    await expect(clock).toHaveCount(0);
+
+    const origin = { roleplayDmOrigin: { sourceChatId: roleplay.id, sourceMessageId: null } };
+    await addMessage(request, conversation.id, "you left your scarf here", origin, "assistant", raven.id);
+    for (const theme of ["light", "dark"] as const) {
+      await openChat(page, conversation.id, theme);
+      await expect(clock).toBeVisible();
+      await expect(page.getByText("you left your scarf here").last()).toBeVisible();
+      await pill.click();
+      await expect(panel).toContainText("On the roleplay's time: 4:05 PM, Friday");
+      await expect(panel).toContainText("For up to 8 more rounds, or 2 once the roleplay hears back.");
+      await page.screenshot({ path: info.outputPath(`story-time-${theme}.png`), animations: "disabled" });
+      await page.keyboard.press("Escape");
+      await expect(panel).toHaveCount(0);
+    }
+
+    // A round later it counts down, without a reload.
+    const box = page.locator("textarea").last();
+    await box.fill("on my way");
+    await box.press("Control+Enter");
+    await expect(page.getByText("bring an umbrella").first()).toBeVisible();
+    await pill.click();
+    await expect(panel).toContainText("For up to 7 more rounds, or 2 once the roleplay hears back.");
+
+    // Your next message in the roleplay leaves the last two.
+    await addMessage(request, roleplay.id, "*I knock.*", {}, "user");
+    await openChat(page, conversation.id, "dark");
+    await pill.click();
+    await expect(panel).toContainText("For 2 more rounds.");
+  } finally {
+    provider.closeAllConnections();
+    await new Promise<void>((done) => provider.close(() => done()));
+    await request.delete(`/api/chats/${roleplay.id}`);
+    await request.delete(`/api/chats/${conversation.id}`);
+    await request.delete(`/api/characters/${raven.id}`);
+    await request.delete(`/api/connections/${connection.id}`);
+  }
+});

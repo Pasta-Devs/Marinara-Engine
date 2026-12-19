@@ -3,6 +3,7 @@
 // - Get reply now (`presenceBypass: "reply-now"`) answers anyway, and the prompt says they checked their phone;
 // - a text from a Roleplay (`presenceBypass: "story"`) answers anyway, and the prompt leaves out the real-time schedule,
 //   the status it sets and the real clock; Offline set by hand still holds it back;
+// - while a chat answers a text from its Roleplay, a message typed there isn't held back by the schedule either;
 // - a character inside a running Scene still can't answer;
 // - "back around" is the end of the schedule's current Offline stretch.
 import assert from "node:assert/strict";
@@ -229,6 +230,40 @@ try {
   const manualReplyNow = await turn(manualChat, { presenceBypass: "reply-now" });
   assert(manualReplyNow.prompt);
   assert.match(manualReplyNow.prompt, /You were offline \(phone off\), but you checked your phone anyway/u);
+
+  // ── Typed in the chat while it is on the Roleplay's time (#11182) ─────────────
+  const roleplay = await chats.create({
+    name: "Night Market",
+    mode: "roleplay",
+    characterIds: [jubilee.id],
+    connectionId: connection.id,
+  });
+  assert(roleplay);
+  const storyChat = async (characterId: string) => {
+    const chatId = await conversation(characterId);
+    await chats.patchMetadata(chatId, {
+      dmOriginChatId: roleplay.id,
+      dmTargetCharacterId: characterId,
+      roleplayDmThread: true,
+    });
+    return chatId;
+  };
+  const textFromStory = async (chatId: string, characterId: string) => {
+    const text = await chats.createMessage({ chatId, role: "assistant", characterId, content: "You coming?" });
+    await chats.updateMessageExtra(text!.id, { roleplayDmOrigin: { sourceChatId: roleplay.id } });
+  };
+  const dmChat = await storyChat(jubilee.id);
+  assert.equal((await turn(dmChat, { userMessage: "hey" })).prompt, null, "before a text the schedule counts");
+  await textFromStory(dmChat, jubilee.id);
+  const typed = await turn(dmChat, { userMessage: "On my way." });
+  assert.deepEqual([typed.offline, typed.delayed], [[], []]);
+  assert(typed.prompt, "on the Roleplay's time the schedule doesn't hold a reply back");
+  assert.match(typed.prompt, /Your current status: online\./u);
+  for (let round = 2; round <= 8; round++) assert((await turn(dmChat, { userMessage: "And?" })).prompt);
+  assert.equal((await turn(dmChat, { userMessage: "Still there?" })).prompt, null, "afterwards it counts again");
+  const byHand = await storyChat(nadia.id);
+  await textFromStory(byHand, nadia.id);
+  assert.equal((await turn(byHand, { userMessage: "hey" })).prompt, null, "Offline set by hand still counts");
 
   // ── A Scene still blocks ─────────────────────────────────────────────────────
   const origin = await conversation(jubilee.id);

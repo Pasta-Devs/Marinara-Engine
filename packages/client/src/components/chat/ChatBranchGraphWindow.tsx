@@ -348,7 +348,7 @@ function BranchGraph({ chatId, groupId, compact }: { chatId: string; groupId: st
       {pointer && (
         <div
           role="tooltip"
-          className="pointer-events-none absolute z-20 w-max max-w-64 space-y-1 rounded-lg border border-[var(--border)] bg-[var(--popover)] px-2.5 py-1.5 text-[0.6875rem] leading-snug text-[var(--popover-foreground)] shadow-xl"
+          className="mari-menu pointer-events-none absolute z-20 w-max max-w-64 space-y-1 px-2.5 py-1.5 text-[0.6875rem] leading-snug"
           style={{
             // Centred on the dot, but never past the window's edges (half of max-w-64, plus a margin).
             left: `clamp(8.5rem, ${pointer.left}px, calc(100% - 8.5rem))`,

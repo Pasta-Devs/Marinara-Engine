@@ -645,14 +645,14 @@ export function ChatGallery({
                   <div
                     role="menu"
                     aria-label={localizeUi("ui.chat.chatgallery.chooseImageAgent")}
-                    className="absolute left-0 top-full z-30 mt-1.5 w-full min-w-52 overflow-hidden rounded-xl bg-[var(--popover)] p-1.5 text-[var(--popover-foreground)] shadow-xl ring-1 ring-[var(--border)]"
+                    className="mari-menu absolute left-0 top-full z-30 mt-1.5 w-full min-w-52 overflow-hidden p-1.5"
                   >
                     {onIllustrate ? (
                       <button
                         type="button"
                         role="menuitem"
                         onClick={() => void handleIllustrate()}
-                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors hover:bg-[var(--accent)]"
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors hover:bg-foreground/[0.06]"
                       >
                         <Paintbrush size="0.875rem" className="shrink-0 text-[var(--primary)]" />
                         <span className="truncate">{localizeUi("ui.chat.chatgallery.baseIllustrator")}</span>
@@ -664,7 +664,7 @@ export function ChatGallery({
                         type="button"
                         role="menuitem"
                         onClick={() => void handleIllustrate(agent.id)}
-                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors hover:bg-[var(--accent)]"
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors hover:bg-foreground/[0.06]"
                       >
                         <Bot size="0.875rem" className="shrink-0 text-[var(--primary)]" />
                         <span className="truncate">{agent.name}</span>

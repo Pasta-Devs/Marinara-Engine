@@ -47,10 +47,12 @@ A value such as `#050312` is a hex color code, a short way to write a color.
 
 Two switches change how the accent behaves. Only one can be on at a time.
 
-- **Accent Pulse** animates your accent. Solid colors brighten and darken, and gradients cycle through their colors. It is on by default on desktop and off on phones.
+- **Pulse accent colors** animates your accent. Solid colors brighten and darken, and gradients cycle through their colors. It is on by default on desktop and off on phones.
 - **RGB Mode** cycles the accent through a rainbow. Your saved **Accent Color** stays unchanged. It is off by default.
 
 If your device asks for reduced motion, both animations are skipped.
+
+**Tint menus with the accent color** (off by default) lays a see-through wash of your accent over every menu, list and pop-up, on phones too. The wash is stronger at the top left and fades toward the bottom right. It changes color along with **Pulse accent colors** and **RGB Mode**. If neither is on and your accent is a gradient, the wash uses the gradient's main color. Very bright accents are toned down in Dark, and very dark ones in Light, so the text stays readable. The floating windows keep their own color.
 
 ### Other App Style controls
 
@@ -63,7 +65,7 @@ If your device asks for reduced motion, both animations are skipped.
 
 ### Chat widget style
 
-At the bottom of **App Style**, pick **Default**, **Dottore** or **Prof. Mari** for movable chat buttons, windows and sections. You can change the font, shape and three main colors separately, and the three **Apply preset** switches carry the style into messages, input boxes and chat controls. **Button size (px)** resizes movable chat buttons and their icons without changing **Display Size**. Enter 32 to 96, or leave it empty for the default. See [Custom CSS Themes](custom-css-themes.md#ready-made-chat-window-styles) for every control.
+At the bottom of **App Style**, pick **Default**, **Dottore** or **Prof. Mari** for movable chat buttons, windows and sections. You can change the font, shape and three main colors separately, and the three **Use widget … in chat** switches carry the style into messages, input boxes and chat controls. **Button size (px)** resizes movable chat buttons and their icons without changing **Display Size**. Enter 32 to 96, or leave it empty for the default. See [Custom CSS Themes](custom-css-themes.md#ready-made-chat-window-styles) for every control.
 
 ### Display Size and Chat Font Size
 
@@ -92,7 +94,7 @@ The **Font** dropdown is in the same section. See [Custom Fonts and Google Fonts
 Also in **Text & Scale**:
 
 - **Chat Text Color** is the main message text color. The default is `#d4d4d4` in Dark and `#1a1025` in Light.
-- **Default Dialogue Color** colors quoted dialogue when a character or persona has no Dialogue Highlight Color of its own. Card colors win. While **Apply preset colors** is on, dialogue uses the chat style's text color.
+- **Default Dialogue Color** colors quoted dialogue when a character or persona has no Dialogue Highlight Color of its own. Card colors win. While **Use widget colors in chat** is on, dialogue uses the chat style's text color.
 - **Chat interface text color** sets the text of the controls around the chat: tracker widgets, folder labels and settings descriptions. It has the same defaults as **Chat Text Color**.
 - **Text Outline / Stroke** adds an outline so text stays readable over busy backgrounds. Set the color and a **Width** from 0 to 5 px. The default is 0.5 px, and 0 turns it off.
 

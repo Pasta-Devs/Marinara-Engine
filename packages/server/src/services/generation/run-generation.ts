@@ -772,6 +772,7 @@ import { appendConversationCustomAssetAdvertisements } from "../../routes/genera
 import { injectConnectedConversationPromptBlocks } from "../../routes/generate/connected-conversation-injections.js";
 import { resolveConversationConnectedChatContext } from "../../routes/generate/conversation-connected-context.js";
 import { storyChatIdOf, storyLinkOf } from "../conversation/story-link.js";
+import { isAnsweredOnStoryTime } from "../conversation/story-time.js";
 import { carryStoryTexts } from "../conversation/story-texts.js";
 import { characterNameLookup, describeRoleplayDmThread } from "../conversation/roleplay-dm-thread.js";
 import {
@@ -4563,6 +4564,11 @@ export function createGenerationRunner(
             impersonate: input.impersonate,
             skipPresenceDelay: input.skipPresenceDelay,
             presenceBypass: input.presenceBypass,
+            // A check-in of their own keeps to the real schedule.
+            onStoryTime:
+              !roomPolicy &&
+              !shouldAccountAutonomousGeneration &&
+              (await isAnsweredOnStoryTime({ chat, chatMeta, messages: allChatMessages, chats })),
             turnUserMessageId: currentTurnUserMessageId,
             presenceSkips,
             deferPresenceDelayToResponders,

@@ -81,6 +81,28 @@ const { injectConnectedConversationPromptBlocks } =
   assert.equal(open([...answered, ...rounds(2), you], answered.length, later), false, "only the first turn counts");
   assert.equal(open([...passed, ...rounds(3), you, passesOn("raven"), you]), false, "closed, it stays closed");
 
+  // How long it lasts, as the presence window says it (#11182): counted ahead, it is how many more rounds are the
+  // story's, with one that still waits for its reply.
+  const lasts = (rows: Row[], ...turns: number[]) => {
+    const chat = [...rows];
+    const { roundsLeft, roundsOnceHeard } = read(chat, ...turns);
+    let count = 0;
+    if (chat.at(-1)?.role === "user" && open(chat, ...turns)) count += chat.push(...round.slice(1)) && 1;
+    while (chat.push(...round) && open(chat, ...turns)) count++;
+    assert.equal(roundsLeft, count, "the sign says what happens");
+    return [roundsLeft, roundsOnceHeard];
+  };
+  assert.deepEqual(lasts(rounds(2)), [0, null], "no text from the story, no sign");
+  assert.deepEqual(lasts([dm]), [8, 2]);
+  assert.deepEqual(lasts([dm, ...rounds(7)]), [1, 2]);
+  assert.deepEqual(lasts([dm, ...rounds(7), you]), [1, 2], "the eighth still waits for its reply");
+  assert.equal(open([dm, ...rounds(8)]), true);
+  assert.deepEqual(lasts([dm, ...rounds(8)]), [0, 2], "open, but the next message is on real time");
+  assert.deepEqual(lasts(passed), [2, null]);
+  assert.deepEqual(lasts([...passed, ...rounds(2)]), [0, null]);
+  assert.deepEqual(lasts([...answered], answered.length), [2, null], "a Roleplay turn counts before the next text");
+  assert.deepEqual(lasts([...answered, you], answered.length), [2, null]);
+
   // What belongs to the story: the loop, and the round of something passed on outside it.
   const told = (rows: Row[], ...turns: number[]) =>
     read(rows, ...turns)
@@ -89,6 +111,14 @@ const { injectConnectedConversationPromptBlocks } =
   assert.equal(told(rounds(2)), "........", "other talk stays in its chat");
   assert.equal(told([...rounds(1), dm, ...rounds(4)], round.length + 1), "....x" + "x".repeat(8) + "........");
   assert.equal(told([...rounds(1), you, says("mia"), passesOn("raven"), says("kit"), ...rounds(1)]), "....xxxx....");
+
+  // A last round that isn't the story's can still be passed on by a reply to come.
+  const pending = (rows: Row[]) => read(rows).pendingFrom;
+  assert.equal(pending([]), null);
+  assert.equal(pending([you]), 0);
+  assert.equal(pending([...rounds(1), you, you, says("mia")]), round.length);
+  assert.equal(pending([...rounds(1), you, passesOn("raven"), says("mia")]), null);
+  assert.equal(pending([...rounds(1), dm]), null);
 }
 
 // --- The thread: a DM the Roleplay sent, or for older DMs the context row before it; only the last ten messages.

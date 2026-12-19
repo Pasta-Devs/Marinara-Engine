@@ -14721,7 +14721,7 @@ test("Character and Persona panels launch card downloads and their local librari
   await expect(searchError).toHaveClass(/marinara-chat-chrome-panel-title/);
   const sourceButton = cardLibrary.getByRole("button", { name: /ChubAI/u });
   await sourceButton.evaluate((button: HTMLButtonElement) => button.click());
-  const sourceMenu = page.locator(".mari-chrome-selection-bar--opaque").filter({ hasText: "JannyAI" });
+  const sourceMenu = page.locator(".mari-menu").filter({ hasText: "JannyAI" });
   await expect(sourceMenu).toBeVisible();
   const [sourceButtonBox, sourceMenuBox, browserBox] = await Promise.all([
     sourceButton.boundingBox(),

@@ -154,6 +154,16 @@ export const CONVERSATION_COMMAND_AGENT_IDS: Partial<Record<ConversationCommandK
 
 export type ConversationPresenceStatus = "online" | "idle" | "dnd" | "offline";
 
+/** The chat's next message goes by its Roleplay's time (#11182): what it is there, and for how many more rounds. */
+export type ConversationStoryTime = {
+  /** The time and date on the Roleplay's tracker, or null when it shows neither. */
+  now: string | null;
+  /** How many more rounds go by this time, with the one still being answered. */
+  roundsLeft: number;
+  /** How many are left from when the Roleplay hears what came of the texts; null once it has. */
+  roundsOnceHeard: number | null;
+};
+
 export interface ConversationStatusOverride {
   status: ConversationPresenceStatus;
   activity?: string | null;
