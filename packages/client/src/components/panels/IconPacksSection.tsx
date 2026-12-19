@@ -11,7 +11,7 @@ import {
 } from "@marinara-engine/shared";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { getPrivilegedActionErrorMessage } from "../../lib/api-client";
-import { useIconPackActions, useIconPackLibrary } from "../../lib/art-pack";
+import { useIconPackActions, useIconPackLibrary, type IconPreview } from "../../lib/art-pack";
 import { boardSliceStyle } from "../../lib/board-art-cells";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
 import { toastError } from "../../lib/error-text";
@@ -22,7 +22,7 @@ import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_DESTRUCTIVE, SHEET_BUTTON_PRIMARY, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
 import { PanelSection } from "../ui/PanelSection";
 
-type Preview = { pack: BoardPack; definition?: string; notes?: string[] };
+type Preview = IconPreview | { pack: BoardPack; definition: string; notes: string[] };
 
 export function IconPacksSection() {
   const { t } = useTranslation();
@@ -47,7 +47,7 @@ export function IconPacksSection() {
       toastError(error, t("game.iconPacks.importFailed"));
     }
   };
-  const confirmRemoval = async (pack: BoardPack) => {
+  const confirmRemoval = async ({ pack, sha256 }: IconPreview) => {
     const confirmed = await showConfirmDialog({
       title: t("game.tilePacks.removeNamed", { name: pack.name }),
       message: t("game.iconPacks.removeConfirm", { name: pack.name }),
@@ -55,10 +55,13 @@ export function IconPacksSection() {
       tone: "destructive",
     });
     if (confirmed)
-      remove.mutate(pack.id, {
-        onSuccess: close,
-        onError: (error) => toast.error(getPrivilegedActionErrorMessage(error, t("game.iconPacks.removeFailed"))),
-      });
+      remove.mutate(
+        { id: pack.id, sha256 },
+        {
+          onSuccess: close,
+          onError: (error) => toast.error(getPrivilegedActionErrorMessage(error, t("game.iconPacks.removeFailed"))),
+        },
+      );
   };
   const exportPack = async (pack: BoardPack) => {
     try {
@@ -78,7 +81,7 @@ export function IconPacksSection() {
           <IconButton
             size="small"
             label={t("game.iconPacks.import")}
-            disabled={busy}
+            disabled={busy || !data}
             onClick={() =>
               pickFiles({ accept: ".json,application/json", onSelect: (files) => void readFile(files[0]!) })
             }
@@ -108,7 +111,7 @@ export function IconPacksSection() {
               aria-label={t("game.iconPacks.preview", { name: row.name })}
               onClick={() =>
                 preview.mutate(row.id, {
-                  onSuccess: (pack) => setDetail({ pack }),
+                  onSuccess: (preview) => setDetail(preview),
                   onError: (error) => toastError(error, t("game.iconPacks.loadFailed")),
                 })
               }
@@ -135,17 +138,17 @@ export function IconPacksSection() {
         <Modal
           open
           onClose={close}
-          title={t(detail.definition ? "game.iconPacks.import" : "game.iconPacks.title")}
+          title={t("definition" in detail ? "game.iconPacks.import" : "game.iconPacks.title")}
           closeDisabled={busy}
           width="max-w-md"
           footer={
-            detail.definition ? (
+            "definition" in detail ? (
               <button
                 type="button"
                 className={SHEET_BUTTON_PRIMARY}
                 disabled={busy}
                 onClick={() =>
-                  install.mutate(detail.definition!, {
+                  install.mutate(detail.definition, {
                     onSuccess: (result) => {
                       toast.success(
                         t(
@@ -176,7 +179,7 @@ export function IconPacksSection() {
                   type="button"
                   className={SHEET_BUTTON_DESTRUCTIVE}
                   disabled={busy}
-                  onClick={() => void confirmRemoval(pack)}
+                  onClick={() => void confirmRemoval(detail)}
                 >
                   {t("game.tilePacks.remove")}
                 </button>
@@ -209,11 +212,12 @@ export function IconPacksSection() {
                 );
               })}
             </div>
-            {detail.notes?.slice(0, 3).map((note) => (
-              <p key={note} className="break-words text-xs">
-                {note}
-              </p>
-            ))}
+            {"notes" in detail &&
+              detail.notes.slice(0, 3).map((note) => (
+                <p key={note} className="break-words text-xs">
+                  {note}
+                </p>
+              ))}
           </div>
         </Modal>
       )}

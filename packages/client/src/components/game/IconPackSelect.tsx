@@ -15,10 +15,10 @@ export function IconPackSelect({
 }) {
   const { t } = useTranslation();
   const { data, isError } = useIconPackLibrary();
-  if (isError)
+  if (isError || data === null)
     return (
-      <p role="alert" className="text-xs text-[var(--destructive)]">
-        {t("game.iconPacks.loadFailed")}
+      <p role="alert" className="text-xs text-[var(--marinara-app-accent-static)]">
+        {t(isError ? "game.iconPacks.loadFailed" : "game.iconPacks.updateHost")}
       </p>
     );
   if (!data) return <Spinner size="sm" />;

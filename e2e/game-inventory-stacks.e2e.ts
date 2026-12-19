@@ -64,6 +64,11 @@ test("icon packs preview before import and a campaign keeps its choice across re
   test.setTimeout(120_000);
   const chatId = await seedGame(request);
   const root = "/api/game-tile-packs/boards";
+  // Both mobile projects use the same server. Only desktop owns the server-wide default.
+  const desktop = testInfo.project.name === "desktop-chromium";
+  const id = `orchard-${testInfo.project.name}-${testInfo.workerIndex}`;
+  const installedId = "local/" + id;
+  const name = testInfo.project.name === "mobile-webkit" ? "Meadow" : "Orchard";
   const choice = async () => {
     const row = await (await request.get(`/api/chats/${chatId}`)).json();
     return typeof row.metadata === "string" ? JSON.parse(row.metadata) : row.metadata;
@@ -101,8 +106,8 @@ test("icon packs preview before import and a campaign keeps its choice across re
     });
     const pack = {
       boardPackVersion: 1,
-      name: "Orchard",
-      id: "orchard",
+      name,
+      id,
       version: 1,
       environment: "icons",
       tileSize: 48,
@@ -118,19 +123,21 @@ test("icon packs preview before import and a campaign keeps its choice across re
     const dialog = page.getByRole("dialog", { name: "Import an icon pack" });
     await expect(dialog.getByRole("img", { name: "ic_item_apple" })).toBeVisible();
     await expect(dialog.getByText("Version 1 · 1 icon", { exact: false })).toBeVisible();
-    expect((await library()).packs.some((row: { id: string }) => row.id === "local/orchard")).toBe(false);
-    await page.screenshot({ path: testInfo.outputPath("icon-preview.png") });
+    expect((await library()).packs.some((row: { id: string }) => row.id === installedId)).toBe(false);
+    await page.screenshot({ path: testInfo.outputPath("icon-preview.png"), animations: "disabled" });
     await dialog.getByRole("button", { name: "Import pack" }).click();
-    const preview = page.getByRole("button", { name: "Preview Orchard" });
+    const preview = page.getByRole("button", { name: "Preview " + name, exact: true });
     await expect(preview).toBeVisible();
     await preview.scrollIntoViewIfNeeded();
-    await expect(preview.getByText("Default", { exact: true })).toBeVisible();
+    if (desktop) await expect(preview.getByText("Default", { exact: true })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("icon-library.png") });
-    await chooseOption(page, page.getByRole("combobox", { name: "Default for all campaigns" }), "No icon pack");
-    await expect.poll(async () => (await library()).iconSelection).toBe("none");
+    if (desktop) {
+      await chooseOption(page, page.getByRole("combobox", { name: "Default for all campaigns" }), "No icon pack");
+      await expect.poll(async () => (await library()).iconSelection).toBe("none");
+    }
     await agents(false);
-    await setChoice("Orchard (version 1)");
-    await expect.poll(async () => (await choice()).gameIconPack).toBe("local/orchard");
+    await setChoice(name + " (version 1)");
+    await expect.poll(async () => (await choice()).gameIconPack).toBe(installedId);
     await page.reload();
     await inventoryButton(page).click({ timeout: 30_000 });
     const apple = page.getByRole("button", { name: "Apple x300", exact: true });
@@ -141,10 +148,10 @@ test("icon packs preview before import and a campaign keeps its choice across re
     await preview.click();
     const detail = page.getByRole("dialog", { name: "Icon packs", exact: true });
     const saved = await downloadExport(page, () => detail.getByRole("button", { name: "Export", exact: true }).click());
-    expect(JSON.parse(readFileSync(await saved.path(), "utf8"))).toEqual({ ...pack, id: "local/orchard" });
+    expect(JSON.parse(readFileSync(await saved.path(), "utf8"))).toEqual({ ...pack, id: installedId });
     await detail.getByRole("button", { name: "Remove", exact: true }).click();
     await page
-      .getByRole("dialog", { name: "Remove Orchard" })
+      .getByRole("dialog", { name: "Remove " + name })
       .getByRole("button", { name: "Remove", exact: true })
       .click();
     await expect(preview).toHaveCount(0);
@@ -152,9 +159,18 @@ test("icon packs preview before import and a campaign keeps its choice across re
     await inventoryButton(page).click();
     await expect(apple.getByText("A", { exact: true })).toBeVisible();
     expect((await choice()).gameInventory).toEqual([{ name: "Apple", quantity: 300 }]);
+    if (desktop) {
+      // Older hosts accepted an unknown discriminator on the generic import route.
+      await page.route("**/api/game-tile-packs/boards/library", (route) => route.fulfill({ json: { packs: [] } }));
+      await page.reload();
+      await expect(inventoryButton(page)).toBeVisible({ timeout: 30_000 });
+      await agents(true);
+      await expect(page.getByText("Update the server to manage icon packs.")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Import an icon pack" })).toBeDisabled();
+    }
   } finally {
-    await request.put(root + "/icons", { data: { packId: null } });
-    await request.delete(root + "?id=local/orchard");
+    if (desktop) await request.put(root + "/icons", { data: { packId: null } });
+    await request.delete(root + "?id=" + encodeURIComponent(installedId));
     await request.delete(`/api/chats/${chatId}?force=true`);
   }
 });

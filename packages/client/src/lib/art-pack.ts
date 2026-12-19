@@ -25,14 +25,17 @@ export function iconPackChoice(choice: unknown) {
 }
 
 type IconSummary = Pick<BoardPack, "name" | "id" | "version" | "environment"> & { icons: number };
+export type IconPreview = { pack: BoardPack; sha256: string };
 
 export function useIconPackLibrary() {
   return useQuery({
     queryKey: gamePackKeys.iconLibrary,
     queryFn: async () => {
-      const { packs, iconSelection } = await api.get<{ packs: IconSummary[]; iconSelection: string | null }>(
+      const { packs, iconSelection } = await api.get<{ packs: IconSummary[]; iconSelection?: string | null }>(
         boards + "/library",
       );
+      // Older hosts have a board library but no protected icon manager.
+      if (iconSelection === undefined) return null;
       const icons = packs.filter((pack) => pack.environment === "icons");
       return { packs: icons, selection: iconSelection, active: iconSelection ?? icons[0]?.id };
     },
@@ -48,18 +51,17 @@ export function useIconPackActions() {
     onSuccess: refresh,
   });
   const install = useMutation({
-    mutationFn: (definition: string) =>
-      api.post<{ status: "added" | "unchanged" }>(boards + "/import", { definition, kind: "icons" }),
+    mutationFn: (definition: string) => api.post<{ status: "added" | "unchanged" }>(boards + "/icons", { definition }),
     onSuccess: refresh,
     gcTime: 0,
   });
   const remove = useMutation({
-    mutationFn: (id: string) => api.delete(boards + "?id=" + encodeURIComponent(id)),
-    onSuccess: refresh,
+    mutationFn: ({ id, sha256 }: { id: string; sha256: string }) =>
+      api.delete(boards + "/icons?" + new URLSearchParams({ id, sha256 })),
+    onSettled: refresh,
   });
   const preview = useMutation({
-    mutationFn: async (id: string) =>
-      (await api.get<{ pack: BoardPack }>(boards + "/pack?id=" + encodeURIComponent(id))).pack,
+    mutationFn: (id: string) => api.get<IconPreview>(boards + "/icons?id=" + encodeURIComponent(id)),
     gcTime: 0,
   });
   return { choose, install, remove, preview };

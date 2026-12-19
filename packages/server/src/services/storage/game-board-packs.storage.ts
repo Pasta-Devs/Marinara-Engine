@@ -5,10 +5,13 @@
 // version), and the latest version of a pack is the one boards draw with.
 import { sha256Hex } from "../../utils/sha256.js";
 import type { BoardPack } from "@marinara-engine/shared";
-import { eq } from "../../db/file-query.js";
+import { and, eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
-import { gameBoardPacks } from "../../db/schema/index.js";
+import { appSettings, gameBoardPacks } from "../../db/schema/index.js";
 import { now } from "../../utils/id-generator.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
+
+export const ICON_SELECTION = "gameIconPackSelection";
 
 export interface GameBoardPackRow {
   id: string;
@@ -27,6 +30,11 @@ export class BoardPackVersionConflictError extends Error {
   }
 }
 
+const isIconRow = (row: GameBoardPackRow) => parseJsonRecord(row.definition).environment === "icons";
+
+const latestVersion = (rows: GameBoardPackRow[]) =>
+  rows.reduce<GameBoardPackRow | null>((best, row) => (!best || row.version > best.version ? row : best), null);
+
 export function createGameBoardPacksStorage(db: DB) {
   const rowsOf = async (packId: string) =>
     (await db.select().from(gameBoardPacks).where(eq(gameBoardPacks.packId, packId))) as GameBoardPackRow[];
@@ -42,41 +50,33 @@ export function createGameBoardPacksStorage(db: DB) {
     },
 
     async latestOf(packId: string): Promise<GameBoardPackRow | null> {
-      return (await rowsOf(packId)).reduce<GameBoardPackRow | null>(
-        (best, row) => (!best || row.version > best.version ? row : best),
-        null,
-      );
+      return latestVersion(await rowsOf(packId));
     },
 
     /** Store one version of a checked pack, its text kept as given. */
-    async put(
-      pack: BoardPack,
-      definition: string,
-      iconImport = false,
-    ): Promise<{ status: "added" | "unchanged"; row: GameBoardPackRow }> {
+    async put(pack: BoardPack, definition: string): Promise<{ status: "added" | "unchanged"; row: GameBoardPackRow }> {
       const sha256 = sha256Hex(definition);
       return db.transaction(async (tx) => {
         const rows = (await tx
           .select()
           .from(gameBoardPacks)
           .where(eq(gameBoardPacks.packId, pack.id))) as GameBoardPackRow[];
-        // The icon library only shows the newest version. Don't hide an older import or
-        // let an icon file take over a map or portrait pack that shares its local id.
-        if (iconImport) {
-          for (const row of rows) {
-            if (JSON.parse(row.definition).environment !== "icons")
-              throw new BoardPackVersionConflictError(
-                pack.id,
-                pack.version,
-                `${pack.id} belongs to another kind of pack. Choose a different id.`,
-              );
-            if (row.version > pack.version)
-              throw new BoardPackVersionConflictError(
-                pack.id,
-                pack.version,
-                `A newer version of ${pack.id} is already installed.`,
-              );
-          }
+        // The maker and generic importer can write icons too. Never let a newer version
+        // change an icon pack into a map or portrait, or the other way around.
+        const icons = pack.environment === "icons";
+        for (const row of rows) {
+          if (isIconRow(row) !== icons)
+            throw new BoardPackVersionConflictError(
+              pack.id,
+              pack.version,
+              `${pack.id} belongs to another kind of pack. Choose a different id.`,
+            );
+          if (icons && row.version > pack.version)
+            throw new BoardPackVersionConflictError(
+              pack.id,
+              pack.version,
+              `A newer version of ${pack.id} is already installed.`,
+            );
         }
         const existing = rows.find((row) => row.version === pack.version);
         if (existing) {
@@ -98,14 +98,22 @@ export function createGameBoardPacksStorage(db: DB) {
       });
     },
 
-    /** Forget every version of a pack, and say how many went. */
-    async removeAll(packId: string): Promise<number> {
+    /** A preview authorizes removal only while its latest art and every version's kind still match. */
+    async removeAll(packId: string, previewedIconHash?: string): Promise<number | null> {
       return db.transaction(async (tx) => {
         const rows = (await tx
           .select()
           .from(gameBoardPacks)
           .where(eq(gameBoardPacks.packId, packId))) as GameBoardPackRow[];
+        if (
+          previewedIconHash &&
+          rows.length &&
+          (latestVersion(rows)?.sha256 !== previewedIconHash || !rows.every(isIconRow))
+        )
+          return null;
         if (rows.length) await tx.delete(gameBoardPacks).where(eq(gameBoardPacks.packId, packId));
+        // A retry can repair an orphaned choice. Never clear a different administrator's new default.
+        await tx.delete(appSettings).where(and(eq(appSettings.key, ICON_SELECTION), eq(appSettings.value, packId)));
         return rows.length;
       });
     },

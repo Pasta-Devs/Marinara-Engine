@@ -9,7 +9,7 @@
 // `requirePrivilegedAccess`.
 import { readTextFile } from "../platform/files.js";
 import { fileURLToPath } from "../platform/host-path.js";
-import type { FastifyInstance, FastifyReply } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
   ART_PACK_KINDS,
@@ -27,6 +27,7 @@ import { createAppSettingsStorage } from "../services/storage/app-settings.stora
 import {
   BoardPackVersionConflictError,
   createGameBoardPacksStorage,
+  ICON_SELECTION,
   type GameBoardPackRow,
 } from "../services/storage/game-board-packs.storage.js";
 import { notFound } from "../utils/not-found.js";
@@ -39,7 +40,6 @@ const SAVE_BODY_LIMIT = BOARD_PACK_MAX_BYTES + 16_384;
 const IMPORT_BODY_LIMIT = BOARD_PACK_MAX_BYTES * 2 + 16_384;
 
 const packIdSchema = z.string().min(1).max(80);
-const ICON_SELECTION = "gameIconPackSelection";
 
 /** A stored row read back as a pack, under the id it is filed by. */
 function packOf(row: GameBoardPackRow): BoardPack | null {
@@ -100,12 +100,12 @@ export async function gameBoardPacksRoutes(app: FastifyInstance) {
     return byId(environment === "props" ? BOARD_PROPS_PACK_ID : boardBuiltInPackId(environment));
   };
 
-  const save = async (reply: FastifyReply, pack: BoardPack, notes: string[], iconImport = false) => {
+  const save = async (reply: FastifyReply, pack: BoardPack, notes: string[]) => {
     const id = localId(pack.id);
     if (!id) return reply.status(400).send({ error: "The board pack's id is too long." });
     const filed = { ...pack, id };
     try {
-      const { status, row } = await store.put(filed, JSON.stringify(filed), iconImport);
+      const { status, row } = await store.put(filed, JSON.stringify(filed));
       logger.info("[game/board-packs] %s version %d: %s", row.packId, row.version, status);
       return { status, pack: { id: row.packId, version: row.version, name: row.name, tiles: row.tiles }, notes };
     } catch (error) {
@@ -148,14 +148,30 @@ export async function gameBoardPacksRoutes(app: FastifyInstance) {
     return { pack: await forEnvironment(kind) };
   });
 
+  // The icon manager uses distinct paths for preview, import and removal. An older host
+  // must reject these requests instead of ignoring extra fields on a generic board write.
+  app.get("/icons", async (req, reply) => {
+    const { id } = z.object({ id: packIdSchema.startsWith("local/") }).parse(req.query);
+    const row = await store.latestOf(id);
+    const pack = row && cachedPackOf(row);
+    if (!row || pack?.environment !== "icons") return notFound(reply, "No such icon pack.");
+    return { pack, sha256: row.sha256 };
+  });
+
   app.put("/icons", async (req, reply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Default icon pack" })) return;
     const { packId } = z.object({ packId: packIdSchema.nullable() }).parse(req.body);
-    if (packId && packId !== "none" && (await byId(packId))?.environment !== "icons") {
-      return reply.status(400).send({ error: "Choose an installed icon pack." });
-    }
-    if (packId) await settings.set(ICON_SELECTION, packId);
-    else await settings.remove(ICON_SELECTION);
+    const saved = await app.db.transaction(async (tx) => {
+      if (packId && packId !== "none") {
+        const row = await createGameBoardPacksStorage(tx).latestOf(packId);
+        if (!row || cachedPackOf(row)?.environment !== "icons") return false;
+      }
+      const selection = createAppSettingsStorage(tx);
+      if (packId) await selection.set(ICON_SELECTION, packId);
+      else await selection.remove(ICON_SELECTION);
+      return true;
+    });
+    if (!saved) return reply.status(400).send({ error: "Choose an installed icon pack." });
     return { iconSelection: packId };
   });
 
@@ -190,16 +206,28 @@ export async function gameBoardPacksRoutes(app: FastifyInstance) {
     return read.ok ? save(reply, read.pack, read.notes) : refuse(reply, read.issues);
   });
 
-  // POST /api/game-tile-packs/boards/import — a share file.
-  app.post("/import", { bodyLimit: IMPORT_BODY_LIMIT }, async (req, reply) => {
+  const importPack = (iconsOnly: boolean) => async (req: FastifyRequest, reply: FastifyReply) => {
     if (!requirePrivilegedAccess(req, reply, { feature: "Board pack import" })) return;
-    const { definition, kind } = z
-      .object({ definition: z.string().min(1), kind: z.literal("icons").optional() })
-      .parse(req.body);
+    const { definition } = z.object({ definition: z.string().min(1) }).parse(req.body);
     const read = parseBoardPack(definition);
     if (!read.ok) return refuse(reply, read.issues);
-    if (kind === "icons" && !boardIconIds(read.pack).length) return refuse(reply, ["Choose a pack with icons."]);
-    return save(reply, read.pack, read.notes, kind === "icons");
+    if (iconsOnly && !boardIconIds(read.pack).length)
+      return refuse(reply, ["Choose an icon pack with at least one icon."]);
+    return save(reply, read.pack, read.notes);
+  };
+  app.post("/import", { bodyLimit: IMPORT_BODY_LIMIT }, importPack(false));
+  app.post("/icons", { bodyLimit: IMPORT_BODY_LIMIT }, importPack(true));
+
+  app.delete("/icons", async (req, reply) => {
+    if (!requirePrivilegedAccess(req, reply, { feature: "Board pack removal" })) return;
+    const { id, sha256 } = z
+      .object({ id: packIdSchema.startsWith("local/"), sha256: z.string().regex(/^[0-9a-f]{64}$/) })
+      .parse(req.query);
+    const removed = await store.removeAll(id, sha256);
+    if (removed === null)
+      return reply.status(409).send({ error: "This pack has changed. Preview it again before removing it." });
+    if (!removed) return notFound(reply, "No such icon pack.");
+    return { removed };
   });
 
   // DELETE /api/game-tile-packs/boards?id= — every version.
@@ -208,7 +236,6 @@ export async function gameBoardPacksRoutes(app: FastifyInstance) {
     const { id } = z.object({ id: packIdSchema }).parse(req.query);
     const removed = await store.removeAll(removalId(id));
     if (!removed) return notFound(reply, "No such board pack.");
-    if ((await settings.get(ICON_SELECTION)) === removalId(id)) await settings.remove(ICON_SELECTION);
     return { removed };
   });
 }
