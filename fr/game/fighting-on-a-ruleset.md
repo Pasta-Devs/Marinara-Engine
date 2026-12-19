@@ -89,9 +89,10 @@ Un ensemble de règles qui lance des dés à symboles narratifs, comme un systè
 
 ## Confrontations
 
-Un ensemble de règles peut permettre à n'importe qui dans un combat de lancer une confrontation : un jet contre un adversaire. Tu peux saisir quelqu'un, le renverser ou le repousser, ou te libérer d'une prise. Les deux camps lancent les dés et ajoutent leur propre nombre, le total le plus élevé l'emporte, et le menu affiche tes chances de gagner avant que tu choisisses.
+Un ensemble de règles peut permettre à n'importe qui dans un combat de lancer une confrontation : un jet contre un adversaire. Tu peux saisir quelqu'un, le renverser ou le repousser, ou te libérer d'une prise. Dans la plupart des confrontations, les deux camps lancent les dés et ajoutent leur propre nombre, et le total le plus élevé l'emporte. Dans d'autres, toi seul lances, contre un nombre fixe ou un nombre tiré de la propre sauvegarde ou compétence de ton adversaire. Le menu affiche tes chances de gagner avant que tu choisisses.
 
-- Réussir une saisie immobilise ton adversaire jusqu'à ce qu'il se libère ou que tu tombes. Échouer n'a aucun effet.
+- Réussir une saisie immobilise ton adversaire jusqu'à ce qu'il se libère ou que tu tombes. Échouer n'a généralement aucun effet.
+- Dans un ensemble de règles avec des réussites et des échecs critiques, une confrontation peut faire plus sur une réussite critique. Un échec critique peut aussi te coûter quelque chose, par exemple en te renversant.
 - Se libérer n'apparaît dans le menu que tant que quelque chose te retient, et seulement contre celui qui te retient.
 - Une poussée ne déplace quelqu'un que sur un champ de bataille, et s'arrête aux murs et à quiconque se trouve sur le chemin.
 
@@ -132,6 +133,8 @@ Utiliser le plateau :
 5. Appuie sur <kbd>Esc</kbd> pour abandonner un choix inachevé et ramener le clavier sur le menu.
 
 Tu peux dépenser ton déplacement avant et après une action. Le menu revient avec ce qu'il reste, et le panneau l'affiche sous **Movement** dans l'unité de l'ensemble de règles.
+
+Certains ensembles de règles font payer une action pour marcher. Ton tour commence alors sans déplacement, et chaque case indique ce qu'elle coûte, comme "1 action". Un seul **Move** peut acheter toute ta marche plusieurs fois, et le journal dit combien d'actions il a dépensées. La distance que tu as achetée sans l'utiliser est perdue quand tu fais autre chose qui coûte l'une de ces actions : utilise donc la distance achetée avant de frapper, ou marche en dernier.
 
 Un ensemble de règles peut exploiter davantage le champ de bataille : un couvert gradué jusqu'au couvert aux trois quarts, des hauteurs qui modifient les attaques et les chutes, des créatures qui volent, nagent, grimpent ou creusent, **Hide** (se cacher) et **Search** (fouiller) dans le menu, et une pause qui demande à un adversaire s'il veut frapper quand quelqu'un se dégage de lui. Ce qu'un combat utilise parmi ces éléments dépend de l'ensemble de règles. Un ensemble de règles peut aussi permettre à une créature de se faufiler dans un espace plus petit, de monter une monture ou de traîner quelqu'un qu'elle tient. Le vol au-dessus des obstacles n'est pas encore implémenté : une créature volante se déplace comme n'importe qui d'autre.
 

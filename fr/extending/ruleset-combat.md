@@ -25,6 +25,7 @@ Sections de cette page :
   - [À l'écran](#on-screen)
   - [Confrontations : agripper, pousser, se libérer](#contests-grabbing-shoving-breaking-free)
   - [Attaques suivantes et actions qui coûtent plus cher](#later-attacks-and-actions-that-cost-more)
+  - [États avec une valeur](#conditions-with-a-value)
   - [Fenêtres : maintenir le combat ouvert](#windows-holding-the-fight-open)
   - [Pas encore](#not-yet)
 
@@ -156,7 +157,7 @@ C'est tout le bloc Ember Roads, et ses parties l'utilisent pour combattre. Le br
 - `initiative` : obligatoire. Dés lancés une fois au début et référence facultative de modificateur. Une égalité favorise le plus grand modificateur, puis l'ordre de création du combat. `"each": "round"` relance l'initiative de tout le monde au début de chaque nouveau round, avec le modificateur tel qu'il est alors (un modificateur qui lit une piste de blessures ralentit donc une fois blessé), et le round commence par celui qui est premier dans le nouvel ordre. Capability API 1.47. Un combat `dice-pool` peut plutôt la lancer comme une réserve : `pool` (une référence de valeur) indique combien de dés, et leurs réussites plus `plus` donnent le nombre, sans `dice` ni `modifier` à côté. `resource`, qui exige `pool`, conserve ce nombre et laisse les attaques le déplacer (voir "Une initiative que les attaques déplacent", ci-dessous). Capability API 1.48.
 - `attackRoll` : obligatoire sous `attack-vs-defense`, et refusé sous `dice-pool`, qui lance les réserves propres à ta résolution. Définit les dés, si l'on lance deux fois pour en garder un (`advantage`), les faces extrêmes d'un seul dé (`naturals.max` : `critical`, `hit` ou `none` ; `naturals.min` : `miss` ou `none`) et l'effet d'un critique (`critical` : `double-dice` relance les dés de dégâts ; `max-dice` ajoute une fois leurs faces maximales ; `double-total` inflige deux fois ce que le coup a lancé ; `none` donne un coup ordinaire ; voir [Quatre degrés de réussite](#four-degrees-of-success)). Les faces spéciales exigent un seul dé, comme les tests. Les sauvegardes du combat utilisent les mêmes dés. `criticalFrom` élargit la face critique : une valeur lue sur la fiche de l'attaquant qui est la plus petite face naturelle comptant comme critique, comme `{ "field": "critical_from" }` pour un Champion de 5e dont la fiche indique 19. Elle est plafonnée à la face la plus haute du dé, une valeur inférieure à 2 signifie aucune plage (la face la plus haute seulement, comme pour un personnage dont le champ reste à 0), et elle exige un seul dé avec `naturals.max` réglé sur `critical`. Capability API 1.81. `outcomes: "resolution"` fait lire à tes attaques et à tes sauvegardes tes bandes de résultat (voir [Quatre degrés de réussite](#four-degrees-of-success)).
   `multipleAttack` (Capability API 1.856) applique une pénalité à chaque attaque après la première d'un tour : `steps` liste les pénalités, de -100 à 0, jusqu'à six, et la dernière se répète. `[-5, -10]` ne pénalise pas la première attaque, donne -5 à la deuxième et -10 à la troisième et à toutes les suivantes. `lighter` contient les échelons des attaques marquées `lighter`, et son `column` facultatif nomme une colonne booléenne qui marque les lignes de tes listes `attacks`. Un combat `dice-pool` ou `symbol-pool` le refuse, car il ajoute un nombre à un jet additionné. Voir [Attaques suivantes et actions qui coûtent plus cher](#later-attacks-and-actions-that-cost-more).
-- `economy` : obligatoire. `budgets` définit le contenu d'un tour : identifiant, libellé, `per` (`turn` remplit au début du tour du porteur ; `round`, au début d'un round) et `count`. Le PREMIER budget est le principal, dépensé par les actions standard. `movement` est une référence facultative de distance parcourue par tour, dans ton unité. Les combats sur plateau la lisent ; voir Positions.
+- `economy` : obligatoire. `budgets` définit le contenu d'un tour : identifiant, libellé, `per` (`turn` remplit au début du tour du porteur ; `round`, au début d'un round) et `count`. Le PREMIER budget est le principal, dépensé par les actions standard. `movement` est une référence facultative de distance parcourue par tour, dans ton unité. Les combats sur plateau la lisent ; voir Positions. `movementCosts` (Capability API 1.864) fait que marcher coûte un budget, voir **Marcher en dépensant une action** sous [Positions](#positions-a-fight-on-a-board).
 - `attacks` : facultatif. Listes de fiche dont les lignes sont des armes. `name` est la colonne de nom ; `damage.dice`, celle des dés ; `toHit.ability`, `toHit.proficiency`, `toHit.bonus`, `damage.ability`, `damage.bonus` et `damage.type` nomment des colonnes de la même liste. Une colonne `ability` est un `enum` contenant un identifiant d'attribut ; un autre contenu n'ajoute rien. `proficiency` est `boolean` : l'activer ajoute la maîtrise. Sans dés lisibles, la ligne n'est pas une attaque ; une corde dans la même liste n'est qu'une corde. `toHit.skill` nomme une colonne `enum` contenant l'un de tes identifiants de compétence : la ligne ajoute ce qu'ajoute un test de cette compétence, avec l'`ability` propre à la ligne à la place de celui de la compétence si elle en nomme un, exactement comme le `with=` d'un test l'échange (Capability API 1.47). `abilityChoices` associe une valeur de la colonne d'attribut de la ligne à deux de tes identifiants d'attributs ou plus (Capability API 1.793) : une ligne qui la lit attaque avec l'attribut qui ajoute le plus pour toucher et inflige ses dégâts avec ce même attribut. Cela correspond à la propriété Finesse du SRD 5.1, écrite `{ "finesse": ["str", "dex"] }` avec `finesse` parmi les valeurs de la colonne. La valeur est refusée si elle est elle-même un attribut, si elle nomme un attribut absent de ta fiche ou si aucune colonne d'attribut ne la propose. `toHit.sheetBonus` (Capability API 1.800) ajoute au jet pour toucher un nombre lu sur la fiche : `value` est une référence de valeur quelconque, et `when: { "column": ..., "equals": ... }` limite cet ajout aux lignes dont la colonne contient cette valeur. Archery du SRD 5.1, "+2 aux jets d'attaque que tu effectues avec des armes à distance", lit le `listSum` d'une colonne de capacités sur les lignes dont `reach` vaut 0 ; une dague lancée ne reçoit donc rien. `strikes` est une référence de valeur facultative qui indique combien d'attaques UNE dépense du budget de cette liste achète. Choisir une ligne sans attaques disponibles dépense le budget et met les restantes en réserve. Tant qu'il en reste, toutes les lignes déclarant `strikes` sont gratuites : changer d'arme, de cible ou marcher entre les attaques découle du menu. `strikesCappedBy` nomme une colonne booléenne limitant SA ligne à une seule attaque, quel que soit le nombre acheté : cela sert aux armes tirant une fois par tour, comme la propriété Loading du SRD 5.1. Cela n'a aucun sens, et est refusé, pour une liste qui achète déjà une attaque par dépense. Les attaques disponibles appartiennent au COMBATTANT, pas à une liste : deux listes déclarant `strikes` partagent le même nombre, quelle que soit la ligne utilisée. Elles sont effacées à la fin du tour qui les a achetées. Sans déclaration, chaque dépense achète une attaque, comme auparavant.
 
   ```json
@@ -188,6 +189,7 @@ C'est tout le bloc Ember Roads, et ses parties l'utilisent pour combattre. Le br
 "devil", "label": "devil" }], "field": "race", "default": "humanoid" }`.
     Une créature nomme son propre `type` et ses `tags` ; le type d'un personnage est la valeur du champ texte ou à choix `field` quand c'est l'un des types, sinon `default` (les personnages de 5e sont humanoïdes). Un test de cible s'écrit `{ "types": [...], "tags": [...] }` et réussit dès qu'une correspondance existe ; un combattant sans type ni tags ne correspond jamais. Il se place à trois endroits : le `targetIs` d'une clause de dégâts n'inflige cette clause qu'à une cible qui correspond (une tueuse de dragons : `"plus": [{ "dice": "3d6", "type": "slashing", "targetIs": { "types": ["dragon"] } }]`, l'eau bénite : `{ "dice": "2d6", "type": "radiant", "targetIs": { "types": ["fiend", "undead"] } }`) ; le `targetIs` d'une entrée `applies` n'applique cet état qu'à une cible qui correspond ; et `mechanics.targetTypes: { "is": test, "not": test }` dit qui peut être choisi ou pris tout court (Animal Friendship : `{ "is": { "types": ["beast"] } }` ; Sleep : `{ "not": { "types": ["undead"] } }`). Une zone passe par-dessus ceux que `targetTypes` exclut. Une prévision ne compte une clause `targetIs` que contre une cible qu'elle atteindrait ; la simple moyenne de la fiche la laisse de côté. Le panneau de bataille et le Game Master voient le type et les tags de chaque combattant. Nécessite schemaVersion 2 et capabilityApi 1.168 ou plus récent.
   - Fins d'état (Capability API 1.125) : Charm Person utilise `"endsWhen": ["harmed-by-source-side"]`. Des dégâts supérieurs à zéro venant de celui qui l'a appliqué ou de quiconque de son camp, ou le fait qu'ils visent son porteur avec une attaque, une sauvegarde ou un état nuisible, y mettent fin une fois l'action nuisible entièrement résolue, même si l'attaque rate ou que la sauvegarde réussit. `"saveWhenDamaged": true` répète une sauvegarde de tour sur des dégâts : chaque quantité de dégâts supérieure à zéro répète le `saveEnds` de l'action d'application à son DD enregistré ; une réussite y met fin. Sans sauvegarde ou DD enregistré, rien n'est lancé. Hypnotic Pattern utilise `"endsWhen": ["damaged"]` et `"shakeOff": { "budget": "action" }` : tout dégât supérieur à zéro y met fin immédiatement, ou un autre combattant du camp du porteur peut dépenser ce budget pendant son propre tour pour y mettre fin. `shakeOff.reach` est dans l'unité de distance de l'ensemble et vaut une case par défaut ; sans plateau, aucune distance n'est mesurée. L'économie doit déclarer son budget. `endsWhen` a une ou deux entrées uniques. Ces clés laissent inchangées les fins liées à la chute de l'auteur et à la concentration. Pour une sauvegarde uniquement sur des dégâts supérieurs à zéro, jamais au début ni à la fin d'un tour, utilise `saveEnds.at: "damaged"` (Capability API 1.129) : l'applies de Dominate Person s'écrit `{"condition":"dominated","duration":"until-save","saveEnds":{"save":"wis_save","at":"damaged"}}`, qui lance une fois par coup au DD enregistré de l'action d'application sans avoir besoin de `saveWhenDamaged`.
+  - `value` (Capability API 1.860) : le nombre qu'un état porte, comme frightened 2. Il s'écrit `{ "max": 4, "decreases": { "at": "turn-end", "by": 1 } }`, et `decreases` est facultatif. Voir [États avec une valeur](#conditions-with-a-value).
   - L'économie d'actions (Capability API 1.76), telle que Haste et Slow la modifient :
     - `budgets` : `[{ "budget": "haste", "flat": 1 }]` donne à son porteur autant d'unités en plus (ou en moins) d'un budget de tour à chaque tour, jamais en dessous de zéro. Seul un budget qui se remplit `per` tour peut être modifié ainsi. Un budget peut être déclaré avec `"count": 0` pour qu'il ne soit rempli que par un état, et l'écran ne l'affiche que tant que quelqu'un en a. Un adversaire inventé n'en dépense jamais.
     - `grants` : `{ "budget": "haste", "standard": ["dash", "disengage", "hide"], "attacks": true,
@@ -238,6 +240,8 @@ C'est tout le bloc Ember Roads, et ses parties l'utilisent pour combattre. Le br
   - `attacks`, `saves`, `checks` : les jets d'attaque, sauvegardes et tests de confrontation du porteur. Un nombre fixe, ou des `dice` lancés à chaque jet (`"1d4"`) ; `minus: true` retire les dés au lieu de les ajouter.
   - `speed` : la distance que parcourt le porteur, dans ton unité de distance (`flat`), ou `times` 0.5 ou 2 pour la moitié ou le double, appliqué après tous les changements fixes. Lu seulement sur un plateau, comme `speed-zero`.
   - `health-max` : `times` 0.5 et rien d'autre réduit de moitié le maximum de santé du porteur, arrondi vers le bas et jamais en dessous de 1 (Capability API 1.115). Une piste de santé à cases n'a pas de maximum à réduire de moitié. La santé au-dessus du maximum réduit est perdue au début du combat, et les soins ne le dépassent jamais.
+
+  Un modificateur avec `flat` peut aussi porter `kind`, et un état qui porte une `value` peut écrire `perValue` à la place de `flat` (y compris dans une entrée de `budgets`). Les deux relèvent de Capability API 1.860 : voir [États avec une valeur](#conditions-with-a-value).
 
   Un modificateur de `checks` peut nommer ses propres `skills`, et un modificateur de `saves` ses propres `saves`, qui le restreignent à la place de ceux de l'état. L'un comme l'autre peut faire lancer deux fois avec `mode: "advantage"` ou `"disadvantage"`, compté avec les effets du même nom et s'annulant comme eux, avec ou sans nombre à côté ; un même état peut ainsi rendre Sneak plus difficile et Climb plus facile à la fois. Ces trois clés nécessitent Capability API 1.53.
 
@@ -440,6 +444,8 @@ Un événement d'attaque nomme la bande où le résultat s'est arrêté, et le j
 
 Un événement de sauvegarde nomme la bande où son jet est tombé. Quand une Legendary Resistance transforme une sauvegarde ratée en réussite, l'événement de sauvegarde garde sa bande lancée, et une ligne Legendary Resistance le suit dans le journal.
 
+Les confrontations lisent les mêmes bandes. Une confrontation avec `defenderDc`, `onCriticalWin` ou `onCriticalLoss` lit sa marge au-dessus de ce nombre avec ces bandes : une réussite critique peut faire plus qu'une réussite, et un échec critique peut appliquer un état à celui qui agit. Voir [Jet contre le DC propre à la cible](#rolled-against-the-targets-own-dc).
+
 Voici les degrés de réussite de 2e Remaster, où un 20 naturel ou un 1 naturel déplace le résultat d'une bande :
 
 ```json
@@ -468,7 +474,7 @@ Voici les degrés de réussite de 2e Remaster, où un 20 naturel ou un 1 naturel
 }
 ```
 
-Une sauvegarde écrite `{ "save": "reflex", "difficulty": 20, "onSuccess": "basic" }` ne subit alors rien sur une réussite critique, la moitié sur une réussite, la totalité sur un échec et le double sur un échec critique. Ce qu'une bande applique à la cible, comme un état à une valeur sur un échec et à une valeur plus haute sur un échec critique, n'est pas encore lu, car les états n'ont pas de valeur à augmenter.
+Une sauvegarde écrite `{ "save": "reflex", "difficulty": 20, "onSuccess": "basic" }` ne subit alors rien sur une réussite critique, la moitié sur une réussite, la totalité sur un échec et le double sur un échec critique. Ce qu'une bande applique à la cible, comme un état à une valeur sur un échec et à une valeur plus haute sur un échec critique, s'écrit avec `on` (voir [États avec une valeur](#conditions-with-a-value)).
 
 <a id="a-fight-thrown-in-pools-dice-pool"></a>
 
@@ -925,7 +931,42 @@ Ember Roads n'en déclare qu'une ligne, et rien d'autre ; c'est tout l'intérêt
 
 **Ce que voit le joueur.** Le plateau est dessiné avec le terrain du style tactique. Chaque case est un bouton, accessible au pointeur ou aux touches fléchées, et indique sa nature, son occupant et ce qu'en fait le choix en cours. Marcher éclaire les cases proposées par le menu, chacune avec son coût DANS TON UNITÉ, trace le chemin et marque en ambre toute case dont le chemin provoquerait la frappe de quelqu'un, nommé sous le plateau. Une option qui prend une cible éclaire les personnes admissibles, à la fois sur le plateau et dans la liste. Une option avec une `area` vise une case, et celle sous le pointeur indique qui serait touché, alliés compris. Le mouvement restant apparaît à côté de tes budgets, toujours dans ton unité. L'écran ne mesure rien : chaque case, coût, chemin, cible et point de visée est envoyé par le serveur.
 
-**Mouvement.** Le déplacement autorisé d'un tour vaut `economy.movement` pour un membre du groupe, ou la `speed` de la créature, divisé par `perCell` et arrondi VERS LE BAS, sans jamais descendre sous une case tant qu'elle peut bouger. Il se recharge au début du propre tour de son détenteur et peut se dépenser avant, entre et après les actions : marcher, frapper, marcher encore. Entrer dans une case coûte un, ou davantage en terrain difficile. Huit directions, toutes au même coût, car les grilles de jeu de rôle sur table visées fonctionnent ainsi. On peut traverser un allié mais s'arrêter sur personne ; un adversaire est un mur ; on ne peut entrer dans rien de solide ni couper un coin entre deux cases solides.
+**Mouvement.** Le déplacement autorisé d'un tour vaut `economy.movement` pour un membre du groupe, ou la `speed` de la créature, divisé par `perCell` et arrondi VERS LE BAS, sans jamais descendre sous une case tant qu'elle peut bouger. Il se recharge au début du propre tour de son détenteur et peut se dépenser avant, entre et après les actions : marcher, frapper, marcher encore. Sous `economy.movementCosts`, un tour commence sans déplacement, et la marche s'achète à la place (voir **Marcher en dépensant une action** plus bas). Entrer dans une case coûte un, ou davantage en terrain difficile. Huit directions, toutes au même coût, car les grilles de jeu de rôle sur table visées fonctionnent ainsi. On peut traverser un allié mais s'arrêter sur personne ; un adversaire est un mur ; on ne peut entrer dans rien de solide ni couper un coin entre deux cases solides.
+
+**Marcher en dépensant une action** (Capability API 1.864). Laissé tel quel, chaque tour commence avec toute sa marche et `dash` en ajoute une autre. Un système où se déplacer dépense l'une des actions du tour écrit `movementCosts` dans `combat.economy` :
+
+```json
+"economy": {
+  "budgets": [{ "id": "action", "label": "Action", "per": "turn", "count": 3 }],
+  "movement": { "field": "speed" },
+  "movementCosts": { "budget": "action" }
+}
+```
+
+`budget` est le budget dont une marche est payée. Il doit être l'un des `budgets` et avoir `per: "turn"`, pour que ce qu'une marche a acheté ne passe pas au tour suivant. La clé demande aussi `economy.movement` et `combat.distance.perCell`, car sans eux il n'y a pas de marche à acheter ni de plateau.
+
+- Un tour, et un combat, commence sans déplacement pour marcher.
+- Choisir une marche plus longue que ce qui reste achète une marche complète pour 1 de ce budget, autant de fois que la marche en a besoin, en un seul choix. Il n'y a pas de bouton à part. Le prix est payé quand la marche commence, et une marche qu'une réaction met en pause n'est pas facturée de nouveau quand elle reprend.
+- Quand celui dont c'est le tour choisit autre chose qui dépense ce budget (une frappe, un sort, se relever), ce qui reste de la marche est perdu. Les options gratuites, les réactions et tout ce qui est payé sur un autre budget n'y mettent pas fin. Ce que l'option accorde elle-même, comme un `dash`, est conservé.
+- Se relever, monter en selle et descendre coûtent 1 de ce budget et aucun déplacement.
+- Sauter, une marche prudente, sortir en grimpant et voler vers le haut ou vers le bas sont aussi des déplacements. Chacun est proposé quand ce qui reste couvre son coût, ou quand acheter une marche le couvrirait, et achète ce dont il a besoin de la même façon.
+- Une marche achetée ajoute tous les modes de déplacement à la fois, vol et nage compris. Une marche qui les mélange est facturée sur la plus rapide.
+
+Prends une marche de 25 sur une grille de cinq pieds, dans un tour de trois actions sur terrain dégagé :
+
+| Le tour | Actions dépensées |
+| --- | --- |
+| Marcher 20 ft | 1 |
+| Marcher 40 ft | 2 |
+| Marcher 75 ft | 3 |
+| Marcher 80 ft | Non proposé |
+| Marcher 10 ft, frapper, marcher 10 ft | 3. Les 15 ft qui restent après la première marche sont perdus à la frappe, donc la seconde marche achète de nouveau une marche complète. |
+| Frapper trois fois | Aucune marche n'est proposée |
+| Marcher 25 ft, puis une option qui coûte 2 | 3 |
+
+`dash` fonctionne comme avant : il accorde une marche complète pour ce qu'il coûte. Un ensemble de règles avec des coûts de marche laisse généralement `dash` hors de `standard`. Un état qui accorde `dash` sur son propre budget est la façon d'écrire une action supplémentaire qui ne peut être dépensée qu'à se déplacer.
+
+Sur le plateau, chaque case que le budget restant peut atteindre est éclairée avec sa distance. Une case qui coûte des actions ajoute "1 action" ou "2 actions" et est dessinée dans une teinte plus pâle. Le journal du combat ajoute "(spends 2 actions)" à une marche qui a acheté du déplacement.
 
 **Autres façons de se déplacer** (Capability API 1.113). Les `speeds` d'une créature donnent la façon dont elle se déplace en plus de la marche, `{ "fly": 60, "swim": 30, "climb": 30, "burrow": 20 }` dans ton unité, et `"hover": true` indique qu'un volant n'a pas besoin de mouvement pour rester en l'air (il lui faut une vitesse `fly`). Celles d'un membre de l'équipe viennent de la fiche par `economy.movementModes`, des références de valeur indexées de la même façon, comme le seraient la vitesse de nage d'une race ou la vitesse de vol d'un sort ; une valeur nulle signifie qu'il ne se déplace pas de cette façon. `speed` et `economy.movement` restent la marche. Sur un plateau :
 
@@ -1021,7 +1062,7 @@ La couverture se lit depuis l'endroit où se tient l'attaquant, selon les lignes
 
 La demande est une FENÊTRE, et elle suspend tout le combat : rien d'autre ne bouge avant la réponse de toutes les personnes interrogées. Le joueur répond à la fenêtre d'un membre du groupe, avec la frappe ou **Pass** (passer) à côté ; les autres sont gérées par celui qui les joue, un boss du Game Master par la décision du Game Master lui-même. Voir Fenêtres ci-dessous.
 
-**Ce qu'un adversaire fait du plateau.** Un adversaire que personne ne joue évalue chaque case accessible face à chaque option qu'il pourrait y prendre, retire des points pour chaque frappe provoquée par la marche et préfère rester immobile s'il peut déjà faire de son mieux depuis sa position. Sans rien à portée, il se rapproche et sprinte d'abord si ta liste `standard` contient `dash`.
+**Ce qu'un adversaire fait du plateau.** Un adversaire que personne ne joue évalue chaque case accessible face à chaque option qu'il pourrait y prendre, retire des points pour chaque frappe provoquée par la marche et préfère rester immobile s'il peut déjà faire de son mieux depuis sa position. Sans rien à portée, il se rapproche et sprinte d'abord si ta liste `standard` contient `dash`. Sous `movementCosts`, il pèse une marche qui coûte une action face à une frappe, se rapproche en partant de zéro déplacement, ne dépense pas une dernière action sur un Disengage qui ne peut pas l'éloigner, ne se téléporte pas là où une marche abordable suffirait et ne sprinte pas avec un `dash` payé sur le budget de marche.
 
 **Refus possibles.** `out-of-reach` (au-delà de la portée), `no-line-of-sight` (un obstacle solide), `unreachable` (une case que la marche ne peut payer ou sur laquelle elle ne peut finir) et `bad-cell` (une forme visant un endroit interdit).
 
@@ -1091,7 +1132,7 @@ Certaines actions ne sont pas une attaque contre une défense mais une confronta
 - **Gagner** fait ce que dit `onWin`, au moins une chose :
   - `applies` inflige des états au perdant avec le gagnant comme auteur ; un état que tu marques `endsWhenSourceDown` prend donc fin quand celui qui maintient la prise tombe. `rounds` lui donne une horloge ; sans lui, il dure jusqu'à ce que quelque chose y mette fin.
   - `ends` retire des états à l'acteur ou à la cible.
-  - `push` éloigne le perdant en ligne droite du gagnant, de cette distance dans ton unité, en s'arrêtant avant tout obstacle solide, toute personne debout, le bord du plateau et un coin trop étroit pour s'y faufiler. C'est un déplacement forcé : il ne dépense rien de son mouvement et personne ne le frappe pour autant. Un combat sans plateau ne déplace personne. Perdre ne fait rien : c'est ce qu'est une prise ratée.
+  - `push` éloigne le perdant en ligne droite du gagnant, de cette distance dans ton unité, en s'arrêtant avant tout obstacle solide, toute personne debout, le bord du plateau et un coin trop étroit pour s'y faufiler. C'est un déplacement forcé : il ne dépense rien de son mouvement et personne ne le frappe pour autant. Un combat sans plateau ne déplace personne. Perdre ne fait rien : c'est ce qu'est une prise ratée. Un échec critique peut faire quelque chose dans un combat à quatre résultats : voir Jet contre le DC propre à la cible, plus bas.
 - **`from: { "holding": "held" }`** fait qu'une confrontation ne vise que celui qui a infligé cet état à l'acteur, et ne la place au menu que tant que l'état dure : c'est ainsi que s'exprime se libérer.
 - **`reach`**, dans ton unité de distance, est sa portée ; la case voisine si tu l'omets. `reach` et `push` exigent `combat.distance`.
 - **`strike: true`** lui permet de remplacer une attaque quand une action en achète plusieurs, comme le fait une attaque : prise en premier, elle dépense le budget et laisse les autres attaques disponibles ; prise avec des attaques disponibles, elle en coûte une. La référence 5e gère ainsi la lutte et la bousculade. Une confrontation `strike` compte aussi comme une attaque pour `combat.attackRoll.multipleAttack`, et le jet de son attaquant reçoit la pénalité. Le jet du défenseur jamais.
@@ -1100,6 +1141,68 @@ Certaines actions ne sont pas une attaque contre une défense mais une confronta
 - Un adversaire inventé par un Game Master voit ses tests limités à son palier, comme sa chance de toucher.
 
 Les confrontations relèvent de Capability API 1.43 pour un ensemble en package.
+
+<a id="rolled-against-the-targets-own-dc"></a>
+
+#### Jet contre le DC propre à la cible
+
+Dans certains systèmes, la cible d'un croc-en-jambe ou d'une menace ne lance rien. Celui qui agit fait un test contre un nombre construit à partir de la propre sauvegarde ou du propre test de la cible, et le test a quatre résultats possibles. Écris `defenderDc` à la place de `defender` ou de `difficulty`. Dans un combat qui lit quatre résultats, dis avec `onCriticalWin` ce que fait une réussite critique et avec `onCriticalLoss` ce que fait un échec critique. Toutes les clés de cette partie nécessitent Capability API 1.862, `value` et `damage` compris.
+
+Cet exemple est un croc-en-jambe et une menace dans le style de 2e. La fiche a les sauvegardes `reflex` et `will`, `combat.checks` a `athletics` et `intimidation`, `frightened` est un état avec une `value`, le combat lit quatre résultats comme dans [Quatre degrés de réussite](#four-degrees-of-success), et `combat.distance` est défini, puisque le `reach` de Demoralize en a besoin :
+
+```json
+"contests": [
+  {
+    "id": "trip",
+    "label": "Trip",
+    "budget": "action",
+    "strike": true,
+    "attacker": { "checks": ["athletics"] },
+    "defenderDc": { "save": "reflex" },
+    "onWin": { "applies": [{ "condition": "prone" }] },
+    "onCriticalWin": {
+      "applies": [{ "condition": "prone" }],
+      "damage": { "dice": "1d6", "type": "bludgeoning" }
+    },
+    "onCriticalLoss": { "appliesToActor": [{ "condition": "prone" }] }
+  },
+  {
+    "id": "demoralize",
+    "label": "Demoralize",
+    "budget": "action",
+    "reach": 30,
+    "attacker": { "checks": ["intimidation"] },
+    "defenderDc": { "save": "will" },
+    "onWin": { "applies": [{ "condition": "frightened", "value": 1 }] },
+    "onCriticalWin": { "applies": [{ "condition": "frightened", "value": 2 }] }
+  }
+]
+```
+
+Le DC vaut 10 plus le bonus de la cible à cette sauvegarde. Un combattant avec Athletics +7 fait un croc-en-jambe à une cible avec Reflex +5, donc le DC est 15 :
+
+| Dé | Total | Résultat | Ce qui se passe |
+| --- | --- | --- | --- |
+| 18 | 25 | Réussite critique | La cible tombe à terre et subit 1d6 de dégâts contondants |
+| 8 | 15 | Réussite | La cible tombe à terre |
+| 7 | 14 | Échec | Rien |
+| 1 | 8 | Échec critique | Le combattant tombe à terre |
+
+Le total de 8 manque de 7, ce qui est un échec, et le 1 naturel le fait descendre d'une bande. Trip est une confrontation `strike`, donc une deuxième attaque au même tour subit le -5 de `multipleAttack` : un dé de 8 à la deuxième attaque donne 10, un échec. Le journal affiche le jet et la bande : "Juno tries Trip on Ash-hound: 18 + 7 = 25 with Athletics against Reflex DC 15, Critical success: succeeds."
+
+- **`defenderDc`** est `{ "save": <save id> }` ou `{ "check": <id in combat.checks> }`, avec une `base` facultative de 0 à 100 (10 si omise). Le DC vaut `base` plus le nombre de la cible pour cette sauvegarde ou ce test au moment de la confrontation. Une cible sans nombre pour cela compte 0.
+- **Ce que compte le DC.** Les modificateurs d'état de la cible à cette sauvegarde ou à ce test comptent, nombres fixes et valeurs lues sur sa fiche avec `add`, et les modificateurs d'un même genre comptent comme dans [Des nombres du même genre](#numbers-of-one-kind). Rien de ce qui appartient à un jet ne compte, car la cible n'en lance aucun : dés ajoutés à un jet, avantage ou désavantage, un bonus tenu à l'écart pour après un jet, le couvert, et rater une sauvegarde sans lancer.
+- **Un seul parmi trois.** Une confrontation nomme l'un de `defender`, `difficulty` et `defenderDc`. `defenderDc` est refusé dans un combat `dice-pool` ou `symbol-pool`, qui n'a pas de total pour l'atteindre, et sur une confrontation avec `pulls` ou `from`, qui se lance contre le DC d'évasion de sa prise.
+- **Dans un combat à deux résultats**, l'acteur gagne avec un total qui atteint le DC, comme avec `difficulty`. `ties` ne s'applique pas.
+- **Dans un combat à quatre résultats** (`attackRoll.outcomes` sur `"resolution"`), une confrontation avec `defenderDc`, `onCriticalWin` ou `onCriticalLoss` lit les bandes de `resolution.outcomes` selon sa marge au-dessus du DC, 20 ou 1 naturel compris. Les deux bandes de réussite gagnent, et les deux bandes d'échec perdent. Une confrontation `difficulty` sans aucune de ces clés se gagne ou se perd comme avant, sans bande.
+- **`onCriticalWin`** prend les mêmes clés que `onWin` et les exécute à la place de `onWin` sur une réussite critique. Sans lui, une réussite critique fait ce que dit `onWin`.
+- **`onCriticalLoss`** est `{ "appliesToActor": [...] }` : un à huit états, chacun `{ "condition", "rounds", "value" }` avec seul `condition` obligatoire, appliqués à celui qui agit sur un échec critique, avec celui qui agit pour source. Un échec simple ne fait rien.
+- **Où les clés critiques fonctionnent.** `onCriticalWin` et `onCriticalLoss` demandent un combat à quatre résultats et une confrontation lancée contre `defenderDc` ou `difficulty`. Elles sont refusées dans un combat à deux résultats, sur une confrontation avec `defender`, où la cible lance, et sur une confrontation avec `pulls` ou `from`.
+- **Après le jet.** La bande est lue une fois tous les changements après le jet pris en compte, comme un bonus tenu à l'écart ajouté ou un dé retiré. Un sauvetage qui change un résultat raté en réussite donne une réussite simple, jamais critique. Un bonus tenu à l'écart et un dé compté comme un 20 déplacent le total comme tout autre changement, si bien que l'un comme l'autre peut atteindre une réussite critique.
+- **`value`** sur une entrée `applies` de `onWin`, `onCriticalWin` ou `appliesToActor` applique l'état à ce nombre, comme le `applies` d'une action (voir [États avec une valeur](#conditions-with-a-value)). L'état doit déclarer une `value`, et le nombre ne doit pas dépasser son `max`. Une entrée de `both.applies` peut aussi s'écrire `{ "condition": "frightened", "value": 2 }`, sans `rounds`. Un identifiant seul y fonctionne toujours.
+- **`damage`** sur `onWin` ou `onCriticalWin` est `{ "dice", "flat", "type" }`, avec des dés, un montant fixe ou les deux. Quand le bloc liste `combat.damageTypes`, `type` doit en être un. La cible le subit comme un seul montant simple, après les états du résultat et la poussée. Ce à quoi la cible résiste, ce à quoi elle est vulnérable et ce dont elle est immunisée compte. Ce n'est pas un coup : il n'ouvre aucun moment `hit`, ne déclenche aucun rider et n'est jamais doublé sur un critique.
+- **Au menu**, la confrontation montre une seule chance de gagner : une réussite et une réussite critique ensemble. Un adversaire que joue le moteur pèse les quatre résultats : les dégâts, ce que chaque réussite applique et ce qu'un échec critique appliquerait à l'adversaire lui-même.
+- **Le journal** nomme la sauvegarde ou le test contre lequel la confrontation a été lancée et son DC. Dans un combat à quatre résultats, il nomme aussi la bande, avec le libellé que lui donne ton ensemble de règles.
 
 <a id="later-attacks-and-actions-that-cost-more"></a>
 
@@ -1222,6 +1325,111 @@ Deux tours avec ces règles :
 | 1 | Une frappe d'épée, la troisième attaque | -10 |
 
 L'épée n'est pas marquée `nimble`, donc elle prend l'échelon ordinaire pour la troisième attaque, quel que soit celui qu'a pris le couteau avant. Avec un beat retiré par un état, le tour en compte deux : Ember Lance est toujours proposé, et rien après lui. Ready coûte deux beats, donc il est proposé avec deux ou trois restants, et il peut retenir une attaque à un beat mais pas Ember Lance. Une frappe d'épée préparée après une attaque au tour du personnage part à -5, au tour de quelqu'un d'autre. Préparée en premier, avec la frappe faite après elle, elle part sans pénalité. Une action de repaire, ou un lancement légendaire, se fait sur un tour emprunté : elle reçoit assez de beats pour payer son prix, quel que soit ce qu'a laissé le tour propre de la créature, et elle ne subit aucune pénalité, même après trois attaques de son propre tour.
+
+<a id="conditions-with-a-value"></a>
+
+### États avec une valeur
+
+Certains états portent un nombre : frightened 2 met un -2 aux jets, et slowed 1 retire une action à un tour. Donne une `value` à l'état et le combat garde le nombre, le fait baisser et l'affiche. Un ensemble de règles qui n'écrit aucune des clés ci-dessous se joue comme avant. Elles nécessitent Capability API 1.860, et un package qui en livre une la déclare.
+
+Cet exemple est pour un système inventé. Dread porte un nombre jusqu'à 4 et baisse de 1 à la fin du tour de son porteur. Mire retire une action par point. Les deux sont des états que la fiche liste, et `action` est le premier budget de `combat.economy`.
+
+```json
+{
+  "conditions": [
+    {
+      "condition": "dread",
+      "value": { "max": 4, "decreases": { "at": "turn-end", "by": 1 } },
+      "modifiers": [
+        { "to": "attacks", "perValue": -1, "kind": "status" },
+        { "to": "saves", "perValue": -1, "kind": "status" },
+        { "to": "checks", "perValue": -1, "kind": "status" },
+        { "to": "defense", "perValue": -1, "kind": "status" }
+      ]
+    },
+    {
+      "condition": "mire",
+      "value": { "max": 3 },
+      "budgets": [{ "budget": "action", "perValue": -1 }]
+    }
+  ]
+}
+```
+
+#### Le nombre
+
+- **`value`** porte un entier de 1 à `max`, et `max` va de 1 à 100. `decreases` l'abaisse de `by` (1 à `max`) quand le tour de son porteur commence ou se termine, et à 0 l'état est terminé. Les `rounds` ou la sauvegarde avec lesquels l'état a été appliqué se déroulent comme toujours. Un état avec une `value` n'accepte ni `stacks` ni `oneAtATime`, car c'est déjà un seul nombre.
+- **`perValue`** est un changement fixe multiplié par le nombre, donc `-1` sous dread 2 vaut -2. Il se met sur un modificateur à la place de `flat`, de -100 à 100, et sur une entrée de `budgets` à la place de `flat`, de -10 à 10. Il est refusé sur un modificateur qui a aussi `flat`, `dice`, `times`, `mode` ou `atLeast`, et sur un état sans `value`. Un niveau ou un objet n'a pas de nombre propre, ils écrivent donc `flat`.
+- **Un budget est rogné au début d'un tour.** Mire 1 retire son action quand le prochain tour de son porteur commence, jamais au milieu d'un tour, si bien qu'une action qu'un état ou un allié a donnée en cours de tour n'est pas mangée par lui.
+- **L'appliquer.** `applies` accepte `"value": 2`, un entier simple de 1 à 100 et pas au-dessus du `max` de l'état. La même clé acceptait déjà un nombre lu sur la fiche du lanceur, et les deux formes fonctionnent. Sans nombre donné, l'état s'applique à 1.
+- **L'appliquer de nouveau.** Le nombre le plus haut compte, et les nombres ne s'additionnent jamais. Dread 1 sur dread 3 laisse dread 3. À nombre égal, celui qui dure le plus longtemps reste. Deux nombres égaux qui se terminent de manières différentes, comme l'un par une sauvegarde et l'autre par ses rounds, restent tous deux jusqu'à ce que les deux soient terminés.
+- **Deux durées.** Un nombre plus bas qui dure plus longtemps attend dessous. Mire 2 pendant 1 round sur mire 1 pendant 6 rounds donne mire 2, et quand le 1 round est écoulé c'est mire 1 pour les 5 autres. Un nombre en attente déroule ses rounds et baisse comme celui du dessus, et il prend le relais dès que celui-ci se termine.
+- **Ce qui se termine.** La fin propre d'un effet, comme ses rounds, sa sauvegarde, la chute de sa source ou la concentration qui le tient, ne retire que son propre nombre, et ce qui attend dessous prend le relais. Un remède retire tout, quoi qu'il attende dessous.
+
+<a id="numbers-of-one-kind"></a>
+
+#### Des nombres du même genre
+
+Sur un même jet, deux pénalités d'un même genre ne s'additionnent pas. Donne à chaque modificateur un `kind`, un nom que choisit ton ensemble de règles, et chaque genre compte son meilleur bonus et sa pire pénalité. Un bonus et une pénalité du même genre comptent tous les deux. Les genres ne se distinguent que par leur nom, donc `"status"` et `"item"` s'additionnent, et un modificateur sans `kind` aussi.
+
+```json
+{
+  "conditions": [
+    { "condition": "cowed", "modifiers": [{ "to": "attacks", "flat": -2, "kind": "status" }] },
+    { "condition": "bolstered", "modifiers": [{ "to": "attacks", "flat": 1, "kind": "status" }] },
+    { "condition": "cursed", "modifiers": [{ "to": "attacks", "flat": -1 }] }
+  ]
+}
+```
+
+Un combattant cowed, bolstered et cursed subit -2 et +1 pour status, soit -1, et le -1 de la malédiction, qui n'a pas de genre : -2 en tout. Cowed et dread ensemble prennent le pire des deux.
+
+- Le ciblage vient d'abord. Une pénalité qui ne s'applique qu'aux attaques à distance ne rivalise que sur une attaque à distance.
+- Sur les dégâts, les genres rivalisent au sein d'un même type de dégâts. Un modificateur qui ne nomme pas de `damageType` s'ajoute au type propre du coup, donc sur un coup de feu il rivalise avec un modificateur qui nomme le feu.
+- `kind` se met sur un modificateur `flat` ou `perValue` d'un état, d'un niveau ou d'un objet, et sur les modificateurs du `contextual` propre à une entrée. Il est refusé à côté de `dice`, `times`, `diceTimes`, `criticalDice`, `mode`, `add`, `atLeast` et `rescue`, et il demande un `flat` ou un `perValue`.
+- La pénalité de `multipleAttack` n'a pas de genre, elle s'additionne donc toujours.
+- Un jet ne nomme que la pénalité qui a compté : "14 + 9 - 2 (Dread 2) = 21".
+
+#### Résultats qui appliquent un état
+
+Une entrée `applies` peut porter `on`, les identifiants des bandes de résultat (`resolution.outcomes.tiers`) de la sauvegarde de l'action qui l'appliquent, une sauvegarde réussie comprise. Sans `on`, une entrée s'applique quand la sauvegarde est ratée, comme avant. Elle demande `attackRoll.outcomes` sur `"resolution"` (voir [Quatre degrés de réussite](#four-degrees-of-success)), et ne s'applique que sur une action qui lance une sauvegarde.
+
+Un sort inventé, Wail, qui applique un nombre de dread différent à chaque résultat. Un échec critique envoie aussi la cible courir pendant un round :
+
+```json
+{
+  "id": "wail",
+  "name": "Wail",
+  "budget": "action",
+  "save": { "save": "wis_save", "difficulty": 14, "onSuccess": "none" },
+  "applies": [
+    { "condition": "dread", "value": 1, "on": ["success"], "duration": "instant" },
+    { "condition": "dread", "value": 2, "on": ["failure"], "duration": "instant" },
+    { "condition": "dread", "value": 3, "on": ["critical_failure"], "duration": "instant" },
+    { "condition": "fleeing", "on": ["critical_failure"], "duration": { "rounds": 1 } }
+  ]
+}
+```
+
+Une réussite critique n'applique rien. Le même état peut être listé plusieurs fois quand chaque entrée dit son `on`, et aucune bande ne peut être nommée deux fois.
+
+#### Hors d'un combat
+
+- **Sur la fiche.** Le nombre est enregistré avec l'état, et un combat part du nombre que tient la fiche. Un état qui décompte à chaque tour, comme dread, se termine avec le combat, comme tout ce qui a une horloge de rounds. Un état sans `decreases` garde ensuite son nombre.
+- **Le Game Master** fixe le nombre avec `[sheet: who="Name" op="condition" condition="Dread" state="on" value="2"]`. Contrairement à un sort, cela fixe exactement le nombre, il peut donc aussi l'abaisser. Sur un état sans `value`, le `value` de la commande est ignoré et elle fonctionne comme avant.
+- **L'écran de fiche** donne à un état avec une valeur un nombre à augmenter ou diminuer.
+- **Les tests hors d'un combat** lisent les mêmes pénalités et la même règle pour les genres.
+
+#### Limites
+
+- `kind` ne voit que les modificateurs. Un bonus déjà compté dans le nombre propre d'une fiche, comme l'armure dans la défense, n'a pas de genre.
+- Tant que le combat se déroule, un nombre plus bas en attente ne fait aucune sauvegarde avant de prendre le relais. Quand le combat se termine, les sauvegardes qui comptent des réussites ou des échecs sont aussi lancées pour les nombres en attente.
+- Une dissipation retire chaque nombre qu'ont appliqué ses sorts, y compris un nombre en attente, et laisse les nombres appliqués par autre chose.
+- Hors d'un combat, la fiche garde un nombre et une horloge par état. Un nombre plus haut appliqué pour quelques jours remplace un nombre plus bas, et l'état se termine quand ces jours sont écoulés, même là où le plus bas n'avait pas d'horloge. De deux horloges à un même nombre, la fiche garde celle qui dure le plus de jours entiers quand chaque jour se passe à se reposer, et à égalité celle qui dure le plus longtemps quand aucun jour ne se passe ainsi.
+- Deux sorts d'un même lanceur au même niveau ne se distinguent pas par la dissipation de l'un d'eux, donc les deux nombres peuvent partir.
+- `raisesMax` est refusé sur un état avec une valeur. Augmente le maximum de santé avec un état à part.
+- Avec `appliesOneOf`, un état est listé une fois, avec chaque résultat dans son `on`. Le même état ne peut pas nommer un résultat deux fois, quels que soient leurs `paidSteps`. Avec `sustains`, un état ne peut pas durer différemment à des résultats différents.
+- Une commande du Game Master pendant un combat est remplacée par la fiche propre du combat à son pas suivant, comme pour toute valeur de la fiche.
 
 <a id="windows-holding-the-fight-open"></a>
 
@@ -1426,7 +1634,6 @@ Dit clairement, car un ensemble de règles ne doit pas promettre ce qu'Engine ne
 
 - **Au-delà du plateau modeste** : pas de vol au-dessus des obstacles. Une créature n'est déplacée que par sa propre marche, celle d'une monture, une téléportation, ce qui la pousse (une confrontation, une entrée, l'action d'une créature ou une zone) et quiconque la traîne.
 - **Une confrontation est simple.** Son jet n'ouvre aucune fenêtre, mais une chute qu'elle provoque peut recevoir une réponse.
-- **Marcher est gratuit.** Un tour commence avec toute sa marche, et l'action Dash en ajoute une autre. Se déplacer ne coûte aucun budget : un système où chaque déplacement dépense une action ne peut donc pas encore le dire.
 - **Une entrée ne peut attendre que six moments**, `used`, `aimed`, `hit`, `harmed`, `falls` et `turn-start` (voir Fenêtres, ci-dessus). Ce sont les moments qu'Engine remarque pour une entrée ; les deux autres fenêtres, quelqu'un qui s'éloigne et la pause entre deux tours, sont ouvertes par le combat lui-même et ne sont pas des moments qu'une entrée peut demander. Il n'existe pas de moment pour un jet de sauvegarde ou une mort.
 - **Pas d'enchaînement.** Le combat conserve une fenêtre plutôt qu'une pile, donc rien ouvert à l'intérieur d'une fenêtre n'en ouvre une autre : un contre ne peut pas être contré à son tour, ce qu'inflige une réaction n'ouvre aucun autre moment, et une attaque faite à l'intérieur d'une fenêtre n'est pas retenue quand elle touche. Une chute à laquelle on peut répondre, causée pendant une fenêtre, est retenue jusqu'à la fermeture de celle-ci, puis interrogée à son tour.
 - **Seul un jet d'attaque est un coup au but.** Ce qui atteint sa cible sans jet (des fléchettes qui touchent, une zone contre laquelle chacun fait une sauvegarde) n'ouvre aucun moment `hit`.

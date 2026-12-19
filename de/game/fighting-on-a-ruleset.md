@@ -89,9 +89,10 @@ Ein Regelsatz, der narrative Symbolwürfel verwendet, etwa ein System im Stil vo
 
 ## Vergleichende Proben
 
-Ein Regelsatz kann jedem im Kampf eine vergleichende Probe erlauben: einen Wurf gegen einen Gegner. Du kannst jemanden packen, ihn umstoßen oder zurückstoßen oder dich aus einem Griff losreißen. Beide Seiten würfeln und addieren ihren eigenen Wert, die höhere Summe gewinnt, und das Menü zeigt deine Gewinnchance, bevor du wählst.
+Ein Regelsatz kann jedem im Kampf eine vergleichende Probe erlauben: einen Wurf gegen einen Gegner. Du kannst jemanden packen, ihn umstoßen oder zurückstoßen oder dich aus einem Griff losreißen. In den meisten vergleichenden Proben würfeln beide Seiten und addieren ihren eigenen Wert, und die höhere Summe gewinnt. In anderen würfelst nur du, gegen eine feste Zahl oder eine, die dem eigenen Rettungswurf oder der eigenen Fertigkeit deines Gegners entnommen wird. Das Menü zeigt deine Gewinnchance, bevor du wählst.
 
-- Gewinnst du beim Packen, hältst du deinen Gegner fest, bis er sich losreißt oder du ausfällst. Verlierst du, passiert nichts.
+- Gewinnst du beim Packen, hältst du deinen Gegner fest, bis er sich losreißt oder du ausfällst. Verlierst du, passiert meist nichts.
+- In einem Regelsatz mit kritischen Erfolgen und Fehlschlägen kann eine vergleichende Probe bei einem kritischen Erfolg mehr bewirken. Ein kritischer Fehlschlag kann dich auch etwas kosten, zum Beispiel indem er dich zu Boden wirft.
 - Losreißen steht nur im Menü, solange dich etwas festhält, und nur gegen den, der dich festhält.
 - Ein Stoß bewegt jemanden nur auf einem Schlachtfeld und endet an Wänden und an jedem, der im Weg steht.
 
@@ -132,6 +133,8 @@ So nutzt du das Spielfeld:
 5. Drück <kbd>Esc</kbd>, um eine angefangene Auswahl abzubrechen und den Tastaturfokus zurück ins Menü zu bringen.
 
 Du kannst Bewegung vor und nach einer Aktion ausgeben. Das Menü kehrt mit dem Rest zurück, und das Panel zeigt ihn als **Movement** (Bewegung) in der Einheit des Regelsatzes.
+
+Manche Regelsätze berechnen für Gehen eine Aktion. Dein Zug beginnt dann ohne Bewegung, und jedes Feld nennt seine Kosten, etwa „1 Aktion“. Ein **Move** kann deine volle Bewegungsweite mehrfach kaufen, und das Protokoll sagt, wie viele Aktionen er verbraucht hat. Gekaufte Strecke, die du nicht genutzt hast, geht verloren, wenn du etwas anderes tust, das eine dieser Aktionen kostet. Nutze gekaufte Strecke also, bevor du angreifst, oder geh zuletzt.
 
 Ein Regelsatz kann mehr vom Schlachtfeld nutzen: Deckung in Abstufungen bis zur Dreivierteldeckung, höheres Gelände, das Angriffe und Stürze verändert, Kreaturen, die fliegen, schwimmen, klettern oder graben, **Hide** (verstecken) und **Search** (suchen) im Menü und eine Pause, die einen Gegner fragt, ob er zuschlagen will, wenn sich jemand von ihm löst. Welche davon ein Kampf nutzt, hängt vom Regelsatz ab. Ein Regelsatz kann einer Kreatur auch erlauben, sich durch einen kleineren Raum zu zwängen, auf einem Reittier zu reiten oder jemanden mitzuschleifen, den sie festhält. Fliegen über Hindernisse ist noch nicht umgesetzt: Eine fliegende Kreatur bewegt sich wie jede andere.
 

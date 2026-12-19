@@ -89,9 +89,10 @@ Um conjunto de regras que rola dados de símbolos narrativos, como um sistema no
 
 ## Disputas
 
-Um conjunto de regras pode permitir que qualquer um na luta inicie uma disputa: uma rolagem contra um oponente. Você pode agarrar alguém, derrubá-lo ou empurrá-lo para trás, ou se soltar de uma imobilização. Os dois lados rolam e somam o próprio número, o total mais alto vence, e o menu mostra a sua chance de vencer antes de você escolher.
+Um conjunto de regras pode permitir que qualquer um na luta inicie uma disputa: uma rolagem contra um oponente. Você pode agarrar alguém, derrubá-lo ou empurrá-lo para trás, ou se soltar de uma imobilização. Na maioria das disputas, os dois lados rolam e somam o próprio número, e o total mais alto vence. Em outras, só você rola, contra um número fixo ou um tirado da própria salvaguarda ou perícia do oponente. O menu mostra a sua chance de vencer antes de você escolher.
 
-- Vencer uma agarrada prende o oponente no lugar até ele se soltar ou você cair. Perder não faz nada.
+- Vencer uma agarrada prende o oponente no lugar até ele se soltar ou você cair. Perder geralmente não faz nada.
+- Num conjunto de regras com sucessos e falhas críticas, uma disputa pode fazer mais num sucesso crítico. Uma falha crítica também pode custar caro a você, por exemplo derrubando você.
 - Soltar-se só aparece no menu enquanto algo prende você, e só contra quem prende você.
 - Um empurrão só move alguém em um campo de batalha, e para em paredes e em quem estiver no caminho.
 
@@ -132,6 +133,8 @@ Como usar o tabuleiro:
 5. Pressione <kbd>Esc</kbd> para abandonar uma escolha incompleta e devolver o teclado ao menu.
 
 Você pode gastar movimento antes e depois de uma ação. O menu volta com o que resta, e o painel mostra isso como **Movement** (movimento), na unidade do conjunto de regras.
+
+Alguns conjuntos de regras cobram uma ação por caminhar. Seu turno então começa sem movimento, e cada casa diz o que custa, como "1 action". Um **Move** pode comprar a sua velocidade inteira várias vezes, e o registro diz quantas ações gastou. A distância que você comprou e não usou se perde quando você faz outra coisa que custa uma dessas ações, então use a distância comprada antes de golpear, ou caminhe por último.
 
 Um conjunto de regras pode usar mais do campo de batalha: cobertura em graus até cobertura de três quartos, terreno mais alto que muda ataques e quedas, criaturas que voam, nadam, escalam ou escavam, **Hide** (esconder-se) e **Search** (procurar) no menu, e uma pausa que pergunta a um oponente se quer atacar quando alguém se afasta dele. Quais desses recursos uma luta usa depende do conjunto de regras. Um conjunto de regras também pode permitir que uma criatura se esprema por um espaço menor, cavalgue uma montaria ou arraste alguém que segura. Voar sobre obstáculos ainda não foi implementado: uma criatura voadora se move como qualquer outra.
 
