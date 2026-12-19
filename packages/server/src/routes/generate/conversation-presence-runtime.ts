@@ -433,7 +433,7 @@ export async function resolveConversationPresenceRuntime(args: {
   };
 }
 
-async function resolveConversationPromptCharacters(args: {
+export async function resolveConversationPromptCharacters(args: {
   characterIds: string[];
   chars: ConversationPresenceCharactersStore;
   schedules: Record<string, WeekSchedule>;

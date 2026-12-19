@@ -490,6 +490,68 @@ try {
   assert.equal(peek.statusCode, 200, peek.body);
   assert.match(peek.body, /\[influence: summary=[^]*\[note: text=/);
 
+  // Both previews say what time it is, as a reply's prompt does: the real clock, and the story's while a text from it
+  // is being answered (#11182). The dry run counts its unsaved message as a round.
+  const previewOf = async (chatId: string, userMessage: string) => {
+    prompts.length = 0;
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/generate/dryRun",
+      payload: { chatId, userMessage },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    return prompts.join("\n");
+  };
+  const peekPrompt = async (chatId: string) => {
+    const response = await app.inject({ method: "POST", url: `/api/chats/${chatId}/peek-prompt`, payload: {} });
+    assert.equal(response.statusCode, 200, response.body);
+    return response.body;
+  };
+  const times = (prompt: string) => ({
+    real: prompt.split("The current time and date:").length - 1,
+    story: prompt.split("The time now is the time in the roleplay").length - 1,
+  });
+  const clock = (await chats.create({
+    ...base,
+    name: "DM with Mia",
+    mode: "conversation",
+    characterIds: [mia.id],
+  }))!;
+  await chats.patchMetadata(clock.id, { dmOriginChatId: second.id, dmTargetCharacterId: mia.id });
+  await say(clock.id, "user", "hi");
+  assert.deepEqual(times(await previewOf(clock.id, "hey")), { real: 1, story: 0 });
+  assert.deepEqual(times(await peekPrompt(clock.id)), { real: 1, story: 0 });
+  await textFromStory(clock.id, mia.id);
+  for (let round = 1; round < 8; round++) {
+    await say(clock.id, "user", `line ${round}`);
+    await say(clock.id, "assistant", `answer ${round}`, mia.id);
+  }
+  const eighth = await previewOf(clock.id, "the eighth");
+  assert.deepEqual(times(eighth), { real: 0, story: 1 });
+  await say(clock.id, "user", "the eighth");
+  assert.deepEqual(times(await peekPrompt(clock.id)), { real: 0, story: 1 });
+  await say(clock.id, "assistant", "answer 8", mia.id);
+  assert.deepEqual(
+    times(await previewOf(clock.id, "the ninth")),
+    { real: 1, story: 0 },
+    "the unsaved message is round 9",
+  );
+
+  await say(clock.id, "user", "the ninth");
+
+  // A prompt that places the block itself has it once, there.
+  const placed = async (customSystemPrompt: string) => {
+    await chats.patchMetadata(clock.id, { customSystemPrompt });
+    return [await previewOf(clock.id, "hey"), await peekPrompt(clock.id)];
+  };
+  for (const prompt of await placed("Be brief. {{context}} END")) {
+    assert.deepEqual(times(prompt), { real: 1, story: 0 });
+    assert.match(prompt, /Be brief\.[^]*The current time and date:[^]*END/);
+    assert.doesNotMatch(prompt, /\{\{context/);
+  }
+  for (const prompt of await placed("Be brief. {{#if context}}NOW {{context}}{{/if}} END"))
+    assert.match(prompt, /Be brief\. NOW [^]*The current time and date:[^]*END/);
+
   // The DM chats don't read their own texts back as story events, and no other chat learns them here.
   const card = (await cards())[0]!;
   for (const chatId of [group.id, "another-chat"]) {
