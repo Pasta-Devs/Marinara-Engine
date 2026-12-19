@@ -90,6 +90,20 @@ Si tu es resté silencieux un moment, tu vois "You are muted! Remember to unmute
 
 Si tu quittes la Conversation pendant un appel, il se réduit en une fenêtre flottante avec le nom du chat, le temps écoulé et **End call**. Clique sur la fenêtre pour revenir. L'appel continue pendant que tu navigues.
 
+Pour la lecture en arrière-plan et les réglages du microphone ci-dessous, il te faut Calls 1.6.0 ou une version ultérieure.
+
+Marinara essaie de lire les réponses vocales même quand tu consultes un autre onglet. Si ton navigateur suspend la lecture, retourne dans l'onglet de l'appel et clique ou touche l'écran pour reprendre la lecture.
+
+### Réglages du microphone
+
+Clique sur le bouton du haut-parleur (**Character volume**). Tu trouveras les réglages sous **Microphone** (microphone).
+
+- Active **Push to talk** (appuyer pour parler). Pendant que tu parles, appuie sans relâcher sur le bouton du microphone ou sur la touche de raccourci. La touche par défaut est **V**. Tu peux choisir une autre lettre.
+- Active **Pause mic during replies** (couper le microphone pendant les réponses) pour que le microphone ne capte pas la voix du personnage. **Resume after** (reprendre après) te permet de régler le délai avant la reprise de l'écoute, de 0 à 2 secondes. Le délai par défaut est de 0,5 seconde.
+- Si tu utilises Local Whisper ou l'entrée audio native du fournisseur, active **Noise suppression** (réduction du bruit) pour atténuer les bruits de fond. Avec **End turn after silence** (terminer le tour après un silence), choisis combien de temps Marinara attend que tu reprennes la parole, de 1 à 10 secondes. Le délai par défaut est de 3 secondes.
+
+La reconnaissance vocale du navigateur gère ses propres délais. Pour la dictée du système, utilise les réglages du microphone de ton appareil.
+
 ### Soundboard
 
 La soundboard a quatre sons intégrés que tu ne peux pas supprimer : **Soft Chime**, **Tap**, **Sparkle** et **Pop**. Clique sur **Upload** pour ajouter les tiens (mp3, wav, ogg, webm ou m4a, jusqu'à 8 Mo chacun). Tu peux supprimer tes propres fichiers. Les personnages peuvent jouer un son avec la commande soundboard.

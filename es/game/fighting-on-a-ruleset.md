@@ -14,6 +14,8 @@ La pantalla es la propia del conjunto de reglas:
 
 Cada acción se escribe en la ficha de personaje en cuanto se produce. Cerrar la pestaña a mitad del combate no hace perder nada, y después se le indica al GM que las cifras ya están resueltas.
 
+Para consultar una acción sin ejecutarla, pasa el cursor sobre ella o usa <kbd>Tab</kbd> para enfocarla. En el teléfono, toca **Inspect action** (ver detalles de la acción) junto a ella. Verás la descripción y los posibles efectos que indica el conjunto de reglas. Pulsa <kbd>Esc</kbd> o toca fuera del recuadro para cerrar los detalles.
+
 ## Jugar tu turno
 
 1. Lee el registro y el panel para ver la ronda, el orden y tus presupuestos.

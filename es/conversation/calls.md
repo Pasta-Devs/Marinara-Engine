@@ -92,6 +92,20 @@ Si sigues silenciado un rato, ves "You are muted! Remember to unmute yourself fi
 
 Si sales de la Conversation durante una llamada, se reduce a una ventana flotante con el nombre del chat, el tiempo transcurrido y **End call**. Haz clic en la ventana flotante para volver. La llamada sigue mientras navegas.
 
+Para usar la reproducción en segundo plano y los controles del micrófono que se describen a continuación, necesitas Calls 1.6.0 o posterior.
+
+Marinara intenta reproducir las respuestas de voz aunque estés en otra pestaña. Si el navegador pausa la reproducción, vuelve a la pestaña de la llamada y haz clic o toca la pantalla para reanudarla.
+
+### Controles del micrófono
+
+Pulsa el botón del altavoz (**Character volume**). Encontrarás los controles en la sección **Microphone** (Micrófono).
+
+- Activa **Push to talk** (Pulsar para hablar) y mantén pulsado el botón del micrófono o la tecla de acceso directo mientras hablas. La tecla predeterminada es **V**. Puedes elegir otra letra.
+- Activa **Pause mic during replies** (Pausar el micrófono durante las respuestas) para que el micrófono no capte la voz del personaje. En **Resume after** (Reanudar después de) puedes elegir cuánto tiempo esperar antes de volver a escuchar, de 0 a 2 segundos. El valor predeterminado es de 0,5 segundos.
+- Si usas Local Whisper o la entrada de audio nativa del proveedor, activa **Noise suppression** (Supresión de ruido) para reducir el ruido de fondo. En **End turn after silence** (Terminar el turno tras un silencio) puedes elegir cuánto tiempo espera Marinara por si sigues hablando, de 1 a 10 segundos. El valor predeterminado es de 3 segundos.
+
+El reconocimiento de voz del navegador tiene sus propios tiempos de espera. Si usas el dictado del sistema, utiliza los controles del micrófono de tu dispositivo.
+
 ### Soundboard
 
 El soundboard tiene cuatro sonidos integrados que no puedes borrar: **Soft Chime**, **Tap**, **Sparkle** y **Pop**. Haz clic en **Upload** para añadir los tuyos (mp3, wav, ogg, webm o m4a, hasta 8 MB cada uno). Puedes borrar tus propias subidas. Los personajes pueden reproducir un sonido con el comando del soundboard.

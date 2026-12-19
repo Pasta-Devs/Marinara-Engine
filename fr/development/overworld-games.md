@@ -85,6 +85,20 @@ Les packs de tuiles contiennent la palette et chaque tuile (chaque type de terra
 
 Un pack n'a besoin que des tuiles qu'il change, et tout ce qu'il omet est dessiné simplement. Un pack qui nomme une tuile que Marinara ne dessine pas garde le reste et indique ce qu'il a laissé de côté.
 
+### Choisir les icônes de l'inventaire
+
+Les packs d'icônes changent les images en Game Mode. Tes objets et les règles restent les mêmes.
+
+1. Ouvre **Agents → Icon packs** (Agents → Packs d'icônes) et clique sur **Import an icon pack** (importer un pack d'icônes).
+2. Choisis le fichier JSON d'un pack de plateau qui contient `"environment": "icons"`. Vérifie les images, la version et le nombre d'icônes dans l'aperçu.
+3. Clique sur **Import pack** (importer le pack). Le pack apparaît dans la liste.
+4. Choisis un pack sous **Default for all campaigns** (valeur par défaut pour toutes les campagnes). L'option **Automatic** (automatique) sélectionne le premier pack par ordre alphabétique.
+5. Pour changer les icônes d'une seule partie, ouvre **Chat Settings → Icon packs** (Paramètres du chat → Packs d'icônes) dans cette partie. Choisis un pack, **Use default** (utiliser la valeur par défaut) ou **No icon pack** (aucun pack d'icônes).
+
+Dans **Agents → Icon packs**, clique sur le nom d'un pack pour revoir l'aperçu. Clique sur **Export** (exporter) pour exporter le pack ou sur **Remove** (retirer) pour supprimer toutes ses versions.
+
+Si aucune image ne correspond à un objet, tu vois la première lettre de son nom. Si tu vois **Missing pack**, importe de nouveau le pack manquant ou choisis-en un autre. Si la même version existe déjà avec d'autres images, donne au nouveau fichier un numéro de version plus élevé.
+
 ### La ville
 
 Dans une localité, choisis-la sur la carte du monde puis **Entrer** pour voir la ville. Elle est disposée à partir du monde : des rues et une place, les lieux que le monde ou l'histoire y placent (nommés sur leurs bâtiments), une grande salle dans un lieu plus important, des ateliers pour les métiers qui font la réputation du lieu, et des habitations. Les habitants sont là où l'heure les place : au travail le jour, sur la place au crépuscule, chez eux la nuit.

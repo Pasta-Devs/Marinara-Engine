@@ -1,6 +1,6 @@
 {
   "language": "ru",
-  "sourceCommit": "4845804a9b343ebea64663f901a3d15f2fd489fe",
+  "sourceCommit": "52eb6f1b0f60340ccd35daba9a489ca2dbd5e7b9",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -264,8 +264,8 @@
     },
     {
       "path": "conversation/calls.md",
-      "sha256": "2906e296f8b999a0b61ebb6f5d5750a9d1d4c0749bd9e585f507904297d56fff",
-      "bytes": 28564
+      "sha256": "7cd767e94f8e42eadbdec85613e69efc18461f57c312dc2ad56b32aede93d7a0",
+      "bytes": 30998
     },
     {
       "path": "conversation/emoji-stickers-gifs.md",
@@ -399,8 +399,8 @@
     },
     {
       "path": "development/overworld-games.md",
-      "sha256": "ea714d13ad8d46bb1b8d58757f1b4c4b2c08bf75c5146253e81db59e2476fa6a",
-      "bytes": 42067
+      "sha256": "04dd8c38be0a69ffa9cf5f76b6bb238ef036aaae54823bf9d98fcfede14c70a2",
+      "bytes": 44340
     },
     {
       "path": "development/personal-extensions.md",
@@ -499,8 +499,8 @@
     },
     {
       "path": "game/fighting-on-a-ruleset.md",
-      "sha256": "d60ac26523a31623d9375417e95d50e7970a8fe50a2d2987ab95af6458f000ca",
-      "bytes": 20329
+      "sha256": "712d5058e12a25c30a7c2440117946ca31fa009d981cc57d080fecd44f8b8876",
+      "bytes": 20978
     },
     {
       "path": "game/game-assets.md",
@@ -534,8 +534,8 @@
     },
     {
       "path": "game/party-and-npcs.md",
-      "sha256": "4f47d2e0a41b66907627aee0901c3b40e0625d17d57aed8de4a3f4aa3b9a0834",
-      "bytes": 34768
+      "sha256": "f489f3efcb269c6121cb7765761c4f3dde67e5718b9320f720a3fcdfabedbd2c",
+      "bytes": 36307
     },
     {
       "path": "game/rulesets.md",

@@ -14,6 +14,8 @@ Der Bildschirm gehört dem Regelsatz:
 
 Jede Aktion wird in den Charakterbogen geschrieben, sobald sie wirkt. Schließt du den Tab mitten im Kampf, geht nichts verloren, und der GM erfährt danach, dass die Zahlen feststehen.
 
+Um eine Aktion anzusehen, ohne sie auszuführen, beweg den Mauszeiger darüber oder setz den Fokus mit <kbd>Tab</kbd> darauf. Auf dem Handy tippst du daneben auf **Inspect action** (Aktion ansehen). Die Details zeigen die Beschreibung und die möglichen Effekte aus dem Regelsatz. Drück <kbd>Esc</kbd> oder tipp außerhalb der Details, um sie zu schließen.
+
 ## Deinen Zug machen
 
 1. Lies im Protokoll und im Panel die Runde, die Reihenfolge und deine Budgets ab.

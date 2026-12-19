@@ -92,6 +92,20 @@ Se você fica um tempo silenciado, aparece "You are muted! Remember to unmute yo
 
 Se você sai da Conversation durante uma chamada, ela encolhe em uma janela flutuante com o nome do chat, o tempo decorrido e **End call**. Clique na janela para voltar. A chamada continua enquanto você navega.
 
+Para usar a reprodução em segundo plano e os controles de microfone abaixo, você precisa do Calls 1.6.0 ou posterior.
+
+O Marinara tenta reproduzir as respostas de voz mesmo quando você está em outra aba. Se o navegador pausar a reprodução, volte à aba da chamada e clique ou toque na tela para continuar.
+
+### Controles do microfone
+
+Clique no botão do alto-falante (**Character volume**). Os controles ficam na seção **Microphone** (microfone).
+
+- Ative **Push to talk** (pressionar para falar) e segure o botão do microfone ou a tecla de atalho enquanto fala. A tecla padrão é **V**. Você pode escolher outra letra.
+- Ative **Pause mic during replies** (pausar o microfone durante as respostas) para evitar que o microfone capte a voz do personagem. Em **Resume after** (retomar após), escolha quanto tempo esperar até o microfone voltar a captar o som, de 0 a 2 segundos. O padrão é 0,5 segundo.
+- Se você usa o Local Whisper ou a entrada de áudio nativa do provedor, ative **Noise suppression** (supressão de ruído) para reduzir o ruído de fundo. Em **End turn after silence** (encerrar o turno após um período de silêncio), escolha quanto tempo o Marinara espera para ver se você continua falando, de 1 a 10 segundos. O padrão é 3 segundos.
+
+O reconhecimento de fala do navegador controla os próprios tempos de espera. Se você usa o ditado do sistema, use os controles do microfone do dispositivo.
+
 ### Soundboard
 
 O soundboard tem quatro sons embutidos que você não pode excluir: **Soft Chime**, **Tap**, **Sparkle** e **Pop**. Clique em **Upload** para adicionar os seus (mp3, wav, ogg, webm ou m4a, de até 8 MB cada). Você pode excluir os seus próprios envios. Os personagens podem tocar um som com o comando do soundboard.

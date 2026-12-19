@@ -166,9 +166,19 @@ Uma voz escolhida pertence ao modelo de voz em que foi escolhida. Se você escol
 Você escolhe quem conduz o jogo no assistente de configuração, na etapa **Party** (equipe), em **Game Master Mode** (modo de Game Master). O modo é definido quando você cria o jogo.
 
 - **Standalone GM** (padrão): Marinara monta um GM para você. O assistente o descreve como "A snarky narrator running the show". Você não precisa de um card de personagem.
-- **Character GM**: um dos seus próprios cards de personagem é o GM. O modelo interpreta esse personagem enquanto continua conduzindo o jogo. Escolha esta opção para ter uma voz de narrador específica.
+- **Character GM**: um dos seus próprios cards de personagem é o GM. O modelo interpreta esse personagem enquanto continua conduzindo o jogo. Escolha esta opção se quiser que esse personagem conte a história do jeito dele.
 
 Se este é o seu primeiro jogo, use **Standalone GM**.
+
+### Voz do GM
+
+Com a [conversão de texto em fala](../media/tts-setup.md) ativada, você pode escolher um narrador nos dois modos de GM. A voz vale para a narração automática e para **Play voice-over** (tocar a narração em voz) nesta campanha, inclusive nas próximas sessões. Os NPCs mantêm as próprias vozes.
+
+1. Na etapa **Party** da configuração, selecione **GM voice** (voz do GM). Em um jogo já criado, abra **Session → Journal → Timeline** (sessão → diário → linha do tempo) e selecione **GM voice**.
+2. Escolha uma voz na lista de vozes do narrador.
+3. Selecione **Preview** para ouvir a voz.
+
+Selecione **Use global narrator** (usar o narrador global) para voltar às suas configurações de voz. Se você mudar a fonte de voz do narrador, o jogo usará o narrador global até você voltar à fonte anterior ou escolher outra voz.
 
 ## Referência: inventário com conjunto de regras
 

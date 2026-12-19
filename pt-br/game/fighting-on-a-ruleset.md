@@ -14,6 +14,8 @@ A tela é a do próprio conjunto de regras:
 
 Cada ação é gravada na ficha de personagem assim que acontece. Fechar a aba no meio da luta não perde nada, e o GM é avisado depois de que os números estão resolvidos.
 
+Para consultar uma ação sem executá-la, passe o ponteiro do mouse sobre ela ou use a tecla <kbd>Tab</kbd> para colocar o foco nela. No celular, toque em **Inspect action** (ver detalhes da ação) ao lado dela. Você verá a descrição e os possíveis efeitos previstos no conjunto de regras. Pressione <kbd>Esc</kbd> ou toque fora do quadro para fechar os detalhes.
+
 ## Jogar o seu turno
 
 1. Leia o registro e o painel para ver a rodada, a ordem e os seus orçamentos.

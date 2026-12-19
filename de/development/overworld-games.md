@@ -85,6 +85,20 @@ Tile-Packs enthalten die Farbpalette und jedes Tile als Reihen von Pixeln: jede 
 
 Ein Pack braucht nur die Tiles, die es ändert, und alles, was es weglässt, wird schlicht gezeichnet. Nennt ein Pack ein Tile, das Marinara nicht zeichnet, behält es den Rest und sagt, was es weggelassen hat.
 
+### Inventarsymbole auswählen
+
+Mit einem Symbolpaket änderst du die Bilder im Game Mode. Deine Gegenstände und die Spielregeln bleiben gleich.
+
+1. Öffne **Agents → Icon packs** (Agenten → Symbolpakete) und klicke auf **Import an icon pack** (Symbolpaket importieren).
+2. Wähle die JSON-Datei eines Spielfeldpakets mit `"environment": "icons"`. Prüfe in der Vorschau die Bilder, die Version und die Anzahl der Symbole.
+3. Klicke auf **Import pack** (Paket importieren). Das Paket erscheint in der Liste.
+4. Wähle unter **Default for all campaigns** (Standard für alle Kampagnen) ein Paket. Mit **Automatic** (Automatisch) verwendest du das alphabetisch erste Paket.
+5. Um nur eine Kampagne zu ändern, öffne darin **Chat Settings → Icon packs** (Chat-Einstellungen → Symbolpakete). Wähle ein Paket, **Use default** (Standard verwenden) oder **No icon pack** (Kein Symbolpaket).
+
+Klicke unter **Agents → Icon packs** auf den Namen eines Pakets, um die Vorschau erneut zu öffnen. Mit **Export** (Exportieren) kannst du das Paket exportieren, mit **Remove** (Entfernen) alle Versionen löschen.
+
+Fehlt für einen Gegenstand das passende Bild, siehst du den Anfangsbuchstaben seines Namens. Wenn du **Missing pack** siehst, importiere das fehlende Paket erneut oder wähle ein anderes. Ist dieselbe Version schon mit anderen Bildern installiert, gib der neuen Datei eine höhere Versionsnummer.
+
 ### Die Stadt
 
 Ist die Party in einer Siedlung, wähl sie auf der Oberwelt aus und dann **Betreten**, um die Stadt zu sehen. Sie ist aus der Welt heraus angelegt: Straßen und ein Platz, die Orte, die die Welt oder die Geschichte darin hat (an ihren Gebäuden beschriftet), in einem größeren Ort eine Halle, Werkstätten für die Gewerbe, für die der Ort bekannt ist, und Wohnhäuser. Die Leute sind dort, wo die Stunde sie hinführt: tagsüber bei der Arbeit, in der Abenddämmerung auf dem Platz, nachts zu Hause.

@@ -85,6 +85,20 @@ Os pacotes de tiles guardam a paleta e cada tile (cada tipo de terreno, os assen
 
 Um pacote só precisa dos tiles que ele muda, e o que ficar de fora é desenhado de forma simples. Um pacote que cita um tile que Marinara não desenha mantém o resto e diz o que deixou de fora.
 
+### Escolher os ícones do inventário
+
+Os pacotes de ícones mudam as imagens no Game Mode. Seus itens e as regras continuam os mesmos.
+
+1. Abra **Agents → Icon packs** (Agentes → Pacotes de ícones) e clique em **Import an icon pack** (importar um pacote de ícones).
+2. Escolha um arquivo JSON de um pacote de tabuleiro que contenha `"environment": "icons"`. Confira as imagens, a versão e a quantidade de ícones na prévia.
+3. Clique em **Import pack** (importar pacote). O pacote aparece na lista.
+4. Escolha um pacote em **Default for all campaigns** (padrão para todas as campanhas). A opção **Automatic** (automático) seleciona o primeiro pacote em ordem alfabética.
+5. Para mudar os ícones de uma única partida, abra **Chat Settings → Icon packs** (Configurações do chat → Pacotes de ícones) nessa partida. Escolha um pacote, **Use default** (usar o padrão) ou **No icon pack** (sem pacote de ícones).
+
+Em **Agents → Icon packs**, clique no nome do pacote para abrir a prévia outra vez. Clique em **Export** (exportar) para exportar o pacote ou em **Remove** (remover) para remover todas as versões dele.
+
+Quando não há uma imagem correspondente a um item, você vê a primeira letra do nome dele. Se aparecer **Missing pack**, importe novamente o pacote que falta ou escolha outro. Se a mesma versão já existe com imagens diferentes, dê ao novo arquivo um número de versão maior.
+
 ### A cidade
 
 Em um assentamento, escolha-o no overworld e escolha **Entrar** para ver a cidade. Ela é disposta a partir do mundo: ruas e uma praça, os lugares que o mundo ou a história colocaram nela (com o nome nos prédios), um salão em um lugar maior, locais de trabalho dos ofícios pelos quais o lugar é conhecido e casas. As pessoas estão onde a hora as coloca: no trabalho de dia, na praça ao entardecer, em casa à noite.

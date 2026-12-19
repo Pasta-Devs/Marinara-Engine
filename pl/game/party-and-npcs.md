@@ -168,9 +168,19 @@ Wybrany głos należy do modelu głosowego, na którym go wybrano. Jeśli wybier
 To, kto prowadzi grę, wybierasz w kreatorze konfiguracji, w kroku **Party** (drużyna), w sekcji **Game Master Mode** (tryb mistrza gry). Tryb ustawia się przy tworzeniu gry.
 
 - **Standalone GM** (domyślnie): Marinara buduje mistrza gry za ciebie. Kreator opisuje go słowami "A snarky narrator running the show". Karta postaci nie jest potrzebna.
-- **Character GM**: mistrzem gry jest jedna z twoich własnych kart postaci. Model wciela się w tę postać i jednocześnie prowadzi grę. Wybierz tę opcję, gdy chcesz mieć konkretny głos narratora.
+- **Character GM**: mistrzem gry jest jedna z twoich własnych kart postaci. Model wciela się w tę postać i jednocześnie prowadzi grę. Wybierz tę opcję, jeśli chcesz, żeby ta postać opowiadała historię po swojemu.
 
 Przy pierwszej grze wybierz **Standalone GM**.
+
+### Głos mistrza gry
+
+Po włączeniu [syntezy mowy](../media/tts-setup.md) możesz wybrać narratora w obu trybach mistrza gry. Wybrany głos usłyszysz podczas automatycznej narracji i po wybraniu **Play voice-over** (Odtwórz narrację głosową) w tej kampanii, również w kolejnych sesjach. Postacie NPC zachowują własne głosy.
+
+1. W kreatorze gry na etapie **Party** wybierz **GM voice** (głos mistrza gry). W istniejącej grze otwórz **Session → Journal → Timeline** (Sesja → Dziennik → Oś czasu) i wybierz **GM voice**.
+2. Wybierz głos z listy głosów narratora.
+3. Żeby go posłuchać, wybierz **Preview**.
+
+Wybierz **Use global narrator** (użyj globalnego narratora), aby wrócić do ustawień głosu. Jeśli zmienisz źródło głosu narratora, gra będzie korzystać z globalnego narratora, dopóki nie wrócisz do poprzedniego źródła lub nie wybierzesz nowego głosu.
 
 ## Informacje: ekwipunek w grach z zestawem zasad
 
