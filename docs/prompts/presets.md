@@ -104,7 +104,7 @@ The preset supplies prompt text but no generation parameters, so its **Parameter
 The **Sections** tab is where you build the prompt. Sections are assembled from top to bottom.
 
 1. Click **Add Section**.
-2. Pick **Prompt Block** or a marker.
+2. Pick **Prompt Block**, a marker or an agent section. The list is grouped by what a section inserts, and the search box finds one by its name or description. **In preset** shows what the preset already has.
 
 A **Prompt Block** is text you write: system instructions, tone rules, anything you want in every prompt. A marker has no text of its own. Marinara fills it with live content from the chat when it sends the prompt.
 

@@ -11040,10 +11040,11 @@ test("roleplay quick preset editor uses chat settings spacing, surfaces, and saf
     await expect(drawer.locator("[data-preset-picker-trigger] svg")).toBeVisible();
 
     await quickEditor.getByRole("button", { name: "Add Section", exact: true }).click();
-    await expect(quickEditor.getByRole("button", { name: "ID Macro Cards", exact: true })).toBeVisible();
+    const addSection = page.getByRole("dialog", { name: "Add Section", exact: true });
+    await expect(addSection.locator('[data-pick-row][title="ID Macro Cards"]')).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(quickEditor.getByRole("button", { name: "ID Macro Cards", exact: true })).toBeHidden();
-    // The menu claims that Escape, so the unpinned Chat Settings window around it stays open: a fixed wait for a
+    await expect(addSection).toBeHidden();
+    // The picker claims that Escape, so the unpinned Chat Settings window around it stays open: a fixed wait for a
     // close that must not come.
     await page.waitForTimeout(50);
     await expect(drawer).toBeVisible();

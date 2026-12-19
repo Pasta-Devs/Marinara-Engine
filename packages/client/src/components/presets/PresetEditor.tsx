@@ -49,7 +49,6 @@ import {
   FileText,
   Settings2,
   Layers,
-  Sparkles,
   Plus,
   GripVertical,
   ChevronDown,
@@ -103,6 +102,7 @@ import { readBlobAsDataUrl } from "../../lib/read-file";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
 import { estimateEnabledStaticPresetTokens, estimatePresetSectionTokens } from "../../lib/preset-section-tokens";
 import { useRegexScripts } from "../../hooks/use-regex-scripts";
+import { AddSectionPicker, type AddSectionChoice } from "./AddSectionPicker";
 import { PresetVariablesEditor, reorderIdsByOffset, reorderIdsToGap } from "./PresetVariablesEditor";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
@@ -110,7 +110,6 @@ import { EditorMoreMenu, EditorSaveButton } from "../ui/EditorHeader";
 import { EditorSection, EditorShell } from "../ui/EditorShell";
 import { EditorRevertButton, EditorSaveFailedBanner, EditorSaveStatus } from "../ui/EditorSaveState";
 import { useEditorSaveState } from "../../hooks/use-editor-save-state";
-import { useDismiss } from "../../hooks/use-dismiss";
 import { GameStoryBoundariesFields } from "../game/GameStoryBoundariesFields";
 import { pickFiles } from "../../lib/pick-files";
 import { formatNumber } from "../../lib/format";
@@ -1407,8 +1406,6 @@ function SectionsTab({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
-  const [showAddMenu, setShowAddMenu] = useState(false);
-  const addMenuRef = useRef<HTMLDivElement>(null);
   const [showGroupsPanel, setShowGroupsPanel] = useState(false);
   const [draggingIdx, setDraggingIdx] = useState<number | null>(null);
   const [dragReady, setDragReady] = useState<number | null>(null); // index of section ready to drag (grip held)
@@ -1435,9 +1432,6 @@ function SectionsTab({
   useEffect(() => {
     setLorebookWarningDismissed(readStoredText(lorebookWarningDismissalKey(presetId)) === "true");
   }, [presetId]);
-
-  // Its Escape is claimed first, so the Chat Settings window or floating editor around it stays open.
-  useDismiss(addMenuRef, showAddMenu, () => setShowAddMenu(false));
 
   const dismissLorebookWarning = useCallback(() => {
     writeStoredText(lorebookWarningDismissalKey(presetId), "true");
@@ -1476,13 +1470,7 @@ function SectionsTab({
     });
   };
 
-  const handleAddSection = (opts?: {
-    isMarker?: boolean;
-    markerType?: MarkerType;
-    agentType?: string;
-    agentName?: string;
-  }) => {
-    setShowAddMenu(false);
+  const handleAddSection = (opts?: AddSectionChoice) => {
     if (opts?.agentType) {
       // Agent data marker — pre-fill content with macro
       onCreateSection.mutate({
@@ -1726,58 +1714,12 @@ function SectionsTab({
           side="right"
           buttonClassName={compact ? "p-1" : undefined}
         />
-        <div ref={addMenuRef} className="relative">
-          <button
-            onClick={() => setShowAddMenu(!showAddMenu)}
-            className="mari-editor-action mari-editor-action--primary inline-flex"
-          >
-            <Plus size="0.8125rem" /> {localizeUi("ui.presets.sectionstab.addSection")}
-          </button>
-          {showAddMenu && (
-            <div className="mari-editor-panel absolute left-0 top-full z-50 mt-1 max-h-80 w-56 overflow-y-auto p-1 shadow-xl">
-              <button
-                onClick={() => handleAddSection()}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-[var(--marinara-editor-text)] hover:bg-[var(--marinara-editor-control-bg-hover)]"
-              >
-                <MessageSquare size="0.8125rem" /> {localizeUi("ui.presets.sectionstab.promptBlock")}
-              </button>
-              <div className="my-1 border-t border-[var(--border)]" />
-              <p className="px-3 py-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-                {localizeUi("ui.presets.sectionstab.markers")}
-              </p>
-              {(Object.keys(MARKER_LABELS) as MarkerType[])
-                .filter((t) => t !== "agent_data" && t !== "recalled_messages")
-                .map((type) => (
-                  <button
-                    key={type}
-                    onClick={() => handleAddSection({ isMarker: true, markerType: type })}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-[var(--marinara-editor-text)] hover:bg-[var(--marinara-editor-control-bg-hover)]"
-                  >
-                    <Layers size="0.8125rem" className="mari-chrome-accent-icon mari-accent-animated" />{" "}
-                    {markerLabel(type)}
-                  </button>
-                ))}
-              {injectableAgents.length > 0 && (
-                <>
-                  <div className="my-1 border-t border-[var(--border)]" />
-                  <p className="px-3 py-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-                    {localizeUi("ui.presets.sectionstab.agentSections")}
-                  </p>
-                  {injectableAgents.map((agent) => (
-                    <button
-                      key={agent.id}
-                      onClick={() => handleAddSection({ agentType: agent.type, agentName: agent.name })}
-                      className="flex w-full items-center justify-start gap-2 rounded-lg px-3 py-2 text-left text-xs text-[var(--marinara-editor-text)] hover:bg-[var(--marinara-editor-control-bg-hover)]"
-                    >
-                      <Sparkles size="0.8125rem" className="mari-chrome-accent-icon mari-accent-animated" />{" "}
-                      {agent.name} {localizeUi("ui.presets.sectionstab.agent")}
-                    </button>
-                  ))}
-                </>
-              )}
-            </div>
-          )}
-        </div>
+        <AddSectionPicker
+          agents={injectableAgents}
+          placedMarkers={sections.flatMap((section: any) => readMarkerConfig(section.markerConfig) ?? [])}
+          markerLabel={markerLabel}
+          onAdd={handleAddSection}
+        />
         <button
           onClick={() => setShowGroupsPanel(!showGroupsPanel)}
           aria-expanded={showGroupsPanel}
