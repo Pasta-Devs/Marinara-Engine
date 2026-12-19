@@ -65,6 +65,7 @@ import {
   normalizeTacticalFormation,
   placeSpawns,
   readRulesetLive,
+  rulesetDiesAt,
   rulesetHitChances,
   rulesetSaveDifficultyShift,
   rulesetSaveFailChances,
@@ -3103,9 +3104,19 @@ function stancesOf(combatant: RulesetCombatant): DirectedRulesetCombatant["stanc
 function deathTrackOf(definition: RulesetDefinition, combatant: RulesetCombatant) {
   const dying = definition.combat?.dying;
   // Only the party rolls against death; an opponent at zero is out, sheet or no sheet.
-  if (dying?.kind !== "saves" || combatant.side !== "party" || !combatant.sheet) return undefined;
+  if (!dying || combatant.side !== "party" || !combatant.sheet) return undefined;
   const live = readRulesetLive(definition, combatant.sheet.build, combatant.sheet.live, combatant.sheet.items);
-  const value = (track: string) => live.tracks.find((entry) => entry.id === track)?.value ?? 0;
+  const value = (track: string | undefined) => live.tracks.find((entry) => entry.id === track)?.value ?? 0;
+  if (dying.kind === "value") {
+    const wounded = value(dying.wounded);
+    const doomed = value(dying.doomed);
+    return {
+      dying: value(dying.track),
+      diesAt: rulesetDiesAt(definition, combatant),
+      ...(wounded > 0 ? { wounded } : {}),
+      ...(doomed > 0 ? { doomed } : {}),
+    };
+  }
   // The member's own top, since a plain track's maximum may be a value their sheet works out.
   const max = (track: string) => live.tracks.find((entry) => entry.id === track)?.max ?? 0;
   return {

@@ -72,6 +72,21 @@ export function rulesetCombatRecapLines(definition: RulesetDefinition, summary: 
     : "track" in health
       ? (definition.sheet.live.tracks.find((track) => track.id === health.track)?.label ?? health.track)
       : (definition.sheet.live.pools.find((pool) => pool.id === health.pool)?.label ?? health.pool);
+  const trackLabel = (id: string | undefined) =>
+    (definition.sheet.live.tracks.find((track) => track.id === id)?.label ?? id ?? "").toLocaleLowerCase();
+  const dyingRule = combat?.dying?.kind === "value" ? combat.dying : undefined;
+  /** "dying 2 of 4, wounded 1": each of the three where it is above 0, in the ruleset's own words. */
+  const dyingNumbers = (member: RulesetEncounterSummary["party"][number]) => {
+    const at = member.dyingValue;
+    if (!dyingRule || !at || member.dead) return "";
+    return [
+      at.dying > 0 ? `${trackLabel(dyingRule.track)} ${at.dying} of ${Math.max(at.diesAt, at.dying)}` : "",
+      at.wounded ? `${trackLabel(dyingRule.wounded)} ${at.wounded}` : "",
+      at.doomed ? `${trackLabel(dyingRule.doomed)} ${at.doomed}` : "",
+    ]
+      .filter(Boolean)
+      .join(", ");
+  };
   const conditionLabel = new Map(definition.sheet.live.conditions.map((entry) => [entry.id, entry.label]));
   /** Some of a member's conditions by name, each with the number it is at where it holds one (1.860). */
   const said = (member: RulesetEncounterSummary["party"][number], conditions: string[]) =>
@@ -87,9 +102,12 @@ export function rulesetCombatRecapLines(definition: RulesetDefinition, summary: 
   const members = summary.party.filter((member) => !member.called);
   const called = summary.party.filter((member) => member.called && member.health > 0 && !member.left);
   const party = members.map((member) => {
+    // Dying kept as a number says how far in the word "dying" would only say that they are.
+    const numbers = dyingNumbers(member);
     const notes = [
       member.left ? "left the fight" : "",
-      standing(member),
+      numbers && standing(member) === "dying" ? "" : standing(member),
+      numbers,
       member.temp > 0 ? `${member.temp} temporary` : "",
       said(member, member.conditions),
     ].filter(Boolean);

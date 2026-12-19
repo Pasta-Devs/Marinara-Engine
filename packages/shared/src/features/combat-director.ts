@@ -250,8 +250,12 @@ export interface DirectedRulesetCombatant {
   /** A party member's hands: what they hold, what they carry that could go in them, and
    *  what each weapon shoots first. Absent for one with no weapon among their items. */
   hands?: RulesetInHand;
-  /** The two counts of the ruleset's dying rule, for a member the fight is still rolling for. */
-  deathTrack?: { successes: number; failures: number; successesMax: number; failuresMax: number };
+  /** What the ruleset's dying rule counts, for a member the fight is still rolling for: the two counts of
+   *  rolls, or dying as one number with the limit that kills (less doomed), and wounded and doomed
+   *  where they are above 0. */
+  deathTrack?:
+    | { successes: number; failures: number; successesMax: number; failuresMax: number }
+    | { dying: number; diesAt: number; wounded?: number; doomed?: number };
   /** The points it buys its legendary actions with between turns, as they stand. */
   legendary?: { points: number; max: number };
   /** What this combatant is holding together, when the ruleset has concentration. */

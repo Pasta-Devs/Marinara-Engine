@@ -18,6 +18,7 @@ import {
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { RulesetSpendToggle } from "./RulesetSpendToggle";
+import { RulesetDyingValue } from "./RulesetDyingValue";
 import { ArtIcon } from "./ArtIcon";
 import { rulesetEffectPhrase } from "./RulesetItemPicker";
 import { rulesetCombatNames, type RulesetCombatNames } from "../../lib/ruleset-combat-log";
@@ -377,7 +378,9 @@ function RulesetCombatantDetail({
     !(combatant.saveModifiers?.length ?? 0);
   const dyingRule = definition.combat?.dying;
   const dyingSaves = dyingRule?.kind === "saves" ? dyingRule : undefined;
-  const track = combatant.dying ? combatant.deathTrack : undefined;
+  const deathTrack = combatant.deathTrack;
+  const track = combatant.dying && deathTrack && "successes" in deathTrack ? deathTrack : undefined;
+  const dyingValue = deathTrack && "dying" in deathTrack ? deathTrack : undefined;
   return (
     <div
       data-combatant-detail={combatant.id}
@@ -399,6 +402,7 @@ function RulesetCombatantDetail({
           {profile && <span className={CHIP}>{profile}</span>}
         </div>
       )}
+      {dyingValue && <RulesetDyingValue track={dyingValue} names={names} t={t} />}
       {track && (
         <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1">
           {(
@@ -459,7 +463,9 @@ function RulesetCombatantDetail({
             .join(", ")}
         </p>
       ) : null}
-      {empty && !combatant.carrying?.length && <p className="m-0">{t("game.combat.ruleset.screen.nothingSpecial")}</p>}
+      {empty && !combatant.carrying?.length && !(dyingValue?.dying || dyingValue?.wounded || dyingValue?.doomed) && (
+        <p className="m-0">{t("game.combat.ruleset.screen.nothingSpecial")}</p>
+      )}
     </div>
   );
 }

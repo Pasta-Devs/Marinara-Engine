@@ -21,6 +21,7 @@ import { rulesetEffectPhrase } from "./RulesetItemPicker";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { rulesetKindLine } from "./RulesetTurnOrder";
+import { RulesetDyingValue } from "./RulesetDyingValue";
 import { useRulesetLineNarration } from "../../lib/ruleset-combat-narration";
 import { SM_UP_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 
@@ -256,7 +257,15 @@ export function RulesetCombatStatus({
                         {line}
                       </span>
                     ))}
-                  {deathTrack && (
+                  {deathTrack && "dying" in deathTrack && (
+                    <RulesetDyingValue
+                      track={deathTrack}
+                      names={names}
+                      t={t}
+                      className="mt-0.5 text-[0.65rem] text-[var(--muted-foreground)]"
+                    />
+                  )}
+                  {deathTrack && "successes" in deathTrack && (
                     <span className="mt-0.5 block text-[0.65rem] tabular-nums text-[var(--muted-foreground)]">
                       {t("game.combat.ruleset.status.deathTrack", {
                         successes: names.track(dyingSaves?.successes ?? ""),

@@ -21383,6 +21383,26 @@ export function rulesetEncounterOutcome(state: RulesetEncounterState): RulesetEn
   return "ongoing";
 }
 
+/** Where somebody stands on a dying rule kept as a value, for the recap: nothing for a ruleset that
+ *  keeps it as rolls, and nothing for the dead. */
+function dyingValueSummary(
+  definition: RulesetDefinition,
+  combatant: RulesetCombatant,
+): { dyingValue?: NonNullable<RulesetEncounterSummary["party"][number]["dyingValue"]> } {
+  const dying = rulesetDyingValue(definition);
+  if (!dying || combatant.defeated || !combatant.sheet) return {};
+  const wounded = rulesetTrackValue(definition, combatant, dying.wounded);
+  const doomed = rulesetTrackValue(definition, combatant, dying.doomed);
+  return {
+    dyingValue: {
+      dying: rulesetTrackValue(definition, combatant, dying.track),
+      diesAt: rulesetDiesAt(definition, combatant),
+      ...(wounded > 0 ? { wounded } : {}),
+      ...(doomed > 0 ? { doomed } : {}),
+    },
+  };
+}
+
 /** The fight as it stands, in the ruleset's own numbers. */
 export function rulesetEncounterSummary(
   definition: RulesetDefinition,
@@ -21418,6 +21438,7 @@ export function rulesetEncounterSummary(
           dying: combatant.dying,
           stable: combatant.stable,
           ...(combatant.defeated ? { dead: true as const } : {}),
+          ...dyingValueSummary(definition, combatant),
           conditions,
           ...(Object.keys(points).length ? { conditionPoints: points } : {}),
           ...(combatant.away?.left ? { left: true as const } : {}),

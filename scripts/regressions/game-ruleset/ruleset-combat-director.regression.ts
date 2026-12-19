@@ -54,6 +54,7 @@ import {
 import {
   commandRulesetCombatDirector,
   createRulesetFight,
+  pickRulesetChoice,
   directedRulesetView,
   rankRulesetChoices,
   rulesetClosingMove,
@@ -882,6 +883,142 @@ for (const setup of [
   }
   assert.ok(blows > 50, `${blows} blows from opponents were looked at`);
   assert.equal(widest, 2, "an ability that may take three people took both members of a party of two");
+}
+
+// ── Dying kept as a value: what the screen is told, and who the Engine's own players go for ──
+{
+  const valueFive = parsedOrThrow(
+    variant(fiveEText, (doc) => {
+      doc.sheet.live.tracks.push(
+        { id: "dying", label: "Dying", min: 0, max: 5 },
+        { id: "wounded", label: "Wounded", min: 0, max: 3 },
+        { id: "doomed", label: "Doomed", min: 0, max: 3 },
+      );
+      doc.combat.dying = {
+        kind: "value",
+        track: "dying",
+        wounded: "wounded",
+        doomed: "doomed",
+        diesAt: 4,
+        down: { normal: 1, critical: 2 },
+        recovery: { dice: { count: 1, sides: 20 }, dc: 10 },
+        damageWhileDown: { normal: 1, critical: 2 },
+        condition: "unconscious",
+        movesInitiative: true,
+      };
+    }),
+    "the 5e text with dying kept as a value",
+  );
+  const downAtStart = { brenna: { pools: { hp: { value: 0 } }, tracks: { wounded: 1 } } };
+  const open = (seed: number, live: RulesetLiveStates = downAtStart, definition = valueFive, positioned = false) => {
+    const state = started({
+      positioned,
+      definition: definition,
+      cards: fiveECards,
+      partyCatalogs: spellCatalogs,
+      party: fiveEParty,
+      enemies: [{ id: "a", name: "Thorn Lurker" }],
+      seed,
+      live,
+    });
+    for (const member of fiveEParty) {
+      commandRulesetCombatDirector(definition, state, { type: "control", unitId: member.id, controller: "ai" });
+    }
+    return state;
+  };
+
+  // What the fight screen is told: the number, the limit, and wounded and doomed above 0.
+  {
+    const state = open(1, { brenna: { tracks: { dying: 2, wounded: 1 } }, corwin: { tracks: { doomed: 1 } } });
+    const told = view(valueFive, state).combatants;
+    assert.deepEqual(told.find((one) => one.id === "brenna")!.deathTrack, { dying: 2, diesAt: 4, wounded: 1 });
+    assert.deepEqual(
+      told.find((one) => one.id === "corwin")!.deathTrack,
+      { dying: 0, diesAt: 3, doomed: 1 },
+      "doomed brings the limit down, and wounded is left out at 0",
+    );
+    assert.equal(told.find((one) => one.id === "a")!.deathTrack, undefined, "an opponent has none");
+    const five = view(
+      fiveE,
+      started({
+        definition: fiveE,
+        cards: fiveECards,
+        partyCatalogs: spellCatalogs,
+        party: fiveEParty,
+        enemies: [{ id: "a", name: "Thorn Lurker" }],
+        seed: 1,
+      }),
+    );
+    assert.deepEqual(five.combatants.find((one) => one.id === "brenna")!.deathTrack, {
+      successes: 0,
+      failures: 0,
+      successesMax: 3,
+      failuresMax: 3,
+    });
+  }
+
+  // A companion who can mend heals the one who is down before anything else.
+  for (const definition of [fiveE, valueFive]) {
+    let healed = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const state = open(seed, { brenna: { pools: { hp: { value: 0 } } } }, definition);
+      assert.ok(rulesetCombatant(state.rulesetFight!.encounter, "brenna")!.dying, "she starts down and dying");
+      for (let turn = 0; turn < 12 && !state.outcome; turn++) {
+        const encounter = state.rulesetFight!.encounter;
+        const seen = state.rulesetFight!.eventSeq;
+        const actor = encounter.order[encounter.turn];
+        // Only where she is still lying there as his turn comes: a check of hers may have ended it.
+        const lying = rulesetCombatant(encounter, "brenna")!.down && !rulesetCombatant(encounter, "brenna")!.defeated;
+        assert.ok(commandRulesetCombatDirector(definition, state, { type: "continue" }).ok);
+        if (actor !== "corwin") continue;
+        if (!lying) break;
+        const fresh = state.rulesetFight!.events.filter((entry) => entry.seq > seen).map((entry) => entry.event);
+        const first = fresh.find(
+          (event) => event.type === "heal" || event.type === "attack" || event.type === "damage",
+        );
+        assert.equal(first?.type, "heal", `seed ${seed}: Corwin's first act was ${first?.type}`);
+        assert.equal(first.type === "heal" && first.targetId, "brenna");
+        healed++;
+        break;
+      }
+    }
+    assert.ok(healed >= 6, `${healed} of 12 fights reached Corwin's turn with Brenna down`);
+  }
+
+  // Opponents leave the fallen alone, unless they are cruel and the game allows it.
+  for (const definition of [fiveE, valueFive]) {
+    const target = (cruel: boolean) => {
+      const state = open(1, { brenna: { pools: { hp: { value: 0 } } } }, definition, true);
+      // Brenna lies beside it, and Corwin stands just as near.
+      const board = state.rulesetFight!.encounter;
+      const at = rulesetCombatant(board, "a")!;
+      const next = rulesetCombatant(board, "brenna")!;
+      next.x = at.x! + 1;
+      next.y = at.y!;
+      const other = rulesetCombatant(board, "corwin")!;
+      other.x = at.x!;
+      other.y = at.y! + 1;
+      if (cruel) {
+        state.cruel = true;
+        unitOf(state, "a").aiHints = { temperament: "cruel" };
+      }
+      syncRulesetCombatants(definition, state);
+      const encounter = state.rulesetFight!.encounter;
+      assert.ok(rulesetCombatant(encounter, "brenna")!.down, "she starts down");
+      return {
+        picked: pickRulesetChoice(definition, state, encounter, "a")?.choice.targetIds[0],
+        considered: rankRulesetChoices(definition, state, encounter, "a", 200).flatMap(
+          (ranked) => ranked.candidate.action.choice.targetIds,
+        ),
+      };
+    };
+    assert.equal(target(false).picked, "corwin", "an opponent goes for somebody standing");
+    assert.ok(!target(false).considered.includes("brenna"), "and does not so much as weigh the one lying there");
+    assert.ok(
+      target(true).considered.includes("brenna"),
+      `${definition.name}: a cruel one, where the game allows it, weighs finishing her`,
+    );
+  }
 }
 
 // ── Whatever its temperament, an opponent that can strike does not stand there dodging ──
