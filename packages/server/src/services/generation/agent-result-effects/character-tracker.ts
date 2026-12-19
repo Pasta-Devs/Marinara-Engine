@@ -29,13 +29,12 @@ import {
   preserveTrackerCharacterUiFields,
   resolveTrackerGroupUpdate,
 } from "../../../routes/generate/generate-route-utils.js";
-import { DATA_DIR } from "../../../utils/data-dir.js";
-import { dataPath } from "../../../platform/data-layout.js";
-import { pathExists } from "../../../platform/files.js";
 import { newId } from "../../../utils/id-generator.js";
 import { addNpcEntry } from "../../game/journal.service.js";
-import { npcAvatarSlug, sanitizeGameNpcAvatarUrls } from "../../game/npc-avatar-utils.js";
+import { sanitizeGameNpcAvatarUrls } from "../../game/npc-avatar-utils.js";
+import { storedTrackerPortrait, trackerPortraitPickedSince } from "../../game/tracker-npc-portraits.js";
 import { createAgentsStorage } from "../../storage/agents.storage.js";
+import { parseChatMetadata } from "../../chats/chat-records.js";
 import { updateJournal } from "../game-journal-runtime.js";
 import { applyTrackerWardrobeChanges } from "./tracker-wardrobe.js";
 import type { AgentResultEffectDeps, AgentResultEffectOrigin, CharacterTrackerTarget } from "./types.js";
@@ -283,7 +282,10 @@ async function applyPresentCharacters(
     const lockedPatch = applyTrackerFieldLocksToGameStatePatch({ presentCharacters: characters }, lockState);
     characters = Array.isArray(lockedPatch.presentCharacters) ? lockedPatch.presentCharacters : characters;
 
-    if (steps.fillAvatars) fillAvatars(characters, cardCharacterIds, deps);
+    // Read now, not when the run started: a picture can be picked while the agent answers.
+    const readPicks = async () =>
+      parseChatMetadata((await deps.chats.getById(deps.chatId))?.metadata).trackerNpcPortraits;
+    if (steps.fillAvatars) fillAvatars(characters, cardCharacterIds, deps, await readPicks());
 
     deps.signal?.throwIfAborted();
     // Refresh before saving so concurrent scene-portrait changes, framing edits, and lock renames survive.
@@ -303,6 +305,18 @@ async function applyPresentCharacters(
             }).previousCharacters
           : liveStored.characters;
       mergeLiveTrackerPortraitChanges(characters, previousCharacters, liveCharacters);
+    }
+    // Last, since a pick on another message is not on this row and may be newer than the one that is.
+    if (steps.fillAvatars && target.npcPortraitsAtStart) {
+      const picks = await readPicks();
+      deps.signal?.throwIfAborted();
+      for (const character of characters) {
+        if (isManualTrackerCharacterId(character.characterId)) continue;
+        if (cardCharacterIds.has(String(character.characterId))) continue;
+        const name = (character.name as string) ?? "";
+        const picked = trackerPortraitPickedSince(deps.chatId, name, target.npcPortraitsAtStart, picks);
+        if (picked) character.avatarPath = picked;
+      }
     }
     let movedKeys: { fieldLocks: Record<string, boolean>; hiddenTrackerFields: Record<string, boolean> } | undefined;
     if (handover.renamedLockPrefixes.length > 0) {
@@ -372,7 +386,12 @@ function readStoredCharacters(raw: unknown): {
  * Avatar for each non-card character: active chat card by name, then a stored NPC portrait (never the wider library).
  * An inactive card's row already has its picture; a row only sharing that name belongs to an active card's cast.
  */
-function fillAvatars(characters: TrackedCharacter[], cardCharacterIds: Set<string>, deps: AgentResultEffectDeps): void {
+function fillAvatars(
+  characters: TrackedCharacter[],
+  cardCharacterIds: Set<string>,
+  deps: AgentResultEffectDeps,
+  picks: unknown,
+): void {
   const target = deps.trackers.characters;
   const storedNpcAvatarByName = new Map<string, string>();
   for (const npc of sanitizeGameNpcAvatarUrls(target.gameNpcs)) {
@@ -391,15 +410,13 @@ function fillAvatars(characters: TrackedCharacter[], cardCharacterIds: Set<strin
       character.avatarPath = matched.avatarPath;
       continue;
     }
-    const storedNpcAvatar = storedNpcAvatarByName.get(normalizeTextForMatch(name));
-    if (storedNpcAvatar) {
-      character.avatarPath = storedNpcAvatar;
-      continue;
-    }
-    const safeName = npcAvatarSlug(name);
-    if (safeName && pathExists(dataPath(DATA_DIR, "npcAvatars", deps.chatId, `${safeName}.png`))) {
-      character.avatarPath = `/api/avatars/npc/${deps.chatId}/${safeName}.png`;
-    }
+    const stored = storedTrackerPortrait(
+      deps.chatId,
+      name,
+      picks,
+      storedNpcAvatarByName.get(normalizeTextForMatch(name)),
+    );
+    if (stored) character.avatarPath = stored;
   }
 }
 

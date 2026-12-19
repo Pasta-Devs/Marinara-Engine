@@ -983,6 +983,8 @@ export interface ChatMetadata {
   gameWidgetState?: import("./game.js").HudWidget[];
   /** Tracked NPCs with reputation */
   gameNpcs?: import("./game.js").GameNpc[];
+  /** Latest Character Tracker portrait picked per normalized NPC name in this chat, and when (epoch ms). */
+  trackerNpcPortraits?: Record<string, { file: string; pickedAt: number }>;
   /** Current-session turn number when the last rare generated scene illustration was created. */
   gameLastIllustrationTurn?: number;
   /** Session number where the last rare generated scene illustration was created. */
