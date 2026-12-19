@@ -387,16 +387,16 @@ try {
     assert.equal((await lastPick()).file, fileOf(latest), "a picture that is not this NPC's is ignored");
 
     // Picks are ordered by when their files were written, so no two uploads may share that time, however coarse the
-    // disk's clock is: this one moves every 100 ms.
+    // disk's clock is: this one moves every 10 ms.
     const realStat = fs.statSync;
     fs.statSync = ((...args: Parameters<typeof realStat>) => {
       const stats = realStat(...args);
-      if (stats) stats.mtimeMs = Math.floor(Number(stats.mtimeMs) / 100) * 100;
+      if (stats) stats.mtimeMs = Math.floor(Number(stats.mtimeMs) / 10) * 10;
       return stats;
     }) as typeof realStat;
     syncBuiltinESMExports();
     try {
-      const burst = await Promise.all(Array.from({ length: 4 }, () => upload()));
+      const burst = await Promise.all(Array.from({ length: 40 }, () => upload()));
       const writtenAt = burst.map(
         (path) => fs.statSync(join(store.dir, "avatars", "npc", chat.id, fileOf(path)!)).mtimeMs,
       );
