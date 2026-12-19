@@ -1,6 +1,6 @@
 # Łączenie czatu Conversation z czatem Roleplay lub Game
 
-Połącz czat w trybie Conversation z czatem w trybie Roleplay lub Game, żeby oba dzieliły wspólny kontekst. W przypadku Roleplay sam wybierasz, czym jest czat Conversation: miejscem do rozmowy o fabule z zewnątrz, poza fabułą (OOC, czyli out-of-character), albo twoimi wiadomościami tekstowymi z postaciami, już wewnątrz fabuły.
+Połącz czat w trybie Conversation z czatem w trybie Roleplay lub Game, żeby oba dzieliły wspólny kontekst. W przypadku Roleplay wybierasz, czym jest czat Conversation: miejscem do rozmów o opowieści poza fabułą (OOC, czyli out-of-character) albo twoimi wiadomościami tekstowymi z postaciami wewnątrz fabuły.
 
 Sekcja **Connected Chats** (połączone czaty) w panelu **Chat Settings** (ustawienia czatu) zawiera dwie różne funkcje. Połączenie **Connected Chats** łączy czaty jeden do jednego i tworzysz je ręcznie. **Cross-Chat Awareness** (świadomość innych czatów) to przełącznik, który działa samoczynnie i pozwala postaci pamiętać jej pozostałe czaty Conversation.
 
@@ -34,24 +34,24 @@ Otwórz **Chat Settings → Connected Chats** i kliknij przycisk rozłączenia (
 
 ## Poza fabułą albo część fabuły
 
-Pod połączonym czatem sekcja **Connected Chats** pyta, czym jest czat Conversation (**The Conversation is**, czyli czym jest Conversation). Wybór jest taki sam w ustawieniach obu czatów, więc możesz go zmienić w każdym z nich:
+Pod połączonym czatem sekcja **Connected Chats** pokazuje opcję **The Conversation is** (czat Conversation jest). Wybór jest taki sam w ustawieniach obu czatów, więc możesz go zmienić w każdym z nich:
 
-- **Out of character** (poza fabułą): rozmawiasz o fabule z zewnątrz. Fabuła i czat Conversation pozostają rozdzielone: to, co tam piszesz, nie jest częścią fabuły, a wiadomości między tobą a postacią trafiają na czaty prywatne. Nowe połączenie zaczyna się w ten sposób.
+- **Out of character** (poza fabułą): rozmawiasz o fabule z zewnątrz. Fabuła i czat Conversation pozostają rozdzielone: to, co tam piszesz, nie jest częścią fabuły, a wiadomości między tobą a postacią trafiają do czatów prywatnych. Nowe połączenie zaczyna się w ten sposób.
 - **Part of the story** (część fabuły): ty i postacie piszecie do siebie wiadomości tekstowe w czacie Conversation, wewnątrz fabuły. Zobacz [Gdy połączenie jest częścią fabuły](#when-the-link-is-part-of-the-story).
 
-Możesz przełączyć w dowolnej chwili. To, co zostało powiedziane, gdy czat Conversation był poza fabułą, po przełączeniu nadal zostaje poza fabułą.
+Możesz to zmienić w dowolnej chwili. To, co zostało powiedziane, gdy czat Conversation był poza fabułą, po zmianie nadal pozostaje poza nią.
 
 Niektóre połączenia zaczynają się inaczej albo nie dają wyboru:
 
-- Połączenie czatu prywatnego z Roleplay, który go otworzył, zostawia go częścią fabuły, bo już nią był.
-- Połączenia sprzed tego wyboru działają dalej jak dotąd: jako część fabuły, jeśli było włączone **Follow roleplay time** (podążanie za czasem Roleplay) albo **Allow character DMs**, w przeciwnym razie poza fabułą. Jeśli takie połączenie jest teraz poza fabułą, wiadomości z fabuły już do niego nie trafiają.
+- Czat prywatny połączony z Roleplay, z którego go otwarto, pozostaje częścią fabuły, bo już nią był.
+- Połączenia sprzed wprowadzenia tego wyboru działają dalej jak dotąd: jako część fabuły, jeśli było włączone **Follow roleplay time** (podążanie za czasem Roleplay) albo **Allow character DMs**, w przeciwnym razie poza fabułą. Jeśli takie połączenie jest teraz poza fabułą, wiadomości z fabuły już do niego nie trafiają.
 - Połączenie z Game nie daje wyboru, podobnie jak trwająca scena.
 
 <a id="count-the-roleplay-as-time-together"></a>
 
 ## Liczenie Roleplay jako wspólnego czasu
 
-**Roleplay counts as time together** (Roleplay liczy się jako wspólny czas) to przełącznik w sekcji **Connected Chats** czatu Conversation połączonego z czatem Roleplay. Przy Game nazywa się **Game counts as time together** (Game liczy się jako wspólny czas). Pokazuje go też czat prywatny, który otworzył Roleplay, i wtedy liczy ten Roleplay. Jest domyślnie wyłączony, a wcześniej nazywał się **Follow roleplay time**.
+**Roleplay counts as time together** (Roleplay liczy się jako wspólny czas) to przełącznik w sekcji **Connected Chats** czatu Conversation połączonego z czatem Roleplay. Przy Game nazywa się **Game counts as time together** (Game liczy się jako wspólny czas). Pokazuje go też czat prywatny otwarty z Roleplay, i wtedy liczy się czas z tego Roleplay. Jest domyślnie wyłączony, a wcześniej nazywał się **Follow roleplay time**.
 
 Gdy jest włączony, twój czas z postaciami w połączonym czacie liczy się w czacie Conversation jako czas z nimi:
 
@@ -65,7 +65,7 @@ Działa tak samo, niezależnie od tego, czy czat Conversation jest poza fabułą
 
 ## Gdy połączenie jest częścią fabuły
 
-Czat Conversation to wtedy wiadomości tekstowe między tobą a postaciami z fabuły, a nie czat o fabule widziany z zewnątrz:
+Czat Conversation to wtedy wiadomości tekstowe między tobą a postaciami z fabuły, a nie rozmowa o fabule z zewnątrz:
 
 - Roleplay dostaje to, co przekazuje Conversation, jako wiadomości tekstowe, o których postacie wiedzą, a nie jako notatki poza fabułą.
 - Roleplay nie oferuje już swoim postaciom tagu `<ooc>`.
@@ -136,7 +136,7 @@ Karty pokazują, co przeszło z jednego czatu do drugiego. Każda ma przycisk **
 
 Żeby napisać do postaci bez opuszczania Roleplay, otwórz menu przycisku plusa obok pola wiadomości i wybierz **Text a character** (napisz do postaci) albo wpisz `/dm`. Wybierz, do kogo piszesz, i napisz wiadomość. Przy połączonym czacie Conversation lista zaczyna się też od **Everyone in the linked chat** (wszyscy w połączonym czacie): wiadomość trafia tam jak zwykła, a grupa odpowiada jak zwykle. Gdy wybierzesz jedną postać, a w połączonym czacie jest ich kilka, wiadomość zaczyna się od `@Name`, żeby ta postać odpowiedziała. **Send to** (wyślij do) pozwala wybrać **Linked chat** (połączony czat) albo **Private chat** (czat prywatny). Bez połączonego czatu Conversation albo gdy tej postaci w nim nie ma, wiadomość trafia do czatu prywatnego z nią, który Marinara tworzy za pierwszym razem.
 
-Gdy połączony czat Conversation jest [poza fabułą](#out-of-character-or-part-of-the-story), wiadomości do jednej postaci zawsze trafiają na czat prywatny i nie ma **Send to**. Wiadomość do **Everyone in the linked chat** jest wtedy zwykłą wiadomością poza fabułą: grupa odpowiada tam jak zwykle, Roleplay nie pokazuje karty, a narrator jej nie czyta.
+Gdy połączony czat Conversation jest [poza fabułą](#out-of-character-or-part-of-the-story), wiadomości do jednej postaci zawsze trafiają do czatu prywatnego i nie ma **Send to**. Wiadomość do **Everyone in the linked chat** jest wtedy zwykłą wiadomością poza fabułą: grupa odpowiada tam jak zwykle, Roleplay nie pokazuje karty, a narrator jej nie czyta.
 
 W przypadku każdej innej wiadomości:
 
