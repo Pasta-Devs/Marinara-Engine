@@ -53,6 +53,42 @@ export function readRulesetSheetDying(
   };
 }
 
+/** How far one count has been raised in a reply, by hand and by the rule. One event may be written both
+ *  ways, in either order, so the larger of the two is what counts, never their sum. */
+interface Raised {
+  hand: number;
+  rule: number;
+}
+
+/** What a reply has raised so far on one character's sheet. */
+export interface RulesetDyingTally {
+  dying: Raised;
+  wounded: Raised;
+}
+
+export const rulesetDyingTally = (): RulesetDyingTally => ({
+  dying: { hand: 0, rule: 0 },
+  wounded: { hand: 0, rule: 0 },
+});
+
+const counted = (raised: Raised) => Math.max(raised.hand, raised.rule);
+
+/** How much further the rule raises a count, past what was already raised by hand. */
+function raisedByRule(raised: Raised, by: number): number {
+  const had = counted(raised);
+  raised.rule += by;
+  return counted(raised) - had;
+}
+
+/** Where a count stands after a command moved it by hand from `from`: put to a number, it is raised from
+ *  where it stood before the reply raised it. Anything but a raise lands where the command put it. */
+function movedByHand(raised: Raised, op: { to?: number; by?: number }, from: number, landed: number): number {
+  const had = counted(raised);
+  if (op.to !== undefined ? op.to <= from - had : !op.by || op.by < 0) return landed;
+  raised.hand = op.to !== undefined ? op.to - (from - had) : raised.hand + op.by!;
+  return from + counted(raised) - had;
+}
+
 /**
  * What a change just made to a sheet outside a fight makes of their dying, where it is kept as a value.
  * Down to no health starts it, harm there raises it, and it ends as health comes back or it is brought to
@@ -70,8 +106,14 @@ export function settleRulesetSheetDying(
     hurt?: boolean;
     /** It may bring back the dead, whom anything else leaves as they are. */
     raises?: boolean;
-    /** A rest that sets wounded itself, so dying it ended adds none. */
-    setsWounded?: boolean;
+    /** It was this rest, by its id or label: one that sets wounded itself has the last word on it. */
+    rest?: string;
+    /** It was this command, on the dying track or the wounded one. */
+    byHand?: { track: "dying" | "wounded"; to?: number; by?: number };
+    /** They were dead as the reply began and are not up yet: the dead lose no dying, so gain no wound. */
+    wasDead?: boolean;
+    /** What the reply has raised before this, kept up to date here. */
+    tally?: RulesetDyingTally;
   },
 ): { live: RulesetLiveState; said: string[] } {
   const rule = rulesetDyingValue(definition);
@@ -95,13 +137,28 @@ export function settleRulesetSheetDying(
   // Back above 0, or healed there while a sheet still has them dying.
   const wakes = !!now.health && now.health.value > 0 && (had <= 0 || (now.value > 0 && now.health.value > had));
 
-  let value = now.value;
-  if (struck && (dropped || value <= 0)) value = rule.down.normal + now.wounded;
-  else if (struck) value += rule.damageWhileDown.normal;
-  else if (wakes) value = 0;
+  const tally = how.tally ?? rulesetDyingTally();
+  const { byHand } = how;
+  let value = byHand?.track === "dying" ? movedByHand(tally.dying, byHand, was.value, now.value) : now.value;
+  if (struck) {
+    const before = value - counted(tally.dying);
+    // Starting to die, unless the rule has them dying already.
+    const starts = dropped || (before <= 0 && tally.dying.rule === 0);
+    const by = starts ? Math.max(0, rule.down.normal + now.wounded - before) : rule.damageWhileDown.normal;
+    value += raisedByRule(tally.dying, by);
+  } else if (wakes) value = 0;
   const dies = !was.dead && value >= now.limit;
   if (dies) value = now.undoomed;
-  const lost = !was.dead && was.value > 0 && value <= 0;
+  const lost = !was.dead && !how.wasDead && was.value > 0 && value <= 0;
+  if (value <= 0) tally.dying = rulesetDyingTally().dying;
+  const wounded =
+    byHand?.track === "wounded" ? movedByHand(tally.wounded, byHand, was.wounded, now.wounded) : now.wounded;
+  const rest = how.rest?.trim().toLowerCase();
+  const setsWounded = definition.rests.some(
+    (entry) =>
+      (entry.id.toLowerCase() === rest || entry.label.trim().toLowerCase() === rest) &&
+      entry.restore.some((step) => step.track !== undefined && step.track === rule.wounded),
+  );
 
   if (dies && now.health && now.health.value > 0)
     write({ op: "damage", pool: now.health.key, amount: now.health.value + now.health.temp }, `${now.health.label} `);
@@ -110,7 +167,9 @@ export function settleRulesetSheetDying(
     const declared = definition.sheet.live.tracks.find((entry) => entry.id === rule.doomed);
     write({ op: "track", track: rule.doomed, to: declared?.default ?? declared?.min ?? 0 });
   }
-  if (lost && rule.wounded && !how.setsWounded) write({ op: "track", track: rule.wounded, by: 1 });
+  if (rule.wounded && wounded !== now.wounded) write({ op: "track", track: rule.wounded, to: wounded });
+  if (lost && rule.wounded && !setsWounded)
+    write({ op: "track", track: rule.wounded, by: raisedByRule(tally.wounded, 1) });
   if (rule.condition && (struck || dies ? !now.out : wakes && now.out))
     write({ op: "condition", condition: rule.condition, active: struck || dies });
 

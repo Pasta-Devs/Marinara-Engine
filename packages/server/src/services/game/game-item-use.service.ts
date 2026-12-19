@@ -11,7 +11,9 @@ import {
   rollRulesetItemGate,
   rulesetCombatRoller,
   rulesetItemUseLine,
+  rulesetSheetDead,
   rulesetSheetItems,
+  settleRulesetSheetDying,
   revealGameInventoryFake,
   useRulesetItemOutsideFight,
   type RulesetItemRecharge,
@@ -418,6 +420,12 @@ export async function restGameRulesetCharacter(
               found.holder,
             )
           : undefined;
+        // Where dying is a value, the dead are not rested back, as by the Game Master's own rest.
+        if (
+          context.definition.combat?.dying?.kind === "value" &&
+          rulesetSheetDead(context.definition, found.card.build, stored[key], held)
+        )
+          throw new RestRefused("dead");
         const rested = applyRulesetSheetOp(
           context.definition,
           found.card.build,
@@ -427,6 +435,11 @@ export async function restGameRulesetCharacter(
           held,
         );
         if (!rested.ok) throw new RestRefused(rested.reason);
+        const settled = settleRulesetSheetDying(context.definition, found.card.build, stored[key], rested.live, held, {
+          rest,
+        });
+        rested.live = settled.live;
+        rested.now = [rested.now, ...settled.said].join("; ");
         // What the player chose to use as it ends (1.789): Arcane Recovery's slots, after the rest.
         if (recover?.length) {
           const used = applyRulesetRestRecoveries(

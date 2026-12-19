@@ -22,6 +22,8 @@ import {
   parseRulesetDefinition,
   readRulesetLive,
   rowsFromCatalogEntry,
+  rulesetItemTouchHarm,
+  rulesetItemUseLine,
   rulesetSheetDead,
   useRulesetItemOutsideFight,
   type RulesetCatalogEntry,
@@ -408,6 +410,137 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
           { hp: 5, dying: 0, wounded: 0, dead: false, out: false },
           "raised",
         );
+      },
+    },
+    {
+      name: "one fall, blow or loss written by the Engine's rule and by hand counts once",
+      run: () => {
+        const by = (value: number, track = "dying") => `op="track" track="${track}" by="${value}"`;
+        const woundedTo = (value: number) => `op="track" track="wounded" to="${value}"`;
+        const up = { hp: 3 };
+        // The sheet, the commands in order, and the dying and wounded they leave.
+        const rows: Array<[Sheet, string[], number, number]> = [
+          [up, [hurt(9), by(1)], 1, 0],
+          [up, [by(1), hurt(9)], 1, 0],
+          [{ ...up, wounded: 2 }, [hurt(9), by(1)], 3, 2],
+          [{ ...up, wounded: 2 }, [by(1), hurt(9)], 3, 2],
+          [{ ...up, wounded: 2 }, [hurt(9), dyingTo(1)], 3, 2],
+          [up, [dyingTo(2), hurt(9)], 2, 0],
+          [up, [hurt(9), dyingTo(2)], 2, 0],
+          [{ dying: 1 }, [hurt(3), by(1)], 2, 0],
+          [{ dying: 1 }, [by(1), hurt(3)], 2, 0],
+          [{ dying: 2 }, [hurt(3), by(1)], 3, 0],
+          [{ dying: 2 }, [by(1), hurt(3)], 3, 0],
+          [{ dying: 2 }, [dyingTo(3), hurt(3)], 3, 0],
+          [{ dying: 2 }, [hurt(3), dyingTo(3)], 3, 0],
+          [{ stable: true, wounded: 1 }, [by(1), hurt(3)], 2, 1],
+          [{ stable: true, wounded: 1 }, [hurt(3), by(1)], 2, 1],
+          // Two blows are two, and one of them written by hand as well is still two.
+          [{ dying: 1 }, [hurt(3), hurt(3)], 3, 0],
+          [{ dying: 1 }, [hurt(3), by(1), hurt(3)], 3, 0],
+          [up, [hurt(9), hurt(3)], 2, 0],
+          [up, [by(1), hurt(9), hurt(3)], 2, 0],
+          // Lowered by hand, it goes where it is put.
+          [{ dying: 2 }, [hurt(3), by(-1)], 2, 0],
+          [{ dying: 2 }, [by(-1), hurt(3)], 2, 0],
+          [{ dying: 3 }, [dyingTo(1)], 1, 0],
+          // Wounded by hand stands for the one losing dying adds.
+          [{ dying: 2 }, [heal(5), by(1, "wounded")], 0, 1],
+          [{ dying: 2 }, [by(1, "wounded"), heal(5)], 0, 1],
+          [{ dying: 2 }, [woundedTo(1), heal(5)], 0, 1],
+          [{ dying: 2 }, [heal(5), woundedTo(1)], 0, 1],
+          [{ dying: 2 }, [woundedTo(1), dyingTo(0)], 0, 1],
+          [{ dying: 2 }, [dyingTo(0), woundedTo(1)], 0, 1],
+          [{ dying: 2, wounded: 1 }, [heal(5), by(1, "wounded")], 0, 2],
+          // A fall after getting up is another fall, and getting up from it another wound.
+          [up, [hurt(9), heal(5), hurt(9)], 2, 1],
+          [up, [hurt(9), heal(5), hurt(9), heal(5)], 0, 2],
+        ];
+        for (const [sheet, commands, dying, wounded] of rows) {
+          const got = play(sheet, commands);
+          is(got, { dying, wounded, dead: false }, `${JSON.stringify(sheet)}: ${commands.join(", ")}`);
+          assert.ok(
+            got.ok.every((one) => one),
+            commands.join(", "),
+          );
+        }
+        // The Game Master is told where it stands, not where the second counting would have put it.
+        const told = play(up, [hurt(9), by(1)]);
+        assert.match(told.said[1]!, /Dying 1/);
+        assert.doesNotMatch(told.said[1]!, /Dying 2/);
+        const wounds = play({ dying: 2 }, [heal(5), by(1, "wounded")]);
+        assert.match(wounds.said[1]!, /^Wounded 1$/);
+        // Each character has a count of their own.
+        const both = applySheetCommandTags(
+          `[sheet: who="Mara" ${hurt(9)}] [sheet: who="Finn" ${hurt(9)}] [sheet: who="Finn" ${by(1)}] [sheet: who="Mara" ${hurt(9)}]`,
+          {
+            definition: rules,
+            cards: [
+              { name: "Mara", build: body },
+              { name: "Finn", build: body },
+            ],
+            playerName: "Mara",
+            live: { [KEY]: at(up), finn: at(up) },
+          },
+        );
+        assert.deepEqual([stands(both.live[KEY]).dying, stands(both.live.finn).dying], [2, 1]);
+      },
+    },
+    {
+      name: "the dead raised are never wounded for it, whatever of it is written",
+      run: () => {
+        const sheet = { dying: 3, doomed: 1 };
+        for (const commands of [
+          [doomedTo(0), dyingTo(0), heal(5)],
+          [dyingTo(0), heal(5)],
+          [heal(5), dyingTo(0), doomedTo(0)],
+        ])
+          is(play(sheet, commands), { hp: 5, dying: 0, wounded: 0, dead: false, out: false }, commands.join(", "));
+        // Raised, they are alive again: a fall after it counts.
+        is(play(sheet, [dyingTo(0), heal(5), hurt(9), heal(5)]), { hp: 5, wounded: 1 }, "raised, felled, healed");
+      },
+    },
+    {
+      name: "what an item deals whoever takes it up follows it too",
+      run: () => {
+        const touch = (sheet: Sheet) => {
+          const harm = rulesetItemTouchHarm({
+            definition: rules,
+            item: { category: "gear", touchHarms: [{ flat: 9 }] } as never,
+            user: { build: body, live: at(sheet) },
+            roll: () => 1,
+          })!;
+          return { ...stands(harm.live), now: harm.now! };
+        };
+        const dropped = touch({ hp: 3, wounded: 1 });
+        is(dropped, { hp: 0, dying: 2, out: true }, "dropped");
+        assert.match(dropped.now, /^0\/20; Dying 2; Unconscious on$/);
+        is(touch({ hp: 12 }), { hp: 3, dying: 0, now: "3/20" }, "standing");
+        assert.match(touch({ dying: 3 }).now, /Dying 4; dead/);
+      },
+    },
+    {
+      name: "a death by using an item again before a rest is said",
+      run: () => {
+        const item = {
+          name: "Ring",
+          use: {
+            kind: "buff",
+            targets: "self",
+            againBeforeRest: { save: { save: "con_save", difficulty: 30 }, tracks: [{ track: "doomed", by: 4 }] },
+          },
+        };
+        const used = useRulesetItemOutsideFight({
+          definition: rules,
+          itemOf: () => ({ ref: "kit/ring", name: "Ring", entry: { id: "ring", item } }) as never,
+          stacks: [{ id: "one", item: "kit/ring", name: "Ring", quantity: 1, usesLeft: { a: 1 } }] as never,
+          stackId: "one",
+          user: { name: "Mara", build: body, live: at({ hp: 9 }) },
+          roll: () => 1,
+        });
+        assert.ok(used.ok, JSON.stringify(used));
+        is(stands(used.live), dead, "doomed to the limit");
+        assert.match(rulesetItemUseLine(used.said), /Dying 4; Doomed 0; Unconscious on; dead/);
       },
     },
     {

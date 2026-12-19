@@ -10,6 +10,8 @@
  *   - The Game Master's sheet block says who is dead.
  *   - The sheet context counts away a card whose member left the stored party list, and nobody when
  *     a member of that list cannot be named.
+ *   - Where dying is a value, the sheet's Rest button wakes the dying and refuses the dead, as a rest by
+ *     command does.
  */
 import assert from "node:assert/strict";
 
@@ -298,6 +300,68 @@ try {
   // And a game with no stored party list counts nobody away.
   await chats.patchMetadata(chat.id, { gamePartyCharacterIds: null });
   assert.equal((await loadGameRulesetSheetContext(db, chat.id))!.away, undefined);
+
+  // ── The sheet's Rest button, where dying is a value ──
+  {
+    const { restGameRulesetCharacter } =
+      await import("../../../packages/server/src/services/game/game-item-use.service.js");
+    const { createGameStateStorage } =
+      await import("../../../packages/server/src/services/storage/game-state.storage.js");
+    const valued = JSON.parse(fiveEText) as Record<string, any>;
+    valued.sheet.live.tracks.push(
+      { id: "dying", label: "Dying", min: 0, max: 4 },
+      { id: "wounded", label: "Wounded", min: 0, max: 3 },
+    );
+    valued.combat.dying = {
+      kind: "value",
+      track: "dying",
+      wounded: "wounded",
+      diesAt: 4,
+      down: { normal: 1, critical: 2 },
+      recovery: { dice: { count: 1, sides: 20 }, dc: 10 },
+      damageWhileDown: { normal: 1, critical: 2 },
+      condition: "unconscious",
+    };
+    await createGameRulesetsStorage(db).put({
+      rulesetId: "local/rest-value",
+      version: 1,
+      sourceKind: "local",
+      definition: JSON.stringify({ ...valued, id: "rest-value" }),
+    });
+    const game = await chats.create({ name: "Rest by value", mode: "game", characterIds: [] });
+    await chats.patchMetadata(game.id, {
+      gameRuleset: { id: "local/rest-value", version: 1, packageId: null, options: {} },
+      gameCharacterCards: [{ name: "Aldric" }, { name: "Mara" }],
+    });
+    const anchor = await chats.createMessage({ chatId: game.id, role: "assistant", content: "Night falls." });
+    await createGameStateStorage(db).create({
+      chatId: game.id,
+      messageId: anchor!.id,
+      swipeIndex: 0,
+      date: null,
+      time: null,
+      location: null,
+      weather: null,
+      temperature: null,
+      presentCharacters: [],
+      recentEvents: [],
+      playerStats: null,
+      personaStats: null,
+      rulesetLive: {
+        aldric: { pools: { hp: { value: 0 } }, tracks: { dying: 4 }, conditions: ["unconscious"] },
+        mara: { pools: { hp: { value: 0 } }, tracks: { dying: 2 }, conditions: ["unconscious"] },
+      },
+    } as never);
+    const rested = await restGameRulesetCharacter(db, game.id, "Mara", "long");
+    assert.ok(rested.ok, JSON.stringify(rested));
+    const mara = rested.rulesetLive.mara!;
+    assert.deepEqual(mara.tracks, { wounded: 1 }, "no longer dying, and wounded");
+    assert.deepEqual(mara.conditions ?? [], [], "awake");
+    assert.match(rested.now, /Dying 0; Wounded 1; Unconscious off/);
+    const refused = await restGameRulesetCharacter(db, game.id, "Aldric", "long");
+    assert.equal(refused.ok, false);
+    if (!refused.ok) assert.equal(refused.reason, "dead");
+  }
 
   console.log("A party command passes by the dead and those taken out of the party.");
 } finally {

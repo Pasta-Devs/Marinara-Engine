@@ -45,7 +45,7 @@ import {
   readRulesetLive,
 } from "./live-state.js";
 import { rulesetSheetDead } from "./combat-bridge.js";
-import { settleRulesetSheetDying } from "./sheet-dying.js";
+import { rulesetDyingTally, settleRulesetSheetDying, type RulesetDyingTally } from "./sheet-dying.js";
 import { applyRulesetPrepare, rulesetPreparableEntry } from "./prepare.js";
 import type { RulesetBuilderState } from "./sheet-builder.js";
 
@@ -544,6 +544,11 @@ export function applySheetCommandTags(
     const to = op.to ?? now + (op.by ?? 0);
     return to > now;
   };
+  /** What this reply has raised of each character's dying and wounded, and who was dead as it began. */
+  const dyingTallies = new Map<string, RulesetDyingTally>();
+  const deadBefore = new Set(
+    dyingValue ? cards.filter(deadOnSheet).map((card) => normalizeCharacterLookupName(card.name)) : [],
+  );
   /** What a dying kept as a value makes of a command just applied. */
   const settleDyingValue = (
     card: SheetCommandCard,
@@ -555,17 +560,32 @@ export function applySheetCommandTags(
     // What is stored rather than what came back, which a use that cost nothing leaves empty.
     const after = live[key];
     if (!result.ok || !after) return result;
+    const tally = dyingTallies.get(key) ?? rulesetDyingTally();
+    dyingTallies.set(key, tally);
+    const track = namesTrack(op, dyingValue?.track)
+      ? "dying"
+      : namesTrack(op, dyingValue?.wounded)
+        ? "wounded"
+        : undefined;
     const settled = settleRulesetSheetDying(ctx.definition, card.build, before, after, card.items, {
       hurt: hurtsHealth(card, op),
       raises: revived.has(key) && raisesDead(card, op),
-      setsWounded:
-        op.op === "rest" &&
-        !!dyingValue?.wounded &&
-        !!restNamed(op.rest)?.restore.some((step) => step.track === dyingValue.wounded),
+      ...(op.op === "rest" ? { rest: op.rest } : {}),
+      ...(op.op === "track" && track ? { byHand: { track, to: op.to, by: op.by } } : {}),
+      wasDead: deadBefore.has(key),
+      tally,
     });
+    if ((healthAt(card, settled.live) ?? 0) > 0) deadBefore.delete(key);
     if (settled.live === after) return result;
     store(key, settled.live);
-    return { ...result, live: settled.live, now: [result.now, ...settled.said].join("; ") };
+    // A number written by hand that the rule then set right is not said: only where it stands is.
+    const moved = track && dyingValue![track === "dying" ? "track" : "wounded"]!;
+    const corrected = !!moved && trackOf(card, after, moved)?.value !== trackOf(card, settled.live, moved)?.value;
+    return {
+      ...result,
+      live: settled.live,
+      now: [...(corrected ? [] : [result.now]), ...settled.said].join("; "),
+    };
   };
   /** What the dying rule makes of a command just applied: the failures a blow while down marks, the
    *  stable the full successes make, and stable lost again. */

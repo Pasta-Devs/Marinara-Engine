@@ -636,6 +636,8 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
   live = settled.live;
   const told = parts.filter((part) => part.now !== undefined).at(-1);
   if (told) told.now = [told.now, ...settled.said].join("; ");
+  // Nothing it did to them reads a number: what came of it is said by itself.
+  else if (settled.said.length > 0) parts.push({ kind: "condition", label: settled.said.join("; ") });
   const usesLeftNow = {
     ...(ownNow !== undefined ? { [String(ownPlace)]: ownNow - 1 } : {}),
     ...(again ? { a: Math.min(100, usedBefore + 1) } : {}),
@@ -774,12 +776,13 @@ export function rulesetItemTouchHarm(input: {
   } else op = { op: "damage", pool: health.pool, amount };
   const result = applyRulesetSheetOp(definition, user.build, user.live, op);
   if (!result.ok) return null;
+  const settled = settleRulesetSheetDying(definition, user.build, user.live, result.live, undefined, { hurt: true });
   return {
     amount,
     ...(line.type !== undefined ? { type: line.type } : {}),
     rolls,
-    live: result.live,
-    ...(result.now !== undefined ? { now: result.now } : {}),
+    live: settled.live,
+    now: [result.now, ...settled.said].join("; "),
   };
 }
 
