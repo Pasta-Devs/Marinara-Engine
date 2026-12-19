@@ -428,7 +428,13 @@ try {
       } as never);
     const lying = beside(2);
     assert.ok(lying.ok, lying.ok ? "" : lying.error);
-    assert.ok(lying.fight.encounter.combatants.find((one) => one.id === "twin")!.dying, "dying, she is there");
+    assert.ok(lying.fight.encounter.combatants.find((one) => one.id === "twin")!.down, "dying, she is there");
+    // Hers is the first turn, so it starts with the check the dying make.
+    const checked = lying.fight.events.flatMap(({ event }) => (event.type === "dyingValue" ? [event] : []));
+    assert.deepEqual(
+      checked.map((event) => [event.actorId, event.cause, event.from]),
+      [["twin", "recovery", 2]],
+    );
     const gone = beside(4);
     assert.ok(gone.ok, gone.ok ? "" : gone.error);
     assert.ok(!gone.fight.encounter.combatants.some((one) => one.id === "twin"));
