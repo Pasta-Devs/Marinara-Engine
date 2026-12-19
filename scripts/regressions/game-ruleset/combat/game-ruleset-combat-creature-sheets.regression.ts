@@ -2013,7 +2013,19 @@ const spellbook = parsedOrThrow(
       }
     }
     const ranked = { ...written, actions: [{ ...lash, name: "Spark Lash (Rank 1)" }] };
-    const filtered = who(sheetless(closed, undefined, ranked).encounter, "mage");
+    const rankHints = [{ name: "Spark Lash (Rank 1)", spell: true }];
+    const withoutSheet = sheetless(closed, rankHints, plainNumbers);
+    assert.deepEqual(
+      withoutSheet.adjustments.filter((line) => line.includes("not open")),
+      ['Cult Mage: "Spark Lash (Rank 1)" is not open to an invented opponent in this ruleset, so dropped.'],
+    );
+    const withSheet = sheetless(closed, rankHints, ranked);
+    assert.equal(
+      withSheet.adjustments.filter((line) => line.includes("not open")).length,
+      1,
+      withSheet.adjustments.join("; "),
+    );
+    const filtered = who(withSheet.encounter, "mage");
     assert.ok(filtered.sheet && filtered.actions.some((action) => action.label === "Dagger"));
     assert.ok(!filtered.actions.some((action) => action.label.startsWith("Spark Lash")));
     for (const proposal of [
@@ -2027,7 +2039,13 @@ const spellbook = parsedOrThrow(
       const names = who(result.encounter, "mage").actions.map((action) => action.label);
       assert.ok(names.includes("Jab"), names.join(", "));
       assert.ok(!names.some((name) => name.startsWith("Spark Lash") || name === "Combo"), names.join(", "));
-      assert.ok(result.adjustments.some((line) => line.includes('"Spark Lash" is not open')));
+      const dropped = proposal.actions.some((one) => one.name === "Spark Lash (Rank 1)")
+        ? '"Spark Lash", "Spark Lash (Rank 1)" are not open'
+        : '"Spark Lash" is not open';
+      assert.deepEqual(
+        result.adjustments.filter((line) => line.includes("not open")),
+        [`Cult Mage: ${dropped} to an invented opponent in this ruleset, so dropped.`],
+      );
     }
   }
 

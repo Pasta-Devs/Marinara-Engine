@@ -1313,11 +1313,11 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     }
     // Filter the spell hint itself before area conversion, tier fallback or either boss purchase.
     // The local copy keeps the original encounter proposal intact.
-    const rejected = new Set<string>();
+    const rejected = new Map<string, string>();
     const keep = (name: string) => {
       const match = closedEntries.get(entryKey(name));
       if (!match) return true;
-      rejected.add(match);
+      rejected.set(name, match);
       return false;
     };
     if (closedEntries.size) {
@@ -1329,7 +1329,10 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
     }
     const reportRejected = (rows: string[] = []) => {
       const reported = new Set(rows.map(entryKey));
-      const closed = [...rejected].filter((name) => !reported.has(entryKey(name)));
+      // Keep the written rank in the log. A sheet row can use that label or the matched catalog name.
+      const closed = [...rejected].flatMap(([name, match]) =>
+        reported.has(entryKey(name)) || reported.has(entryKey(match)) ? [] : [name],
+      );
       if (!closed.length) return;
       const labels = closed.map((name) => `"${name}"`).join(", ");
       adjustments.push(
