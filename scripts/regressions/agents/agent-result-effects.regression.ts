@@ -1313,13 +1313,37 @@ try {
           assert.equal(row?.name, "Mira");
           assert.equal(row?.avatarPath, "/api/avatars/raven.png");
           assert.deepEqual(portraitCalls, []);
-          assert.deepEqual((await tracker.journal())?.entries ?? [], []);
+          const journal = (await tracker.journal()) as unknown as { npcLog?: unknown[] } | undefined;
+          assert.deepEqual(journal?.npcLog ?? [], []);
           assert.equal(
             readChatWardrobePick(await picksOf(tracker.chatId), "character", raven.id),
             null,
             "the tracker isn't shown an inactive card's Wardrobe, so it can't change it",
           );
         }
+      },
+    },
+    {
+      name: "a cast member of an active card doesn't wear an inactive namesake's picture (#11164)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const { deps } = fakeDeps(
+          {},
+          {
+            chatId: tracker.chatId,
+            cards: [{ id: "card-house", name: "The House", description: "[CHARACTER: Mira]\n[CHARACTER: Ilse]" }],
+            inactiveCards: [{ id: "card-mira", name: "Mira", avatarPath: "/api/avatars/mira.png" }],
+          },
+        );
+        await applyAgentResultEffect(
+          result({ ...characterResult, data: { presentCharacters: [{ name: "Mira", mood: "wary" }] } }),
+          deps,
+        );
+        const [row] = JSON.parse(String((await tracker.snapshot()).presentCharacters)) as Array<
+          Record<string, unknown>
+        >;
+        assert.equal(row?.characterId, "card-house:cast:mira");
+        assert.equal(row?.avatarPath ?? null, null);
       },
     },
     {

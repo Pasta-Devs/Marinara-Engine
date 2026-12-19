@@ -270,7 +270,7 @@ async function applyPresentCharacters(
     const lockedPatch = applyTrackerFieldLocksToGameStatePatch({ presentCharacters: characters }, lockState);
     characters = Array.isArray(lockedPatch.presentCharacters) ? lockedPatch.presentCharacters : characters;
 
-    if (steps.fillAvatars) fillAvatars(characters, cards, cardCharacterIds, deps);
+    if (steps.fillAvatars) fillAvatars(characters, cardCharacterIds, deps);
 
     deps.signal?.throwIfAborted();
     // Refresh before saving so concurrent scene-portrait changes, framing edits, and lock renames survive.
@@ -355,13 +355,11 @@ function readStoredCharacters(raw: unknown): {
     : { characters: [], damage: "not_a_list" };
 }
 
-/** Avatar for each non-card character: chat card by name, then a stored NPC portrait (never the wider library). */
-function fillAvatars(
-  characters: TrackedCharacter[],
-  cards: CharacterTrackerTarget["cards"],
-  cardCharacterIds: Set<string>,
-  deps: AgentResultEffectDeps,
-): void {
+/**
+ * Avatar for each non-card character: active chat card by name, then a stored NPC portrait (never the wider library).
+ * An inactive card's row already has its picture; a row only sharing that name belongs to an active card's cast.
+ */
+function fillAvatars(characters: TrackedCharacter[], cardCharacterIds: Set<string>, deps: AgentResultEffectDeps): void {
   const target = deps.trackers.characters;
   const storedNpcAvatarByName = new Map<string, string>();
   for (const npc of sanitizeGameNpcAvatarUrls(target.gameNpcs)) {
@@ -373,7 +371,7 @@ function fillAvatars(
     if (isManualTrackerCharacterId(character.characterId)) continue;
     if (cardCharacterIds.has(String(character.characterId))) continue;
     const name = (character.name as string) ?? "";
-    const matched = cards.find((card) => normalizeTextForMatch(card.name) === normalizeTextForMatch(name));
+    const matched = target.cards.find((card) => normalizeTextForMatch(card.name) === normalizeTextForMatch(name));
     if (!character.avatarCrop && matched?.avatarCrop) character.avatarCrop = matched.avatarCrop;
     if (character.avatarPath) continue;
     if (matched?.avatarPath) {
@@ -551,7 +549,8 @@ async function journalNewNpcs(
     if (!name || previousNames.has(normalizeTextForMatch(name))) continue;
     // Card characters aren't NPCs, also when the tracker shows them under one of their Other names.
     if (cards.some((card) => card.id === character.characterId)) continue;
-    if (cards.some((card) => normalizeTextForMatch(card.name) === normalizeTextForMatch(name))) continue;
+    if (cards.some((card) => !card.inactive && normalizeTextForMatch(card.name) === normalizeTextForMatch(name)))
+      continue;
     const mood = (character.mood as string) || "";
     const npc: GameNpc = {
       id: normalizeTextForMatch(name).replace(/[^\p{L}\p{N}]+/gu, "-") || newId(),
