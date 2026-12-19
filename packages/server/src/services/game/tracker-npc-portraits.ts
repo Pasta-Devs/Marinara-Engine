@@ -28,8 +28,21 @@ export function storedTrackerPortrait(chatId: string, name: string, picks: unkno
   return savedFile(chatId, slug, legacy) ? root + legacy : undefined;
 }
 
-/** Only a saved edit publishes a pick. An upload that finishes late or a mood edit on an old swipe must not. */
-export function trackerPortraitEdits(chatId: string, before: unknown, after: unknown) {
+/** The picture picked for this NPC since a run read `picksAtStart`, if there is one. */
+export function trackerPortraitPickedSince(chatId: string, name: string, picksAtStart: unknown, picks: unknown) {
+  const key = normalizeTextForMatch(name);
+  const file = isRecord(picks) ? picks[key] : undefined;
+  if (file === (isRecord(picksAtStart) ? picksAtStart[key] : undefined)) return undefined;
+  return savedFile(chatId, npcAvatarSlug(name), file) ? `/api/avatars/npc/${chatId}/${file}` : undefined;
+}
+
+/**
+ * Only a saved edit publishes a pick. An upload that finishes late or a mood edit on an old swipe must not. Such an
+ * edit also sends the picture its screen shows, which may be an earlier pick filled in for a row without one. Every
+ * pick writes a file of its own, so a file older than the current pick's is never a new choice.
+ */
+export function trackerPortraitEdits(chatId: string, before: unknown, after: unknown, picks: unknown) {
+  const savedAt = (file: string) => avatars.statSync(`${chatId}/${file}`)?.lastModified ?? 0;
   const edits = new Map<string, string>();
   const previous = new Map(
     Array.isArray(before) ? before.filter(isRecord).map((row) => [row.characterId, row.avatarPath] as const) : [],
@@ -39,7 +52,12 @@ export function trackerPortraitEdits(chatId: string, before: unknown, after: unk
     if (!isRecord(row) || typeof row.name !== "string" || typeof row.avatarPath !== "string") continue;
     if (previous.get(row.characterId) === row.avatarPath || !row.avatarPath.startsWith(prefix)) continue;
     const file = row.avatarPath.slice(prefix.length).split("?")[0];
-    if (savedFile(chatId, npcAvatarSlug(row.name), file)) edits.set(normalizeTextForMatch(row.name), file);
+    const slug = npcAvatarSlug(row.name);
+    if (!savedFile(chatId, slug, file)) continue;
+    const name = normalizeTextForMatch(row.name);
+    const current = isRecord(picks) ? picks[name] : undefined;
+    if (savedFile(chatId, slug, current) && savedAt(file) < savedAt(current)) continue;
+    edits.set(name, file);
   }
   return edits;
 }

@@ -168,7 +168,12 @@ export interface CharacterTrackerTarget {
   history: Array<Record<string, unknown>>;
   /** The chat's stored NPCs (their portraits are reused as avatars). */
   gameNpcs: GameNpc[];
-  trackerNpcPortraits?: unknown;
+  /**
+   * The chat's picked NPC portraits (`trackerNpcPortraits`) when generation read its baseline. A new reply has no row
+   * of its own to show a pick made while it was written, so one that changed since then wins. Retry omits this: its
+   * reply already has a row, and that row's own picture stays.
+   */
+  npcPortraitsAtStart?: Record<string, string>;
   /** The Character Tracker agent's settings (auto-generate avatars, image connection, outfit). */
   settings: Record<string, unknown> | null;
   /** Fields disabled when the run started, so mid-run re-enables still preserve omitted values on custom-only runs (#10266). */

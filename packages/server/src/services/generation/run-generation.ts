@@ -6782,6 +6782,7 @@ export function createGenerationRunner(
         // uncommitted tracker edits authoritative for continue/impersonate flows.
         // Regenerate uses the previous assistant's tracker snapshot as the prompt baseline,
         // with the Tracker Panel edits made on the regenerated reply laid over it.
+        const npcPortraitsAtStart = (chatMeta.trackerNpcPortraits ?? {}) as Record<string, string>;
         const latestGameState = await selectedGameStateSnapshotPromise;
         const baseGameStateSnapshot = latestGameState;
         const allowLatestGameStateFallback = !input.regenerateMessageId;
@@ -15633,7 +15634,7 @@ export function createGenerationRunner(
                   }),
                 history: characterTrackerHistory,
                 gameNpcs: Array.isArray(chatMeta.gameNpcs) ? (chatMeta.gameNpcs as GameNpc[]) : [],
-                trackerNpcPortraits: chatMeta.trackerNpcPortraits,
+                npcPortraitsAtStart,
                 settings: characterTrackerSettings,
                 fieldsOffAtStart: characterFieldsOff,
                 agentSettings: (trackerResult) => findResultAgent(trackerResult, resolvedAgents)?.settings ?? null,

@@ -45,6 +45,8 @@ let trackerPrompts: string[] = [];
 let trackerOutputs: Record<string, unknown> = {};
 /** Runs once while the next main reply is being written, before it is answered. */
 let duringMainReply: (() => Promise<void>) | null = null;
+/** Runs once while the next tracker run is being answered. */
+let duringTrackerRun: (() => Promise<void>) | null = null;
 const provider = await startFakeProvider(async (_req, res, raw) => {
   const body = JSON.parse(raw);
   const prompt = body.messages.map((message: { content: unknown }) => JSON.stringify(message.content)).join("\n");
@@ -53,6 +55,11 @@ const provider = await startFakeProvider(async (_req, res, raw) => {
   if (!trackerType && duringMainReply) {
     const run = duringMainReply;
     duringMainReply = null;
+    await run();
+  }
+  if (trackerType && duringTrackerRun) {
+    const run = duringTrackerRun;
+    duringTrackerRun = null;
     await run();
   }
   const content = trackerType
@@ -317,6 +324,59 @@ try {
     await chatApi.generate();
     const next = await states.getByChatAndMessage(chat.id, (await chatApi.lastAssistant()).id, 0);
     assert.equal(JSON.parse(next!.presentCharacters!)[0].avatarPath, newer, "a new reply restores the pick");
+
+    const savedPortrait = async (messageId: string) =>
+      JSON.parse((await states.getByChatAndMessage(chat.id, messageId, 0))!.presentCharacters!)[0].avatarPath;
+    const lastPick = async () => {
+      const metadata = (await chats.getById(chat.id))!.metadata;
+      return (typeof metadata === "string" ? JSON.parse(metadata) : metadata).trackerNpcPortraits.alice;
+    };
+    const fileOf = (path: string) => path.split("/").at(-1);
+
+    // A mood edit also sends the picture its screen filled in for a row without one. That is not a new pick.
+    await states.updateByMessage(a1.id, 0, chat.id, { presentCharacters: [alice] });
+    const nextTarget = { messageId: next!.messageId, swipeIndex: 0 };
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const newest = await upload();
+    await chatApi.edit(nextTarget, { presentCharacters: [{ ...alice, avatarPath: newest }] });
+    await chatApi.edit(
+      { messageId: a1.id, swipeIndex: 0 },
+      { presentCharacters: [{ ...alice, avatarPath: newer, mood: "tired" }] },
+    );
+    assert.equal(await lastPick(), fileOf(newest), "a mood edit with a filled-in picture keeps the last pick");
+
+    // A picture picked on another message while a retry runs reaches a row that has none.
+    for (const id of [a1.id, target.messageId, nextTarget.messageId]) {
+      await states.updateByMessage(id, 0, chat.id, { presentCharacters: [alice] });
+    }
+    let duringRetry = "";
+    trackerOutputs = NO_CHANGES;
+    duringTrackerRun = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      duringRetry = await upload();
+      await chatApi.edit(
+        { messageId: a1.id, swipeIndex: 0 },
+        { presentCharacters: [{ ...alice, avatarPath: duringRetry }] },
+      );
+      await states.updateByMessage(a1.id, 0, chat.id, { presentCharacters: [alice] });
+    };
+    await chatApi.rerunTrackers(nextTarget.messageId);
+    assert.ok(duringRetry, "the pick was made while the trackers ran");
+    assert.equal(await savedPortrait(nextTarget.messageId), duringRetry, "a retry uses a pick made while it ran");
+
+    // A picture picked while a reply is written goes to the reply before it; the new reply keeps it too.
+    await chats.createMessage({ chatId: chat.id, role: "user", content: "Alice waves." });
+    let duringReply = "";
+    duringMainReply = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      duringReply = await upload();
+      await chatApi.edit(nextTarget, { presentCharacters: [{ ...alice, avatarPath: duringReply }] });
+    };
+    await chatApi.generate();
+    const after = await chatApi.lastAssistant();
+    assert.notEqual(after.id, nextTarget.messageId);
+    assert.ok(duringReply, "the pick was made while the reply was written");
+    assert.equal(await savedPortrait(after.id), duringReply, "a new reply keeps a pick made while it was written");
   }
 
   const EDITED = ["Right place", "mood-right", "clue-right"];

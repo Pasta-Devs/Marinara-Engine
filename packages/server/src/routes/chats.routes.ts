@@ -2783,6 +2783,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         req.params.id,
         parseSnapshotJson(beforeEdit?.presentCharacters, []),
         fields.presentCharacters?.filter((row) => !isManualTrackerCharacterId(row?.characterId)),
+        parseChatMetadata(chat.metadata).trackerNpcPortraits,
       );
       if (edits.size) {
         await storage.patchMetadata(

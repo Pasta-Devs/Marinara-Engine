@@ -32,8 +32,9 @@ import {
 import { newId } from "../../../utils/id-generator.js";
 import { addNpcEntry } from "../../game/journal.service.js";
 import { sanitizeGameNpcAvatarUrls } from "../../game/npc-avatar-utils.js";
-import { storedTrackerPortrait } from "../../game/tracker-npc-portraits.js";
+import { storedTrackerPortrait, trackerPortraitPickedSince } from "../../game/tracker-npc-portraits.js";
 import { createAgentsStorage } from "../../storage/agents.storage.js";
+import { parseChatMetadata } from "../../chats/chat-records.js";
 import { updateJournal } from "../game-journal-runtime.js";
 import { applyTrackerWardrobeChanges } from "./tracker-wardrobe.js";
 import type { AgentResultEffectDeps, AgentResultEffectOrigin, CharacterTrackerTarget } from "./types.js";
@@ -274,7 +275,11 @@ async function applyPresentCharacters(
     const lockedPatch = applyTrackerFieldLocksToGameStatePatch({ presentCharacters: characters }, lockState);
     characters = Array.isArray(lockedPatch.presentCharacters) ? lockedPatch.presentCharacters : characters;
 
-    if (steps.fillAvatars) fillAvatars(characters, cardCharacterIds, deps);
+    if (steps.fillAvatars) {
+      // Read now, not when the run started: a picture can be picked while the agent answers.
+      const chat = await deps.chats.getById(deps.chatId);
+      fillAvatars(characters, cardCharacterIds, deps, parseChatMetadata(chat?.metadata).trackerNpcPortraits);
+    }
 
     deps.signal?.throwIfAborted();
     // Refresh before saving so concurrent scene-portrait changes, framing edits, and lock renames survive.
@@ -363,7 +368,12 @@ function readStoredCharacters(raw: unknown): {
  * Avatar for each non-card character: active chat card by name, then a stored NPC portrait (never the wider library).
  * An inactive card's row already has its picture; a row only sharing that name belongs to an active card's cast.
  */
-function fillAvatars(characters: TrackedCharacter[], cardCharacterIds: Set<string>, deps: AgentResultEffectDeps): void {
+function fillAvatars(
+  characters: TrackedCharacter[],
+  cardCharacterIds: Set<string>,
+  deps: AgentResultEffectDeps,
+  picks: unknown,
+): void {
   const target = deps.trackers.characters;
   const storedNpcAvatarByName = new Map<string, string>();
   for (const npc of sanitizeGameNpcAvatarUrls(target.gameNpcs)) {
@@ -376,6 +386,10 @@ function fillAvatars(characters: TrackedCharacter[], cardCharacterIds: Set<strin
     if (cardCharacterIds.has(String(character.characterId))) continue;
     const name = (character.name as string) ?? "";
     const matched = target.cards.find((card) => normalizeTextForMatch(card.name) === normalizeTextForMatch(name));
+    if (target.npcPortraitsAtStart) {
+      const picked = trackerPortraitPickedSince(deps.chatId, name, target.npcPortraitsAtStart, picks);
+      if (picked) character.avatarPath = picked;
+    }
     if (!character.avatarCrop && matched?.avatarCrop) character.avatarCrop = matched.avatarCrop;
     if (character.avatarPath) continue;
     if (matched?.avatarPath) {
@@ -385,7 +399,7 @@ function fillAvatars(characters: TrackedCharacter[], cardCharacterIds: Set<strin
     const stored = storedTrackerPortrait(
       deps.chatId,
       name,
-      target.trackerNpcPortraits,
+      picks,
       storedNpcAvatarByName.get(normalizeTextForMatch(name)),
     );
     if (stored) character.avatarPath = stored;
