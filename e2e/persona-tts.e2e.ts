@@ -328,7 +328,12 @@ for (const mode of ["conversation", "roleplay", "game"] as const) {
   });
 }
 
-async function checkGroupAutoplay(page: Page, request: APIRequestContext, action: "regenerate" | "continue") {
+async function checkGroupAutoplay(
+  page: Page,
+  request: APIRequestContext,
+  action: "regenerate" | "continue" | "held" | "custom" | "successive",
+) {
+  const rewriting = action !== "regenerate" && action !== "continue";
   const a = await create(request, "/characters", { data: { name: "Aria", first_mes: "" } });
   const b = await create(request, "/characters", { data: { name: "Bram", first_mes: "" } });
   const chat = await create(request, "/chats", {
@@ -363,6 +368,18 @@ async function checkGroupAutoplay(page: Page, request: APIRequestContext, action
       if (spoken.length === 1) await held;
       await route.fulfill({ contentType: "audio/wav", body: silentAudio });
     });
+    const continued =
+      action === "successive"
+        ? await create(request, `/chats/${chat.id}/messages`, {
+            role: "assistant",
+            characterId: a.id,
+            content: "The gate.",
+          })
+        : null;
+    if (rewriting) {
+      const connected = await request.patch(`/api/chats/${chat.id}`, { data: { connectionId: "group-rewrite" } });
+      expect(connected.ok()).toBeTruthy();
+    }
     await preparePage(page, chat.id);
     await page.goto("/");
     await expect(page.getByRole("button", { name: "Send", exact: true }).filter({ visible: true }).first()).toBeVisible(
@@ -378,6 +395,87 @@ async function checkGroupAutoplay(page: Page, request: APIRequestContext, action
         }),
       )
       .toBe(true);
+    if (rewriting) {
+      release();
+      const saved = {
+        id: continued?.id ?? "aria-reply",
+        chatId: chat.id,
+        characterId: a.id,
+        role: "assistant",
+        content: "First draft.",
+        activeSwipeIndex: 0,
+        createdAt: new Date().toISOString(),
+        extra: action === "held" ? { postProcessingPending: { agentType: "prose-guardian" } } : {},
+      };
+      const editedText = "The gate opens.";
+      const edits = action === "successive" ? ["An intermediate draft.", editedText] : [editedText];
+      const events = [
+        { type: "group_turn", data: { characterId: a.id, characterName: "Aria", index: 0 } },
+        { type: "token", data: saved.content },
+        { type: "message_saved", data: saved },
+        ...edits.map((text) => ({
+          type: "text_rewrite",
+          data: {
+            messageId: saved.id,
+            editedText: text,
+            rewriteApplied: true,
+            changes: [],
+            ...(action === "held" ? { originalText: saved.content, agentType: "prose-guardian" } : {}),
+          },
+        })),
+        { type: "assistant_message_ready", data: { ...saved, content: editedText, extra: {} } },
+      ];
+      // Keep the stream open. Another group turn or final cleanup would refresh the transcript and mask a stale take.
+      await page.evaluate((events) => {
+        const nativeFetch = window.fetch.bind(window);
+        window.fetch = async (input, init) => {
+          const url = input instanceof Request ? input.url : String(input);
+          if (new URL(url, location.origin).pathname !== "/api/generate") return nativeFetch(input, init);
+          return new Response(
+            new ReadableStream({
+              start(controller) {
+                const send = (event: unknown) =>
+                  controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`));
+                events.forEach(send);
+                window.addEventListener(
+                  "finish-test-rewrite",
+                  () => {
+                    send({ type: "done", data: {} });
+                    controller.close();
+                  },
+                  { once: true },
+                );
+              },
+            }),
+            { headers: { "content-type": "text/event-stream" } },
+          );
+        };
+      }, events);
+      if (continued) await expect(page.getByText("The gate.", { exact: true }).first()).toBeVisible();
+      await page.locator("textarea[data-chat-composer]").fill(continued ? "/continue" : "Open the gate.");
+      await page.getByRole("button", { name: "Send", exact: true }).filter({ visible: true }).first().click();
+      await expect(page.getByText(editedText, { exact: true }).first()).toBeVisible();
+      await expect.poll(() => spoken).toEqual([`aria-voice: ${editedText}`]);
+      if (continued) {
+        const updated = await request.patch(`/api/chats/${chat.id}/messages/${continued.id}`, {
+          data: { content: editedText },
+        });
+        expect(updated.ok()).toBeTruthy();
+        await page.evaluate(() => window.dispatchEvent(new Event("finish-test-rewrite")));
+        await expect(
+          page.getByRole("button", { name: "Send", exact: true }).filter({ visible: true }).first(),
+        ).toBeVisible();
+        // A saved /continue draft must not mask a later rewrite on the first refetch.
+        await page.evaluate(async (chatId) => {
+          const { queryClient } = await import("/src/lib/query-client.ts" as string);
+          const { chatKeys } = await import("/src/lib/chat-keys.ts" as string);
+          await queryClient.refetchQueries({ queryKey: chatKeys.messages(chatId), exact: true });
+        }, chat.id);
+        await expect(page.locator(`[data-message-id="${continued.id}"]`)).toContainText(editedText);
+        expect(spoken).toEqual([`aria-voice: ${editedText}`]);
+      }
+      return;
+    }
     const queue = (id: string, characterId: string, content: string) =>
       page.evaluate(
         async ({ chatId, message }) => {
@@ -438,7 +536,12 @@ async function checkGroupAutoplay(page: Page, request: APIRequestContext, action
     await expect.poll(() => spoken).toEqual(["aria-voice: Listen.", "aria-voice: First.", "bram-voice: Second."]);
   } finally {
     release();
-    await page.evaluate(() => window.dispatchEvent(new Event("finish-test-delete"))).catch(() => undefined);
+    await page
+      .evaluate(
+        (event) => window.dispatchEvent(new Event(event)),
+        rewriting ? "finish-test-rewrite" : "finish-test-delete",
+      )
+      .catch(() => undefined);
     await request.delete(`/api/chats/${chat.id}`);
     for (const id of [a.id, b.id]) await request.delete(`/api/characters/${id}`);
   }
@@ -450,5 +553,14 @@ for (const action of ["regenerate", "continue"] as const) {
     request,
   }) => {
     await checkGroupAutoplay(page, request, action);
+  });
+}
+
+for (const editor of ["held", "custom", "successive"] as const) {
+  test(`Conversation group autoplay speaks only the final text before the next group turn (${editor})`, async ({
+    page,
+    request,
+  }) => {
+    await checkGroupAutoplay(page, request, editor);
   });
 }
