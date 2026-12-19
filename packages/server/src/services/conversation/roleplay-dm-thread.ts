@@ -78,10 +78,13 @@ export function readStoryLoop(args: {
   open: boolean;
   /** Per message, whether it belongs to the story. */
   inStory: boolean[];
+  /** Where the last round starts while it isn't the story's: a later reply in it can still pass it on. */
+  pendingFrom: number | null;
 } {
   const inStory = args.messages.map(() => false);
   let loop: { rounds: number; turnAt: string | null; roundsSinceHeard: number | null } | null = null;
   let roundStart = 0;
+  let roundInStory = true;
   let roundPassedOn = false;
   let spoke = new Set<unknown>();
   let previousRole: unknown = null;
@@ -100,6 +103,7 @@ export function readStoryLoop(args: {
       // What the player writes next is a round of its own, also right after their own /dm.
       previousRole = null;
       inStory[index] = true;
+      roundInStory = true;
       return;
     }
     if (loop?.turnAt && loop.turnAt < at) {
@@ -126,9 +130,10 @@ export function readStoryLoop(args: {
         inStory.fill(true, roundStart, index);
       }
     }
-    inStory[index] = loop !== null || roundPassedOn;
+    roundInStory = loop !== null || roundPassedOn;
+    inStory[index] = roundInStory;
   });
-  return { open: loop !== null, inStory };
+  return { open: loop !== null, inStory, pendingFrom: roundInStory ? null : roundStart };
 }
 
 export type RoleplayDmThreadPrompt = {

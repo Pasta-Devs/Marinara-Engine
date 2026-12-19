@@ -89,6 +89,14 @@ const { injectConnectedConversationPromptBlocks } =
   assert.equal(told(rounds(2)), "........", "other talk stays in its chat");
   assert.equal(told([...rounds(1), dm, ...rounds(4)], round.length + 1), "....x" + "x".repeat(8) + "........");
   assert.equal(told([...rounds(1), you, says("mia"), passesOn("raven"), says("kit"), ...rounds(1)]), "....xxxx....");
+
+  // A last round that isn't the story's can still be passed on by a reply to come.
+  const pending = (rows: Row[]) => read(rows).pendingFrom;
+  assert.equal(pending([]), null);
+  assert.equal(pending([you]), 0);
+  assert.equal(pending([...rounds(1), you, you, says("mia")]), round.length);
+  assert.equal(pending([...rounds(1), you, passesOn("raven"), says("mia")]), null);
+  assert.equal(pending([...rounds(1), dm]), null);
 }
 
 // --- The thread: a DM the Roleplay sent, or for older DMs the context row before it; only the last ten messages.

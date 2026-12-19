@@ -428,6 +428,55 @@ try {
   assert.match(await carriedIn(), /tell them I'm late\n\[Mia\]: will do\n\[End/);
   assert.doesNotMatch(await carriedIn(), /off topic|that film/);
 
+  // A Roleplay turn between the player's text and the reply that passes it on: the card still has both. Nothing of
+  // it enters the story before that, and a round nobody passes on never does.
+  await say(own.id, "assistant", "which one?", mia.id);
+  await say(own.id, "user", "can you bring the umbrella?");
+  await reply({ userMessage: "*I look outside.*" });
+  assert.doesNotMatch(await carriedIn(), /umbrella/);
+  await say(own.id, "assistant", "sure, bringing it", mia.id, {
+    sentInfluences: [{ influenceId: "rain", targetChatId: second.id, content: "Mia brings the umbrella." }],
+  });
+  await reply({ userMessage: "*Rain starts.*" });
+  assert.match(await carriedIn(), /bring the umbrella\?\n\[Mia\]: sure, bringing it\n\[End/);
+  assert.doesNotMatch(await carriedIn(), /that film/);
+  await say(own.id, "user", "did you see that match?");
+  await reply({ userMessage: "*I yawn.*" });
+  await say(own.id, "assistant", "what a match", mia.id);
+  await say(own.id, "user", "I'm at the door");
+  await reply({ userMessage: "*I stretch.*" });
+  await say(own.id, "assistant", "come in", mia.id, {
+    sentInfluences: [{ influenceId: "door", targetChatId: second.id, content: "Ylli is at the door." }],
+  });
+  await reply({ userMessage: "*I knock.*" });
+  assert.match(await carriedIn(), /I'm at the door\n\[Mia\]: come in\n\[End/);
+  assert.doesNotMatch(await carriedIn(), /match/);
+  assert.equal((await carriedIn()).split("umbrella?").length, 2, "carried once");
+  // Deleted, it doesn't come back, also while a newer round is still open.
+  const doorCard = (await chats.listMessages(second.id)).find((item) => item.content.includes("at the door"))!;
+  await chats.removeMessage(doorCard.id);
+  await say(own.id, "user", "nice place");
+  await reply({ userMessage: "*I look around.*" });
+  assert.doesNotMatch(await carriedIn(), /at the door|nice place/);
+
+  // A reply whose "Text from" card was saved, but not the mark on the reply, is in the story once.
+  await textFromStory(own.id, mia.id);
+  await say(own.id, "user", "did it arrive?");
+  const answered = await say(own.id, "assistant", "got your text", mia.id);
+  await say(second.id, "assistant", "[Text message from Mia to Ylli]\ngot your text\n[End of text message]", null, {
+    roleplayDmReply: {
+      chatId: own.id,
+      messageId: answered.id,
+      personaDmMessageId: "text",
+      characterId: mia.id,
+      characterName: "Mia",
+      private: true,
+    },
+  });
+  await reply({ userMessage: "*I read it.*" });
+  assert.match(await carriedIn(), /did it arrive\?/);
+  assert.doesNotMatch(await carriedIn(), /got your text/);
+
   // Both previews of a DM chat show the commands that reach the story.
   prompts.length = 0;
   const chatPreview = await app.inject({
