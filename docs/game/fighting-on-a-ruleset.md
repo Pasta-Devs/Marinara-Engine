@@ -67,6 +67,7 @@ Some rulesets count dying as one number that rises and falls, instead of rolls t
 - **Reaching 0.** If the counter falls to 0 the character stops dying and wounded goes up by 1, but they stay down at 0 hit points and make no more checks. An ally can still heal them, and a blow starts the dying again.
 - **Being healed.** Healing above 0 hit points wakes the character, and they act on their next turn. If they were still dying, the dying ends and wounded goes up by 1. A character who was already stable keeps the wounded they got when the counter reached 0.
 - **Dying.** When the counter reaches the ruleset's limit, the character is dead. Doomed lowers that limit.
+- **Nobody left standing.** The fight is lost when nobody in your party is standing, even if somebody is still dying. It goes on only if a dying character regenerates health and that can bring them back up.
 
 Health, damage and the counters are written to the sheet as they change, as for the rest of the fight. What your ruleset leaves to the Game Master, such as ending wounded with treatment or a rest, is still the Game Master's to run.
 
