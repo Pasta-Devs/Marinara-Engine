@@ -2487,9 +2487,12 @@ const spellbook = parsedOrThrow(
     const heal = { id: "mend", name: "Mend", budget: "action", heal: { flat: 3 }, targets: "ally" };
     const root = { condition: "restrained", duration: { rounds: 1 } };
     const mark = { id: "mark", name: "Mark", budget: "action", toHit: 4, applies: [{ ...root, condition: "unknown" }] };
+    const reapply = { ...mark, applies: [{ ...root, duration: { rounds: 1, remainingOf: root.condition } }] };
     for (const [action, needsStrike] of [
       [heal, true],
       [mark, true],
+      [reapply, true],
+      [{ ...reapply, damage: { flat: 1 } }, true],
       [{ ...mark, damage: { dice: "1d4", flat: -3 } }, false],
       [{ ...mark, damage: { flat: 0, plus: [{ flat: 2 }] } }, false],
       [{ ...heal, applies: [root] }, false],

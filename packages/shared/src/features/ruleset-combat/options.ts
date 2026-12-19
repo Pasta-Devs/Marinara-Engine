@@ -523,6 +523,9 @@ export function rulesetHasOpeningAction(
   return block.actions.some((action) => {
     if (action.onDeath || action.sequence || action.reaction || action.signature || action.lair) return false;
     if (!actionDoesSomething(action) || action.dyingOnly || action.targetHolds) return false;
+    // The menu withholds the entire action until an earlier condition has ended with time left.
+    if (action.applies?.some(({ duration }) => typeof duration === "object" && duration.remainingOf !== undefined))
+      return false;
     const call = action.calls && rulesetOpeningCall(definition, bestiary, action.calls, canCall);
     if (call === "blocked" || (call !== "available" && !hasBlockEffect(action, hasBoard))) return false;
     if (action.inShape && !action.inShape.includes("own")) return false;

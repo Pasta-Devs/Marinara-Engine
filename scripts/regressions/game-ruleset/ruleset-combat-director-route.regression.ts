@@ -1010,6 +1010,17 @@ try {
       const blank = [{ proposed: { tier: "cr_1", sheet: {} } }];
       assert.ok(proposedSheetLists(definition, blank).has("spells"));
       assert.ok(!proposedSheetLists(closedParsed.definition, blank).has("spells"));
+      // A numeric action with no attack hint still has to be checked against closed spells.
+      // Load open lists too, since an open feature can share the spell's name.
+      const numeric = { actions: [{ name: "Sacred Spark", budget: "action" }] };
+      for (const proposed of [numeric, { ...numeric, sheet: {} }]) {
+        const needed = proposedSheetLists(closedParsed.definition, [{ proposed }]);
+        assert.ok(needed.has("spells"));
+        assert.ok(needed.has("features"));
+      }
+      const hinted = [{ proposed: { sheet: {} }, attacks: [{ spell: true }] }];
+      assert.ok(proposedSheetLists(closedParsed.definition, hinted).has("spells"));
+      assert.equal(proposedSheetLists(definition, [{ proposed: numeric }]).size, 0);
     }
     // Nothing today's prompt says is taken away: the ruleset's terms are only ever added.
     assert.deepEqual(withBrief.slice(0, -1), plain.slice(0, -1), "only the instruction message changes");

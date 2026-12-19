@@ -2,6 +2,7 @@
 // invented sheets fill.
 import {
   rulesetBestiarySheetCatalogIds,
+  rulesetUninventedLists,
   type RulesetCatalogEntriesById,
   type RulesetDefinition,
 } from "@marinara-engine/shared";
@@ -48,6 +49,7 @@ export function proposedSheetLists(
   }>,
 ): Set<string> {
   const lists = new Set<string>();
+  const hasClosedLists = rulesetUninventedLists(definition).size > 0;
   for (const given of enemies) {
     // Read as the fight reads them (a Cult Healer written with skills had
     // no class list loaded, so its Cure Wounds was dropped as beyond its sheet).
@@ -66,11 +68,15 @@ export function proposedSheetLists(
     // spell), read off whichever list that entry's catalog feeds; and so may a spell or a feature
     // written beside the attacks of one with no sheet, which it is given a sheet for, with a class.
     // One written with numbers and no sheet is given one as well.
-    const proposedSheet = (enemy.proposed as { sheet?: unknown } | undefined)?.sheet;
-    const sheetless =
-      (enemy.proposed === undefined || proposedSheet === undefined) &&
-      !!enemy.attacks?.some((attack) => attack.kind || attack.spell);
-    if (sheetless || enemy.attacks?.some((attack) => attack.reaction))
+    const proposed = enemy.proposed as { sheet?: { lists?: unknown }; actions?: unknown } | undefined;
+    const sheet = proposed?.sheet;
+    const sheetless = sheet === undefined && !!enemy.attacks?.some((attack) => attack.kind || attack.spell);
+    // The director checks numeric actions against closed entries even without a spell hint.
+    // It needs the open lists too, since an open entry can have the same name.
+    const checkNames =
+      hasClosedLists &&
+      ((Array.isArray(proposed?.actions) && proposed.actions.length > 0) || (!!sheet && enemy.attacks.length > 0));
+    if (sheetless || checkNames || enemy.attacks?.some((attack) => attack.reaction))
       for (const list of definition.sheet.lists) lists.add(list.id);
     if (sheetless) {
       lists.add(RULESET_PROPOSED_FIELDS);
@@ -78,7 +84,6 @@ export function proposedSheetLists(
         if (catalog.holds !== "items" && catalog.holds !== "creatures")
           for (const list of catalog.feeds ?? []) lists.add(list);
     }
-    const sheet = (enemy.proposed as { sheet?: { lists?: unknown } } | undefined)?.sheet;
     if (!sheet || typeof sheet !== "object") continue;
     if (sheet.lists && typeof sheet.lists === "object") for (const id of Object.keys(sheet.lists)) lists.add(id);
     // A level it gives itself is read off the entry that sets it (a class), which may set more.
