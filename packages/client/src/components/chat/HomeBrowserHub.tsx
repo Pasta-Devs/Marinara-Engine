@@ -2208,7 +2208,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
               ref={tabMenuRef}
               id={HOME_BROWSER_TAB_MENU_ID}
               data-component="HomeBrowserHub.TabMenu"
-              className="grid gap-1"
+              // The rows tint the menu under them, not the app's card, so they go with the menu's text color.
+              className="grid gap-1 [--card:transparent]"
               onKeyDown={handleMenuKeyDown}
             >
               {homeTabMenuItems}

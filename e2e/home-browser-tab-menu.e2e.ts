@@ -389,6 +389,33 @@ test("compact tabs fill progressively, pins control visibility, and their popove
   await expect(bar.getByRole("tab")).toHaveCount(EXPERIENCES.length);
 });
 
+test("compact tab rows stay readable under a theme with light windows in a dark app", async ({ page }, testInfo) => {
+  await seedUIState(page, { compactAppHeader: true, theme: "dark" }, "merge");
+  const mobile = testInfo.project.name.includes("mobile");
+  await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 900, height: 800 });
+  await page.goto("/");
+  await page.addStyleTag({ content: ":root { --mari-window-bg: rgb(245 245 245); --mari-window-text: #111111; }" });
+  await page.locator('[data-component="TopBar"]').getByRole("button", { name: "Show all experiences" }).click();
+  const row = page
+    .locator('[data-component="HomeBrowserHub.TabMenu"]')
+    .getByRole("button", { name: "Story Writer", exact: true });
+  await expect(row).toHaveCSS("color", "rgb(17, 17, 17)");
+  // Nothing between the label and the light menu may paint more than a tint.
+  const strongestPaint = await row.evaluate((button) => {
+    let strongest = 0;
+    for (let el: Element = button; !el.classList.contains("mari-menu"); el = el.parentElement!) {
+      const [, alpha = "1"] = getComputedStyle(el).backgroundColor.match(/(?:\/|,[^,]+,[^,]+,)\s*([\d.]+)\)$/u) ?? [];
+      strongest = Math.max(strongest, Number(alpha));
+    }
+    return strongest;
+  });
+  expect(strongestPaint).toBeLessThan(0.25);
+  await expect
+    .poll(() => row.evaluate((button) => button.closest(".mari-menu")!.getAnimations({ subtree: true }).length))
+    .toBe(0);
+  await page.screenshot({ path: testInfo.outputPath("compact-tab-rows-light-windows.png") });
+});
+
 test("compact app order can be dragged and adjusted by keyboard and survives reload", async ({ page }) => {
   await seedUIState(page, { compactAppHeader: true }, "merge");
   await page.setViewportSize({ width: 900, height: 844 });

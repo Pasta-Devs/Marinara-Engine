@@ -1719,8 +1719,9 @@
 
   /* Without blur, whatever lies under a see-through menu stays readable through it. So a menu that skips the blur, or
      loses it to reduced effects, lays its paint on the opaque page. A theme's paint may be a color or a gradient: each
-     registered property below takes the one it can hold and stays transparent for the other. The chat's model chooser is
-     solid too, unless the chat style colors it (chat-widget-surfaces.css). */
+     registered property below takes the one it can hold and stays transparent for the other. Menus marked
+     .mari-chat-solid-surface (the model chooser) are solid too, unless Apply preset colors is on: then
+     chat-widget-surfaces.css paints them. */
   .mari-menu--solid,
   html:not([data-chat-widget-apply-colors="true"]) .mari-menu.mari-chat-solid-surface,
   html[data-marinara-reduced-effects="true"] .mari-menu {

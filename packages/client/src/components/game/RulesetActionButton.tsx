@@ -141,7 +141,7 @@ function ActionDetails({ option, budgetLabel, distance, variants }: Inspection) 
       {effects.length > 0 && (
         <p className="font-medium">{t("game.combat.ruleset.inspect.effects", { effects: effects.join(" · ") })}</p>
       )}
-      {limits.length > 0 && <p className="text-[var(--muted-foreground)]">{limits.join(" · ")}</p>}
+      {limits.length > 0 && <p className="text-foreground/70">{limits.join(" · ")}</p>}
       {cost && <p className="border-t border-[var(--border)] pt-1.5">{cost}</p>}
       {forecast && <p>{forecast}</p>}
       {rulesetOptionUnaimable(option) && <p className="font-medium">{t(rulesetUnaimableKey(option))}</p>}
