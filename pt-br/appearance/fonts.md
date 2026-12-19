@@ -12,7 +12,7 @@ O jeito mais fácil de conseguir uma fonte nova é o [Google Fonts](#downloading
 
 A fonte escolhida é sincronizada entre os dispositivos. Todo navegador conectado ao mesmo servidor Marinara passa a usá-la. Veja [Visão geral das configurações](../settings/settings-overview.md).
 
-Os widgets do chat têm uma opção **Font** própria em **Chat widget style** (estilo dos widgets do chat). Ative **Apply preset font** (aplicar fonte do preset) ali para usá-la também nas mensagens, nos campos de entrada e nos controles do chat. Veja [Estilos prontos para janelas de chat](custom-css-themes.md#ready-made-chat-window-styles).
+Os widgets do chat têm uma opção **Font** própria em **Chat widget style** (estilo dos widgets do chat). Ative **Use widget font in chat** (usar a fonte do widget no chat) ali para usá-la também nas mensagens, nos campos de entrada e nos controles do chat. Veja [Estilos prontos para janelas de chat](custom-css-themes.md#ready-made-chat-window-styles).
 
 ## Como adicionar fontes próprias
 
