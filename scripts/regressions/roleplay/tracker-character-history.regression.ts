@@ -2,12 +2,17 @@
 // every duplicate caused the next one: an id from the history was never recognised, and a name only when one id had it.
 // These cases merge the history the way both routes do and run the tracker steps in the order the effect runs them.
 import assert from "node:assert/strict";
-import { characterTrackerLockKey, type TrackerFieldLocks } from "../../../packages/shared/src/index.js";
+import {
+  characterTrackerLockKey,
+  resolveTrackerRowsUpdate,
+  type TrackerFieldLocks,
+} from "../../../packages/shared/src/index.js";
 import {
   applyTrackerCharacterCardIdentity,
   assignTrackerCharacterIds,
   buildTrackerCastCharacterId,
   collectLatestTrackerCharacterHistory,
+  collectLatestTrackerCharacters,
   handOverTrackerNpcsToCards,
   preserveTrackerCharacterUiFields,
   type TrackerCharacterCardIdentity,
@@ -65,6 +70,8 @@ function applyTurn(
 }
 
 const idsOf = (rows: Row[]) => rows.map((row) => row.characterId);
+/** The ids a merged row lists, in the saved form and in full. */
+const formerly = (...ids: string[]) => ({ idAliases: ids, formerIds: ids });
 const npc = (id: string, name: string, extra: Row = {}): Row => ({ characterId: `npc-${id}`, name, ...extra });
 
 await runNamedCases([
@@ -82,6 +89,7 @@ await runNamedCases([
           name: "Garrick Thum",
           mood: "grim",
           idAliases: ["npc-b", "npc-a", "garrick_t"],
+          formerIds: ["npc-b", "npc-a"],
         },
         { characterId: "npc-w", name: "Wren" },
       ]);
@@ -100,7 +108,7 @@ await runNamedCases([
           [card],
         );
         assert.deepEqual(cardNewest, [
-          { characterId: "card-mara", name: "Mara Vex", mood: "new", idAliases: ["npc-a", "npc-b"] },
+          { characterId: "card-mara", name: "Mara Vex", mood: "new", ...formerly("npc-a", "npc-b") },
         ]);
         const npcNewest = historyOf(
           [
@@ -110,7 +118,7 @@ await runNamedCases([
           [card],
         );
         // The NPC's values and Other name, without the NPC picture the card replaces.
-        assert.deepEqual(npcNewest, [{ characterId: "card-mara", name: "Sparrow", mood: "new", idAliases: ["npc-a"] }]);
+        assert.deepEqual(npcNewest, [{ characterId: "card-mara", name: "Sparrow", mood: "new", ...formerly("npc-a") }]);
       }
     },
   },
@@ -141,7 +149,7 @@ await runNamedCases([
         [[npc("a", "Mara Vex", { mood: "npc" }), { characterId: "card-mara", name: "Mara Vex", mood: "card" }]],
         [mara],
       );
-      assert.deepEqual(history, [{ characterId: "card-mara", name: "Mara Vex", mood: "card", idAliases: ["npc-a"] }]);
+      assert.deepEqual(history, [{ characterId: "card-mara", name: "Mara Vex", mood: "card", ...formerly("npc-a") }]);
     },
   },
   {
@@ -190,7 +198,7 @@ await runNamedCases([
       ];
       assert.deepEqual(historyOf([rows, [npc("b", "Wren")]], [mara]), [
         ...rows.slice(0, 3),
-        { ...rows[3], idAliases: ["npc-b"] },
+        { ...rows[3], ...formerly("npc-b") },
       ]);
     },
   },
@@ -205,7 +213,23 @@ await runNamedCases([
         ],
         [mara],
       );
-      assert.deepEqual(history, [{ characterId: "card-mara", name: "Boss", idAliases: ["npc-a"] }]);
+      assert.deepEqual(history, [{ characterId: "card-mara", name: "Boss", ...formerly("npc-a") }]);
+    },
+  },
+  {
+    name: "each person comes with the snapshot of their newest row",
+    run: () => {
+      const harbour = { location: "Harbour", presentCharacters: [npc("w", "Wren")] };
+      const inn = { location: "Inn", presentCharacters: [npc("b", "Garrick Thum")] };
+      const forge = { location: "Forge", presentCharacters: [npc("a", "Garrick Thum"), npc("w", "Wren")] };
+      const seen = collectLatestTrackerCharacters([harbour, inn, forge]);
+      assert.deepEqual(
+        seen.map(({ row, snapshot }) => [row.name, snapshot.location]),
+        [
+          ["Wren", "Harbour"],
+          ["Garrick Thum", "Inn"],
+        ],
+      );
     },
   },
   {
@@ -243,6 +267,62 @@ await runNamedCases([
       const twice = applyTurn([npc("new", "Garrick Thum"), npc("old", "Garrick Thum")], [], history).characters;
       assert.equal(twice[0]!.characterId, "npc-new");
       assert.ok(isMinted(twice[1]!.characterId));
+    },
+  },
+  {
+    name: "an exact id goes before an older or made-up one, whatever the order",
+    run: () => {
+      const history = historyOf([[npc("new", "Garrick Thum")], [npc("old", "Garrick Thum")]]);
+      for (const other of [npc("old", "Bram"), { characterId: "garrick_thum", name: "Garrick Thum" }]) {
+        const { characters } = applyTurn([other, npc("new", "Garrick Thum")], [], history);
+        assert.ok(isMinted(characters[0]!.characterId));
+        assert.equal(characters[1]!.characterId, "npc-new");
+      }
+    },
+  },
+  {
+    name: "an id the model made up long ago doesn't turn a newcomer into that person or card",
+    run: () => {
+      const named = { idAliases: ["guard"], avatarPath: "/api/avatars/npc/chat/garrick.png" };
+      const newcomer = { characterId: "guard", name: "Guard" };
+      for (const [history, cards] of [
+        [historyOf([[npc("g", "Garrick Thum", named)]]), []],
+        [historyOf([[npc("g", "Sparrow", named)]], [mara]), [mara]],
+      ] as Array<[Row[], TrackerCharacterCardIdentity[]]>) {
+        const [row] = applyTurn([newcomer], [], history, { cards }).characters;
+        assert.ok(isMinted(row!.characterId));
+        assert.equal(row!.name, "Guard");
+        assert.equal(row!.avatarPath, undefined);
+      }
+      // Nor does it fold an old guard into the card that remembers it.
+      const card = { characterId: "card-mara", name: "Mara Vex", idAliases: ["npc-a", "guard"] };
+      assert.deepEqual(idsOf(historyOf([[card], [{ characterId: "Guard", name: "Guard" }]], [mara])), [
+        "card-mara",
+        "Guard",
+      ]);
+    },
+  },
+  {
+    name: "people who were in one scene under other names stay two, and so do rows without a name",
+    run: () => {
+      const history = historyOf([[npc("a", "Guard")], [npc("a", "Prisoner"), npc("b", "Guard")]]);
+      assert.deepEqual(idsOf(history), ["npc-a", "npc-b"]);
+      assert.deepEqual(idsOf(historyOf([[npc("a", "")], [npc("b", "")]])), ["npc-a", "npc-b"]);
+    },
+  },
+  {
+    name: "an incremental update brings someone back under their old id too",
+    run: () => {
+      const history = historyOf([[npc("new", "Garrick Thum")], [npc("old", "Garrick Thum")]]);
+      const stored = [npc("w", "Wren")];
+      for (const id of ["npc-new", "npc-old"]) {
+        const reported = resolveTrackerRowsUpdate(
+          { updates: [{ characterId: id, name: "Garrick Thum" }] },
+          stored,
+          "characterId",
+        )!;
+        assert.deepEqual(idsOf(applyTurn(reported, stored, history).characters), ["npc-w", "npc-new"]);
+      }
     },
   },
   {
@@ -285,6 +365,16 @@ await runNamedCases([
         [key("card-mara", "mood")]: true,
         [key("npc-w", "mood")]: true,
       });
+      // However many ids there were, and however alike two of them are written.
+      const many = Array.from({ length: 8 }, (_, i) => [npc(`i${i}`, "Garrick Thum")]);
+      const spelled = [{ characterId: "Garrick Thum", name: "Garrick Thum" }];
+      const lastLocks = { [key("npc-i7", "mood")]: true, [key("Garrick Thum", "thoughts")]: true };
+      assert.deepEqual(
+        applyTurn([], [], historyOf([[{ characterId: "garrick_thum", name: "Garrick Thum" }], ...many, spelled]), {
+          locks: lastLocks,
+        }).handover.fieldLocks,
+        { [key("garrick_thum", "mood")]: true, [key("garrick_thum", "thoughts")]: true },
+      );
       const present = applyTurn([], [npc("new", "Garrick Thum")], historyOf(turns), { locks });
       assert.deepEqual(present.handover.fieldLocks, locks);
     },
@@ -300,6 +390,7 @@ await runNamedCases([
         [npc("a", "Mara Vex", secret), [mara]],
         [npc("a", "Garrick Thum", secret), []],
         [{ name: "Garrick Thum", ...secret }, []],
+        [{ name: 'Captain "Mara Vex"', ...secret }, [mara]],
       ] as Array<[Row, TrackerCharacterCardIdentity[]]>) {
         const history = historyOf([[row], [npc("b", String(row.name))]], cards);
         assert.equal(history.length, 1);

@@ -29,6 +29,7 @@ import {
 } from "@marinara-engine/shared";
 import {
   buildTrackerCharacterLookup,
+  trackerCharacterFormerIds,
   trackerCharacterIdKey,
   trackerCharacterNameKey,
 } from "../../routes/generate/generate-route-utils.js";
@@ -326,13 +327,15 @@ export function compactCharacterTrackerHistoryForContext(history: unknown, curre
   );
   if (!Array.isArray(history)) return history;
   const visible = history.filter(isRecord).map((row) => {
-    const aliases = Array.isArray(row.idAliases) ? row.idAliases : [];
-    return [row.characterId, undefined, ...aliases].reduce<Record<string, unknown>>((next, characterId) => {
-      const [compacted] = compactPresentCharactersForHiddenFields([{ ...next, characterId }], hiddenFields) as [
-        Record<string, unknown>,
-      ];
-      return { ...compacted, characterId: row.characterId };
-    }, row);
+    return [row.characterId, undefined, ...trackerCharacterFormerIds(row)].reduce<Record<string, unknown>>(
+      (next, characterId) => {
+        const [compacted] = compactPresentCharactersForHiddenFields([{ ...next, characterId }], hiddenFields) as [
+          Record<string, unknown>,
+        ];
+        return { ...compacted, characterId: row.characterId };
+      },
+      row,
+    );
   });
   return allowlistCharacterRowsForContext(visible);
 }
