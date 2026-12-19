@@ -38,7 +38,7 @@ import { npcAvatarSlug, sanitizeGameNpcAvatarUrls } from "../../game/npc-avatar-
 import { createAgentsStorage } from "../../storage/agents.storage.js";
 import { updateJournal } from "../game-journal-runtime.js";
 import { applyTrackerWardrobeChanges } from "./tracker-wardrobe.js";
-import type { AgentResultEffectDeps, AgentResultEffectOrigin } from "./types.js";
+import type { AgentResultEffectDeps, AgentResultEffectOrigin, CharacterTrackerTarget } from "./types.js";
 
 type TrackedCharacter = Record<string, unknown>;
 
@@ -100,6 +100,13 @@ export function stripServerOwnedCharacterFields(presentCharacters: unknown): unk
   return presentCharacters;
 }
 
+/** Every card in the chat, the active ones first: tracked rows link to switched-off characters too. */
+async function loadChatCards(deps: AgentResultEffectDeps): Promise<CharacterTrackerTarget["cards"]> {
+  const target = deps.trackers.characters;
+  const inactive = (await target.loadInactiveCards?.()) ?? [];
+  return [...target.cards, ...inactive.map((card) => ({ ...card, inactive: true }))];
+}
+
 /** Character Tracker agent: merges the present characters into this message's snapshot, then any outfit change. */
 export async function applyCharacterTrackerResult(result: AgentResult, deps: AgentResultEffectDeps): Promise<void> {
   if (!deps.trackers.canEditTrackers(result)) return;
@@ -118,7 +125,7 @@ export async function applyCharacterTrackerResult(result: AgentResult, deps: Age
         previousCharacters: characters,
         fieldLocks: state?.fieldLocks,
         hiddenFields: state?.hiddenTrackerFields,
-        cards: deps.trackers.characters.cards,
+        cards: await loadChatCards(deps),
       });
       tracked = { characters: handover.previousCharacters, fieldLocks: handover.fieldLocks };
     } catch (err) {
@@ -156,6 +163,7 @@ async function applyPresentCharacters(
     }
 
     deps.signal?.throwIfAborted();
+    const cards = await loadChatCards(deps);
     const previousSnapshot = await target.loadBaseline();
     deps.signal?.throwIfAborted();
     const stored = readStoredCharacters(previousSnapshot?.presentCharacters);
@@ -181,7 +189,7 @@ async function applyPresentCharacters(
       history: target.history,
       fieldLocks: storedState?.fieldLocks,
       hiddenFields: storedState?.hiddenTrackerFields,
-      cards: target.cards,
+      cards,
     });
     const previousCharacters = handover.previousCharacters;
     const history = handover.history;
@@ -234,14 +242,14 @@ async function applyPresentCharacters(
         lockState,
         "presentCharacters",
       ) ?? previousCharacters;
-    const cardCharacterIds = applyTrackerCharacterCardIdentity(characters, target.cards, {
+    const cardCharacterIds = applyTrackerCharacterCardIdentity(characters, cards, {
       previousCharacters: [...previousCharacters, ...history],
     });
     // The server owns NPC ids; the model's id only helps find the stored row it means (#9541).
     assignTrackerCharacterIds(characters, {
       previousCharacters,
       history,
-      cardIds: target.cards.map((card) => card.id),
+      cardIds: cards.map((card) => card.id),
     });
     // Only carry scenePortraitPath from the immediate baseline so reverting on turn N stays cleared across turns.
     const preservedFromPrevious = preserveTrackerCharacterUiFields(characters, previousCharacters, {
@@ -262,7 +270,7 @@ async function applyPresentCharacters(
     const lockedPatch = applyTrackerFieldLocksToGameStatePatch({ presentCharacters: characters }, lockState);
     characters = Array.isArray(lockedPatch.presentCharacters) ? lockedPatch.presentCharacters : characters;
 
-    if (steps.fillAvatars) fillAvatars(characters, cardCharacterIds, deps);
+    if (steps.fillAvatars) fillAvatars(characters, cards, cardCharacterIds, deps);
 
     deps.signal?.throwIfAborted();
     // Refresh before saving so concurrent scene-portrait changes, framing edits, and lock renames survive.
@@ -278,7 +286,7 @@ async function applyPresentCharacters(
               history: [],
               fieldLocks: currentState?.fieldLocks,
               hiddenFields: currentState?.hiddenTrackerFields,
-              cards: target.cards,
+              cards,
             }).previousCharacters
           : liveStored.characters;
       mergeLiveTrackerPortraitChanges(characters, previousCharacters, liveCharacters);
@@ -308,7 +316,7 @@ async function applyPresentCharacters(
     if (steps.drawPortraits) drawMissingPortraits(characters, deps, fieldSettings.fieldsOff);
 
     if (steps.journal) {
-      await journalNewNpcs(activeCharacters, previousCharacters, deps);
+      await journalNewNpcs(activeCharacters, previousCharacters, cards, deps);
       await fillBlankGameNpcs(activeCharacters, deps);
     }
     return { characters, fieldLocks: movedKeys?.fieldLocks ?? currentState?.fieldLocks ?? null };
@@ -348,7 +356,12 @@ function readStoredCharacters(raw: unknown): {
 }
 
 /** Avatar for each non-card character: chat card by name, then a stored NPC portrait (never the wider library). */
-function fillAvatars(characters: TrackedCharacter[], cardCharacterIds: Set<string>, deps: AgentResultEffectDeps): void {
+function fillAvatars(
+  characters: TrackedCharacter[],
+  cards: CharacterTrackerTarget["cards"],
+  cardCharacterIds: Set<string>,
+  deps: AgentResultEffectDeps,
+): void {
   const target = deps.trackers.characters;
   const storedNpcAvatarByName = new Map<string, string>();
   for (const npc of sanitizeGameNpcAvatarUrls(target.gameNpcs)) {
@@ -360,7 +373,7 @@ function fillAvatars(characters: TrackedCharacter[], cardCharacterIds: Set<strin
     if (isManualTrackerCharacterId(character.characterId)) continue;
     if (cardCharacterIds.has(String(character.characterId))) continue;
     const name = (character.name as string) ?? "";
-    const matched = target.cards.find((card) => normalizeTextForMatch(card.name) === normalizeTextForMatch(name));
+    const matched = cards.find((card) => normalizeTextForMatch(card.name) === normalizeTextForMatch(name));
     if (!character.avatarCrop && matched?.avatarCrop) character.avatarCrop = matched.avatarCrop;
     if (character.avatarPath) continue;
     if (matched?.avatarPath) {
@@ -529,9 +542,9 @@ async function fillBlankGameNpcs(characters: TrackedCharacter[], deps: AgentResu
 async function journalNewNpcs(
   characters: TrackedCharacter[],
   previousCharacters: TrackedCharacter[],
+  cards: CharacterTrackerTarget["cards"],
   deps: AgentResultEffectDeps,
 ): Promise<void> {
-  const cards = deps.trackers.characters.cards;
   const previousNames = new Set(previousCharacters.map((character) => normalizeTextForMatch(character.name)));
   for (const character of characters) {
     const name = (character.name as string) ?? "";

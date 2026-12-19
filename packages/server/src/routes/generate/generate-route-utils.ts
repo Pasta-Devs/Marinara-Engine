@@ -1033,6 +1033,8 @@ type TrackerCharacterCardIdentity = CharacterCardCastSource & {
   avatarCrop?: unknown;
   /** The card's Other names (`extensions.nameAliases`). */
   nameAliases?: readonly string[] | null;
+  /** In the chat but switched off. It links like any other card, except to a name an active card goes by. */
+  inactive?: boolean;
 };
 
 function getExplicitNameAliases(value: unknown): string[] {
@@ -1095,14 +1097,23 @@ export function canonicalizeGamePartySpeakerLabels(content: string, canonicalNam
 
 /**
  * Cards by exact name and by Other names (`nameAliases`). A name two cards share links to neither; an alias counts
- * only when no other card goes by it and it isn't another card's own name.
+ * only when no other card goes by it and it isn't another card's own name. An inactive card gives way to the active
+ * ones: it neither claims nor makes ambiguous a name, Other name or cast member's name (`activeKeys`) of theirs.
  */
 function indexTrackerCardNames(cards: readonly TrackerCharacterCardIdentity[]) {
+  const activeKeys = new Set<string>();
+  if (cards.some((card) => card.inactive)) {
+    for (const card of cards) {
+      if (card.inactive) continue;
+      const names = [card.name, ...(card.nameAliases ?? []), ...extractCharacterCardCastMembers(card)];
+      for (const name of names) activeKeys.add(normalizeTextForMatch(name));
+    }
+  }
   const cardsByName = new Map<string, TrackerCharacterCardIdentity>();
   const duplicateNames = new Set<string>();
   for (const card of cards) {
     const name = normalizeTextForMatch(card.name);
-    if (!name) continue;
+    if (!name || (card.inactive && activeKeys.has(name))) continue;
     if (cardsByName.has(name)) duplicateNames.add(name);
     else cardsByName.set(name, card);
   }
@@ -1112,13 +1123,13 @@ function indexTrackerCardNames(cards: readonly TrackerCharacterCardIdentity[]) {
   for (const card of cards) {
     for (const alias of Array.isArray(card.nameAliases) ? card.nameAliases : []) {
       const key = normalizeTextForMatch(alias);
-      if (!key) continue;
+      if (!key || (card.inactive && activeKeys.has(key))) continue;
       if (cardsByAlias.has(key) && cardsByAlias.get(key) !== card) sharedAliases.add(key);
       else cardsByAlias.set(key, card);
     }
   }
   for (const key of [...sharedAliases, ...duplicateNames, ...cardsByName.keys()]) cardsByAlias.delete(key);
-  return { cardsByName, cardsByAlias };
+  return { cardsByName, cardsByAlias, activeKeys };
 }
 
 const TRACKER_CAST_ID_SEPARATOR = ":cast:";
@@ -1167,7 +1178,7 @@ export function applyTrackerCharacterCardIdentity(
   options: { previousCharacters?: ReadonlyArray<Record<string, unknown>> } = {},
 ): Set<string> {
   const cardsById = new Map(cards.map((card) => [card.id.trim().toLowerCase(), card]));
-  const { cardsByName, cardsByAlias } = indexTrackerCardNames(cards);
+  const { cardsByName, cardsByAlias, activeKeys } = indexTrackerCardNames(cards);
   const canonicalCardNamesByKey = new Map([...cardsByName].map(([key, card]) => [key, card.name]));
   // A card row remembers the NPC id it took over (#9556): a model still writing that id means the card.
   const cardsByStoredIdAlias = new Map<string, TrackerCharacterCardIdentity>();
@@ -1193,6 +1204,7 @@ export function applyTrackerCharacterCardIdentity(
     for (const member of members) {
       const key = normalizeTextForMatch(member);
       if (!key || cardsByName.has(key) || cardsByAlias.has(key)) continue;
+      if (card.inactive && activeKeys.has(key)) continue;
       if (cardsByCastMember.has(key) && cardsByCastMember.get(key) !== card) ambiguousCastMembers.add(key);
       else cardsByCastMember.set(key, card);
     }

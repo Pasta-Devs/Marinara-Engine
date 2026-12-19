@@ -95,9 +95,9 @@ export function presentFromDecision(
  * Chat character ids in the Character Tracker's present characters, or null when it has no
  * list to read. An empty list is "no data", as the tracker merge treats it, not "nobody here".
  *
- * The tracker model writes the ids, and the merge only fixes them against active cards, so a
- * card that walks in while inactive is listed as an NPC under a made-up id, often its name,
- * and can keep it after it is active again. Each entry is matched by its id, then a cast id's
+ * The tracker's merge gives a card's row the card id, active or not, but lists saved before it
+ * did that for inactive cards, and rows it found ambiguous, can hold a card as an NPC under a
+ * made-up id. Each entry is matched by its id, then a cast id's
  * card, then its name, then a card's name aliases; a name two cards share matches neither.
  *
  * A list naming no attached character is no data too: a scene of NPCs only looks the same as
