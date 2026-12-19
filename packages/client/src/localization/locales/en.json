@@ -12281,7 +12281,7 @@
   "ui.chat.chatsettingsdrawer.leaveBlankToUseOnlyTheSelectedImageStyle": "Leave blank to use only the selected Image Style profile.",
   "ui.chat.chatsettingsdrawer.left": "Left",
   "ui.chat.chatsettingsdrawer.letGameModeAutomaticallyRequestBackgroundsNpcPortraitsAnd": "Let Game Mode automatically request backgrounds, NPC portraits, and scene illustrations. Manual buttons stay available when this is off.",
-  "ui.chat.chatsettingsdrawer.linkedToAConversationInfluenceTagsFromTheConversation": "Linked to a conversation. An `[influence]` there steers only the next turn here. A `[note]` stays in every turn until cleared. New texts from the conversation join this story when the link is part of it: Allow character DMs is on here, or Follow roleplay time is on there.",
+  "ui.chat.chatsettingsdrawer.linkedToAConversationInfluenceTagsFromTheConversation": "Linked to a conversation. An `[influence]` there steers only the next turn here. A `[note]` stays in every turn until cleared. After a direct message from this story, the texts that follow join it for a while.",
   "ui.chat.chatsettingsdrawer.linkThisGameToAnOocConversationTheConversation": "Link this game to an out-of-character conversation. The character there can steer the next turn with `[influence]` or leave a lasting `[note]`; the conversation's messages aren't copied into the game. What happens in the game shows up in the conversation automatically.",
   "ui.chat.chatsettingsdrawer.linkToAnOocConversationAndOptionallyLetRoleplay": "Link to an OOC conversation, and optionally let roleplay characters open direct-message conversations with `[dm: character=\"Name\" message=\"text\"]` when it naturally fits the scene.",
   "ui.chat.chatsettingsdrawer.linkToConversation": "Link to Conversation",

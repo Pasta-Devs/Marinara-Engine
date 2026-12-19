@@ -146,6 +146,9 @@ try {
       { influenceId: "i", targetChatId: roleplay.id, targetChatName: "Café RP", content: "Raven left the door open." },
     ],
   });
+  await say(group.id, "assistant", "narrator dm to the group", mia.id, {
+    roleplayDmOrigin: { sourceChatId: roleplay.id },
+  });
   await say(group.id, "assistant", "Raven: movie night?\nMia: only if I pick", raven.id);
 
   // A dry run reads them without saving anything.
@@ -323,6 +326,9 @@ try {
   await chats.patchMetadata(second.id, { roleplayDmCommandsEnabled: true });
   await chats.patchMetadata(thread.id, { dmOriginChatId: second.id, dmTargetCharacterId: raven.id });
   await say(second.id, "user", "*I knock.*");
+  const textFromStory = (chatId: string, characterId: string) =>
+    say(chatId, "assistant", "narrator dm", characterId, { roleplayDmOrigin: { sourceChatId: second.id } });
+  await textFromStory(thread.id, raven.id);
   await say(thread.id, "user", "the first text");
   await reply({});
   assert.equal(await carriedIn(), "");
@@ -336,6 +342,7 @@ try {
     payload: { targetChatId: old.id },
   });
   assert.equal(connected.statusCode, 200, connected.body);
+  await textFromStory(old.id, raven.id);
   await say(old.id, "user", "from after the link");
   await reply({ userMessage: "*I wait.*" });
   assert.match(await carriedIn(), /from after the link/);
@@ -355,6 +362,7 @@ try {
   // The first card of a new DM chat can't be saved, but the reply is: the next turn still finds its texts.
   const aside = (await chats.create({ ...base, name: "Mia", mode: "conversation", characterIds: [mia.id] }))!;
   await chats.patchMetadata(aside.id, { dmOriginChatId: second.id, dmTargetCharacterId: mia.id });
+  await textFromStory(aside.id, mia.id);
   await say(aside.id, "user", "the card that failed");
   const none = await carryStoryTexts({
     roleplayId: second.id,
@@ -392,6 +400,33 @@ try {
   const unsaid = (await chats.listMessages(second.id)).at(-1)!;
   await chats.updateMessageExtra(unsaid.id, { hiddenFromAI: true });
   assert.doesNotMatch(await dryRun(), /waiting for the next turn/);
+
+  // Once the story has heard back, the chat goes its own way: two more rounds, then only what is passed on.
+  const own = (await chats.create({ ...base, name: "Own way", mode: "conversation", characterIds: [mia.id] }))!;
+  await chats.patchMetadata(own.id, { dmOriginChatId: second.id, dmTargetCharacterId: mia.id });
+  await say(own.id, "user", "before any text from the story");
+  await textFromStory(own.id, mia.id);
+  await say(own.id, "user", "answer one");
+  await say(own.id, "assistant", "reply one", mia.id);
+  await reply({ userMessage: "*I sit down.*" });
+  for (const number of ["two", "three", "four"]) {
+    await say(own.id, "user", `answer ${number}`);
+    await say(own.id, "assistant", `reply ${number}`, mia.id);
+  }
+  await reply({ userMessage: "*I wait for her.*" });
+  assert.match(await carriedIn(), /answer one[^]*answer two[^]*reply three/);
+  assert.doesNotMatch(await carriedIn(), /before any text|four/);
+  await say(own.id, "user", "off topic");
+  await say(own.id, "assistant", "very off topic", mia.id);
+  await reply({ userMessage: "*Still waiting.*" });
+  await say(own.id, "user", "tell them I'm late");
+  await say(own.id, "assistant", "will do", mia.id, {
+    sentInfluences: [{ influenceId: "late", targetChatId: second.id, content: "Ylli is late." }],
+  });
+  await say(own.id, "user", "anyway, about that film");
+  await reply({ userMessage: "*I order again.*" });
+  assert.match(await carriedIn(), /tell them I'm late\n\[Mia\]: will do\n\[End/);
+  assert.doesNotMatch(await carriedIn(), /off topic|that film/);
 
   // Both previews of a DM chat show the commands that reach the story.
   prompts.length = 0;

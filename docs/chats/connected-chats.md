@@ -47,8 +47,9 @@ A link between a Conversation and a Roleplay counts as part of the story when **
 
 - The Roleplay gets what the Conversation passes on as text messages the characters know about, not as out-of-character notes.
 - The Roleplay no longer offers its characters the `<ooc>` tag.
-- A direct message from the Roleplay, the narrator's or your own `/dm`, puts the chat on the story's time for a while: the time and date on the Roleplay's World State tracker, or what its recent messages show. The real clock and the characters' schedules for today stay out of the prompt during that time. It lasts for up to 8 rounds, where a round is your message and the replies to it. Once the chat passes something on with `[influence]`, or the Roleplay takes its next turn, 2 more rounds follow. After that the characters are back on the real clock and their schedules, until the next direct message. Message times in the chat, presence and autonomous messages always stay on real time.
-- New texts in the Conversation join the Roleplay's history at your next turn there, as a **Texts with** card. See [Texts join the story](#texts-join-the-story).
+- A direct message from the Roleplay, the narrator's or your own `/dm`, ties the two chats together for a while. It lasts for up to 8 rounds, where a round is your message and the replies to it. Once the chat passes something on with `[influence]`, or you write in the Roleplay again, it ends after 2 more rounds. Each further `[influence]` gives it 2 rounds again, but never more than the 8. The next direct message starts it anew.
+- During that time, the characters in the Conversation go by the story's time: the time and date on the Roleplay's World State tracker, or what its recent messages show. The real clock and the characters' schedules for today stay out of the prompt. Afterwards both are back. Message times in the chat, presence and autonomous messages always stay on real time.
+- The texts you exchange during that time join the Roleplay's history at your next turn there, as a **Texts with** card. What you talk about afterwards stays in the Conversation. See [Texts join the story](#texts-join-the-story).
 - The Conversation's characters are told their texts are part of the story, and are encouraged to pass on what matters there with `[influence]`.
 
 A private chat that a Roleplay opened (see [Text a character from the story](#text-a-character-from-the-story)) always counts as part of the story.
@@ -75,10 +76,11 @@ Characters write these commands inside their messages, and Marinara removes them
 
 ### Texts join the story
 
-When the link is part of the story, and in every private chat a Roleplay opened, what you and the characters text each other happened in that story. Your next turn in the Roleplay adds the new texts to its history first:
+When the link is part of the story, and in every private chat a Roleplay opened, the texts that follow a direct message happened in that story, for [as long as the two chats are tied together](#when-the-link-is-part-of-the-story). Your next turn in the Roleplay adds the new ones to its history first:
 
 - Each chat gets one card, above your message: **Texts with Raven**, **Private texts with Raven** for a private chat, or **Texts in** and the chat's name for a group. Texts waiting in several chats all arrive at once. The narrator reads the texts word for word, and summaries and memories include them like the rest of the story. This needs no extra model request.
 - A card holds the newest 20 messages since the last turn and says how many earlier ones it left out. Long messages are shortened.
+- Other talk stays in its chat. When a character passes something on from it with `[influence]`, your message and the replies to it come along, and nothing else.
 - The first time, only texts newer than the Roleplay's last reply are added, so an old chat does not fill the story.
 - Texts the story already shows are not added again: a direct message the narrator sent, a text you sent with `/dm`, and its **Text from** reply. Messages hidden from the AI, or from one of the Roleplay's characters, stay out.
 - The card keeps the texts as they were. Editing or deleting a message in the chat later does not change it. You can delete the card, and those texts do not come back.

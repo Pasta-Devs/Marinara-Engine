@@ -19,7 +19,7 @@ import { parseJsonRecord } from "../../utils/large-json.js";
 import { parseExtra, type PromptAttachment } from "../generation/prompt-attachments.js";
 import { parseChatCharacterIdsForDm } from "../generation/roleplay-dm-utils.js";
 import { conversationRowEvents, formatChatEventLine, readerMaySee } from "./chat-events.js";
-import { roleplayLinkIsInWorld } from "./roleplay-dm-thread.js";
+import { readStoryLoop, roleplayLinkIsInWorld } from "./roleplay-dm-thread.js";
 import { storyLinkOf } from "./story-link.js";
 
 /** The newest messages one row carries, as many as the Conversation reads of its Roleplay. */
@@ -53,12 +53,6 @@ export type StoryTextsStore = {
 };
 
 export type StoryTextsRow = { content: string; extra: RoleplayChatTextsExtra };
-
-/** When the last message of this DM chat that a Roleplay turn has looked at was written; null before the first turn. */
-export function storyTextsCarriedAt(roleplay: { metadata?: unknown }, chatId: string): string | null {
-  const cursor = parseJsonRecord(parseJsonRecord(roleplay.metadata)[CURSORS_KEY])[chatId];
-  return typeof cursor === "string" ? cursor : null;
-}
 
 /** The chats whose messages are texts in this story: its in-world linked Conversation and the private DM chats it opened. */
 async function storyTextChats(roleplay: ChatRow, chats: StoryTextsStore): Promise<ChatRow[]> {
@@ -137,10 +131,13 @@ export async function collectStoryTexts(args: {
     // A card whose cursor never got saved (a crash, a failed write) still counts, so no text is added twice.
     const through = carried.get(chat.id) ?? "";
     const since = through > start ? through : start;
-    const fresh = messages.filter((message) => {
+    const { inStory } = readStoryLoop({ messages, roleplayChatId: roleplay.id, roleplayMessages: storyRows });
+    const fresh = messages.filter((message, index) => {
       const extra = parseExtra(message.extra) as Record<string, unknown>;
       return (
         message.createdAt > since &&
+        // Only the exchange around a text from the story or something passed on; other talk stays in its chat.
+        inStory[index] &&
         (message.role === "user" || message.role === "assistant") &&
         extra.commandOnly !== true &&
         !isAlreadyInStory(extra, roleplay.id) &&

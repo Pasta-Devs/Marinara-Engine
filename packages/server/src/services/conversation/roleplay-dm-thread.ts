@@ -52,71 +52,83 @@ export function findRoleplayDmThread(
   return null;
 }
 
-/** Story time lasts this many rounds after the last text from the story, and this many once the story has heard back. */
-const STORY_TIME_ROUNDS = 8;
-const STORY_TIME_ROUNDS_AFTER_PASSING_BACK = 2;
+/** The loop lasts this many rounds after the last text from the story, and this many once the story has heard back. */
+const STORY_LOOP_ROUNDS = 8;
+const STORY_LOOP_ROUNDS_AFTER_HEARING_BACK = 2;
+
+type StoryLoopRow = { role?: unknown; characterId?: unknown; extra?: unknown; createdAt?: unknown };
 
 /**
- * True while a text from the story (the narrator's or the player's /dm) keeps its DM chat on the story's time (#11157).
- * After that the chat goes back to the real clock and the characters' schedules. The story has heard back once the chat
- * sent it an influence, or once the Roleplay took a turn (`carriedAt`: the last message that turn looked at).
+ * Which messages of a DM chat belong to its Roleplay (#11157). A text from the story (the narrator's or the player's
+ * /dm) opens a loop: until it closes, the chat is on the story's time and its texts join the story. The rest of the
+ * time the chat has the real clock and the characters' schedules, and what is said there stays there.
+ *
+ * The story has heard back once the chat sent it an influence, or once the player wrote in the Roleplay again. Each
+ * influence gives the loop its last rounds anew. An influence outside a loop takes only its own round along.
  *
  * A round is the player's message with every reply to it. Someone who already spoke in it starts the next one, which
  * also counts messages the characters send on their own.
  */
-export function isStoryTimeOpen(args: {
-  messages: ReadonlyArray<{ role?: unknown; characterId?: unknown; extra?: unknown; createdAt?: unknown }>;
+export function readStoryLoop(args: {
+  messages: readonly StoryLoopRow[];
   roleplayChatId: string;
-  carriedAt: string | null;
-}): boolean {
-  let open = false;
-  let passedBack = false;
-  let sawTurn = false;
-  let roundsSinceText = 0;
-  let roundsSincePassedBack = 0;
+  roleplayMessages: ReadonlyArray<{ role?: unknown; createdAt?: unknown }>;
+}): {
+  /** The loop is open after the last message. */
+  open: boolean;
+  /** Per message, whether it belongs to the story. */
+  inStory: boolean[];
+} {
+  const inStory = args.messages.map(() => false);
+  let loop: { rounds: number; turnAt: string | null; roundsSinceHeard: number | null } | null = null;
+  let roundStart = 0;
+  let roundPassedOn = false;
   let spoke = new Set<unknown>();
   let previousRole: unknown = null;
-  let textAt = "";
-  for (const message of args.messages) {
-    if (message.role !== "user" && message.role !== "assistant") continue;
+
+  args.messages.forEach((message, index) => {
+    if (message.role !== "user" && message.role !== "assistant") return;
     const extra = parseJsonRecord(message.extra);
     const at = String(message.createdAt ?? "");
+    const speaker = message.characterId ?? null;
     if (parseJsonRecord(extra.roleplayDmOrigin).sourceChatId === args.roleplayChatId) {
-      open = true;
-      passedBack = false;
-      sawTurn = false;
-      roundsSinceText = 0;
-      textAt = at;
-      spoke = new Set(message.role === "assistant" ? [message.characterId ?? null] : []);
+      const turn = args.roleplayMessages.find((row) => row.role === "user" && String(row.createdAt ?? "") > at);
+      loop = { rounds: 0, turnAt: turn ? String(turn.createdAt) : null, roundsSinceHeard: null };
+      roundStart = index;
+      roundPassedOn = false;
+      spoke = new Set(message.role === "assistant" ? [speaker] : []);
       // What the player writes next is a round of its own, also right after their own /dm.
       previousRole = null;
-      continue;
+      inStory[index] = true;
+      return;
     }
-    if (!open) continue;
-    // The Roleplay took its turn between the last message and this one.
-    if (!sawTurn && args.carriedAt && args.carriedAt >= textAt && at > args.carriedAt) {
-      sawTurn = true;
-      passedBack = true;
-      roundsSincePassedBack = 0;
+    if (loop?.turnAt && loop.turnAt < at) {
+      loop.turnAt = null;
+      loop.roundsSinceHeard ??= 0;
     }
-    const startsRound = message.role === "user" ? previousRole !== "user" : spoke.has(message.characterId ?? null);
-    if (startsRound) {
-      roundsSinceText += 1;
-      roundsSincePassedBack += 1;
+    if (message.role === "user" ? previousRole !== "user" : spoke.has(speaker)) {
+      roundStart = index;
+      roundPassedOn = false;
       spoke = new Set();
+      if (loop) {
+        loop.rounds += 1;
+        if (loop.roundsSinceHeard !== null) loop.roundsSinceHeard += 1;
+        if (loop.rounds > STORY_LOOP_ROUNDS || (loop.roundsSinceHeard ?? 0) > STORY_LOOP_ROUNDS_AFTER_HEARING_BACK)
+          loop = null;
+      }
     }
-    if (message.role === "assistant") spoke.add(message.characterId ?? null);
+    if (message.role === "assistant") spoke.add(speaker);
     previousRole = message.role;
     if (getConversationSentInfluences(extra).some((influence) => influence.targetChatId === args.roleplayChatId)) {
-      passedBack = true;
-      roundsSincePassedBack = 0;
+      if (loop) loop.roundsSinceHeard = 0;
+      else {
+        roundPassedOn = true;
+        inStory.fill(true, roundStart, index);
+      }
     }
-  }
-  return (
-    open &&
-    roundsSinceText <= STORY_TIME_ROUNDS &&
-    !(passedBack && roundsSincePassedBack > STORY_TIME_ROUNDS_AFTER_PASSING_BACK)
-  );
+    inStory[index] = loop !== null || roundPassedOn;
+  });
+  return { open: loop !== null, inStory };
 }
 
 export type RoleplayDmThreadPrompt = {

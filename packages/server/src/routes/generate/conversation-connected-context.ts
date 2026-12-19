@@ -5,7 +5,7 @@ import type { ConversationCommandStory } from "../../services/generation/convers
 import { wrapContent } from "../../services/prompt/format-engine.js";
 import { sanitizePromptLeaf } from "../../services/prompt/prompt-escaping.js";
 import {
-  isStoryTimeOpen,
+  readStoryLoop,
   roleplayDmThreadPromptLine,
   roleplayLinkIsInWorld,
   type RoleplayDmThreadPrompt,
@@ -16,7 +16,6 @@ import {
   formatChatEventLine,
   roleplayEvents,
 } from "../../services/conversation/chat-events.js";
-import { storyTextsCarriedAt } from "../../services/conversation/story-texts.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { parseGameStateRow, resolveVisibleGameStateAnchor } from "./generate-route-utils.js";
 
@@ -198,11 +197,11 @@ export async function resolveConversationConnectedChatContext(args: {
     // Only while a text from the story is being answered: the rest of the time the schedules count (#11157).
     if (
       inWorld &&
-      isStoryTimeOpen({
+      readStoryLoop({
         messages: args.messages ?? [],
         roleplayChatId: connectedChat.id,
-        carriedAt: args.chatId ? storyTextsCarriedAt(connectedChat, args.chatId) : null,
-      })
+        roleplayMessages: rpMessages,
+      }).open
     ) {
       const now = [rpState?.time, rpState?.date].filter(Boolean).map(safe).join(", ");
       storyTime = { now: now || null };

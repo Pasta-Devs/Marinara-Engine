@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 
 const {
   roleplayLinkIsInWorld,
-  isStoryTimeOpen,
+  readStoryLoop,
   findRoleplayDmThread,
   describeRoleplayDmThread,
   roleplayDmThreadPromptLine,
@@ -44,14 +44,15 @@ const { injectConnectedConversationPromptBlocks } =
   });
   const round = [you, says("raven"), says("mia"), says("kit")];
   const rounds = (n: number) => Array.from({ length: n }, () => round).flat();
-  // Row n is written at second n; `seen`: how many rows the Roleplay's last turn had looked at.
-  const at = (index: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, index)).toISOString();
-  const open = (rows: Row[], seen = 0) =>
-    isStoryTimeOpen({
+  // Row n is written at second n; `turns`: the player wrote in the Roleplay after that many rows.
+  const at = (seconds: number) => new Date(Date.UTC(2026, 0, 1) + seconds * 1000).toISOString();
+  const read = (rows: Row[], ...turns: number[]) =>
+    readStoryLoop({
       messages: rows.map((row, index) => ({ ...row, createdAt: at(index) })),
       roleplayChatId: "rp",
-      carriedAt: seen > 0 ? at(seen - 1) : null,
+      roleplayMessages: turns.map((after) => ({ role: "user", createdAt: at(after - 0.5) })),
     });
+  const open = (rows: Row[], ...turns: number[]) => read(rows, ...turns).open;
 
   assert.equal(open(rounds(1)), false, "no text from the story: real time and schedules");
   assert.equal(open([dm]), true);
@@ -76,6 +77,18 @@ const { injectConnectedConversationPromptBlocks } =
   assert.equal(open([...answered, ...rounds(2)], answered.length), true, "a Roleplay turn counts as passed on");
   assert.equal(open([...answered, ...rounds(2), you], answered.length), false);
   assert.equal(open([...rounds(1), dm, ...rounds(3)], round.length), true, "the turn that sent the text doesn't");
+  const later = answered.length + round.length;
+  assert.equal(open([...answered, ...rounds(2), you], answered.length, later), false, "only the first turn counts");
+  assert.equal(open([...passed, ...rounds(3), you, passesOn("raven"), you]), false, "closed, it stays closed");
+
+  // What belongs to the story: the loop, and the round of something passed on outside it.
+  const told = (rows: Row[], ...turns: number[]) =>
+    read(rows, ...turns)
+      .inStory.map((yes) => (yes ? "x" : "."))
+      .join("");
+  assert.equal(told(rounds(2)), "........", "other talk stays in its chat");
+  assert.equal(told([...rounds(1), dm, ...rounds(4)], round.length + 1), "....x" + "x".repeat(8) + "........");
+  assert.equal(told([...rounds(1), you, says("mia"), passesOn("raven"), says("kit"), ...rounds(1)]), "....xxxx....");
 }
 
 // --- The thread: a DM the Roleplay sent, or for older DMs the context row before it; only the last ten messages.
