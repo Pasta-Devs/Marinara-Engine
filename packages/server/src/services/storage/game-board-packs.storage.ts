@@ -32,6 +32,9 @@ export class BoardPackVersionConflictError extends Error {
 
 const isIconRow = (row: GameBoardPackRow) => parseJsonRecord(row.definition).environment === "icons";
 
+/** Reinstalling the same bytes creates a new installation that needs its own confirmation. */
+export const iconPreviewHash = (row: GameBoardPackRow) => sha256Hex(`${row.createdAt}:${row.sha256}`);
+
 const latestVersion = (rows: GameBoardPackRow[]) =>
   rows.reduce<GameBoardPackRow | null>((best, row) => (!best || row.version > best.version ? row : best), null);
 
@@ -54,13 +57,21 @@ export function createGameBoardPacksStorage(db: DB) {
     },
 
     /** Store one version of a checked pack, its text kept as given. */
-    async put(pack: BoardPack, definition: string): Promise<{ status: "added" | "unchanged"; row: GameBoardPackRow }> {
+    async put(
+      pack: BoardPack,
+      definition: string,
+      source: "board" | "icon-manager" = "board",
+    ): Promise<{ status: "added" | "unchanged"; row: GameBoardPackRow }> {
       const sha256 = sha256Hex(definition);
       return db.transaction(async (tx) => {
         const rows = (await tx
           .select()
           .from(gameBoardPacks)
           .where(eq(gameBoardPacks.packId, pack.id))) as GameBoardPackRow[];
+        const existing = rows.find((row) => row.version === pack.version);
+        // A generic replay may name an old version, even in a legacy mixed history.
+        // The icon manager must still check that the imported art is the visible version.
+        if (existing?.sha256 === sha256 && source === "board") return { status: "unchanged" as const, row: existing };
         // The maker and generic importer can write icons too. Never let a newer version
         // change an icon pack into a map or portrait, or the other way around.
         const icons = pack.environment === "icons";
@@ -78,7 +89,6 @@ export function createGameBoardPacksStorage(db: DB) {
               `A newer version of ${pack.id} is already installed.`,
             );
         }
-        const existing = rows.find((row) => row.version === pack.version);
         if (existing) {
           if (existing.sha256 !== sha256) throw new BoardPackVersionConflictError(pack.id, pack.version);
           return { status: "unchanged" as const, row: existing };
@@ -105,11 +115,8 @@ export function createGameBoardPacksStorage(db: DB) {
           .select()
           .from(gameBoardPacks)
           .where(eq(gameBoardPacks.packId, packId))) as GameBoardPackRow[];
-        if (
-          previewedIconHash &&
-          rows.length &&
-          (latestVersion(rows)?.sha256 !== previewedIconHash || !rows.every(isIconRow))
-        )
+        const latest = latestVersion(rows);
+        if (previewedIconHash && latest && (iconPreviewHash(latest) !== previewedIconHash || !rows.every(isIconRow)))
           return null;
         if (rows.length) await tx.delete(gameBoardPacks).where(eq(gameBoardPacks.packId, packId));
         // A retry can repair an orphaned choice. Never clear a different administrator's new default.

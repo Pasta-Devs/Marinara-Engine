@@ -74,6 +74,19 @@ test("icon packs preview before import and a campaign keeps its choice across re
     return typeof row.metadata === "string" ? JSON.parse(row.metadata) : row.metadata;
   };
   const library = async () => (await request.get(root + "/library")).json();
+  if (!desktop) {
+    // Keep each phone's default private while importing and deleting real packs on the shared server.
+    let iconSelection: string | null = null;
+    await page.route("**" + root + "/library", async (route) => {
+      const packs = (await library()).packs.filter((row: { id: string }) => row.id === installedId);
+      await route.fulfill({ json: { packs, iconSelection } });
+    });
+    await page.route("**" + root + "/icons", async (route) => {
+      if (route.request().method() !== "PUT") return route.continue();
+      iconSelection = route.request().postDataJSON().packId;
+      await route.fulfill({ json: { iconSelection } });
+    });
+  }
   const agents = async (open: boolean) =>
     page.evaluate(async (show) => {
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
@@ -129,12 +142,14 @@ test("icon packs preview before import and a campaign keeps its choice across re
     const preview = page.getByRole("button", { name: "Preview " + name, exact: true });
     await expect(preview).toBeVisible();
     await preview.scrollIntoViewIfNeeded();
-    if (desktop) await expect(preview.getByText("Default", { exact: true })).toBeVisible();
+    const badge = preview.getByText("Default", { exact: true });
+    await expect(badge).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("icon-library.png") });
-    if (desktop) {
-      await chooseOption(page, page.getByRole("combobox", { name: "Default for all campaigns" }), "No icon pack");
-      await expect.poll(async () => (await library()).iconSelection).toBe("none");
-    }
+    const defaultPicker = page.getByRole("combobox", { name: "Default for all campaigns" });
+    await chooseOption(page, defaultPicker, "No icon pack");
+    await expect(defaultPicker).toHaveText("No icon pack");
+    await expect(badge).toHaveCount(0);
+    if (desktop) await expect.poll(async () => (await library()).iconSelection).toBe("none");
     await agents(false);
     await setChoice(name + " (version 1)");
     await expect.poll(async () => (await choice()).gameIconPack).toBe(installedId);
@@ -149,11 +164,25 @@ test("icon packs preview before import and a campaign keeps its choice across re
     const detail = page.getByRole("dialog", { name: "Icon packs", exact: true });
     const saved = await downloadExport(page, () => detail.getByRole("button", { name: "Export", exact: true }).click());
     expect(JSON.parse(readFileSync(await saved.path(), "utf8"))).toEqual({ ...pack, id: installedId });
-    await detail.getByRole("button", { name: "Remove", exact: true }).click();
-    await page
-      .getByRole("dialog", { name: "Remove " + name })
-      .getByRole("button", { name: "Remove", exact: true })
-      .click();
+    const confirmRemoval = async () => {
+      await detail.getByRole("button", { name: "Remove", exact: true }).click();
+      await page
+        .getByRole("dialog", { name: "Remove " + name })
+        .getByRole("button", { name: "Remove", exact: true })
+        .click();
+    };
+    if (desktop) {
+      const changed = await request.post(root + "/icons", {
+        data: { definition: JSON.stringify({ ...pack, version: 2 }) },
+      });
+      expect(changed.ok()).toBeTruthy();
+      await confirmRemoval();
+      await expect(detail).toHaveCount(0);
+      await expect(preview).toContainText("Version 2");
+      await preview.click();
+      await expect(detail).toContainText("Version 2");
+    }
+    await confirmRemoval();
     await expect(preview).toHaveCount(0);
     await agents(false);
     await inventoryButton(page).click();

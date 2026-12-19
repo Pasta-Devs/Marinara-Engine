@@ -28,6 +28,7 @@ import {
   BoardPackVersionConflictError,
   createGameBoardPacksStorage,
   ICON_SELECTION,
+  iconPreviewHash,
   type GameBoardPackRow,
 } from "../services/storage/game-board-packs.storage.js";
 import { notFound } from "../utils/not-found.js";
@@ -100,12 +101,17 @@ export async function gameBoardPacksRoutes(app: FastifyInstance) {
     return byId(environment === "props" ? BOARD_PROPS_PACK_ID : boardBuiltInPackId(environment));
   };
 
-  const save = async (reply: FastifyReply, pack: BoardPack, notes: string[]) => {
+  const save = async (
+    reply: FastifyReply,
+    pack: BoardPack,
+    notes: string[],
+    source: "board" | "icon-manager" = "board",
+  ) => {
     const id = localId(pack.id);
     if (!id) return reply.status(400).send({ error: "The board pack's id is too long." });
     const filed = { ...pack, id };
     try {
-      const { status, row } = await store.put(filed, JSON.stringify(filed));
+      const { status, row } = await store.put(filed, JSON.stringify(filed), source);
       logger.info("[game/board-packs] %s version %d: %s", row.packId, row.version, status);
       return { status, pack: { id: row.packId, version: row.version, name: row.name, tiles: row.tiles }, notes };
     } catch (error) {
@@ -155,7 +161,7 @@ export async function gameBoardPacksRoutes(app: FastifyInstance) {
     const row = await store.latestOf(id);
     const pack = row && cachedPackOf(row);
     if (!row || pack?.environment !== "icons") return notFound(reply, "No such icon pack.");
-    return { pack, sha256: row.sha256 };
+    return { pack, sha256: iconPreviewHash(row) };
   });
 
   app.put("/icons", async (req, reply) => {
@@ -213,7 +219,7 @@ export async function gameBoardPacksRoutes(app: FastifyInstance) {
     if (!read.ok) return refuse(reply, read.issues);
     if (iconsOnly && !boardIconIds(read.pack).length)
       return refuse(reply, ["Choose an icon pack with at least one icon."]);
-    return save(reply, read.pack, read.notes);
+    return save(reply, read.pack, read.notes, iconsOnly ? "icon-manager" : "board");
   };
   app.post("/import", { bodyLimit: IMPORT_BODY_LIMIT }, importPack(false));
   app.post("/icons", { bodyLimit: IMPORT_BODY_LIMIT }, importPack(true));

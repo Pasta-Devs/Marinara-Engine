@@ -34,8 +34,10 @@ process.env.LOG_LEVEL = "silent";
 const { default: Fastify } = await import("../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const { gameBoardPacksRoutes } = await import("../../packages/server/src/routes/game-board-packs.routes.js");
-const { createGameBoardPacksStorage, ICON_SELECTION } =
+const { createGameBoardPacksStorage, ICON_SELECTION, iconPreviewHash } =
   await import("../../packages/server/src/services/storage/game-board-packs.storage.js");
+const { gameBoardPacks } = await import("../../packages/server/src/db/schema/index.js");
+const { sha256Hex } = await import("../../packages/server/src/utils/sha256.js");
 const { createAppSettingsStorage } = await import("../../packages/server/src/services/storage/app-settings.storage.js");
 const { getCapabilityPackageInstallIssue } =
   await import("../../packages/server/src/services/capability-packages/package-manager.service.js");
@@ -231,10 +233,11 @@ try {
     await choose("local/icons");
     const original = (await preview("local/icons")).json();
     assert.equal((await preview("local/portraits")).statusCode, 404);
-    const portrait = await createGameBoardPacksStorage(db).latestOf("local/portraits");
+    const store = createGameBoardPacksStorage(db);
+    const portrait = await store.latestOf("local/portraits");
     assert.ok(portrait);
     assert.equal(
-      (await remove(portrait.packId, portrait.sha256)).statusCode,
+      (await remove(portrait.packId, iconPreviewHash(portrait))).statusCode,
       409,
       "a matching hash cannot authorize removing a portrait",
     );
@@ -253,9 +256,44 @@ try {
     assert.equal((await importIcons({ ...icons, tiles: { ic_new: icons.tiles.ic_teapot } })).statusCode, 200);
     assert.equal((await remove("local/icons", original.sha256)).statusCode, 409);
     const replacement = (await preview("local/icons")).json();
-    await choose("local/apple");
+    const installed = await store.latestOf("local/icons");
+    assert.ok(installed);
     assert.equal((await remove("local/icons", replacement.sha256)).statusCode, 200);
+    // Same definition and version, but installed after the outstanding confirmation.
+    await db
+      .insert(gameBoardPacks)
+      .values({ ...installed, createdAt: new Date(Date.parse(installed.createdAt) + 1).toISOString() });
+    await choose("local/icons");
+    assert.equal((await remove("local/icons", replacement.sha256)).statusCode, 409);
+    assert.equal((await library()).iconSelection, "local/icons");
+    await choose("local/apple");
+    assert.equal((await remove("local/icons", (await preview("local/icons")).json().sha256)).statusCode, 200);
     assert.equal((await library()).iconSelection, "local/apple", "keep a different default");
+    // A legacy mixed history may replay its exact bytes through the maker and share-file routes.
+    // Never tell the icon manager it installed an icon when the latest version is a portrait.
+    const legacy = JSON.stringify({ ...portraits, id: "local/apple", version: 3 });
+    await db
+      .insert(gameBoardPacks)
+      .values({
+        ...portrait,
+        id: "local/apple@3",
+        packId: "local/apple",
+        version: 3,
+        definition: legacy,
+        sha256: sha256Hex(legacy),
+      });
+    assert.equal(
+      (await app.inject({ method: "POST", url: root, payload: { pack: other } })).json().status,
+      "unchanged",
+    );
+    assert.equal(
+      (
+        await app.inject({ method: "POST", url: root + "/import", payload: { definition: JSON.stringify(other) } })
+      ).json().status,
+      "unchanged",
+    );
+    assert.equal((await importIcons(other)).statusCode, 409);
+    assert.equal((await store.latestOf("local/apple"))?.version, 3);
     assert.equal((await app.inject({ method: "DELETE", url: root + "?id=local/apple" })).statusCode, 200);
     assert.equal((await library()).iconSelection, null, "the original deletion path also clears its own default");
     // Simulate an interrupted deletion on an earlier host that left only the setting behind.

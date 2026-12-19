@@ -10,7 +10,7 @@ import {
   type BoardPack,
 } from "@marinara-engine/shared";
 import { showConfirmDialog } from "../../lib/app-dialogs";
-import { getPrivilegedActionErrorMessage } from "../../lib/api-client";
+import { ApiError, getPrivilegedActionErrorMessage } from "../../lib/api-client";
 import { useIconPackActions, useIconPackLibrary, type IconPreview } from "../../lib/art-pack";
 import { boardSliceStyle } from "../../lib/board-art-cells";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
@@ -59,7 +59,10 @@ export function IconPacksSection() {
         { id: pack.id, sha256 },
         {
           onSuccess: close,
-          onError: (error) => toast.error(getPrivilegedActionErrorMessage(error, t("game.iconPacks.removeFailed"))),
+          onError: (error) => {
+            toast.error(getPrivilegedActionErrorMessage(error, t("game.iconPacks.removeFailed")));
+            if (error instanceof ApiError && error.status === 409) close();
+          },
         },
       );
   };
