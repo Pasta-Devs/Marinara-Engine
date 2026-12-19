@@ -8,6 +8,7 @@ import {
   STORY_TEXT_ROW_EXTRA,
   formatRoleplayChatTexts,
   getRoleplayChatTexts,
+  getRoleplayDmReply,
   type RoleplayChatTexts,
   type RoleplayChatTextsExtra,
 } from "@marinara-engine/shared";
@@ -83,9 +84,18 @@ function carriedThrough(rows: MessageRow[]): Map<string, string> {
   return through;
 }
 
+/** The replies that have a "Text from" card in the story, also when the mark on the reply itself was never saved. */
+function cardedReplies(rows: MessageRow[]): Set<string> {
+  return new Set(
+    rows.flatMap((row) => getRoleplayDmReply(parseExtra(row.extra) as Record<string, unknown>)?.messageId ?? []),
+  );
+}
+
 /** A text the story already holds: the narrator's DM, the player's /dm, or a reply with its own "Text from" card. */
-function isAlreadyInStory(extra: Record<string, unknown>, roleplayId: string): boolean {
+function isAlreadyInStory(message: MessageRow, roleplayId: string, carded: ReadonlySet<string>): boolean {
+  const extra = parseExtra(message.extra) as Record<string, unknown>;
   return (
+    carded.has(message.id) ||
     parseJsonRecord(extra.roleplayDmOrigin).sourceChatId === roleplayId ||
     parseJsonRecord(extra.roleplayDmReplyCard).chatId === roleplayId
   );
@@ -117,6 +127,7 @@ export async function collectStoryTexts(args: {
   const storyCast = new Set(parseChatCharacterIdsForDm(roleplay.characterIds));
   const storyRows = await chats.listMessages(roleplay.id);
   const carried = carriedThrough(storyRows);
+  const carded = cardedReplies(storyRows);
   let personaName: string | null = null;
 
   for (const chat of await storyTextChats(roleplay, chats)) {
@@ -126,12 +137,21 @@ export async function collectStoryTexts(args: {
     // The first time, only what is newer than the story's last reply: an old chat doesn't flood the story.
     const start = typeof cursor === "string" ? cursor : lastReplyAt(roleplay, storyRows);
     if (typeof cursor !== "string") starts[chat.id] = start;
-    cursors[chat.id] = last?.createdAt ?? start;
+    cursors[chat.id] = start;
     if (!last) continue;
     // A card whose cursor never got saved (a crash, a failed write) still counts, so no text is added twice.
     const through = carried.get(chat.id) ?? "";
     const since = through > start ? through : start;
-    const { inStory } = readStoryLoop({ messages, roleplayChatId: roleplay.id, roleplayMessages: storyRows });
+    const { inStory, pendingFrom } = readStoryLoop({
+      messages,
+      roleplayChatId: roleplay.id,
+      roleplayMessages: storyRows,
+    });
+    // A last round that isn't the story's yet stays unseen: a reply still to come may pass it on, with the player's
+    // message it answers.
+    const seen = pendingFrom === null ? last.createdAt : (messages[pendingFrom - 1]?.createdAt ?? "");
+    const until = seen > since ? seen : since;
+    cursors[chat.id] = until;
     const fresh = messages.filter((message, index) => {
       const extra = parseExtra(message.extra) as Record<string, unknown>;
       return (
@@ -140,7 +160,7 @@ export async function collectStoryTexts(args: {
         inStory[index] &&
         (message.role === "user" || message.role === "assistant") &&
         extra.commandOnly !== true &&
-        !isAlreadyInStory(extra, roleplay.id) &&
+        !isAlreadyInStory(message, roleplay.id, carded) &&
         // Hidden from one of the story's characters, it stays out: the story is written for all of them.
         readerMaySee(message, { chatId: roleplay.id, characterIds: storyCast })
       );
@@ -196,7 +216,7 @@ export async function collectStoryTexts(args: {
       // A 1:1 chat is "Texts with Raven", a group "Texts in GalChat".
       characterId: castIds.length === 1 ? castIds[0]! : null,
       characterName: castIds.length === 1 ? (memberNames[0] ?? null) : null,
-      through: last.createdAt,
+      through: until,
     };
     found.push({
       at: last.createdAt,

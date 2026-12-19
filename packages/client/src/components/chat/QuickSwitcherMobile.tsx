@@ -111,10 +111,11 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
           open
           onClose={closeMenu}
           title={localizeUi("ui.chat.quickswitchermobile.quickSwitcher")}
-          opaque
+          menu
           chatFloatingPanel
           restoreFocusRef={btnRef}
-          panelClassName="max-sm:h-[calc(var(--mari-visual-viewport-height,100dvh)-1.5rem)] max-sm:min-h-0"
+          // Solid until the theme or the chat's widget colors paint it, as on wide screens (QuickConnectionSwitcher, #8833).
+          panelClassName="mari-chat-style-surface mari-chat-solid-surface max-sm:h-[calc(var(--mari-visual-viewport-height,100dvh)-1.5rem)] max-sm:min-h-0"
           contentClassName="flex flex-col overflow-hidden !p-0"
         >
           <div data-quick-switcher-mobile-menu className="flex min-h-0 flex-1 flex-col">

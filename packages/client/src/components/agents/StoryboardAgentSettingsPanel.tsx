@@ -15,6 +15,7 @@ import { Select } from "../ui/Select";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { Checkbox } from "../ui/Checkbox";
 import { Tabs } from "../ui/Tabs";
+import { describedSelectOptions } from "../../lib/select-options";
 
 interface StoryboardAgentSettingsPanelProps {
   settings: StoryboardAgentSettings;
@@ -341,7 +342,7 @@ function SelectedTemplateControl({
         options={
           templates.length === 0
             ? [{ value: "", label: localizeUi("ui.agents.storyboard.noPromptOptions") }]
-            : templates.map((template) => ({ value: template.id, label: template.name }))
+            : describedSelectOptions(templates)
         }
       />
       {selected?.description ? (

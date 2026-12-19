@@ -3600,7 +3600,6 @@ export const ChatMessage = memo(function ChatMessage({
       : vnParagraphs.length - 1;
 
   const text = visualNovel ? (vnParagraphs.length > 0 ? (vnParagraphs[activeVnParagraphIndex] ?? "") : "") : fullText;
-  const isHtmlContent = containsChatHtml(text);
   const htmlScopeClass = useMemo(() => {
     const suffix = message.id.replace(/[^a-zA-Z0-9_-]/g, "");
     return `mari-html-message-${suffix || "content"}`;
@@ -3921,11 +3920,15 @@ export const ChatMessage = memo(function ChatMessage({
     ],
   );
 
-  // Translated text is rendered through the same markdown pipeline as the
-  // message so bold/italics/quotes format identically.
+  // A display script can change paragraph boundaries. Format the whole translation
+  // before matching VN paragraphs, just as we do for the original.
+  const displayTranslation = useMemo(
+    () => (translatedText ? formatDisplayContent(translatedText) : undefined),
+    [formatDisplayContent, translatedText],
+  );
   const vnTranslatedParagraphs = useMemo(
-    () => (visualNovel && translatedText ? splitRoleplayParagraphs(translatedText, false) : []),
-    [translatedText, visualNovel],
+    () => (visualNovel && displayTranslation ? splitRoleplayParagraphs(displayTranslation) : []),
+    [displayTranslation, visualNovel],
   );
   // In VN mode, ensure translated paragraphs map one-to-one with source paragraphs.
   // If paragraph counts diverge, disable paragraph-level translation to avoid mismatched content.
@@ -3934,7 +3937,11 @@ export const ChatMessage = memo(function ChatMessage({
 
   const translatedVnText = hasMatchingVnTranslation ? (vnTranslatedParagraphs[activeVnParagraphIndex] ?? "") : "";
 
-  const effectiveTranslationText = visualNovel ? (hasMatchingVnTranslation ? translatedVnText : null) : translatedText;
+  const effectiveTranslationText = visualNovel
+    ? hasMatchingVnTranslation
+      ? translatedVnText
+      : null
+    : displayTranslation;
 
   const renderedTranslation = useMemo(
     () =>
@@ -3979,6 +3986,10 @@ export const ChatMessage = memo(function ChatMessage({
   // in place of the real text.
   const showTranslationOnly =
     translationDisplayOnly && !!effectiveTranslationText && !isTranslating && translationSource === message.content;
+  // HTML already has explicit line breaks. Each visible text needs its own whitespace rule.
+  const translationIsHtml = !!effectiveTranslationText && containsChatHtml(effectiveTranslationText);
+  const isHtmlContent = showTranslationOnly ? translationIsHtml : containsChatHtml(text);
+  const translationClassName = cn("translation-text", translationIsHtml ? "whitespace-normal" : "whitespace-pre-wrap");
   // A translation has no reliable source-text offsets. Keep its visible
   // paragraph's command results after the translated prose.
   const renderedTranslationOnly = (
@@ -4212,12 +4223,12 @@ export const ChatMessage = memo(function ChatMessage({
         )}
       </div>
       {roleplayCommandResults}
-      {(translatedText || isTranslating) && !showTranslationOnly && (
+      {(effectiveTranslationText || isTranslating) && !showTranslationOnly && (
         <div className="mt-2 border-t border-white/10 pt-2">
           {isTranslating ? (
             <span className="text-[0.75rem] italic text-white/40">{localizeUi("ui.chat.chatmessage.translating")}</span>
           ) : (
-            <div className="translation-text whitespace-pre-wrap">{renderedTranslation}</div>
+            <div className={translationClassName}>{renderedTranslation}</div>
           )}
         </div>
       )}
@@ -4605,7 +4616,10 @@ export const ChatMessage = memo(function ChatMessage({
               )}
             </div>
             <div
-              className="mari-message-content max-h-[min(30dvh,18rem)] overflow-y-auto overscroll-contain whitespace-pre-wrap break-words pr-1"
+              className={cn(
+                "mari-message-content max-h-[min(30dvh,18rem)] overflow-y-auto overscroll-contain break-words pr-1",
+                !isHtmlContent && "whitespace-pre-wrap",
+              )}
               style={messageTextStyle}
               tabIndex={0}
               role="region"
@@ -4623,7 +4637,7 @@ export const ChatMessage = memo(function ChatMessage({
                   {roleplayAttachments}
                   {roleplayCommandResults}
                   {renderedTranslation && !showTranslationOnly && (
-                    <div className="translation-text mt-2 whitespace-pre-wrap border-t border-[var(--border)] pt-2">
+                    <div className={cn(translationClassName, "mt-2 border-t border-[var(--border)] pt-2")}>
                       {renderedTranslation}
                     </div>
                   )}
@@ -5577,14 +5591,14 @@ export const ChatMessage = memo(function ChatMessage({
                   )}
                 </div>
                 {/* Translation */}
-                {(translatedText || isTranslating) && !showTranslationOnly && (
+                {(effectiveTranslationText || isTranslating) && !showTranslationOnly && (
                   <div className="mt-2 border-t border-[var(--border)] pt-2">
                     {isTranslating ? (
                       <span className="text-[0.75rem] italic text-[var(--muted-foreground)]">
                         {localizeUi("ui.chat.chatmessage.translating")}
                       </span>
                     ) : (
-                      <div className="translation-text whitespace-pre-wrap">{renderedTranslation}</div>
+                      <div className={translationClassName}>{renderedTranslation}</div>
                     )}
                   </div>
                 )}

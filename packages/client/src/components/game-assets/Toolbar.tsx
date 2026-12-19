@@ -151,7 +151,7 @@ export function Toolbar({
           <div
             data-chat-floating-panel
             ref={ref}
-            className="fixed z-[60] min-w-[10rem] rounded-lg border border-[var(--border)] bg-[var(--card)] py-1 shadow-xl"
+            className="mari-menu fixed z-[60] min-w-[10rem] py-1"
             style={{ left: pos.x, top: pos.y }}
           >
             {children}
@@ -249,7 +249,7 @@ export function Toolbar({
               colsOpen,
               colsPos,
               <>
-                <label className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-xs text-[var(--foreground)] hover:bg-[var(--accent)]">
+                <label className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-xs text-[var(--foreground)] hover:bg-foreground/[0.06]">
                   <Checkbox
                     checked={listColumns.size}
                     onChange={() => onToggleColumn("size")}
@@ -257,7 +257,7 @@ export function Toolbar({
                   />
                   {localizeUi("ui.gameAssets.assetgrid.size")}
                 </label>
-                <label className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-xs text-[var(--foreground)] hover:bg-[var(--accent)]">
+                <label className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-xs text-[var(--foreground)] hover:bg-foreground/[0.06]">
                   <Checkbox
                     checked={listColumns.modified}
                     onChange={() => onToggleColumn("modified")}
@@ -327,7 +327,7 @@ export function Toolbar({
                 onNewFolder();
                 setNewOpen(false);
               }}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-[var(--foreground)] transition-colors hover:bg-[var(--accent)]"
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-[var(--foreground)] transition-colors hover:bg-foreground/[0.06]"
             >
               <Folder size="0.875rem" />
               {localizeUi("ui.gameAssets.toolbar.newFolder")}
@@ -337,7 +337,7 @@ export function Toolbar({
                 onNewTextFile();
                 setNewOpen(false);
               }}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-[var(--foreground)] transition-colors hover:bg-[var(--accent)]"
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-[var(--foreground)] transition-colors hover:bg-foreground/[0.06]"
             >
               <FileText size="0.875rem" />
               {localizeUi("ui.gameAssets.toolbar.newTextFile")}
@@ -347,7 +347,7 @@ export function Toolbar({
                 onNewMarkdownFile();
                 setNewOpen(false);
               }}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-[var(--foreground)] transition-colors hover:bg-[var(--accent)]"
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-[var(--foreground)] transition-colors hover:bg-foreground/[0.06]"
             >
               <FilePlus size="0.875rem" />
               {localizeUi("ui.gameAssets.toolbar.newMarkdownFile")}

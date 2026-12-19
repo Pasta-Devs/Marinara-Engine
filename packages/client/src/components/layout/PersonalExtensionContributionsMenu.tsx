@@ -139,7 +139,7 @@ export function PersonalExtensionContributionsMenu() {
       role="menu"
       aria-label={t("extensions.contributions.menuLabel")}
       className={cn(
-        "mari-chrome-token-scope fixed top-[calc(env(safe-area-inset-top)+var(--mari-topbar-height,3rem))] z-(--mari-layer-extension-menu) max-h-[70vh] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--popover)] p-2 text-[var(--popover-foreground)] shadow-2xl",
+        "mari-menu mari-chrome-token-scope fixed top-[calc(env(safe-area-inset-top)+var(--mari-topbar-height,3rem))] z-(--mari-layer-extension-menu) max-h-[70vh] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto p-2",
         menuLeft === null && "right-[max(0.5rem,var(--mari-safe-area-inset-right))]",
       )}
       style={menuLeft === null ? undefined : { left: menuLeft }}

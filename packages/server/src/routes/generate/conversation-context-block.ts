@@ -31,6 +31,19 @@ type PromptRoleMessage = {
   role: string;
 };
 
+/**
+ * A character as they are on a Roleplay's time: without what the real clock's schedule says. A status or an activity set
+ * by hand stays.
+ */
+export function withoutRealSchedule<T extends ConversationContextCharacter>(character: T): T {
+  return {
+    ...character,
+    todaySchedule: "",
+    ...(!character.manualStatus && { status: "online" }),
+    ...(!character.manualActivity && { activity: "" }),
+  };
+}
+
 export function buildConversationCurrentContextBlock(args: {
   nowInstant: Date;
   promptTimeZone?: string;
@@ -70,12 +83,7 @@ export function buildConversationCurrentContextBlock(args: {
 
   const convoCharInfo =
     args.presenceBypass === "story" || args.storyTime
-      ? args.convoCharInfo.map((character) => ({
-          ...character,
-          todaySchedule: "",
-          ...(!character.manualStatus && { status: "online" }),
-          ...(!character.manualActivity && { activity: "" }),
-        }))
+      ? args.convoCharInfo.map(withoutRealSchedule)
       : args.convoCharInfo;
   const scheduleLines: string[] = [];
   for (const character of convoCharInfo) {

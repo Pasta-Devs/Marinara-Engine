@@ -480,10 +480,11 @@ export function ComposerMenu({
           onClose={close}
           title={label}
           hideHeader
-          opaque
+          menu
           chatFloatingPanel
           restoreFocusRef={restoreFocusRef}
           dataComponent="ComposerMenu.Sheet"
+          panelClassName="mari-chat-style-surface mari-chat-input-popup"
           contentClassName="!px-2 !pt-0 !pb-2"
         >
           {list}

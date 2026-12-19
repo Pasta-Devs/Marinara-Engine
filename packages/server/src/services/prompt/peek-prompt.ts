@@ -68,10 +68,12 @@ import { decodeDeferredRelocationConditionals } from "../generation/conversation
 import { injectAtDepth } from "../lorebook/prompt-injector.js";
 import { resolveConversationTimeZone } from "../conversation/timezone.js";
 import { buildAwarenessBlock } from "../conversation/awareness.service.js";
-import { storyLinkOf } from "../conversation/story-link.js";
-import { buildStoryCommandsPreview } from "../generation/conversation-command-runtime.js";
 import { hostsLiveRoom } from "../multiplayer/generation-policy.js";
-import { resolveConversationConnectedChatContext } from "../../routes/generate/conversation-connected-context.js";
+import {
+  isContextConditionOperand,
+  placeConversationPreviewContext,
+  resolveConversationPreviewContext,
+} from "../../routes/generate/conversation-preview-context.js";
 import { createAdvancedMemoryService } from "../advanced-memory.js";
 import { forwardPromptPreview } from "../../routes/generate/prompt-preview.js";
 import { appendUserMediaNotes } from "../../routes/generate/conversation-prompt-formatting.js";
@@ -739,14 +741,30 @@ export async function peekChatPrompt(
           const charNameList = promptMacroContext.characters.join(", ") || "Character";
           // As in the live route: Outlets fill after the lorebook scan, and unplaced ones join Lore (#10934).
           const conversationOutlets = deferConversationOutlets(conversationPromptTemplate);
+          const wrapFormat = normalizePromptWrapFormat((preset as Record<string, unknown> | null)?.wrapFormat);
+          // The story this chat belongs to and the time its characters go by, as the reply gets them (#10961).
+          const previewContext = await resolveConversationPreviewContext({
+            chat,
+            chatMeta,
+            characterIds: assistantCharacterIds,
+            messages: chatMessages,
+            promptHistory: mappedMessages,
+            personaName,
+            chats: storage,
+            chars: charStore,
+            gameStateStore: createGameStateStorage(db),
+            wrapFormat,
+          });
           const renderedConversationPrompt = resolveMacros(
             conversationPromptTemplate
               .replace(/\{\{charName\}\}/g, charNameList)
               .replace(/\{\{userName\}\}/g, personaName),
             conversationOutlets.macroContext(promptMacroContext),
-            { deferConditionalOperand: isOutletConditionOperand },
+            {
+              deferConditionalOperand: (operand) =>
+                isContextConditionOperand(operand) || isOutletConditionOperand(operand),
+            },
           );
-          const wrapFormat = normalizePromptWrapFormat((preset as Record<string, unknown> | null)?.wrapFormat);
           const lorebookResult = await processLorebooks(db, mappedMessages, null, {
             chatId,
             characterIds: lorebookCharacterIds,
@@ -774,10 +792,15 @@ export async function peekChatPrompt(
             // Tagged as history so a depth entry counts chat messages only, as in generation.
             ...mappedMessages.map((message) => ({ ...message, contextKind: "history" as const })),
           ];
+          const contextPlaced = placeConversationPreviewContext(promptMessages, {
+            template: conversationPromptTemplate,
+            rendered: renderedConversationPrompt,
+            contextBlock: previewContext.contextBlock,
+          });
           conversationOutlets.settleVariables(promptMacroContext, lorebookResult.outlets);
           decodeDeferredRelocationConditionals(
             promptMessages,
-            {},
+            { context: previewContext.contextBlock },
             conversationOutlets.scannedContext(promptMacroContext, lorebookResult.outlets),
           );
           let messages = fillConversationOutletMessages(promptMessages, conversationOutlets, lorebookResult.outlets);
@@ -801,22 +824,7 @@ export async function peekChatPrompt(
             messages = injectAtDepth(messages, lorebookResult.depthEntries);
           }
           await withPackageContext(messages, lorebookResult, wrapFormat);
-          // The story this chat belongs to and what its characters did in other chats, as the reply gets them (#10961).
-          // A hosted room's replies get none of this, so neither does their preview.
-          const storyLink = hostsLiveRoom(chatMeta)
-            ? null
-            : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
-          const { connectedChatBlock, commandStory } = await resolveConversationConnectedChatContext({
-            chatId,
-            connectedChatId: storyLink?.storyChatId ?? null,
-            storyKind: storyLink?.kind,
-            chatMeta,
-            personaName,
-            chats: storage,
-            chars: charStore,
-            gameStateStore: createGameStateStorage(db),
-            wrapFormat,
-          });
+          // What its characters did in other chats (#10961). A hosted room's replies get none, so neither does this.
           const characterNames = new Map<string, string>();
           for (const id of assistantCharacterIds) {
             const row = await charStore.getById(id);
@@ -846,8 +854,9 @@ export async function peekChatPrompt(
               content: awarenessBlock,
             });
           }
+          const { connectedChatBlock, contextBlock, storyCommands } = previewContext;
           if (connectedChatBlock) messages.push({ role: "user", content: connectedChatBlock });
-          const storyCommands = buildStoryCommandsPreview({ story: commandStory, chatMeta, personaName, wrapFormat });
+          if (!contextPlaced) messages.push({ role: "user", content: contextBlock });
           if (storyCommands) messages.push({ role: "user", content: storyCommands });
           return {
             messages: toPeekPromptMessages(messages),

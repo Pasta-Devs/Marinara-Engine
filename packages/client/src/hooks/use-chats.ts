@@ -47,6 +47,7 @@ import {
   normalizeChatSummaryEntries,
   type ChatMode,
   type ChatModelPick,
+  type ConversationStoryTime,
 } from "@marinara-engine/shared";
 import type {
   AdvancedMemoryStatus,
@@ -100,10 +101,11 @@ export function useConversationStatuses(chatId: string, enabled: boolean) {
   return useQuery({
     queryKey: conversationStatusKeys.detail(chatId),
     queryFn: async ({ signal }) =>
-      api.get<{ statuses: Record<string, ConversationStatusEntry>; needsRefresh?: boolean }>(
-        `/conversation/status/${chatId}`,
-        { signal },
-      ),
+      api.get<{
+        statuses: Record<string, ConversationStatusEntry>;
+        needsRefresh?: boolean;
+        storyTime?: ConversationStoryTime | null;
+      }>(`/conversation/status/${chatId}`, { signal }),
     enabled: !!chatId && enabled,
     refetchInterval: () => (document.hidden ? false : 60_000),
   });

@@ -2274,7 +2274,9 @@ export function ChatSettingsDrawer({
           {isGame && <GameWidgetsSection chat={chat} metadata={metadata} />}
 
           {!isConversation && !isGame && (
-            <ImpersonateSection presets={(presets ?? []) as Array<{ id: string; name: string }>} />
+            <ImpersonateSection
+              presets={(presets ?? []) as Array<{ id: string; name: string; description?: string }>}
+            />
           )}
 
           {/* Memory Recall — Conversation */}

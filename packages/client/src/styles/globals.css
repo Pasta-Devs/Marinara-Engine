@@ -1676,6 +1676,8 @@
      --mari-menu-radius           --mari-window-radius, then calc(var(--radius) + 0.25rem)
      --mari-menu-shadow           --mari-window-shadow, then 0 25px 50px -12px rgb(0 0 0 / 0.4)
      --mari-menu-backdrop-filter  --mari-window-backdrop-filter, then blur(12px)
+   With Tint menus with the accent color on (html[data-menu-tint]), a wash of one color lies over all of that:
+     --mari-menu-tint             the accent color, live while it pulses or cycles
    ───────────────────────────────────────────── */
 @property --mari-menu-color {
   syntax: "<color>";
@@ -1689,10 +1691,39 @@
   initial-value: linear-gradient(transparent, transparent);
 }
 
+/* Registered, so a theme's value that is no color tints nothing instead of voiding the menu's whole background. */
+@property --mari-menu-tint-color {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+/* A background layer with its comma, or nothing, so it can stand in front of any other paint. The comma is followed by
+   a variable nobody sets, because formatters drop a comma at the end. Not inherited: a surface inside a menu isn't
+   tinted twice. */
+@property --mari-menu-tint-layer {
+  syntax: "*";
+  inherits: false;
+}
+
 @layer components {
   /* The page color as the root sees it. Pickers and Settings point --background at their own, see-through panel color. */
   :root {
     --mari-menu-page: var(--marinara-app-background-color, var(--background));
+  }
+
+  /* The accent as the root sees it, because chat styles rename it further in. Capped toward the middle of the
+     brightness scale: white or yellow on dark, and black on light, would wash out the small gray text. */
+  :root[data-menu-tint="true"] {
+    --mari-menu-accent: var(--marinara-app-accent-solid);
+  }
+  @supports (color: oklch(from red min(l, 0.66) c h)) {
+    :root[data-menu-tint="true"] {
+      --mari-menu-accent: oklch(from var(--marinara-app-accent-solid) min(l, 0.66) c h);
+    }
+    :root[data-menu-tint="true"][data-theme="light"] {
+      --mari-menu-accent: oklch(from var(--marinara-app-accent-solid) max(l, 0.55) c h);
+    }
   }
 
   .mari-menu {
@@ -1702,18 +1733,18 @@
     --mari-menu-ink: var(--mari-menu-text, var(--mari-window-text, var(--foreground)));
     /* The grays: Tailwind's utilities read --color-foreground and --color-muted-foreground, which :root has already
        resolved to the app's colors, and --muted-foreground is made for the app's background. They change only when a
-       theme sets the text color of its menus or windows; without one, --mari-menu-own-muted is invalid and the fallback
-       below applies. */
+       theme sets the text color of its menus or windows; without one, the two --mari-menu-own-* are invalid and the
+       fallbacks below apply. */
     --mari-menu-utility-ink: var(--mari-menu-text, var(--mari-window-text, var(--color-foreground)));
     --mari-menu-app-muted: var(--muted-foreground);
-    --mari-menu-own-muted: color-mix(
-      in srgb,
-      var(--mari-menu-text, var(--mari-window-text)) 40%,
-      var(--mari-menu-app-muted)
-    );
+    --mari-menu-own-ink: var(--mari-menu-text, var(--mari-window-text));
+    --mari-menu-own-muted: color-mix(in srgb, var(--mari-menu-own-ink) 40%, var(--mari-menu-app-muted));
+    --mari-menu-chrome-title: var(--marinara-chat-chrome-panel-title);
+    --mari-menu-chrome-text: var(--marinara-chat-chrome-panel-text);
+    --mari-menu-chrome-muted: var(--marinara-chat-chrome-panel-muted);
     border: 1px solid var(--mari-menu-border, var(--mari-window-border, var(--marinara-chat-chrome-panel-border)));
     border-radius: var(--mari-menu-radius, var(--mari-window-radius, calc(var(--radius) + 0.25rem)));
-    background: var(--mari-menu-paint);
+    background: var(--mari-menu-tint-layer,) var(--mari-menu-paint);
     color: var(--mari-menu-ink);
     box-shadow: var(--mari-menu-shadow, var(--mari-window-shadow, 0 25px 50px -12px rgb(0 0 0 / 0.4)));
     -webkit-backdrop-filter: var(--mari-menu-backdrop-filter, var(--mari-window-backdrop-filter, blur(12px)));
@@ -1725,19 +1756,51 @@
     --color-foreground: var(--mari-menu-utility-ink);
     --muted-foreground: var(--mari-menu-own-muted, var(--mari-menu-app-muted));
     --color-muted-foreground: var(--mari-menu-own-muted, var(--mari-menu-app-muted));
+    --popover-foreground: var(--mari-menu-ink);
+    --color-popover-foreground: var(--mari-menu-utility-ink);
+    /* The tones of chat panels and editors, for a menu made of their parts, such as a phone sheet's header. */
+    --marinara-chat-chrome-panel-title: var(--mari-menu-own-ink, var(--mari-menu-chrome-title));
+    --marinara-chat-chrome-panel-text: var(--mari-menu-own-ink, var(--mari-menu-chrome-text));
+    --marinara-chat-chrome-panel-muted: var(--mari-menu-own-muted, var(--mari-menu-chrome-muted));
+    --marinara-editor-text: var(--marinara-chat-chrome-panel-text);
+    --marinara-editor-muted: var(--marinara-chat-chrome-panel-muted);
     /* The message menus' headings, grips and pins: the chat chrome's tones, or those of a theme's own menu text. */
     --mari-menu-tone: var(--mari-menu-text, var(--mari-window-text, var(--marinara-chat-chrome-text)));
     --marinara-chat-message-action-text: color-mix(in srgb, var(--mari-menu-tone) 40%, transparent);
     --marinara-chat-message-action-text-hover: color-mix(in srgb, var(--mari-menu-tone) 70%, transparent);
   }
 
+  /* A background layer, not a ::before: right-click menus scroll, and the wash would scroll away with the rows.
+     Without color-mix() there is no tint: the build's fallback for it would be the full, solid color. */
+  @supports (color: color-mix(in srgb, red, red)) {
+    html[data-menu-tint="true"] .mari-menu {
+      --mari-menu-tint-color: var(--mari-menu-tint, var(--mari-menu-accent));
+      --mari-menu-tint-layer:
+        linear-gradient(
+          135deg,
+          color-mix(in srgb, var(--mari-menu-tint-color) 31%, transparent),
+          color-mix(in srgb, var(--mari-menu-tint-color) 12%, transparent)
+        ),
+        var(--mari-menu-tint-end,);
+      /* Text fields let the tint through, with the faint fill of a list's search box (PickerParts). */
+      --marinara-chat-chrome-input-bg: color-mix(in srgb, currentColor 4%, transparent);
+    }
+    /* The row under the pointer is a shade of the menu's text, like a picker's selected row. The app's --accent is one
+       fixed color that Pulse and RGB Mode don't move, so it stayed purple on a menu of any other color. */
+    .mari-menu > * {
+      --accent: color-mix(in srgb, var(--mari-menu-ink) 10%, transparent);
+      --accent-foreground: var(--mari-menu-ink);
+    }
+  }
+
   /* Without blur, whatever lies under a see-through menu stays readable through it. So a menu that skips the blur, or
-     loses it to reduced effects, lays its paint on the opaque page. A theme's paint may be a color or a gradient: each
-     registered property below takes the one it can hold and stays transparent for the other. Menus marked
-     .mari-chat-solid-surface (the model chooser) are solid too, unless Apply preset colors is on: then
-     chat-widget-surfaces.css paints them. */
+     loses it to reduced effects or to iOS (its sheets, see data-mari-ios-webkit below), lays its paint on the opaque
+     page. A theme's paint may be a color or a gradient: each registered property below takes the one it can hold and
+     stays transparent for the other. Menus marked .mari-chat-solid-surface (the model chooser) are solid too, unless Use
+     widget colors in chat is on: then chat-widget-surfaces.css paints them. */
   .mari-menu--solid,
   html:not([data-chat-widget-apply-colors="true"]) .mari-menu.mari-chat-solid-surface,
+  html[data-mari-ios-webkit] .mari-modal-panel.mari-menu,
   html[data-marinara-reduced-effects="true"] .mari-menu {
     --mari-menu-color: var(--mari-menu-source);
     --mari-menu-image: var(--mari-menu-source);
@@ -1807,8 +1870,7 @@
   white-space: nowrap;
 }
 
-.mari-chrome-control:hover,
-:where(.mari-recent-status-row):hover > .mari-chrome-control {
+.mari-chrome-control:hover {
   border-color: var(--marinara-chat-chrome-button-border-hover);
   background: var(--marinara-chat-chrome-button-bg-hover);
   color: var(--marinara-chat-chrome-button-text-hover);
@@ -2914,10 +2976,6 @@
   color: var(--marinara-chat-chrome-panel-text);
 }
 
-.mari-chrome-selection-bar--opaque {
-  background: var(--marinara-chat-chrome-panel-bg);
-}
-
 .mari-selection-action-bar {
   border-top: 1px solid var(--marinara-chat-chrome-panel-divider);
   background-color: var(--background);
@@ -3155,7 +3213,7 @@
 [data-marinara-chat-chrome-accent-mode="gradient"]
   .mari-chrome-control:not(.mari-chrome-control--danger):not(.mari-chat-mode-action):not(
     .mari-panel-gradient-button
-  ):is(:hover, :where(.mari-recent-status-row):hover > *) {
+  ):hover {
   border-color: var(--marinara-chat-chrome-button-border-hover);
   background: var(--marinara-chat-chrome-surface-bg-hover);
 }
@@ -3767,13 +3825,14 @@ html[data-mari-ios-webkit] :is(.mari-modal, .mari-right-panel-content) [class*="
 
 /* Resolve the app background before the panel remaps its neutral-surface tokens.
    An opaque backing keeps covered settings from showing through without blur.
-   An editor shell (the connection window, a character's sprite window) keeps its editor surface, as in other browsers.
+   An editor shell (the connection window, a character's sprite window) keeps its editor surface, as in other browsers,
+   and a menu sheet backs its own paint (.mari-menu above).
    :where() keeps that exclusion at zero specificity, so Apply Colors on a chat-styled panel still outranks the backing. */
 html[data-mari-ios-webkit] .mari-modal {
   --mari-modal-opaque-bg: var(--marinara-app-background-color, var(--background));
 }
 
-html[data-mari-ios-webkit] .mari-modal .mari-modal-panel:not(:where(.mari-editor-shell)) {
+html[data-mari-ios-webkit] .mari-modal .mari-modal-panel:not(:where(.mari-editor-shell, .mari-menu)) {
   background-color: var(--mari-modal-opaque-bg);
   background-image: linear-gradient(var(--marinara-chat-chrome-panel-bg), var(--marinara-chat-chrome-panel-bg));
 }
@@ -3784,7 +3843,7 @@ html[data-mari-ios-webkit]:not(
     [data-chat-widget-apply-colors="true"]
   )[data-chat-widget-apply-shape="true"][data-chat-widget-shape="cut-corner"]
   .mari-modal
-  .mari-modal-panel.mari-chat-style-surface::after {
+  .mari-modal-panel.mari-chat-style-surface:not(:where(.mari-menu))::after {
   background-color: var(--mari-modal-opaque-bg);
   background-image: linear-gradient(var(--marinara-chat-chrome-panel-bg), var(--marinara-chat-chrome-panel-bg));
 }
@@ -3864,19 +3923,18 @@ html[data-mari-ios-webkit] :is([data-component="RightPanelMobile"], [data-compon
   --tw-ring-color: var(--marinara-editor-focus-ring);
 }
 
-.mari-editor-navigation-menu {
-  border-color: var(--marinara-editor-border);
-  background: var(--marinara-editor-surface-bg);
-  color: var(--marinara-editor-text);
-}
-
 .mari-editor-navigation-menu-item {
   color: var(--marinara-editor-muted);
 }
 
-.mari-editor-navigation-menu-item:hover,
+/* A shade of the text, like the rows of the pickers, so it fits a theme's own menu color. */
+.mari-editor-navigation-menu-item:hover {
+  background: color-mix(in srgb, var(--marinara-editor-text) 6%, transparent);
+  color: var(--marinara-editor-text);
+}
+
 .mari-editor-navigation-menu-item[aria-checked="true"] {
-  background: var(--marinara-editor-control-bg-hover);
+  background: color-mix(in srgb, var(--marinara-editor-text) 10%, transparent);
   color: var(--marinara-editor-text);
 }
 
