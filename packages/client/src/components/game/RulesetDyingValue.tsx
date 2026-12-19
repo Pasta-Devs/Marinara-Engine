@@ -48,7 +48,7 @@ export function RulesetDyingValue({
                   // A real border on each, and system colours where the page's own are overridden.
                   "h-2.5 w-2.5 rounded-full border-[1.5px]",
                   index < dying
-                    ? "border-red-500 bg-red-500 forced-colors:border-[CanvasText] forced-colors:bg-[CanvasText] forced-colors:[forced-color-adjust:none]"
+                    ? "border-[var(--marinara-app-accent-static)] bg-[var(--marinara-app-accent-static)] forced-colors:border-[CanvasText] forced-colors:bg-[CanvasText] forced-colors:[forced-color-adjust:none]"
                     : "border-[var(--border)] forced-colors:border-[CanvasText]",
                 )}
               />

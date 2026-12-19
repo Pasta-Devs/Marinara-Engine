@@ -17,6 +17,7 @@ import {
   normalizeCharacterLookupName,
   rulesetConditionSaid,
   rulesetSheetBuildsByName,
+  rulesetTrackNamed,
   seedCombatantFromSheet,
   sheetOpsFromCombatResult,
   type Combatant,
@@ -148,7 +149,10 @@ export function rulesetCombatRecapLines(definition: RulesetDefinition, summary: 
   const fading = members.filter((member) => !member.dead && (member.dyingValue?.dying ?? 0) > 0);
   if (dyingRule && fading.length > 0) {
     const { dice, dc } = dyingRule.recovery;
-    const dying = definition.sheet.live.tracks.find((track) => track.id === dyingRule.track)?.label ?? dyingRule.track;
+    // By its label, unless that is the name of another track the command would move instead.
+    const tracks = definition.sheet.live.tracks;
+    const label = tracks.find((track) => track.id === dyingRule.track)?.label ?? dyingRule.track;
+    const dying = rulesetTrackNamed(tracks, label)?.id === dyingRule.track ? label : dyingRule.track;
     const who = fading
       .map(
         (member) =>

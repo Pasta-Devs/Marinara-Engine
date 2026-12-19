@@ -3332,9 +3332,13 @@ function drawn(...rows: string[]): TacticalGrid {
 
 // ── Dying kept as a value: the log, the pips and the Game Master's recap ──
 {
-  const valueRules = (labels: [string, string, string] = ["Dying", "Wounded", "Doomed"]) =>
+  const valueRules = (
+    labels: [string, string, string] = ["Dying", "Wounded", "Doomed"],
+    before: Array<Record<string, unknown>> = [],
+  ) =>
     parsed(fiveEText, (doc) => {
       doc.sheet.live.tracks.push(
+        ...before,
         { id: "dying", label: labels[0], min: 0, max: 5 },
         { id: "wounded", label: labels[1], min: 0, max: 3 },
         { id: "doomed", label: labels[2], min: 0, max: 3 },
@@ -3468,6 +3472,9 @@ function drawn(...rows: string[]): TacticalGrid {
   const shown = pips({ dying: 2, diesAt: 4, wounded: 1, doomed: 2 });
   assert.match(shown, /aria-label="Dying 2 of 4"/u);
   assert.equal((shown.match(/data-pip="on"/gu) ?? []).length, 2);
+  // In the theme's accent as it holds still, never a colour of its own or one that pulses.
+  assert.equal((shown.match(/ bg-\[var\(--marinara-app-accent-static\)\]/gu) ?? []).length, 2);
+  assert.doesNotMatch(shown, /red-500|destructive/u);
   assert.equal((shown.match(/data-pip="off"/gu) ?? []).length, 2);
   assert.match(shown, />Dying</u);
   assert.match(shown, />Wounded 1</u);
@@ -3531,6 +3538,12 @@ function drawn(...rows: string[]): TacticalGrid {
   assert.match(
     recap(perilous, member(0, {})).find((line) => line.startsWith("Still dying: "))!,
     /Brenna \(peril 2 of 4\).*10 plus their peril.*track="Peril" to="N".*adds scarred by itself/u,
+  );
+  // A label that is another track's id would move that one, so the id is written instead.
+  const tangled = valueRules(["Strain", "Wounded", "Doomed"], [{ id: "strain", label: "Stress", min: 0, max: 5 }]);
+  assert.match(
+    recap(tangled, member(0, {})).find((line) => line.startsWith("Still dying: "))!,
+    /10 plus their strain.*track="dying" to="N"/u,
   );
   for (const [what, definition, more] of [
     ["stable", rules, { stable: true, dyingValue: { dying: 0, diesAt: 4, wounded: 2 } }],
