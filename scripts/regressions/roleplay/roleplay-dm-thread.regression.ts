@@ -1,5 +1,5 @@
-// In-world links and reply threads to a Roleplay DM (#10825): either switch makes a Roleplay ↔ Conversation link
-// in-world, which words what crosses it as texts; a Conversation answering a Roleplay DM is told meeting in person
+// In-world links and reply threads to a Roleplay DM (#10825): a link that is part of the story (#11192) words what
+// crosses it as texts; a Conversation answering a Roleplay DM is told meeting in person
 // continues in the Roleplay, naming the sender so other characters' plans keep [scene].
 import assert from "node:assert/strict";
 
@@ -13,22 +13,32 @@ const {
 const { injectConnectedConversationPromptBlocks } =
   await import("../../../packages/server/src/routes/generate/connected-conversation-injections.js");
 
-// --- In-world: either switch, and only for a Roleplay and a Conversation linked to each other.
+// --- In-world: the link's own choice, and only for a Roleplay and a Conversation linked to each other (#11192).
 {
   const roleplay = (metadata: unknown) => ({ id: "rp", mode: "roleplay", connectedChatId: "dm", metadata });
   const conversation = (metadata: unknown) => ({ id: "dm", mode: "conversation", connectedChatId: "rp", metadata });
   const dmOn = { roleplayDmCommandsEnabled: true };
   const followTime = { conversationFollowRoleplayTime: true };
+  const inStory = { linkedRoleplayInStory: true };
   assert.equal(roleplayLinkIsInWorld(roleplay({}), conversation({})), false);
-  assert.equal(roleplayLinkIsInWorld(roleplay(dmOn), conversation({})), true, "Allow character DMs");
-  assert.equal(roleplayLinkIsInWorld(roleplay(JSON.stringify(dmOn)), conversation({})), true, "stored as JSON");
-  assert.equal(roleplayLinkIsInWorld(roleplay({}), conversation(followTime)), true, "Follow roleplay time");
+  assert.equal(roleplayLinkIsInWorld(roleplay({}), conversation(inStory)), true);
+  assert.equal(roleplayLinkIsInWorld(roleplay({}), conversation(JSON.stringify(inStory))), true, "stored as JSON");
   assert.equal(
-    roleplayLinkIsInWorld({ ...roleplay(dmOn), connectedChatId: "other" }, conversation({})),
+    roleplayLinkIsInWorld(roleplay(dmOn), conversation({ ...followTime, linkedRoleplayInStory: false })),
+    false,
+    "the two switches don't decide it anymore",
+  );
+  assert.equal(
+    roleplayLinkIsInWorld({ ...roleplay({}), connectedChatId: "other" }, conversation(inStory)),
     false,
     "the link must go both ways",
   );
-  assert.equal(roleplayLinkIsInWorld({ ...roleplay(dmOn), mode: "game" }, conversation({})), false);
+  assert.equal(roleplayLinkIsInWorld({ ...roleplay({}), mode: "game" }, conversation(inStory)), false);
+  // A running scene has no choice and keeps the old rule; one that ended and was linked again is a Roleplay like any.
+  const scene = (sceneStatus: string, metadata = {}) => roleplay({ ...metadata, sceneStatus });
+  assert.equal(roleplayLinkIsInWorld(scene("active"), conversation(inStory)), false);
+  assert.equal(roleplayLinkIsInWorld(scene("active", dmOn), conversation({})), true);
+  assert.equal(roleplayLinkIsInWorld(scene("concluded"), conversation(inStory)), true);
 }
 
 // --- Story time: from a text of the story until it heard back and two more rounds, eight rounds at most.
@@ -243,7 +253,7 @@ const { injectConnectedConversationPromptBlocks } =
 
 // --- The Roleplay side: in-world words influences and notes as texts and drops the <ooc> channel; otherwise as before.
 {
-  const makeStore = (roleplayMeta: Record<string, unknown>) => ({
+  const makeStore = (conversationMeta: Record<string, unknown>) => ({
     used: [] as string[],
     async listPendingInfluences() {
       return [{ id: "i1", content: "Ylli is on his way.", sourceChatId: "dm", anchorMessageId: "c2" }];
@@ -256,9 +266,9 @@ const { injectConnectedConversationPromptBlocks } =
     },
     async getById(id: string) {
       return id === "rp"
-        ? { mode: "roleplay", name: "Night Market", connectedChatId: "dm", metadata: roleplayMeta }
+        ? { mode: "roleplay", name: "Night Market", connectedChatId: "dm", metadata: {} }
         : id === "dm"
-          ? { mode: "conversation", name: "Texts with Raven", connectedChatId: "rp", metadata: {} }
+          ? { mode: "conversation", name: "Texts with Raven", connectedChatId: "rp", metadata: conversationMeta }
           : null;
     },
     async listMessages() {
@@ -268,7 +278,7 @@ const { injectConnectedConversationPromptBlocks } =
       ];
     },
   });
-  const run = async (roleplayMeta: Record<string, unknown>) => {
+  const run = async (conversationMeta: Record<string, unknown>) => {
     const finalMessages = [
       { role: "system" as const, content: "You narrate." },
       { role: "user" as const, content: "I walk in." },
@@ -278,7 +288,7 @@ const { injectConnectedConversationPromptBlocks } =
       connectedChatId: "dm",
       isSceneChat: false,
       chatId: "rp",
-      chats: makeStore(roleplayMeta),
+      chats: makeStore(conversationMeta),
       finalMessages,
       influenceMode: "queue",
       personaName: "Ylli",
@@ -287,7 +297,7 @@ const { injectConnectedConversationPromptBlocks } =
     return { prompt: finalMessages.map((message) => message.content).join("\n\n"), use };
   };
 
-  const inWorld = await run({ roleplayDmCommandsEnabled: true });
+  const inWorld = await run({ linkedRoleplayInStory: true });
   assert.match(
     inWorld.prompt,
     /<story_texts>\nThese came up in Ylli's text messages with the characters \("Texts with Raven"\)/,

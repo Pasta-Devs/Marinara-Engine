@@ -104,8 +104,10 @@ export const CHAT_PRESET_EXCLUDED_METADATA_KEYS: readonly string[] = [
   "autonomousUnreadCount",
   "autonomousExchangeRunsUnseen", // Character Exchange caps (#10835): per-chat counters
   "autonomousExchangeRunsSinceUserMessage",
-  // "Follow roleplay time" belongs to one linked Conversation (#10811).
+  // Counting a linked Roleplay or Game as time together belongs to one linked Conversation (#10811).
   "conversationFollowRoleplayTime",
+  // So does whether that link is part of the story (#11192).
+  "linkedRoleplayInStory",
   "autonomousUnreadCharacterIds",
   "autonomousUnreadAt",
   "sceneOriginChatId",

@@ -1,6 +1,5 @@
-// Roleplay ↔ Conversation links that are part of the story (#10825). A link is in-world when its Conversation follows
-// the Roleplay's time (#10811) or the Roleplay lets characters send DMs (#10820): the Conversation is then text
-// messages between the same characters, not an out-of-character chat about the story.
+// Roleplay ↔ Conversation links that are part of the story (#10825). The link has one choice, shown in both chats
+// (#11192): out of character, a chat about the story, or part of the story, text messages between the same characters.
 import { getConversationSentInfluences, isRoleplayCommandEnabled } from "@marinara-engine/shared";
 
 import { parseJsonRecord } from "../../utils/large-json.js";
@@ -8,14 +7,41 @@ import { linkedConversationFollowsRoleplayTime } from "./story-clock.js";
 
 type ChatRow = { id: string; mode?: string | null; connectedChatId?: string | null; metadata?: unknown };
 
-/** True when the Roleplay and the Conversation are linked to each other and either switch makes the link in-world. */
-export function roleplayLinkIsInWorld(roleplay: ChatRow, conversation: ChatRow): boolean {
-  if (roleplay.mode !== "roleplay" || conversation.mode !== "conversation") return false;
-  if (roleplay.connectedChatId !== conversation.id || conversation.connectedChatId !== roleplay.id) return false;
+/**
+ * Conversation metadata: its link to a Roleplay is part of the story. Saved on the Conversation only, so the two chats
+ * can't disagree; the Roleplay's settings read and write it there. Every link has it: connecting sets it, and links from
+ * before it existed got it at startup (`linked-roleplay-in-story-migration.ts`).
+ */
+export const LINKED_ROLEPLAY_IN_STORY_KEY = "linkedRoleplayInStory";
+
+/** True for a Roleplay and a Conversation linked to each other. */
+export function isRoleplayConversationLink(roleplay: ChatRow, conversation: ChatRow): boolean {
+  return (
+    roleplay.mode === "roleplay" &&
+    conversation.mode === "conversation" &&
+    roleplay.connectedChatId === conversation.id &&
+    conversation.connectedChatId === roleplay.id
+  );
+}
+
+/** A running scene is linked to the Conversation it started from, but has no choice: the link ends with the scene. */
+export function isActiveSceneChat(chat: { metadata?: unknown }): boolean {
+  return parseJsonRecord(chat.metadata).sceneStatus === "active";
+}
+
+/** The rule before the link had its own choice: either switch made it part of the story. Scenes still go by it. */
+export function oldSwitchesMakeLinkInWorld(roleplay: ChatRow, conversation: ChatRow): boolean {
   return (
     linkedConversationFollowsRoleplayTime(conversation, roleplay.id) ||
     isRoleplayCommandEnabled(parseJsonRecord(roleplay.metadata), "dm")
   );
+}
+
+/** True when the Roleplay and the Conversation are linked to each other and the link is part of the story. */
+export function roleplayLinkIsInWorld(roleplay: ChatRow, conversation: ChatRow): boolean {
+  if (!isRoleplayConversationLink(roleplay, conversation)) return false;
+  if (isActiveSceneChat(roleplay)) return oldSwitchesMakeLinkInWorld(roleplay, conversation);
+  return parseJsonRecord(conversation.metadata)[LINKED_ROLEPLAY_IN_STORY_KEY] === true;
 }
 
 /** How far back a reply thread to a Roleplay DM still counts as the current exchange. */

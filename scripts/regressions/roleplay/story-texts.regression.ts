@@ -100,7 +100,7 @@ try {
     characterIds: [raven.id],
   }))!;
   await chats.connectChats(roleplay.id, group.id);
-  await chats.patchMetadata(roleplay.id, { roleplayDmCommandsEnabled: true });
+  await chats.patchMetadata(group.id, { linkedRoleplayInStory: true });
   await chats.patchMetadata(direct.id, { dmOriginChatId: roleplay.id, dmTargetCharacterId: raven.id });
 
   const say = async (
@@ -240,10 +240,10 @@ try {
   assert.equal((await cards()).length, 2, "the ones left out don't drip in later");
 
   // An out-of-character link is no part of the story, and what was said meanwhile doesn't enter it afterwards.
-  await chats.patchMetadata(roleplay.id, { roleplayDmCommandsEnabled: false });
+  await chats.patchMetadata(group.id, { linkedRoleplayInStory: false });
   await say(group.id, "user", "ooc: I loved that scene");
   await turn({ userMessage: "*I sit down.*" });
-  await chats.patchMetadata(roleplay.id, { roleplayDmCommandsEnabled: true });
+  await chats.patchMetadata(group.id, { linkedRoleplayInStory: true });
   await turn({ userMessage: "*I stand up.*" });
   assert.equal((await cards()).length, 2);
   await say(group.id, "user", "on my way");
@@ -251,17 +251,18 @@ try {
   assert.match((await cards()).at(-1)!.content, /\[Ylli\]: on my way/);
 
   // Turning the link out of character and back again without a turn in between: still not part of the story.
-  const setDms = async (enabled: boolean) => {
+  const setInStory = async (chatId: string, linkedRoleplayInStory: unknown, status = 200) => {
     const response = await app.inject({
       method: "PATCH",
-      url: `/api/chats/${roleplay.id}/metadata`,
-      payload: { roleplayDmCommandsEnabled: enabled },
+      url: `/api/chats/${chatId}/metadata`,
+      payload: { linkedRoleplayInStory },
     });
-    assert.equal(response.statusCode, 200, response.body);
+    assert.equal(response.statusCode, status, response.body);
   };
-  await setDms(false);
+  await setInStory(group.id, "yes", 400);
+  await setInStory(group.id, false);
   await say(group.id, "user", "ooc: brb, dinner");
-  await setDms(true);
+  await setInStory(group.id, true);
   // One message has one limit, also when two characters speak in it.
   await say(group.id, "assistant", `Raven: ${"r".repeat(400)}\nMia: ${"m".repeat(400)}`, raven.id);
   await turn({ userMessage: "*I order tea.*" });
@@ -309,6 +310,8 @@ try {
   // Connecting also leaves out what the chat said before.
   const second = (await chats.create({ ...base, name: "Second RP", mode: "roleplay", characterIds: [raven.id] }))!;
   const thread = (await chats.create({ ...base, name: "Raven", mode: "conversation", characterIds: [raven.id] }))!;
+  const linkedInStory = (row: { metadata: unknown } | null) =>
+    (typeof row?.metadata === "string" ? JSON.parse(row.metadata) : row?.metadata)?.linkedRoleplayInStory;
   const carriedIn = async () =>
     (await chats.listMessages(second.id))
       .filter((item) => getRoleplayChatTexts(extraOf(item)) !== null)
@@ -323,7 +326,6 @@ try {
     });
     assert.equal(response.statusCode, 200, response.body);
   };
-  await chats.patchMetadata(second.id, { roleplayDmCommandsEnabled: true });
   await chats.patchMetadata(thread.id, { dmOriginChatId: second.id, dmTargetCharacterId: raven.id });
   await say(second.id, "user", "*I knock.*");
   const textFromStory = (chatId: string, characterId: string) =>
@@ -342,6 +344,11 @@ try {
     payload: { targetChatId: old.id },
   });
   assert.equal(connected.statusCode, 200, connected.body);
+  // A new link starts out of character (#11192): nothing said there is part of the story until the player says so.
+  assert.equal(linkedInStory(await chats.getById(old.id)), false);
+  await reply({ userMessage: "*I listen.*" });
+  assert.doesNotMatch(await carriedIn(), /from before the link/);
+  await setInStory(old.id, true);
   await textFromStory(old.id, raven.id);
   await say(old.id, "user", "from after the link");
   await reply({ userMessage: "*I wait.*" });
@@ -356,6 +363,7 @@ try {
     payload: { targetChatId: thread.id },
   });
   assert.equal(relinked.statusCode, 200, relinked.body);
+  assert.equal(linkedInStory(await chats.getById(thread.id)), true, "the chat this story opened stays part of it");
   await reply({ userMessage: "*I look at my phone.*" });
   assert.match(await carriedIn(), /waiting since before the link/);
 

@@ -507,13 +507,13 @@ const promptOf = () => [
           mode: "conversation",
           name: "Texts with Raven",
           connectedChatId: "rp",
-          metadata: {},
+          metadata: { linkedRoleplayInStory: true },
         }
       : {
           mode: "roleplay",
           name: "Night Market",
           connectedChatId: "dm",
-          metadata: { roleplayDmCommandsEnabled: true },
+          metadata: {},
         };
   const scopedPrompt: Array<{
     role: "system" | "user" | "assistant";
