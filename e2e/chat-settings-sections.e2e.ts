@@ -87,6 +87,7 @@ const EXPECTED_SECTIONS: Record<ChatMode, string[]> = {
     "game-background",
     "game-gallery",
     "combat-style",
+    "game-icons",
     "game-widgets",
     "game-memory-recall",
     "function-calling",

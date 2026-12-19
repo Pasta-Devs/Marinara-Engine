@@ -164,6 +164,50 @@ try {
     assert.equal((await art("icons")).json().pack?.id, "local/icons");
     assert.equal((await art("portraits")).json().pack?.id, "local/portraits");
     assert.ok((await art("faces")).statusCode >= 400, "no such kind");
+
+    const root = "/api/game-tile-packs/boards";
+    const importIcons = (value: unknown) =>
+      app.inject({
+        method: "POST",
+        url: root + "/import",
+        payload: { definition: JSON.stringify(value), kind: "icons" },
+      });
+    const choose = (packId: string | null, remoteAddress?: string) =>
+      app.inject({ method: "PUT", url: root + "/icons", payload: { packId }, remoteAddress });
+    const library = async () => (await app.inject({ method: "GET", url: root + "/library" })).json();
+    const painted = async (id?: string) =>
+      (await art(id ? "icons&pack=" + encodeURIComponent(id) : "icons")).json().pack?.id ?? null;
+    const other = { ...icons, id: "apple", name: "Apple", version: 2 };
+    assert.equal((await importIcons(other)).statusCode, 200);
+    assert.equal(await painted(), "local/apple", "old games still get the first by name");
+    assert.equal(await painted("local/icons"), "local/icons", "a campaign can pick another pack");
+    assert.equal(await painted("none"), null, "opt out");
+    assert.equal(await painted("local/portraits"), null, "a different kind cannot stand in for icons");
+    assert.equal(await painted("local/missing"), null, "a missing choice keeps the letters");
+    assert.equal((await importIcons(other)).json().status, "unchanged");
+    assert.equal((await importIcons({ ...other, name: "Different" })).statusCode, 409);
+    assert.equal((await importIcons({ ...other, version: 1 })).statusCode, 409);
+    assert.equal((await importIcons({ ...other, id: "portraits" })).statusCode, 409);
+    assert.equal((await importIcons(portraits)).statusCode, 400);
+    assert.equal((await importIcons({ ...other, tiles: portraits.tiles })).statusCode, 400);
+    assert.equal((await choose("local/icons", "203.0.113.12")).statusCode, 403);
+    assert.equal((await choose("local/portraits")).statusCode, 400);
+    assert.equal((await choose("local/icons")).statusCode, 200);
+    assert.equal((await library()).iconSelection, "local/icons");
+    assert.equal((await library()).packs.find((row: { id: string }) => row.id === "local/apple").icons, 4);
+    assert.equal(await painted(), "local/icons");
+    assert.equal(await painted("local/apple"), "local/apple", "campaign choice beats the global setting");
+    assert.equal((await choose("none")).statusCode, 200);
+    assert.equal(await painted(), null);
+    assert.equal(await painted("local/apple"), "local/apple");
+    assert.equal((await art("portraits")).json().pack?.id, "local/portraits");
+    assert.equal((await choose(null)).statusCode, 200);
+    assert.equal(await painted(), "local/apple");
+    await choose("local/icons");
+    assert.equal((await app.inject({ method: "DELETE", url: root + "?id=local/icons" })).statusCode, 200);
+    assert.equal((await library()).iconSelection, null);
+    assert.equal(await painted("local/icons"), null);
+    assert.equal(await painted(), "local/apple");
   } finally {
     await app.close();
     await closeDB();

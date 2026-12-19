@@ -2,6 +2,10 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { inventoryButton } from "./game-inventory-fixture.js";
+import { closeChatSettings, drawerToggle, openChatSettings } from "./chat-settings-tools.js";
+import { chooseFiles } from "./file-chooser.js";
+import { chooseOption } from "./select-field.js";
+import { downloadExport } from "./export-save.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -33,7 +37,7 @@ async function seedGame(request: APIRequestContext) {
   return chat.id;
 }
 
-async function openGameChat(page: Page, chatId: string) {
+async function openGameChat(page: Page, chatId: string, theme: "dark" | "light" = "dark") {
   await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
   await seedUIState(page, {
     hasCompletedOnboarding: true,
@@ -41,6 +45,7 @@ async function openGameChat(page: Page, chatId: string) {
     sidebarOpen: false,
     chatHelpSeenModes: ["conversation", "roleplay", "game"],
     gameInstantTextReveal: true,
+    theme,
   });
   await page.addInitScript(
     ({ id, appVersion }) => {
@@ -51,6 +56,108 @@ async function openGameChat(page: Page, chatId: string) {
   );
   await page.goto("/");
 }
+
+test("icon packs preview before import and a campaign keeps its choice across reloads", async ({
+  page,
+  request,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const chatId = await seedGame(request);
+  const root = "/api/game-tile-packs/boards";
+  const choice = async () => {
+    const row = await (await request.get(`/api/chats/${chatId}`)).json();
+    return typeof row.metadata === "string" ? JSON.parse(row.metadata) : row.metadata;
+  };
+  const library = async () => (await request.get(root + "/library")).json();
+  const agents = async (open: boolean) =>
+    page.evaluate(async (show) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      if (show) useUIStore.getState().openRightPanel("agents");
+      else useUIStore.getState().closeRightPanel();
+    }, open);
+  const setChoice = async (label: string) => {
+    const settings = await openChatSettings(page);
+    const toggle = drawerToggle(settings.locator('[data-drawer="game-icons"]'));
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+    await chooseOption(page, settings.getByRole("combobox", { name: "Icons for this campaign" }), label);
+    await expect(settings.getByRole("combobox", { name: "Icons for this campaign" })).toHaveText(label);
+    await page.screenshot({ path: testInfo.outputPath("icon-settings.png") });
+    await closeChatSettings(page);
+  };
+  try {
+    await openGameChat(page, chatId, testInfo.project.name === "mobile-webkit" ? "light" : "dark");
+    await expect(inventoryButton(page)).toBeVisible({ timeout: 30_000 });
+    const png = await page.evaluate(() => {
+      const sheet = document.createElement("canvas");
+      sheet.width = sheet.height = 48;
+      const ctx = sheet.getContext("2d")!;
+      ctx.fillStyle = "#b54745";
+      ctx.beginPath();
+      ctx.arc(24, 28, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#428455";
+      ctx.fillRect(22, 4, 12, 8);
+      return sheet.toDataURL();
+    });
+    const pack = {
+      boardPackVersion: 1,
+      name: "Orchard",
+      id: "orchard",
+      version: 1,
+      environment: "icons",
+      tileSize: 48,
+      sheets: [{ id: "fruit", width: 48, height: 48, png }],
+      tiles: { ic_item_apple: [{ sheet: "fruit", x: 0, y: 0 }] },
+    };
+    await agents(true);
+    await chooseFiles(page.getByRole("button", { name: "Import an icon pack" }), {
+      name: "orchard.icons.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(pack)),
+    });
+    const dialog = page.getByRole("dialog", { name: "Import an icon pack" });
+    await expect(dialog.getByRole("img", { name: "ic_item_apple" })).toBeVisible();
+    await expect(dialog.getByText("Version 1 · 1 icon", { exact: false })).toBeVisible();
+    expect((await library()).packs.some((row: { id: string }) => row.id === "local/orchard")).toBe(false);
+    await page.screenshot({ path: testInfo.outputPath("icon-preview.png") });
+    await dialog.getByRole("button", { name: "Import pack" }).click();
+    const preview = page.getByRole("button", { name: "Preview Orchard" });
+    await expect(preview).toBeVisible();
+    await preview.scrollIntoViewIfNeeded();
+    await expect(preview.getByText("Default", { exact: true })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("icon-library.png") });
+    await chooseOption(page, page.getByRole("combobox", { name: "Default for all campaigns" }), "No icon pack");
+    await expect.poll(async () => (await library()).iconSelection).toBe("none");
+    await agents(false);
+    await setChoice("Orchard (version 1)");
+    await expect.poll(async () => (await choice()).gameIconPack).toBe("local/orchard");
+    await page.reload();
+    await inventoryButton(page).click({ timeout: 30_000 });
+    const apple = page.getByRole("button", { name: "Apple x300", exact: true });
+    await expect(apple.locator('[data-art="icons"]')).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("icon-inventory.png") });
+    await page.getByRole("heading", { name: "Inventory", exact: true }).locator("xpath=../../button").click();
+    await agents(true);
+    await preview.click();
+    const detail = page.getByRole("dialog", { name: "Icon packs", exact: true });
+    const saved = await downloadExport(page, () => detail.getByRole("button", { name: "Export", exact: true }).click());
+    expect(JSON.parse(readFileSync(await saved.path(), "utf8"))).toEqual({ ...pack, id: "local/orchard" });
+    await detail.getByRole("button", { name: "Remove", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Remove Orchard" })
+      .getByRole("button", { name: "Remove", exact: true })
+      .click();
+    await expect(preview).toHaveCount(0);
+    await agents(false);
+    await inventoryButton(page).click();
+    await expect(apple.getByText("A", { exact: true })).toBeVisible();
+    expect((await choice()).gameInventory).toEqual([{ name: "Apple", quantity: 300 }]);
+  } finally {
+    await request.put(root + "/icons", { data: { packId: null } });
+    await request.delete(root + "?id=local/orchard");
+    await request.delete(`/api/chats/${chatId}?force=true`);
+  }
+});
 
 test("an inventory stack changes by any amount, splits into a chosen size and merges back", async ({
   page,

@@ -175,6 +175,7 @@ import { parseChatMetadata } from "../../lib/chat-display";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
 import { PanelSection } from "../ui/PanelSection";
+import { IconPacksSection } from "./IconPacksSection";
 import { PanelVirtualList } from "./PanelVirtualList";
 import {
   COARSE_POINTER_QUERY,
@@ -2061,6 +2062,7 @@ export function AgentsPanel() {
       )}
 
       <TilePacksSection />
+      <IconPacksSection />
 
       {selectionMode && (
         <SelectionActionBar

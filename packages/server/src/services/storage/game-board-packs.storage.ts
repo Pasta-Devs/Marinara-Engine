@@ -5,7 +5,7 @@
 // version), and the latest version of a pack is the one boards draw with.
 import { sha256Hex } from "../../utils/sha256.js";
 import type { BoardPack } from "@marinara-engine/shared";
-import { and, eq } from "../../db/file-query.js";
+import { eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { gameBoardPacks } from "../../db/schema/index.js";
 import { now } from "../../utils/id-generator.js";
@@ -22,8 +22,8 @@ export interface GameBoardPackRow {
 }
 
 export class BoardPackVersionConflictError extends Error {
-  constructor(packId: string, version: number) {
-    super(`Version ${version} of ${packId} is already stored with different art. Save it as a new version.`);
+  constructor(packId: string, version: number, message?: string) {
+    super(message ?? `Version ${version} of ${packId} is already stored with different art. Save it as a new version.`);
   }
 }
 
@@ -49,16 +49,36 @@ export function createGameBoardPacksStorage(db: DB) {
     },
 
     /** Store one version of a checked pack, its text kept as given. */
-    async put(pack: BoardPack, definition: string): Promise<{ status: "added" | "unchanged"; row: GameBoardPackRow }> {
+    async put(
+      pack: BoardPack,
+      definition: string,
+      iconImport = false,
+    ): Promise<{ status: "added" | "unchanged"; row: GameBoardPackRow }> {
       const sha256 = sha256Hex(definition);
       return db.transaction(async (tx) => {
         const rows = (await tx
           .select()
           .from(gameBoardPacks)
-          .where(
-            and(eq(gameBoardPacks.packId, pack.id), eq(gameBoardPacks.version, pack.version)),
-          )) as GameBoardPackRow[];
-        const existing = rows[0];
+          .where(eq(gameBoardPacks.packId, pack.id))) as GameBoardPackRow[];
+        // The icon library only shows the newest version. Don't hide an older import or
+        // let an icon file take over a map or portrait pack that shares its local id.
+        if (iconImport) {
+          for (const row of rows) {
+            if (JSON.parse(row.definition).environment !== "icons")
+              throw new BoardPackVersionConflictError(
+                pack.id,
+                pack.version,
+                `${pack.id} belongs to another kind of pack. Choose a different id.`,
+              );
+            if (row.version > pack.version)
+              throw new BoardPackVersionConflictError(
+                pack.id,
+                pack.version,
+                `A newer version of ${pack.id} is already installed.`,
+              );
+          }
+        }
+        const existing = rows.find((row) => row.version === pack.version);
         if (existing) {
           if (existing.sha256 !== sha256) throw new BoardPackVersionConflictError(pack.id, pack.version);
           return { status: "unchanged" as const, row: existing };
