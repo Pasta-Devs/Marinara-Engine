@@ -151,7 +151,7 @@ export function conversationPromptHistoryContent(
       .map(({ activity, command, dm, index }) => ({
         index,
         offset: Math.min(getRoleplayCommandContentOffset(saved, activity), saved.length),
-        text: `[${dm.private ? "Private text" : "Text"} message from ${dm.characterName}${dm.groupName ? ` in the group chat "${chatNameForHistory(dm.groupName)}"` : ""}]\n${command.message.slice(0, dmMaxChars)}\n[End of text message]`,
+        text: `[${dm.private ? "Private text" : "Text"} message from ${dm.characterName}${typeof dm.groupName === "string" && dm.groupName ? ` in the group chat "${chatNameForHistory(dm.groupName)}"` : ""}]\n${command.message.slice(0, dmMaxChars)}\n[End of text message]`,
       }))
       // In reading order; DMs at the same place in the order they were sent.
       .sort((a, b) => a.offset - b.offset || a.index - b.index);

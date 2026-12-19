@@ -52,6 +52,19 @@ const selfieMeta = { imageGenConnectionId: "image-default" };
     ["selfie"],
   );
   assert.equal(reply('hey\n[Passed to "The "Big" RP": old news]\nyou').text, "hey\nyou", "quotes in the name");
+  assert.equal(reply('hey\n[Passed to "RP": Alice sent [[a map]] to Bob.]\nyou').text, "hey\nyou", "two levels");
+  assert.equal(reply('hi[Passed to "RP": old news] there').text, "hi there");
+  const selfie = (implicitSelfieText: string) =>
+    parseConversationReplyCommands("see you", {
+      chatId: "chat-1",
+      chatMeta: selfieMeta,
+      charInfo,
+      targetCharId: "char-1",
+      speakerAttribution: false,
+      implicitSelfieText,
+    }).commands.length;
+  assert.equal(selfie("I just took a selfie for you!"), 1);
+  assert.equal(selfie('[Passed to "RP": I just took a selfie for you!]'), 0, "a copied line takes no selfie");
   // Merged group: the next speaker's line stays a line of its own.
   for (const said of ["hey ", ""])
     assert.equal(
@@ -63,6 +76,7 @@ const selfieMeta = { imageGenConnectionId: "image-default" };
   const started = Date.now();
   stripCopiedPassedOnLines('[Passed to "RP": ['.repeat(20000));
   stripCopiedPassedOnLines('[Passed to "": '.repeat(20000));
+  stripCopiedPassedOnLines('[Passed to "RP": [['.repeat(20000));
   assert.ok(Date.now() - started < 500, "a reply full of openers costs one pass");
 }
 

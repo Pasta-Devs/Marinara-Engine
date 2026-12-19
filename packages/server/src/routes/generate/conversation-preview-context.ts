@@ -87,6 +87,7 @@ export async function resolveConversationPreviewContext(args: {
     }),
     finalMessages: args.promptHistory,
     personaName,
+    // A preview has no live presence of the user, so it shows them online, as a reply does by default.
     userMessage: args.userMessage,
     followsStoryTime: !inRoom && (await resolveStoryClockSource(chat, chatMeta, chats)) !== null,
     storyTime,

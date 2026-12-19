@@ -2,6 +2,7 @@
 // Exchange is due and who sends it, and how long a busy character takes to answer.
 import { normalizeGroupChatMode, type CharacterData, type ConversationStatusOverride } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
+import { logger } from "../../lib/logger.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createCharactersStorage, withCharacterUpdateQueue } from "../storage/characters.storage.js";
 import { createGameStateStorage } from "../storage/game-state.storage.js";
@@ -287,7 +288,11 @@ export function createConversationPresence(db: DB) {
       ? mergeLastContact(ownLastContact, await readFollowedChatLastContact(storySource, chats), characterIds)
       : ownLastContact;
 
-    const storyTime = await readConversationStoryTime({ chat, chatMeta: meta, chats, gameStates });
+    // Only the clock next to the name needs it: who is online doesn't wait for a Roleplay that can't be read.
+    const storyTime = await readConversationStoryTime({ chat, chatMeta: meta, chats, gameStates }).catch((error) => {
+      logger.warn(error, "[conversation/status] Could not read the Roleplay's time for chat %s", chat.id);
+      return null;
+    });
 
     const now = new Date();
     const scheduleNow = toZonedWallClockDate(now, resolveConversationTimeZone(meta));

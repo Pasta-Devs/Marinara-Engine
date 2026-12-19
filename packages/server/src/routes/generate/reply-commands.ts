@@ -90,7 +90,10 @@ export function parseConversationReplyCommands(
     changed = true;
   }
   const recoveredSelfieCommand = recoverImplicitSelfieCommand({
-    response: o.implicitSelfieText === undefined ? text : parseCharacterCommands(o.implicitSelfieText).cleanContent,
+    response:
+      o.implicitSelfieText === undefined
+        ? text
+        : parseCharacterCommands(stripCopiedPassedOnLines(o.implicitSelfieText)).cleanContent,
     latestUserMessage: o.latestUserMessage,
     // A missing image model is reported by the selfie handler, which names both places to set one.
     imageGenerationEnabled:

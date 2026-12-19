@@ -1,5 +1,6 @@
 // The Roleplay's time in its DM chats (#11157): what the tracker's clock shows, and for how long the next messages of a
 // chat still go by it, which the chat's presence window shows (#11182).
+import type { ConversationStoryTime } from "@marinara-engine/shared";
 import { parseGameStateRow, resolveVisibleGameStateAnchor } from "../../routes/generate/generate-route-utils.js";
 import { hostsLiveRoom } from "../multiplayer/generation-policy.js";
 import type { createChatsStorage } from "../storage/chats.storage.js";
@@ -11,14 +12,6 @@ import { storyLinkOf } from "./story-link.js";
 export function storyClockNow(state: { time?: string | null; date?: string | null } | null): string | null {
   return [state?.time, state?.date].filter(Boolean).join(", ") || null;
 }
-
-export type ConversationStoryTime = {
-  now: string | null;
-  /** How many more rounds go by this time, with the one still being answered. */
-  roundsLeft: number;
-  /** How many are left from when the Roleplay hears what came of the texts; null once it has. */
-  roundsOnceHeard: number | null;
-};
 
 /** Whether a Conversation's next message is on its Roleplay's time, for how long, and what time that is; null if not. */
 export async function readConversationStoryTime(args: {

@@ -302,16 +302,22 @@ const rows = [
   assert.equal(used({ inWorld: false }), 'Out-of-character note from "Night Owls": Drinks at nine.');
 
   const raw = '[dm: character="Raven" message="hey"]';
-  const dm = { chatId: "c", messageId: "m", characterName: "Raven", groupName: "<Night Owls>" };
-  const sentDm = conversationPromptHistoryContent(
-    {
-      role: "assistant",
-      content: "*Rain.*",
-      extra: { roleplayCommandActivity: [{ raw, command: { type: "dm", character: "Raven", message: "hey" }, dm }] },
-    },
-    "roleplay",
-  );
-  assert.match(cleaned(sentDm), /message from Raven in the group chat "Night Owls"\]/);
+  const dm = { chatId: "c", messageId: "m", characterName: "Raven" };
+  const sentDm = (groupName: unknown) =>
+    conversationPromptHistoryContent(
+      {
+        role: "assistant",
+        content: "*Rain.*",
+        extra: {
+          roleplayCommandActivity: [
+            { raw, command: { type: "dm", character: "Raven", message: "hey" }, dm: { ...dm, groupName } },
+          ],
+        },
+      },
+      "roleplay",
+    );
+  assert.match(cleaned(sentDm("<Night Owls>")), /message from Raven in the group chat "Night Owls"\]/);
+  assert.match(sentDm(["<Night Owls>"]), /message from Raven\]/, "an import's odd value leaves the rest");
   const passedOn = conversationPromptHistoryContent(
     {
       role: "assistant",
