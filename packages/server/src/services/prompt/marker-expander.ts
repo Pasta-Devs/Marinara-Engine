@@ -80,6 +80,8 @@ export interface MarkerContext {
   chatSummaryReaders?: readonly CharacterMacroProfile[];
   /** The summary as headed entries or older/recent buckets; null keeps the one compiled `chatSummary` text. */
   chatSummaryLayout?: ChatSummaryPromptLayout | null;
+  /** The recalled older summaries, when the Older Summaries marker takes them from Chat Summary. */
+  olderSummariesLayout?: ChatSummaryPromptLayout | null;
   advancedMemory?: AdvancedMemoryPromptParts;
   wrapFormat: WrapFormat;
   /** When false, agent_data markers expand to empty strings */
@@ -228,6 +230,8 @@ export async function expandMarker(
     case "chat_summary":
       if (ctx.advancedMemory) return { content: advancedMemoryMarkerContent(config.type, ctx.advancedMemory) };
       return expandChatSummary(ctx, macroOptions);
+    case "older_summaries":
+      return { content: renderSummaryLayout(ctx.olderSummariesLayout, ctx, macroOptions) };
     case "current_scene_summary":
     case "recalled_scenes":
     case "recalled_messages":
@@ -739,18 +743,18 @@ async function expandDialogueExamples(_config: MarkerConfig, ctx: MarkerContext)
 
 // Chat Summary
 
+function renderSummaryLayout(
+  layout: ChatSummaryPromptLayout | null | undefined,
+  ctx: MarkerContext,
+  macroOptions?: ResolveMacroOptions,
+): string {
+  return layout
+    ? renderChatSummaryLayout(layout, ctx.macroCtx, macroOptions, ctx.chatSummaryReaders, ctx.wrapFormat)
+    : "";
+}
+
 function expandChatSummary(ctx: MarkerContext, macroOptions?: ResolveMacroOptions): ExpandedMarker {
-  if (ctx.chatSummaryLayout) {
-    return {
-      content: renderChatSummaryLayout(
-        ctx.chatSummaryLayout,
-        ctx.macroCtx,
-        macroOptions,
-        ctx.chatSummaryReaders,
-        ctx.wrapFormat,
-      ),
-    };
-  }
+  if (ctx.chatSummaryLayout) return { content: renderSummaryLayout(ctx.chatSummaryLayout, ctx, macroOptions) };
   const summary = resolveChatSummaryMacros(ctx.chatSummary ?? "", ctx.macroCtx, macroOptions, ctx.chatSummaryReaders);
   return { content: sanitizePromptLeaf(summary, ctx.wrapFormat) };
 }

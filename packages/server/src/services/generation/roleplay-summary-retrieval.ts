@@ -15,7 +15,7 @@ import { logger } from "../../lib/logger.js";
 import { calibrateLorebookSimilarity, cosineSimilarity, lorebookSimilarityBaseline } from "../lorebook/embeddings.js";
 import { embedMemoryRecallTexts, type MemoryRecallEmbeddingOptions } from "../memory-recall.js";
 import { embedSummaryDocuments, type SummaryEmbeddingStore } from "./summary-document-embeddings.js";
-import type { ChatSummaryPromptLayout } from "../prompt/chat-summary-layout.js";
+import type { ChatSummaryPromptLayout, RecalledSummaryLayouts } from "../prompt/chat-summary-layout.js";
 import { formatPresentMessageRangeSentence } from "../prompt/present-message-range.js";
 import { formatSummaryEntryHeader } from "./roleplay-summary-runtime.js";
 import { privateNotesPromptText, summaryEmbeddingText } from "./summary-private-notes.js";
@@ -316,6 +316,7 @@ export async function resolveRoleplayChatSummaryForPrompt(args: RoleplaySummaryP
 /**
  * The reply prompt's Chat Summary: its compiled text, and a layout when entries get headers (`includeHeaders`)
  * or semantic retrieval recalled older summaries next to recent ones. A null layout keeps the text as it is.
+ * `recalledSummaries` is the same summary in two parts, which only a preset's Older Summaries marker uses (#11149).
  */
 export async function resolveRoleplayChatSummaryPromptSource(
   args: RoleplaySummaryPromptArgs & {
@@ -326,20 +327,47 @@ export async function resolveRoleplayChatSummaryPromptSource(
      */
     characterNames?: ReadonlyMap<string, string>;
   },
-): Promise<{ text: string | null; layout: ChatSummaryPromptLayout | null; picks: ChatSummaryPick[] }> {
+): Promise<{
+  text: string | null;
+  layout: ChatSummaryPromptLayout | null;
+  recalledSummaries: RecalledSummaryLayouts | null;
+  picks: ChatSummaryPick[];
+}> {
   const selection = await selectRoleplayChatSummary(args);
-  if (!selection.entries) return { text: selection.text, layout: null, picks: selection.picks };
+  if (!selection.entries) {
+    return { text: selection.text, layout: null, recalledSummaries: null, picks: selection.picks };
+  }
+  const options = {
+    includeHeaders: args.includeHeaders,
+    historyContext: args.historyContext,
+    characterNames: args.characterNames,
+  };
   // An entry of private notes alone adds nothing to the text, so a layout may exist without one.
   return {
     text: selection.text,
     picks: selection.picks,
     layout: buildChatSummaryPromptLayout(selection.entries, {
-      includeHeaders: args.includeHeaders,
+      ...options,
       recalledOlderIds: selection.recalledOlderIds,
-      historyContext: args.historyContext,
-      characterNames: args.characterNames,
     }),
+    recalledSummaries: splitRecalledSummaries(selection.entries, selection.recalledOlderIds, options),
   };
+}
+
+/** The recalled older entries and the rest, each as a layout of its own; null when nothing was recalled. */
+export function splitRecalledSummaries(
+  entries: readonly ChatSummaryEntry[],
+  recalledOlderIds: ReadonlySet<string> | undefined,
+  options: Omit<Parameters<typeof buildChatSummaryPromptLayout>[1], "recalledOlderIds" | "always">,
+): RecalledSummaryLayouts | null {
+  if (!recalledOlderIds?.size) return null;
+  const part = (recalled: boolean) =>
+    buildChatSummaryPromptLayout(
+      entries.filter((entry) => recalledOlderIds.has(entry.id) === recalled),
+      { ...options, always: true },
+    );
+  const older = part(true);
+  return older && { older, recent: part(false) };
 }
 
 /**
@@ -354,6 +382,8 @@ export function buildChatSummaryPromptLayout(
     recalledOlderIds?: ReadonlySet<string>;
     historyContext?: RoleplaySummaryHistoryContext;
     characterNames?: ReadonlyMap<string, string>;
+    /** Build a layout even when nothing but the entries' own text goes in. */
+    always?: boolean;
   },
 ): ChatSummaryPromptLayout | null {
   const names = options.characterNames;
@@ -368,7 +398,7 @@ export function buildChatSummaryPromptLayout(
   const split =
     !!older?.size && enabled.some((item) => older.has(item.entry.id)) && enabled.some((i) => !older.has(i.entry.id));
   const hasNotes = enabled.some((item) => item.notes);
-  if (enabled.length === 0 || (!options.includeHeaders && !split && !hasNotes)) return null;
+  if (enabled.length === 0 || (!options.always && !options.includeHeaders && !split && !hasNotes)) return null;
   const order = options.historyContext?.messageOrder;
   const sent = options.historyContext?.presentPositions ?? options.historyContext?.sentPositions;
   return {

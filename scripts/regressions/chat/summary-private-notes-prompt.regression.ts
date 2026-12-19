@@ -84,6 +84,7 @@ try {
     {
       text: compiled,
       layout: null,
+      recalledSummaries: null,
       picks: [
         { id: "harbor", reason: "always" },
         { id: "ledger", reason: "always" },
@@ -286,7 +287,7 @@ try {
     vectorizerAvailable: false,
     characterNames: names,
   });
-  assert.deepEqual(conversation, { text: null, layout: null, picks: [] });
+  assert.deepEqual(conversation, { text: null, layout: null, recalledSummaries: null, picks: [] });
 } finally {
   await store.remove();
 }

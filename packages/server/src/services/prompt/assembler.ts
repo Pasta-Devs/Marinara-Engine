@@ -28,7 +28,11 @@ import {
 } from "@marinara-engine/shared";
 import { wrapContent, wrapGroup } from "./format-engine.js";
 import { sanitizePromptLeaf } from "./prompt-escaping.js";
-import { renderChatSummaryLayout, type ChatSummaryPromptLayout } from "./chat-summary-layout.js";
+import {
+  renderChatSummaryLayout,
+  type ChatSummaryPromptLayout,
+  type RecalledSummaryLayouts,
+} from "./chat-summary-layout.js";
 import {
   createPromptCardTexts,
   joinReaders,
@@ -207,6 +211,8 @@ export interface AssemblerInput {
   chatSummaryReaders?: readonly CharacterMacroProfile[];
   /** The summary as headed entries or older/recent buckets; omitted or null keeps the compiled text. */
   chatSummaryLayout?: ChatSummaryPromptLayout | null;
+  /** The same summary as recalled older and recent parts; only an active Older Summaries marker uses it. */
+  recalledSummaries?: RecalledSummaryLayouts | null;
   /** Presence enables advanced memory placement; values must already be audience-scoped. */
   advancedMemory?: AdvancedMemoryPromptParts;
   /** Leave opaque slots for per-responder finalization without repeating lorebook/macro side effects. */
@@ -377,8 +383,6 @@ export function extractPresetOutletNames(sections: Array<{ enabled?: boolean; co
 export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOutput> {
   const wrapFormat = (input.preset.wrapFormat || "xml") as WrapFormat;
   const chatSummary = input.advancedMemory ? null : (input.chatSummary ?? null);
-  // Not tied to `chatSummary`: entries of private notes alone add no compiled text but still have a layout.
-  const chatSummaryLayout = input.advancedMemory ? null : (input.chatSummaryLayout ?? null);
   const advancedMemoryPlacements: AdvancedMemoryPlacement[] = [];
   const parameters = getPresetGenerationParameters(input.preset);
   const formatting = { ...DEFAULT_GENERATION_PARAMS, ...parameters };
@@ -409,6 +413,22 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
       return false;
     }
   });
+
+  // The first active Older Summaries marker takes the recalled summaries, and Chat Summary keeps the others. Without
+  // one, or with nothing recalled (retrieval off, or it couldn't choose), Chat Summary sends them all (#11149).
+  const olderSummariesSectionId = sectionOrder.find((sectionId) => {
+    const section = sectionMap.get(sectionId);
+    if (section?.enabled !== "true" || section.isMarker !== "true") return false;
+    if (section.groupId && (groupMap.get(section.groupId)?.enabled ?? "true") !== "true") return false;
+    return markerTypeOf(section) === "older_summaries";
+  });
+  const recalledSummaries = olderSummariesSectionId && !input.advancedMemory ? (input.recalledSummaries ?? null) : null;
+  // Not tied to `chatSummary`: entries of private notes alone add no compiled text but still have a layout.
+  const chatSummaryLayout = recalledSummaries
+    ? recalledSummaries.recent
+    : input.advancedMemory
+      ? null
+      : (input.chatSummaryLayout ?? null);
 
   // Any Current Wardrobe marker takes `<current_wardrobe>` from its default slot after the history: a visible one
   // places it, and a hidden one (or one in a hidden group) leaves it out (#10283).
@@ -749,9 +769,11 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     chatMessages: input.chatMessages,
     historyDropStep: input.historyDropStep,
     lorebookScanMessages: input.lorebookScanMessages,
-    chatSummary,
+    // The compiled text holds the recalled summaries too, so it never stands in for the recent ones.
+    chatSummary: recalledSummaries ? null : chatSummary,
     chatSummaryReaders: input.chatSummaryReaders,
     chatSummaryLayout,
+    olderSummariesLayout: recalledSummaries?.older ?? null,
     advancedMemory: input.advancedMemory,
     wrapFormat,
     enableAgents: input.enableAgents ?? true,
@@ -882,6 +904,11 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
         resolved,
       );
       continue;
+    }
+
+    // Only the first active Older Summaries marker holds the recalled summaries.
+    if (section.id !== olderSummariesSectionId && section.isMarker === "true") {
+      if (markerTypeOf(section) === "older_summaries") continue;
     }
 
     // Current Wardrobe marker: only the first visible one holds the block.
@@ -1409,6 +1436,7 @@ async function resolveSection(
         markerConfig.type === "character" ||
         markerConfig.type === "persona" ||
         markerConfig.type === "chat_summary" ||
+        markerConfig.type === "older_summaries" ||
         markerConfig.type === "dialogue_examples" ||
         markerConfig.type === "agent_data" ||
         markerConfig.type === "world_info_before" ||

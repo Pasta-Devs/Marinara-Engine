@@ -762,7 +762,7 @@ export async function prepareDryRun(
             typeof message.id === "string" && message.id.length > 0 && message.id !== "__dryrun_user__",
         );
   const activeChatSummarySource = advancedMemoryEnabled
-    ? { text: null, layout: null }
+    ? { text: null, layout: null, recalledSummaries: null }
     : await resolveRoleplayChatSummaryPromptSource({
         includeHeaders: resolveEffectiveChatSummaryIncludeHeaders(
           chatMeta,
@@ -1144,10 +1144,12 @@ export async function prepareDryRun(
       conversationPromptTemplate,
       scanLorebooks,
       historyMessages: mappedMessages,
-      trackersBlock: async (trackerWrapFormat) => {
-        const snap = await readGameSnapshot();
+      presentRange: activeChatSummarySource.layout?.presentRange ?? null,
+      contextBlock: async (trackerWrapFormat, { includeTrackers, presentRange }) => {
+        const snap = includeTrackers ? await readGameSnapshot() : null;
         return buildCommittedTrackerContextBlock({
-          chatEnableAgents: dryRunChatEnableAgents,
+          presentRange,
+          chatEnableAgents: includeTrackers && dryRunChatEnableAgents,
           activeAgentIds: dryRunActiveAgentIds,
           latestGameState: snap,
           beholderState: dryRunBeholderState,
@@ -1240,6 +1242,7 @@ export async function prepareDryRun(
       chatSummary: resolvedInjectChatSummary ? activeChatSummary : null,
       chatSummaryReaders,
       chatSummaryLayout: resolvedInjectChatSummary ? activeChatSummarySource.layout : null,
+      recalledSummaries: resolvedInjectChatSummary ? activeChatSummarySource.recalledSummaries : null,
       ...(advancedMemoryEnabled ? { advancedMemory: {}, deferAdvancedMemory: true } : {}),
       runtimeAgentData,
       enableAgents: false,
@@ -1509,18 +1512,24 @@ export async function prepareDryRun(
 
   // Optional injection: tracker context (read-only snapshot)
   const resolvedInjectTrackersForRun = usePromptParts ? false : resolvedInjectTrackers;
-  if (resolvedInjectTrackersForRun) {
-    const snap = projectGameSnapshotLocation(await readGameSnapshot(), ownerSpatialProjection);
+  // Custom prompt parts place their own context block.
+  const presentRange =
+    !usePromptParts && resolvedInjectChatSummary ? activeChatSummarySource.layout?.presentRange : undefined;
+  if (resolvedInjectTrackersForRun || presentRange) {
+    const snap = resolvedInjectTrackersForRun
+      ? projectGameSnapshotLocation(await readGameSnapshot(), ownerSpatialProjection)
+      : null;
     injectCommittedTrackerContext({
       messages: finalMessages,
       wrapFormat,
       latestGameState: snap,
       beholderState: dryRunBeholderState,
       chatMetadata: chatMeta,
-      chatEnableAgents: dryRunChatEnableAgents,
+      chatEnableAgents: resolvedInjectTrackersForRun && dryRunChatEnableAgents,
       activeAgentIds: dryRunActiveAgentIds,
       characterFieldsOff: await loadCharacterTrackerFieldsOff(agentsStore),
       personaFieldSettings,
+      presentRange,
       placeSection: (agentType, content) => {
         const tokens = trackerSectionTokens.get(agentType);
         return !!tokens && replaceRuntimeAgentSection(finalMessages, tokens, content);

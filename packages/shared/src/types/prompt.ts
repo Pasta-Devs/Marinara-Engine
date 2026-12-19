@@ -83,6 +83,11 @@ export type MarkerType =
   | "chat_history"
   | "recent_history"
   | "chat_summary"
+  /**
+   * Where the older summaries semantic retrieval recalls for a reply go; Chat Summary then keeps the recent ones.
+   * Without one, or with it hidden, they stay in Chat Summary.
+   */
+  | "older_summaries"
   | "current_scene_summary"
   | "recalled_scenes"
   | "recalled_messages"

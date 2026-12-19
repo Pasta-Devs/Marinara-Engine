@@ -140,7 +140,7 @@ Like the display options below, these apply to every Roleplay chat until you cha
 
 ### Display options
 
-- **Summary headers & present range**: labels each entry in the reply prompt with its messages, timeframe and title, for example `Messages #40–#55 · Day 3 — The harbor`, and says which messages the prompt sends in full. Off by default. It applies to every Roleplay chat unless you change it in one chat. Then **Save as default** makes that chat's choice the default, and **Reset** goes back to it.
+- **Summary headers & present range**: labels each entry in the reply prompt with its messages, timeframe and title, for example `Messages #40–#55 · Day 3 — The harbor`, and says which messages the prompt sends in full. That line goes in the `<context>` block right before the newest message, with the tracker data, because it changes with every message. Off by default. It applies to every Roleplay chat unless you change it in one chat. Then **Save as default** makes that chat's choice the default, and **Reset** goes back to it.
 - **Private notes**: lets summaries keep facts only some characters know. Off by default, with **Save as default** and **Reset** as above. See [Private notes](#private-notes).
 - **Hide summarised messages**: hides raw messages once a summary covers them. Off by default.
 - **Recent message tail**: keeps this many of the newest messages visible even when hiding is on. The default is 10. Any whole number from 0 up works. 0 hides the whole summarized batch. Higher values make prompts larger and costlier.
@@ -172,6 +172,8 @@ Long chats collect many summaries. With **Semantic retrieval** on, a reply keeps
 - **Older summaries** sets how many of the older ones a reply may recall.
 - **Relevance threshold** drops recalled summaries that match too weakly.
 
+A reply gets both kinds in the preset's **Chat Summary** section, the recalled ones first. To send the recalled ones elsewhere, for example after the chat history, add an **Older Summaries** marker to the preset. See [Move recalled summaries with Older Summaries](../prompts/presets.md#move-recalled-summaries-with-older-summaries).
+
 To compare summaries with the conversation, Marinara turns each one into a vector (an embedding) and saves it with the chat. While Semantic retrieval is on, every summary gets its vector shortly after it is saved or edited, whether you wrote it, Automatic Summary made it, or a backfill or combine did. Under the sliders, Chat Summary shows how many summaries have one, for example `12/15 summaries vectorized`, and which embedding model makes them:
 
 - **Vectorize N missing** makes the missing vectors now. Use it after turning Semantic retrieval on in a chat that already has summaries.
@@ -185,7 +187,7 @@ Under **Chat Summary**, **Active Context** in **Chat Settings** lists the summar
 - **RECENT**: one of the newest summaries, which Semantic retrieval always keeps.
 - **ALWAYS**: sent because Semantic retrieval is off, or it is on but couldn't choose (for example, with no embedding source).
 
-Recalled summaries come first, then the recent ones, as in the prompt. Each row shows the messages it covers, such as `#12–#40`, and a `Known only to …` line for each group of characters its private notes name. Select a row to read its text and notes. **Open** goes to that entry in the Chat Summary panel.
+Recalled summaries come first, then the recent ones. Each row shows the messages it covers, such as `#12–#40`, and a `Known only to …` line for each group of characters its private notes name. Select a row to read its text and notes. **Open** goes to that entry in the Chat Summary panel.
 
 A reply written by an older version of Marinara has no such record. Until the next reply, Active Context shows the summaries every reply gets and marks the list as an estimate; recalled summaries show up after that reply. With Advanced Memory on, Active Context shows one line instead of rows, because Advanced Memory decides what each reply gets.
 
