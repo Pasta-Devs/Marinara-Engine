@@ -205,15 +205,17 @@ export async function ttsRoutes(app: FastifyInstance) {
     }
   });
 
-  /**
-   * POST /api/tts/speak
-   * Proxies a TTS request to the configured provider and streams the audio back.
-   */
-  app.post("/speak", async (req, reply) => {
-    const answer = await speakText(storage, connections, speakSchema.parse(req.body), req.log);
-    if (answer.code !== 200) return reply.status(answer.code).send(answer.body);
-    reply.header("Content-Type", answer.contentType);
-    reply.header("Content-Length", String(answer.audio.byteLength));
-    return reply.send(answer.audio);
-  });
+  // Keep the campaign route distinct so older servers refuse requests that need a source check.
+  for (const [path, schema] of [
+    ["/speak", speakSchema],
+    ["/campaign/speak", speakSchema.required({ campaignNarratorSource: true })],
+  ] as const) {
+    app.post(path, async (req, reply) => {
+      const answer = await speakText(storage, connections, schema.parse(req.body), req.log);
+      if (answer.code !== 200) return reply.status(answer.code).send(answer.body);
+      reply.header("Content-Type", answer.contentType);
+      reply.header("Content-Length", String(answer.audio.byteLength));
+      return reply.send(answer.audio);
+    });
+  }
 }

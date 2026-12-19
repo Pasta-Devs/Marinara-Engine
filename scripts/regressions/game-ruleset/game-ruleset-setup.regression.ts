@@ -204,12 +204,40 @@ try {
   assert.equal("gameRuleset" in legacyMeta, false);
   assert.equal("ruleset" in legacyMeta.gameSetupConfig, false);
 
+  // The Journal can change or reset the GM voice while setup loads the party and hydrates the world.
+  const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+  const { createGameSetup } = await import("../../../packages/server/src/services/game/game-setup.service.js");
+  const { createGenerationEventSink } = await import("../../../packages/server/src/routes/generate/sse.js");
+  const chats = createChatsStorage(db);
+  const { applyGameSetupJson } = createGameSetup(db, () => undefined);
+  for (const [game, voice] of [
+    [pinned, null],
+    [legacy, { id: "nova", source: "storyteller" }],
+  ] as const) {
+    const chatId = game.json().sessionChat.id as string;
+    await chats.patchMetadata(chatId, { gameGmVoice: { id: "ember", source: "storyteller" } });
+    const rawJson = JSON.stringify({
+      storyArc: "Find the missing ship.",
+      worldOverview: "A harbor town.",
+      plotTwists: ["The ship never left."],
+      startingNpcs: [{ name: "Harbormaster" }],
+    });
+    const applying = applyGameSetupJson(
+      { chatId, rawJson, nextSessionRequest: "" },
+      createGenerationEventSink({ onEvent: () => {}, onFinish: (reply) => assert.equal(reply.statusCode, 200) }),
+    );
+    await chats.patchMetadata(chatId, { gameGmVoice: voice });
+    await applying;
+    const saved = JSON.parse((await chats.getById(chatId))!.metadata as string);
+    assert.equal(saved.gameSessionStatus, "ready");
+    assert.deepEqual(saved.gameGmVoice, voice, "setup must preserve the latest Journal voice");
+  }
+
   // ── Setup copies each member's starting build into the game, and only into the game ──
   const { createCharactersStorage } =
     await import("../../../packages/server/src/services/storage/characters.storage.js");
   const { personaWriteFromEncoded } =
     await import("../../../packages/server/src/services/personas/persona-card-storage.js");
-  const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
   const characters = createCharactersStorage(db);
   const starting = createRulesetSheetEnvelope(fiveE);
   starting.build.abilities.dex = 16;

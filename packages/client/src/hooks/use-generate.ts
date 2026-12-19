@@ -739,6 +739,7 @@ import {
   getShownCachedMessages,
   preserveRecentMessageContentEdit,
   rememberRecentMessageContentEdit,
+  replaceCachedMessage,
 } from "./use-chats";
 import { characterKeys, fetchAllCharacterPages } from "./use-characters";
 import { connectionKeys } from "./use-connections";
@@ -1443,7 +1444,9 @@ export function useGenerate() {
           return false;
         }
       };
-      useChatStore.getState().setAbortController(params.chatId, abortController);
+      useChatStore
+        .getState()
+        .setAbortController(params.chatId, abortController, params.continueMessageId ?? params.regenerateMessageId);
       useChatStore.getState().setPendingVnReply(params.chatId, null);
       useChatStore.getState().clearThinkingBuffer(params.chatId);
       // Kept per chat: a swipe here must not hide another chat's live reply, and returning here restores it.
@@ -2807,6 +2810,28 @@ export function useGenerate() {
                   useChatStore.getState().setContinuationStream(params.chatId, { ...continuation, content: "" });
                 }
                 leadingSpeakerPrefixFilter.discard();
+                // Conversation shows the saved row while editors run. Advance that exact revision before
+                // autoplay checks the finished reply, leaving a manual edit, swipe or deletion alone.
+                const prior = rw.messageId ? persistedMessages.get(rw.messageId) : undefined;
+                if (
+                  chatModeForGeneration === "conversation" &&
+                  prior?.role === "assistant" &&
+                  useChatStore.getState().abortControllers.get(params.chatId) === abortController
+                ) {
+                  await qc.cancelQueries({ queryKey: chatKeys.messages(params.chatId), exact: true });
+                  if (useChatStore.getState().abortControllers.get(params.chatId) !== abortController) break;
+                  const rewrite = (row: Message) => applyMessageTextRewrite(row, rewrittenText, rewriteOriginalText);
+                  if (params.continueMessageId === prior.id)
+                    forgetUnchangedMessageContentEdit(params.chatId, prior, prior.content);
+                  persistedMessages.set(prior.id, rewrite(prior));
+                  qc.setQueryData<InfiniteData<Message[]>>(chatKeys.messages(params.chatId), (old) =>
+                    replaceCachedMessage(old, prior.id, (row) =>
+                      row.content === prior.content && (row.activeSwipeIndex ?? 0) === (prior.activeSwipeIndex ?? 0)
+                        ? rewrite(row)
+                        : row,
+                    ),
+                  );
+                }
                 if (holdingTextRewrite && heldTextRewriteMessage) {
                   thinkingStreamFilter.reset();
                   const textRewriteUsesLiveStream = streamingEnabled && shouldDisplayRawStream;

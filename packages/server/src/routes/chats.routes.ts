@@ -1750,6 +1750,13 @@ export async function chatsRoutes(app: FastifyInstance) {
     },
   );
 
+  // A queued reply may no longer be in the client's loaded transcript window.
+  app.get<{ Params: { chatId: string; messageId: string } }>("/:chatId/messages/:messageId", async (req, reply) => {
+    const row = await storage.getMessage(req.params.messageId);
+    if (!row || row.chatId !== req.params.chatId) return notFound(reply, "Message not found");
+    return withoutPromptOnlyExtra([row])[0];
+  });
+
   // Total message count for a chat (lightweight, for absolute numbering)
   app.get<{ Params: { id: string } }>("/:id/message-count", async (req) => {
     return { count: await storage.countMessages(req.params.id) };

@@ -22,6 +22,8 @@ import {
 } from "react";
 import { useQueries, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import {
+  getHiddenMessageIds,
+  fetchUncachedMessages,
   useChatMessages,
   useChatMessageCount,
   useChat,
@@ -41,7 +43,7 @@ import {
   type ChatExportFormat,
 } from "../../hooks/use-chats";
 
-import { getCurrentInputSnapshot, useChatStore } from "../../stores/chat.store";
+import { generationTargetMessageId, getCurrentInputSnapshot, useChatStore } from "../../stores/chat.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { readChatMetadata } from "../../lib/chat-wizard-defaults";
 import { useChatWindowLayout } from "../../hooks/use-chat-window-layout";
@@ -140,6 +142,7 @@ import {
   findLatestTTSAutoplayMessage,
   findSplitReplyEarlierParts,
   getTTSAutoplayRevision,
+  isCurrentGroupTTSReply,
   isTTSUserMessageReady,
   nextTTSAutoplayReadingId,
   shouldAutoplayGeneratedTTS,
@@ -3802,6 +3805,7 @@ const LocalChatArea = memo(function LocalChatArea({
       lastMsg: TTSAutoplayMessage,
       targetChatId: string,
       generationAtStart: TTSGenerationSnapshot | null,
+      queuedController: AbortController | undefined,
       earlierMessages: readonly TTSAutoplayMessage[] = [],
       signal?: AbortSignal,
     ) => {
@@ -3893,22 +3897,42 @@ const LocalChatArea = memo(function LocalChatArea({
           ).lines;
           return { requests: lines, text };
         };
+        const readingCancelled = async (queued: TTSAutoplayMessage[]) => {
+          const groupReply = !userMessage && mode === "conversation" && chatCharIds.length > 1;
+          // A page-size reset or a trim can evict a queued reply. Confirm only missing parts,
+          // then check live edits, pending deletes and replacement state again before playback.
+          const confirmed = groupReply ? await fetchUncachedMessages(queryClient, targetChatId, queued, signal) : [];
+          if (!confirmed) return true;
+          const state = useChatStore.getState();
+          if (signal?.aborted || cfg !== ttsConfigRef.current || state.activeChatId !== targetChatId) return true;
+          if (groupReply) {
+            // Each group member starts a new generation. Only a swipe or continuation of this very
+            // reply supersedes it. The query cache can already contain a delete or edit before React renders it.
+            const controller = state.abortControllers.get(targetChatId);
+            const replacing =
+              controller && controller !== queuedController ? generationTargetMessageId(controller) : undefined;
+            const cached = queryClient.getQueryData<InfiniteData<MessageWithSwipes[]>>(chatKeys.messages(targetChatId));
+            return !isCurrentGroupTTSReply(
+              queued,
+              [...(cached?.pages ?? []), confirmed],
+              replacing,
+              getHiddenMessageIds(queryClient, targetChatId),
+            );
+          }
+          const currentGeneration = ttsGenerationRef.current;
+          const currentMessage = findLatestTTSAutoplayMessage(messagesRef.current ?? []);
+          return (
+            (!userMessage && currentGeneration !== null && currentGeneration !== generationAtStart) ||
+            (currentMessage?.id === lastMsg.id && getTTSAutoplayRevision(currentMessage) !== targetRevision)
+          );
+        };
         // A reply split at scene breaks (#7481) is read part by part, in order, as one sequence. Its parts are
         // prepared at once so playback doesn't wait one round trip per part.
         const parts = await Promise.all(
           [...earlierMessages, lastMsg].map(async (message) => ({ message, ...(await requestsFor(message)) })),
         );
 
-        const currentGeneration = ttsGenerationRef.current;
-        const currentMessage = findLatestTTSAutoplayMessage(messagesRef.current ?? []);
-        if (
-          signal?.aborted ||
-          cfg !== ttsConfigRef.current ||
-          useChatStore.getState().activeChatId !== targetChatId ||
-          (!userMessage && currentGeneration !== null && currentGeneration !== generationAtStart) ||
-          (currentMessage?.id === lastMsg.id && getTTSAutoplayRevision(currentMessage) !== targetRevision)
-        )
-          return;
+        if (await readingCancelled(parts.map(({ message }) => message))) return;
         const chunks = parts.flatMap(({ message, requests }) =>
           requests.map((_request, index) => ({ messageId: message.id, requests, index })),
         );
@@ -3955,6 +3979,7 @@ const LocalChatArea = memo(function LocalChatArea({
       chatCharIds,
       chatMeta.roleplayDisplayStyle,
       personaInfo,
+      queryClient,
       resolvePresetVariables,
       ttsLineVolume,
     ],
@@ -3967,6 +3992,7 @@ const LocalChatArea = memo(function LocalChatArea({
       earlierMessages: readonly TTSAutoplayMessage[] = [],
     ) => {
       const epoch = ttsAutoplayEpochRef.current;
+      const queuedController = useChatStore.getState().abortControllers.get(chatId);
       const cfg = ttsConfigRef.current;
       const userMessage = message.role === "user";
       const mode = chatModeRef.current;
@@ -4009,7 +4035,14 @@ const LocalChatArea = memo(function LocalChatArea({
       const queued = ttsAutoplayTailRef.current.then(async () => {
         try {
           if (epoch !== ttsAutoplayEpochRef.current || controller?.signal.aborted) return;
-          await runTTSAutoplayMessage(message, chatId, generation, earlierMessages, controller?.signal);
+          await runTTSAutoplayMessage(
+            message,
+            chatId,
+            generation,
+            queuedController,
+            earlierMessages,
+            controller?.signal,
+          );
         } finally {
           finish();
           releaseSounds?.();

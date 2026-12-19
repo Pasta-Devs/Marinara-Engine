@@ -130,6 +130,7 @@ import {
 import { SettingsSwitchTrack } from "../panels/settings/SettingControls";
 import { useSidecarStore } from "../../stores/sidecar.store";
 import { useEligibleLorebookEntries, useLorebooks, type EligibleLorebookEntry } from "../../hooks/use-lorebooks";
+import { GameVoicePicker } from "./GameVoicePicker";
 import { GameSetupLoreEntryPicker, SETUP_LORE_ENTRY_LIMIT } from "./GameSetupLoreEntryPicker";
 import {
   selectGameExperiencePackages,
@@ -147,6 +148,7 @@ import {
   buildGameSetupShareFile,
   parseGameSetupShareFileJson,
   resolveGameSetupImport,
+  setupGmVoice,
 } from "../../lib/game-setup-share";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
 import { openAddConnection } from "../../lib/add-connection";
@@ -209,7 +211,7 @@ export interface GameSetupWizardProps {
   onComplete: (
     config: GameSetupConfig,
     preferences: string,
-    connections: { gmConnectionId?: string; shareLabels?: GameInitialSetupLabels },
+    connections: { gmConnectionId?: string; shareLabels?: GameInitialSetupLabels; gmVoiceEdited: boolean },
     gameName?: string,
     mapPlan?:
       | { mode: "manual" }
@@ -650,6 +652,8 @@ export function GameSetupWizard({
   // The picked Experience's art style (1.372); a setup file's own art style settings come first.
   const [experienceArtStylePrompt, setExperienceArtStylePrompt] = useState<string | null>(null);
   const [gmCharacterId, setGmCharacterId] = useState<string | null>(null);
+  const [gmVoice, setGmVoice] = useState(() => (isNewGame ? null : setupGmVoice(chatMetadata?.gameGmVoice)));
+  const gmVoiceEdited = useRef(false);
   const [partyCharacterIds, setPartyCharacterIds] = useState<string[]>(() =>
     Array.from(new Set(initialPartyCharacterIds.filter((id) => characters.some((character) => character.id === id)))),
   );
@@ -1377,7 +1381,7 @@ export function GameSetupWizard({
       }
 
       const shareFile = parseGameSetupShareFileJson(await file.text());
-      const warnings = applySetupShareFile(shareFile);
+      const warnings = applySetupShareFile(shareFile, "import");
       const warningCount = warnings.length;
       setImportedSetupNotice(
         warningCount > 0
@@ -1398,7 +1402,7 @@ export function GameSetupWizard({
 
   /** Fills every step from a setup snapshot (a shared file, or this game's own saved setup) and
    *  returns the selections this install could not restore. */
-  const applySetupShareFile = (shareFile: GameSetupShareFile) => {
+  const applySetupShareFile = (shareFile: GameSetupShareFile, source: "import" | "restore") => {
     const imported = resolveGameSetupImport(shareFile, {
       characters,
       connections,
@@ -1515,6 +1519,10 @@ export function GameSetupWizard({
     setGmMode(config.gmMode);
     setGameIntro(config.gameIntro ?? null);
     setGmCharacterId(config.gmCharacterId ?? null);
+    // Only this game's own snapshot can restore a voice. A pick or reset while the lists loaded wins.
+    if (source === "restore" && !gmVoiceEdited.current) {
+      setGmVoice(setupGmVoice(chatMetadata?.gameGmVoice, shareFile.setup.config.gmVoice));
+    }
     setPartyCharacterIds(config.partyCharacterIds);
     setPersonaId(config.personaId ?? null);
     setPlayerGoals(config.playerGoals);
@@ -1623,7 +1631,7 @@ export function GameSetupWizard({
           setup: saved,
         }),
       );
-      const warnings = applySetupShareFile(shareFile);
+      const warnings = applySetupShareFile(shareFile, "restore");
       // This game's own ruleset and Experience are already fixed: no notice about importing them.
       setRulesetImportNotice(null);
       setExperienceImportNotice(null);
@@ -1708,6 +1716,7 @@ export function GameSetupWizard({
       ...(violence ? { violence } : {}),
       ...(contentBoundaries.trim() ? { contentBoundaries: contentBoundaries.trim() } : {}),
       gmMode,
+      ...(gmVoice ? { gmVoice } : {}),
       gmCharacterId: gmMode === "character" && gmCharacterId ? gmCharacterId : undefined,
       ...(gameIntroForSetup(gameIntro) ? { gameIntro: gameIntroForSetup(gameIntro) } : {}),
       partyCharacterIds,
@@ -1858,6 +1867,7 @@ export function GameSetupWizard({
       {
         gmConnectionId: gmConnectionId ?? undefined,
         shareLabels: buildSetupShareLabels(),
+        gmVoiceEdited: gmVoiceEdited.current,
       },
       gameName.trim() || undefined,
       enableAgents && hierarchicalMapsInstalled && worldSpatialMap && checkedWorld?.ok && checkedWorldKit?.ok
@@ -2800,6 +2810,14 @@ export function GameSetupWizard({
                         <CharacterSelect kind="character" allowNone value={gmCharacterId} onChange={setGmCharacterId} />
                       </div>
                     )}
+
+                    <GameVoicePicker
+                      gmVoice={gmVoice}
+                      onChange={(voice) => {
+                        gmVoiceEdited.current = true;
+                        setGmVoice(voice);
+                      }}
+                    />
 
                     {/* Party Members */}
                     <div>

@@ -218,7 +218,7 @@ export interface GameNpc {
   ttsVoice?: GameNpcVoice | null;
 }
 
-/** A text to speech voice picked for one NPC, and the voice source it belongs to (`getTTSVoiceSourceKey`). */
+/** A text to speech voice picked for one NPC or the GM, and the voice source it belongs to (`getTTSVoiceSourceKey`). */
 export interface GameNpcVoice {
   id: string;
   source: string;
@@ -319,6 +319,8 @@ export interface GameSetupConfig {
   spatialMapGroundingMode?: SpatialMapGroundingMode;
   /** Character ID to use as GM (only when gmMode is "character") */
   gmCharacterId?: string | null;
+  /** A voice chosen for narration in this campaign. Absent follows the global narrator. */
+  gmVoice?: GameNpcVoice;
   /** Party member IDs; library character IDs or `npc:<slug>` tracked-NPC IDs. */
   partyCharacterIds: string[];
   /** User's persona ID */

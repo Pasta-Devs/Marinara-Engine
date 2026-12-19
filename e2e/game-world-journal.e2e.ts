@@ -1,3 +1,4 @@
+import { SILENT_AUDIO_DATA_URI } from "../packages/client/src/lib/silent-audio.js";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { WORLD_GENERATOR_VERSION, WORLD_STARTER_KITS, parseWorldKit } from "@marinara-engine/shared";
 import { openGame } from "./game-ruleset-fight-fixture.js";
@@ -614,5 +615,198 @@ test("a game without a world can be given one from its World tab, only when the 
     await expect(page.getByRole("heading", { name: "Where you are" })).toBeVisible({ timeout: 20_000 });
   } finally {
     await request.delete(`/api/chats/${chatId}`);
+  }
+});
+
+async function createVoicedGame(request: APIRequestContext, reuseChatId?: string) {
+  const created = await request.post("/api/game/create", {
+    data: {
+      name: "Two narrators",
+      chatId: reuseChatId,
+      setupConfig: {
+        genre: "Fantasy",
+        setting: "An amber coast",
+        tone: "Heroic",
+        difficulty: "normal",
+        gmMode: "standalone",
+        partyCharacterIds: [],
+        gameStyle: "classic",
+        gmVoice: reuseChatId ? undefined : { id: "ember", source: "storyteller" },
+      },
+    },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const { sessionChat, gameId } = await created.json();
+  return { id: sessionChat.id as string, gameId: gameId as string };
+}
+
+test("reusing a chat without a GM voice resets narration to the global choice", async ({ request }) => {
+  const { id } = await createVoicedGame(request);
+  try {
+    expect((await createVoicedGame(request, id)).id).toBe(id);
+    const chat = await (await request.get(`/api/chats/${id}`)).json();
+    const meta = typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : chat.metadata;
+    expect(meta.gameGmVoice).toBeNull();
+  } finally {
+    await request.delete(`/api/chats/${id}`);
+  }
+});
+
+test("the next session inherits the current GM voice instead of the original setup voice", async ({ request }) => {
+  const { id, gameId } = await createVoicedGame(request);
+  let nextId: string | undefined;
+  try {
+    const currentVoice = { id: "nova", source: "storyteller" };
+    const patch = await request.patch(`/api/chats/${id}/metadata`, {
+      data: { gameSessionStatus: "concluded", gameGmVoice: currentVoice },
+    });
+    expect(patch.ok(), await patch.text()).toBeTruthy();
+    const next = await request.post("/api/game/session/start", { data: { gameId } });
+    expect(next.ok(), await next.text()).toBeTruthy();
+    const { sessionChat } = await next.json();
+    nextId = sessionChat.id;
+    expect(nextId).not.toBe(id);
+    const meta = typeof sessionChat.metadata === "string" ? JSON.parse(sessionChat.metadata) : sessionChat.metadata;
+    expect(meta.gameGmVoice).toEqual(currentVoice);
+  } finally {
+    if (nextId && nextId !== id) await request.delete(`/api/chats/${nextId}`);
+    await request.delete(`/api/chats/${id}`);
+  }
+});
+
+test("GM voice in the Journal previews and changes the narrator on the narrator's own connection", async ({
+  page,
+  request,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const { id } = await createVoicedGame(request);
+  try {
+    const patch = await request.patch(`/api/chats/${id}/metadata`, {
+      data: {
+        gameSessionStatus: "active",
+        gameIntroPresented: true,
+        gameImageAutoGenerationEnabled: false,
+        enableAgents: false,
+        enableTools: false,
+      },
+    });
+    expect(patch.ok(), await patch.text()).toBeTruthy();
+    const line = "The cloud bank reaches the shore.";
+    const said = await request.post(`/api/chats/${id}/messages`, { data: { role: "assistant", content: line } });
+    expect(said.ok()).toBeTruthy();
+    let autoplayGame = false;
+    const config = await (await request.get("/api/tts/config")).json();
+    await page.route("**/api/tts/config", (route) =>
+      route.fulfill({
+        json: {
+          ...config,
+          enabled: true,
+          source: "elevenlabs",
+          voice: "cast",
+          autoplayGame,
+          dialogueOnly: false,
+          narratorVoiceEnabled: true,
+          narratorSource: "storyteller",
+          narratorSourceVoice: "alloy",
+          narratorSourceIdentity: { source: "openai", baseUrl: "http://narrator/v1", model: id, voice: "alloy" },
+        },
+      }),
+    );
+    await page.route("**/api/tts/voices?connectionId=storyteller", (route) =>
+      route.fulfill({ json: { voices: ["alloy", "nova", "ember"], fromProvider: false } }),
+    );
+    const spoken: Array<{
+      voice: string;
+      audioConnectionId?: string;
+      campaignNarratorSource?: string;
+      text: string;
+      narrator?: boolean;
+    }> = [];
+    let releaseEmber!: () => void;
+    const pendingEmber = new Promise<void>((resolve) => (releaseEmber = resolve));
+    await page.route(/\/api\/tts\/(campaign\/)?speak$/, async (route) => {
+      const body = route.request().postDataJSON();
+      expect(new URL(route.request().url()).pathname).toBe(
+        body.campaignNarratorSource ? "/api/tts/campaign/speak" : "/api/tts/speak",
+      );
+      spoken.push(body);
+      if (spoken.length === 1) await pendingEmber;
+      return route.fulfill({
+        contentType: "audio/wav",
+        body: Buffer.from(SILENT_AUDIO_DATA_URI.split(",")[1]!, "base64"),
+      });
+    });
+    await openGame(page, id);
+    const playCount = await page.evaluateHandle(() => {
+      let count = 0;
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        if (this.src.startsWith("blob:")) count++;
+        return play.call(this);
+      };
+      return () => count;
+    });
+    const logs = page.getByRole("button", { name: "Logs", exact: true });
+    const playLine = page.getByTitle("Play voice-over", { exact: true }).first();
+    await logs.click({ timeout: 40000 });
+    await playLine.click();
+    await page.getByRole("button", { name: /Close logs/i }).click();
+    await expect
+      .poll(() => spoken[0])
+      .toMatchObject({ text: line, voice: "ember", campaignNarratorSource: "storyteller", narrator: true });
+    await openJournal(page);
+    const journal = journalOf(page);
+    const session = page.locator('.mari-window[data-window="control:session"]');
+    const chooseVoice = async (name: string) => {
+      await journal.getByRole("combobox", { name: "GM voice" }).click();
+      const saved = page.waitForResponse(
+        (response) =>
+          response.url().endsWith(`/api/chats/${id}/metadata`) &&
+          (response.request().postData() ?? "").includes('"gameGmVoice"'),
+      );
+      await page.getByRole("option", { name, exact: true }).click();
+      expect((await saved).ok()).toBeTruthy();
+      await expect(journal.getByText(`GM voice: ${name}`)).toBeVisible();
+    };
+    await journal.getByRole("button", { name: "GM voice: ember" }).click();
+    await chooseVoice("nova");
+    // Changing the narrator cancels the queued play. The finished clip is still reusable on demand.
+    const finished = page.waitForResponse("**/api/tts/campaign/speak");
+    releaseEmber();
+    await (await finished).finished();
+    await chooseVoice("ember");
+    await session.locator('[data-window-control="close"]').click();
+    await logs.click();
+    await expect(playLine).toBeEnabled();
+    expect(await playCount.evaluate((read) => read())).toBe(0);
+    await playLine.click();
+    await expect.poll(() => playCount.evaluate((read) => read())).toBe(1);
+    expect(spoken).toHaveLength(1);
+    await page.getByRole("button", { name: /Close logs/i }).click();
+    await openJournal(page);
+    await journal.getByRole("button", { name: "GM voice: ember" }).click();
+    await chooseVoice("nova");
+    await journal.getByRole("button", { name: "Preview", exact: true }).click();
+    await expect
+      .poll(() => spoken.find((s) => s.text !== line))
+      .toMatchObject({ voice: "nova", campaignNarratorSource: "storyteller", narrator: true });
+    await expect(journal.getByRole("button", { name: "Preview", exact: true })).toBeEnabled();
+    await page.screenshot({ path: testInfo.outputPath("voice-journal.png") });
+    autoplayGame = true;
+    await page.reload();
+    await expect
+      .poll(() => spoken.filter((s) => s.text === line), { timeout: 40000 })
+      .toEqual([
+        expect.objectContaining({ voice: "ember", campaignNarratorSource: "storyteller", narrator: true }),
+        expect.objectContaining({ voice: "nova", campaignNarratorSource: "storyteller", narrator: true }),
+      ]);
+    // The Session window reopens with the saved layout and the history tab selected.
+    await session.getByRole("button", { name: "Journal", exact: true }).click();
+    await journal.getByRole("button", { name: "GM voice: nova" }).click();
+    await journal.getByRole("button", { name: "Use global narrator" }).click();
+    await expect(journal.getByText("GM voice: Automatic (alloy)")).toBeVisible();
+    await expect.poll(() => spoken.filter((s) => s.text === line).at(-1)?.narrator).toBe(true);
+  } finally {
+    await request.delete(`/api/chats/${id}`);
   }
 });

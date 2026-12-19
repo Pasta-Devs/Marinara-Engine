@@ -300,8 +300,6 @@ import {
   normalizeStoryboardAgentSettings,
   normalizeRpgStatPools,
   normalizeTextForMatch,
-  resolveGameImageDynamicPromptEnabled,
-  mergeGameSetupConfigPreservingDynamicPrompt,
   resolveGameSetupArtStylePrompt,
   scoreMusic,
   musicAreaSlug,
@@ -355,6 +353,7 @@ import {
 } from "./GameImagePromptReviewModal";
 import { CHAT_HELP_CLOSE_EVENT, CHAT_HELP_OPEN_REQUEST_EVENT, readChatHelpEventMode } from "../../lib/chat-help-events";
 import { readSetupDismissed, writeSetupDismissed } from "../../lib/game-setup-dismissed";
+import { reopenedGameSetupMetadata } from "../../lib/game-setup-share";
 import { GameStoryboardBackgroundVisual, GameStoryboardInlineViewer } from "./GameStoryboardViewer";
 import { GameVolumeMixer } from "./GameVolumeMixer";
 import {
@@ -13283,6 +13282,7 @@ function GameSurfaceComponent({
           }
         >
           <GameSetupWizard
+            key={activeChatId}
             activeChatId={activeChatId}
             isNewGame={needsCreation}
             chatMetadata={chatMeta}
@@ -13347,19 +13347,25 @@ function GameSurfaceComponent({
                   !Array.isArray(chatMeta.gameSetupConfig)
                     ? (chatMeta.gameSetupConfig as Partial<GameSetupConfig>)
                     : {};
-                const effectiveSetupConfig = mergeGameSetupConfigPreservingDynamicPrompt(storedSetupConfig, config);
+                const setupMetadata = reopenedGameSetupMetadata(
+                  storedSetupConfig,
+                  config,
+                  hasExistingGameWorld,
+                  conns.gmVoiceEdited,
+                );
                 try {
+                  if (!hasExistingGameWorld) {
+                    await updateChatMetadata.mutateAsync({ id: chatId, ...setupMetadata });
+                    runSetup(chatId);
+                    return;
+                  }
                   await Promise.all([
                     updateChat.mutateAsync({
                       id: chatId,
                       connectionId: conns.gmConnectionId ?? null,
                       promptPresetId: config.promptPresetId ?? null,
                     }),
-                    updateChatMetadata.mutateAsync({
-                      id: chatId,
-                      gameSetupConfig: effectiveSetupConfig,
-                      gameImageDynamicPromptEnabled: resolveGameImageDynamicPromptEnabled(effectiveSetupConfig),
-                    }),
+                    updateChatMetadata.mutateAsync({ id: chatId, ...setupMetadata }),
                   ]);
                   if (mapPlan) {
                     await completePostSetupMapPlan(chatId);
@@ -13396,10 +13402,8 @@ function GameSurfaceComponent({
                     },
                   },
                 );
-              } else if (hasExistingGameWorld) {
-                void continueExistingSetup(activeChatId);
               } else {
-                runSetup(activeChatId);
+                void continueExistingSetup(activeChatId);
               }
             }}
             onCancel={dismissSetupWizard}
@@ -13907,6 +13911,7 @@ function GameSurfaceComponent({
                 generatingNpcPortraitNames={generatingNpcPortraitNames}
                 onNpcImageAppearanceSave={handleNpcImageAppearanceSave}
                 onNpcRemove={handleRemoveNpcFromJournal}
+                gmVoice={chatMeta.gameGmVoice as GameNpcVoice | null | undefined}
                 onNpcVoiceChange={handleNpcVoiceChange}
                 embedded
               />

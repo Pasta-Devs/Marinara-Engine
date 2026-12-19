@@ -591,16 +591,6 @@ assert.match(
   "the wizard carries an explicit dynamic-prompt choice into game setup",
 );
 
-const gameSurfaceSource = readFileSync(
-  join(repositoryRoot, "packages/client/src/components/game/GameSurface.tsx"),
-  "utf8",
-);
-assert.match(
-  gameSurfaceSource,
-  /gameSetupConfig:\s*effectiveSetupConfig,[\s\S]*gameImageDynamicPromptEnabled:\s*resolveGameImageDynamicPromptEnabled\(effectiveSetupConfig\)/u,
-  "continuing setup for an existing game resolves the Illustrator choice from the same effective config it persists",
-);
-
 // The schema text lives in packages/shared since the route body schemas moved there.
 const gameRoutesSchemaSource = readFileSync(
   join(repositoryRoot, "packages/shared/src/schemas/game-routes.schema.ts"),

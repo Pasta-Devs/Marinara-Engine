@@ -210,6 +210,7 @@ export function CharacterVoicePicker({
 /** Plays a short line in `voice` with the Text to Speech settings, or stops it while it plays. */
 export function VoicePreviewButton({
   previewId,
+  campaignNarratorSource,
   voice,
   speaker,
   spokenName,
@@ -217,6 +218,7 @@ export function VoicePreviewButton({
   className,
 }: {
   previewId: string;
+  campaignNarratorSource?: string;
   voice: string;
   speaker: string;
   /** Said in the line, so a phonetic spelling can be heard. */
@@ -242,13 +244,13 @@ export function VoicePreviewButton({
     }
     const name = spokenName.trim();
     const line = name ? `Hi, I'm ${name}. This is how I sound.` : "Hi! This is how I sound.";
-    // Same path as the Text to Speech card's preview: the settings blob it edits.
+    // The GM preview uses the same server-side source check as narration.
     ttsService
       .speak(line, previewId, {
         throwOnError: true,
         voice,
         speaker: speaker || undefined,
-        audioConnectionId: "",
+        ...(campaignNarratorSource ? { narrator: true, campaignNarratorSource } : { audioConnectionId: "" }),
       })
       .catch((error: unknown) => {
         toastError(error, t("ui.characters.voice.previewFailed"));

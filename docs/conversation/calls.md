@@ -90,6 +90,20 @@ If you stay muted a while you see "You are muted! Remember to unmute yourself fi
 
 If you leave the Conversation during a call, it shrinks into a floating popout with the chat name, elapsed time and **End call**. Click the popout to return. The call keeps running while you browse.
 
+Background playback and the microphone controls below require Calls 1.6.0 or later.
+
+Marinara tries to play spoken replies while you're in another tab. If your browser pauses playback, return to the call tab and click or tap to resume.
+
+### Microphone controls
+
+Select the speaker button (**Character volume**). You’ll find these settings under **Microphone**.
+
+- Turn on **Push to talk** and hold the microphone button or the shortcut key while you speak. The default key is **V**. You can choose another letter.
+- Turn on **Pause mic during replies** to keep the microphone from picking up a character's voice. **Resume after** sets how long to wait before listening again, from 0 to 2 seconds. The default is 0.5 seconds.
+- With Local Whisper or provider-native input, turn on **Noise suppression** to reduce background sound. **End turn after silence** sets how long to wait for you to continue, from 1 to 10 seconds. The default is 3 seconds.
+
+Browser speech recognition controls its own timing. For system dictation, use your device's microphone controls.
+
 ### Soundboard
 
 The soundboard has four built-in sounds you cannot delete: **Soft Chime**, **Tap**, **Sparkle** and **Pop**. Click **Upload** to add your own (mp3, wav, ogg, webm or m4a, up to 8 MB each). You can delete your own uploads. Characters can play a sound with the soundboard command.

@@ -167,6 +167,7 @@ export async function resolveAudioConfig(
   storage: ReturnType<typeof createAppSettingsStorage>,
   connections: ReturnType<typeof createConnectionsStorage>,
   requestedConnectionId?: string | null,
+  requireRequestedConnection = false,
 ): Promise<ResolvedAudioConfig> {
   const cfg = await loadConfig(storage);
   // A source on this device (`tts-source:`) has no connection row and speaks with its own settings. One that cannot
@@ -198,6 +199,7 @@ export async function resolveAudioConfig(
       row = candidate;
       explicitlyRequested = true;
     } else {
+      if (requireRequestedConnection) return { ...cfg, apiKey: "", connectionUnavailable: true };
       logger.warn("Requested audio connection %s missing or not audio; using the default", requestedConnectionId);
     }
   }
@@ -271,11 +273,10 @@ export async function resolveNarratorSource(
 ): Promise<ResolvedAudioConfig | null> {
   const id = config.narratorVoiceEnabled ? config.narratorSource.trim() : "";
   if (!id) return null;
-  // resolveAudioConfig answers a missing row with another connection, so a deleted narrator row stops here.
-  const exists = !!ttsSourceOfConnectionId(id) || (await connections.getById(id))?.provider === "audio";
-  const narrator = exists ? await resolveAudioConfig(storage, connections, id) : null;
-  const voiced = narrator?.source !== "elevenlabs" || !!(config.narratorSourceVoice || narrator.voice);
-  if (narrator && !narrator.connectionUnavailable && voiced) return narrator;
+  // A deleted or blocked narrator must not acquire the default connection under the old identity.
+  const narrator = await resolveAudioConfig(storage, connections, id, true);
+  const voiced = narrator.source !== "elevenlabs" || !!(config.narratorSourceVoice || narrator.voice);
+  if (!narrator.connectionUnavailable && voiced) return narrator;
   // Every narration line asks again, so this is reported once a minute, not once a line.
   logRateLimited(
     "warn",

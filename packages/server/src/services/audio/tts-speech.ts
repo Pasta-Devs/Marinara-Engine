@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   TTS_VOICE_MAX_LENGTH,
+  TTS_SOURCE_CONNECTION_PREFIX,
   elevenLabsModelSupportsSpeed,
   normalizeElevenLabsTtsModelId,
   TTS_SOURCE_DEFAULTS,
@@ -37,7 +38,12 @@ import {
   resolveTTSRequestVoice,
   wrapTTSPcm16AsWav,
 } from "./tts-provider.js";
-import { resolveAudioConfig, resolveNarratorSource, TTS_CONNECTION_UNAVAILABLE } from "./tts-settings.js";
+import {
+  LEGACY_TTS_CONFIG_SENTINEL,
+  resolveAudioConfig,
+  resolveNarratorSource,
+  TTS_CONNECTION_UNAVAILABLE,
+} from "./tts-settings.js";
 
 const MAX_TTS_AUDIO_BYTES = 20 * 1024 * 1024;
 
@@ -50,6 +56,8 @@ export const speakSchema = z.object({
   audioConnectionId: z.string().optional(),
   /** A line read by the separate narrator voice, which goes to the narrator's own source when one is set (#9970). */
   narrator: z.boolean().optional(),
+  /** A campaign voice can only speak on the narrator source the player chose it for. */
+  campaignNarratorSource: z.string().trim().min(1).optional(),
 });
 
 /** What POST /api/tts/speak sends: the audio with its type, or a refusal's status and body. */
@@ -63,17 +71,29 @@ export async function speakText(
   input: z.infer<typeof speakSchema>,
   log: { error: (err: unknown, msg: string) => void },
 ): Promise<TTSSpeechAnswer> {
-  const { text, speaker, tone, voice, audioConnectionId, narrator } = input;
-  const mainCfg = await resolveAudioConfig(storage, connections, audioConnectionId);
+  const { text, speaker, tone, voice, audioConnectionId, narrator, campaignNarratorSource } = input;
+  // Campaign choices follow the Text to Speech card, even when Audio has a different default.
+  const mainCfg = await resolveAudioConfig(
+    storage,
+    connections,
+    campaignNarratorSource ? LEGACY_TTS_CONFIG_SENTINEL : audioConnectionId,
+  );
 
   if (!mainCfg.enabled) {
     return { code: 400, body: { error: "TTS is not enabled" } };
   }
 
   // Narration goes to the narrator's own source with its own voice; without one it reads as before.
-  const narratorCfg = narrator ? await resolveNarratorSource(storage, connections, mainCfg) : null;
+  const narratorCfg =
+    narrator || campaignNarratorSource ? await resolveNarratorSource(storage, connections, mainCfg) : null;
   const cfg = narratorCfg ?? mainCfg;
 
+  if (campaignNarratorSource) {
+    const currentSource = narratorCfg
+      ? mainCfg.narratorSource.trim()
+      : mainCfg.connectionId.trim() || `${TTS_SOURCE_CONNECTION_PREFIX}${mainCfg.source}`;
+    if (campaignNarratorSource !== currentSource) return { code: 409, body: { error: TTS_CONNECTION_UNAVAILABLE } };
+  }
   if (cfg.connectionUnavailable) {
     return { code: 409, body: { error: TTS_CONNECTION_UNAVAILABLE } };
   }
@@ -86,7 +106,10 @@ export async function speakText(
     return { code: 400, body: { error: "xAI API key is not configured" } };
   }
 
-  const requestVoice = resolveTTSRequestVoice(cfg.voice, narratorCfg ? mainCfg.narratorSourceVoice : voice);
+  const requestVoice = resolveTTSRequestVoice(
+    cfg.voice,
+    narratorCfg && !campaignNarratorSource ? mainCfg.narratorSourceVoice : voice,
+  );
 
   // The built-in voice model runs inside Marinara: no address, key or request to a server.
   if (cfg.source === "builtin") {
