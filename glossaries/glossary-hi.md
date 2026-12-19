@@ -1067,3 +1067,13 @@ These are translation choices, not a new native-reader review.
 - New anchors, because the new links point at translated headings: `<a id="npc-voices"></a>` and `<a id="recruit-and-remove-party-members"></a>` in `game/party-and-npcs.md`, `<a id="random-npc-voices-game-mode-only"></a>` in `media/tts-setup.md`. The new image-appearance heading takes none; nothing links it.
 
 These are translation choices, not a new native-reader review.
+
+## Texts that join the story (#11157)
+
+Terms in `chats/connected-chats.md`:
+
+- A *round* of texts (your message and the replies to it) is **राउंड**.
+- Two chats *tied together* for a while are **एक-दूसरे से बँधी**, never the word for *linked*: the link stays, the tie ends after at most 8 rounds.
+- Card titles (**Texts with Raven**, **Private texts with Raven**, **Texts in**, **Private text from Raven**) stay unglossed, like **Text from Raven**.
+
+These are translation choices, not a new native-reader review.
