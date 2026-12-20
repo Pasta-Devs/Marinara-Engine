@@ -41,6 +41,8 @@ export interface RulesetCombatNames {
   track: (id: string) => string;
   /** The labels of the tracks a dying rule kept as a value counts on. Absent under any other dying rule. */
   dyingValue?: { track: string; dying: string; wounded?: string; doomed?: string };
+  /** One of the sheet's live pools, by id. */
+  pool: (id: string) => string;
   /** The label of a derived value a level reads. */
   derived: (id: string) => string;
   tier: (id: string) => string;
@@ -129,6 +131,7 @@ export function rulesetCombatNames(
           },
         }
       : {}),
+    pool: lookup(definition.sheet.live.pools),
     derived: lookup(definition.sheet.derived),
     tier: lookup(definition.combat?.threat?.tiers),
     band: lookup(definition.resolution.outcomes?.tiers),
@@ -753,8 +756,13 @@ export function rulesetCombatEventLine(
       }
       // Rolled against the target's own save or check (1.862): what it was, with its number, and the
       // ruleset's own label for the result band where the fight reads four.
-      if (event.difficulty !== undefined && event.against && event.against.kind !== "recovery") {
-        const against = event.against.kind === "save" ? names.save(event.against.id) : names.check(event.against.id);
+      if (event.difficulty !== undefined && event.against) {
+        const against =
+          event.against.kind === "recovery"
+            ? (t("game.combat.ruleset.event.contestAgainstRecovery") as string)
+            : event.against.kind === "save"
+              ? names.save(event.against.id)
+              : names.check(event.against.id);
         const won = event.winner === "actor";
         return key(
           event.band === undefined
@@ -1986,6 +1994,13 @@ export function rulesetCombatEventLine(
         difficulty: event.roll.difficulty,
         band: key(DYING_VALUE_BANDS[event.roll.band]),
       };
+      // A death bought off with what the ruleset spends for it: stable, whatever moved dying and who.
+      if (event.result === "rescued" && event.spent) {
+        const paid = { pool: names.pool(event.spent.pool), amount: event.spent.amount };
+        return event.cause === "recovery" && roll
+          ? key("dyingValueRecoveryRescued", { actor, ...roll, ...paid, dying })
+          : key("dyingValueRescued", { actor, ...paid, dying });
+      }
       if (event.result === "dead") {
         if (event.cause === "recovery" && roll) return key("dyingValueRecoveryDead", { actor, ...roll });
         // Doomed brought the limit down to where they stand; any other death is at the number it reached.
@@ -1998,6 +2013,15 @@ export function rulesetCombatEventLine(
             actor,
             ...roll,
             dying: sentenceCase(label),
+            from: event.from,
+            to: event.to,
+          });
+        // Made worse by the one trying to help.
+        if (event.cause === "worsened" && event.sourceId)
+          return key("dyingValueWorsened", {
+            actor,
+            source: names.combatant(event.sourceId),
+            dying,
             from: event.from,
             to: event.to,
           });
@@ -2213,6 +2237,8 @@ export function rulesetQuietEvents(
         event.track === dyingTrack &&
         next?.type === "dyingValue" &&
         next.sourceId &&
+        next.cause !== "worsened" &&
+        next.result !== "rescued" &&
         next.actorId === event.targetId
         ? [event]
         : [];

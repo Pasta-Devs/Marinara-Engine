@@ -938,7 +938,12 @@ for (const setup of [
     });
     const told = view(valueFive, state).combatants;
     assert.equal(told.find((one) => one.id === "brenna")!.down, true);
-    assert.deepEqual(told.find((one) => one.id === "brenna")!.deathTrack, { dying: 2, diesAt: 4, wounded: 1 });
+    assert.deepEqual(told.find((one) => one.id === "brenna")!.deathTrack, {
+      dying: 2,
+      diesAt: 4,
+      wounded: 1,
+      recoveryDc: 12,
+    });
     assert.deepEqual(
       told.find((one) => one.id === "corwin")!.deathTrack,
       { dying: 0, diesAt: 3, doomed: 1 },

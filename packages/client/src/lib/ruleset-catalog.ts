@@ -519,6 +519,9 @@ export type CatalogMechanicsLabels = {
   value?: (ref: RulesetValueRef) => string;
   /** Condition id to the name the sheet shows, for a cure that ends some (1.176). */
   conditions?: Readonly<Record<string, string>>;
+  /** The name the sheet gives the wounded count a dying rule kept as a value raises (1.876), for a heal
+   *  that leaves it alone. */
+  wounded?: string;
   /** What an entry puts on by number and result (1.860), and whether a made save still puts something on. */
   puts?: (applies: RulesetCatalogMechanics["applies"]) => { facts?: RulesetPutsFact[]; onSuccess: boolean };
   /** The ruleset's own words (a damage type, a sense) in the player's language (1.806). */
@@ -557,11 +560,25 @@ export function catalogMechanicsLabels(
   );
   const defaultBudget =
     spent.size > 1 ? undefined : budgets[[...spent][0] ?? definition.combat?.economy.budgets[0]?.id ?? ""];
+  const dying = definition.combat?.dying;
+  const woundedTrack = dying?.kind === "value" ? dying.wounded : undefined;
+  const wounded = definition.sheet.live.tracks.find((track) => track.id === woundedTrack)?.label;
   const puts: CatalogMechanicsLabels["puts"] = (applies) => ({
     facts: rulesetPutsFacts(definition, applies),
     onSuccess: rulesetPutsOnSuccess(definition, applies),
   });
-  return { units, saves, pools, budgets, ...(defaultBudget ? { defaultBudget } : {}), value, conditions, puts, text };
+  return {
+    units,
+    saves,
+    pools,
+    budgets,
+    ...(defaultBudget ? { defaultBudget } : {}),
+    value,
+    conditions,
+    ...(wounded ? { wounded: text(wounded) } : {}),
+    puts,
+    text,
+  };
 }
 
 /** Dice and a flat adjustment read as one die expression (`1d8+3`), which every system writes the
@@ -778,6 +795,9 @@ export function formatCatalogMechanics(
     );
   }
   if (mechanics.stabilizes) parts.push(t("game.ruleset.catalog.mechanics.stabilizes"));
+  if (mechanics.sparesWounded && labels.wounded) {
+    parts.push(t("game.ruleset.catalog.mechanics.sparesWounded", { wounded: labels.wounded }));
+  }
   if (mechanics.revives) {
     parts.push(
       t("game.ruleset.catalog.mechanics.revives", {

@@ -252,10 +252,10 @@ export interface DirectedRulesetCombatant {
   hands?: RulesetInHand;
   /** What the ruleset's dying rule counts, for a member the fight is still rolling for: the two counts of
    *  rolls, or dying as one number with the limit that kills (less doomed), and wounded and doomed
-   *  where they are above 0. */
+   *  where they are above 0, and while dying the number their recovery check is rolled against now. */
   deathTrack?:
     | { successes: number; failures: number; successesMax: number; failuresMax: number }
-    | { dying: number; diesAt: number; wounded?: number; doomed?: number };
+    | { dying: number; diesAt: number; wounded?: number; doomed?: number; recoveryDc?: number };
   /** The points it buys its legendary actions with between turns, as they stand. */
   legendary?: { points: number; max: number };
   /** What this combatant is holding together, when the ruleset has concentration. */

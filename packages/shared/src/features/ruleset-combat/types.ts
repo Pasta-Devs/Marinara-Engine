@@ -4971,9 +4971,10 @@ export interface RulesetEncounterSummary {
     conditions: string[];
     /** The number each of them that holds one is at (1.860). */
     conditionPoints?: Record<string, number>;
-    /** Where dying is a value (1.875): the number they are at, the one that kills, and wounded and doomed
-     *  above 0. Absent for the dead, who are told as dead. */
-    dyingValue?: { dying: number; diesAt: number; wounded?: number; doomed?: number };
+    /** Where dying is a value (1.875): the number they are at, the one that kills, wounded and doomed above
+     *  0, and while they are dying the number their recovery check is rolled against now (1.876). Absent for
+     *  the dead, who are told as dead. */
+    dyingValue?: { dying: number; diesAt: number; wounded?: number; doomed?: number; recoveryDc?: number };
     /** Gone from the fight alive, by a teleport that leaves it (1.279). */
     left?: true;
     /** Called into the fight (a summon) and kept by no sheet: no member of the story's party. */

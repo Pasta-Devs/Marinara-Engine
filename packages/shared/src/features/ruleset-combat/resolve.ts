@@ -21545,12 +21545,15 @@ function dyingValueSummary(
   if (!dying || combatant.defeated || !combatant.sheet) return {};
   const wounded = rulesetTrackValue(definition, combatant, dying.wounded);
   const doomed = rulesetTrackValue(definition, combatant, dying.doomed);
+  const now = rulesetTrackValue(definition, combatant, dying.track);
+  const recoveryDc = now > 0 ? rulesetRecoveryDc(definition, combatant) : undefined;
   return {
     dyingValue: {
-      dying: rulesetTrackValue(definition, combatant, dying.track),
+      dying: now,
       diesAt: rulesetDiesAt(definition, combatant),
       ...(wounded > 0 ? { wounded } : {}),
       ...(doomed > 0 ? { doomed } : {}),
+      ...(recoveryDc !== undefined ? { recoveryDc } : {}),
     },
   };
 }

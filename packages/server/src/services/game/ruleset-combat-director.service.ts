@@ -66,6 +66,7 @@ import {
   placeSpawns,
   readRulesetLive,
   rulesetDiesAt,
+  rulesetRecoveryDc,
   rulesetHitChances,
   rulesetSaveDifficultyShift,
   rulesetSaveFailChances,
@@ -3148,11 +3149,14 @@ function deathTrackOf(definition: RulesetDefinition, combatant: RulesetCombatant
   if (dying.kind === "value") {
     const wounded = value(dying.wounded);
     const doomed = value(dying.doomed);
+    const now = value(dying.track);
+    const recoveryDc = now > 0 ? rulesetRecoveryDc(definition, combatant) : undefined;
     return {
-      dying: value(dying.track),
+      dying: now,
       diesAt: rulesetDiesAt(definition, combatant),
       ...(wounded > 0 ? { wounded } : {}),
       ...(doomed > 0 ? { doomed } : {}),
+      ...(recoveryDc !== undefined ? { recoveryDc } : {}),
     };
   }
   // The member's own top, since a plain track's maximum may be a value their sheet works out.
