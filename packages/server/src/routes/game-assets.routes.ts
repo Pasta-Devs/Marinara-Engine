@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { RESOURCE_LIST_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { logger } from "../lib/logger.js";
 import { join, extname, basename, dirname, relative, resolve, sep } from "../platform/host-path.js";
 import { z } from "zod";
@@ -98,7 +99,7 @@ function fieldValue(fields: unknown, name: string): string | undefined {
  * @param app - Fastify instance
  */
 export async function gameAssetsRoutes(app: FastifyInstance) {
-  app.get("/manifest", async () => {
+  app.get("/manifest", { config: { rateLimit: RESOURCE_LIST_RATE_LIMIT } }, async () => {
     return getAssetManifest();
   });
 

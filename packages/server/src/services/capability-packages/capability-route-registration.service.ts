@@ -1,4 +1,5 @@
 import type {
+  FastifyContextConfig,
   FastifyInstance,
   FastifyPluginAsync,
   FastifyReply,
@@ -8,6 +9,7 @@ import type {
 } from "fastify";
 import type { InjectOptions } from "fastify";
 import type { InstalledCapabilityPackage } from "@marinara-engine/shared";
+import { DEFAULT_API_RATE_LIMIT } from "../../middleware/rate-limit.js";
 import { requirePrivilegedAccess } from "../../middleware/privileged-gate.js";
 import { notFound } from "../../utils/not-found.js";
 import { safeCompareString } from "../../platform/safe-compare.js";
@@ -227,8 +229,11 @@ export async function registerCapabilityPrivilegedRoutes(
         }
         if (!passesGate(request, reply)) return reply;
       };
+      // Preserve package settings. A separate default bucket for each endpoint would multiply the IP allowance.
+      const config = definition.options.config as FastifyContextConfig | undefined;
       app.route({
         ...definition.options,
+        config: { ...config, rateLimit: config?.rateLimit ?? DEFAULT_API_RATE_LIMIT },
         method: definition.method,
         url: definition.path,
         onRequest,
