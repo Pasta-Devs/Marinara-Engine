@@ -36,13 +36,14 @@ import {
 import { Button, IconButton } from "../ui/Button";
 
 interface ProfilesSectionProps {
+  tabActive: boolean;
   selectionMode: boolean;
   setSelectionMode: (enabled: boolean) => void;
   /** The active chat's mode, used for a new profile while the filter shows All. */
   activeChatMode: ChatMode | null;
 }
 
-export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMode }: ProfilesSectionProps) {
+export function ProfilesSection({ tabActive, selectionMode, setSelectionMode, activeChatMode }: ProfilesSectionProps) {
   const { t: localizeUi } = useTranslation();
   const openProfileDetail = useUIStore((s) => s.openProfileDetail);
   const { data: allProfiles, isLoading } = useChatPresets();
@@ -454,6 +455,7 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
   return (
     <>
       <LibraryToolbar
+        tabActive={tabActive}
         tone="presets"
         create={{
           label: localizeUi("ui.panels.profilessection.createProfile"),

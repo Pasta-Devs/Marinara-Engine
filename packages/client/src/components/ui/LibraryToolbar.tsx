@@ -40,6 +40,8 @@ interface LibraryRowButton {
 type ImportAction = { label: string; title: string; disabledReason?: string; unified?: boolean; onClick: () => void };
 
 interface LibraryToolbarProps {
+  /** A hidden tab has no width. Measure again before its first visible frame. */
+  tabActive?: boolean;
   tone: LibraryToolbarTone;
   /**
    * The row above the actions. One entry renders a full-width button (Agents' Agent Organizer); two render the
@@ -143,6 +145,7 @@ export function useIconsFit(
       return range.getBoundingClientRect().width;
     };
     const check = () => {
+      if (!row.clientWidth) return;
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       const beside = rem * besideRem;
       if (layout === "cells") {
@@ -183,8 +186,8 @@ export function useIconsFit(
 }
 
 /** Whether an action row's icons fit beside their labels (see useIconsFit); Chats' row and LibraryToolbar's share it. */
-export function useActionIconsFit(rowRef: RefObject<HTMLElement | null>, labels: string) {
-  return useIconsFit(rowRef, { enabled: true, labels, besideRem: ACTION_BESIDE_REM, layout: "cells" });
+export function useActionIconsFit(rowRef: RefObject<HTMLElement | null>, labels: string, enabled = true) {
+  return useIconsFit(rowRef, { enabled, labels, besideRem: ACTION_BESIDE_REM, layout: "cells" });
 }
 
 /** An action button's content: its icon, while the row has room for it (useActionIconsFit), and its short label. */
@@ -378,6 +381,7 @@ export function buildFolderCollapseActions(
  * Rows are typed props rather than slots so a new panel gets the same markup instead of a drifting copy.
  */
 export function LibraryToolbar({
+  tabActive = true,
   tone,
   library,
   create,
@@ -400,7 +404,7 @@ export function LibraryToolbar({
   };
   // The second argument only tells the fit check when to measure again: when a word changes (the language) or a
   // button comes or goes. The words themselves are read from the row.
-  const showIcons = useActionIconsFit(actionRowRef, [actionLabels.add, actionLabels.import].join("\n"));
+  const showIcons = useActionIconsFit(actionRowRef, [actionLabels.add, actionLabels.import].join("\n"), tabActive);
   const moreLabel = moreActions?.label ?? localizeUi("ui.librarytoolbar.moreActions");
   const allMoreItems: ContextMenuItem[] = [
     ...(select

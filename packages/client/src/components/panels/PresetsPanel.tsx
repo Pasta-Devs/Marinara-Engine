@@ -5,16 +5,7 @@ import { usePanelListColumns } from "../layout/panel-layout";
 import { useLibraryOrder } from "../../hooks/use-library-order";
 import { useContextMenu } from "../../hooks/use-context-menu";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
-import {
-  Activity,
-  useState,
-  useMemo,
-  useCallback,
-  useRef,
-  type Dispatch,
-  type ReactNode,
-  type SetStateAction,
-} from "react";
+import { useState, useMemo, useCallback, useRef, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { activateRowFromKey } from "../../lib/activate-row-from-key";
@@ -1408,6 +1399,7 @@ export function PresetsPanel() {
   const presetLibrary = (
     <>
       <LibraryToolbar
+        tabActive={tab === "presets"}
         tone="presets"
         create={{
           label: localizeUi("ui.panels.presetspanel.createPreset"),
@@ -1609,11 +1601,11 @@ export function PresetsPanel() {
           onClick: () => setTab(value),
         }))}
       />
-      {/* Keep each tab's state but measure its toolbar only when visible, before the first paint. */}
-      <Activity mode={tab === "presets" ? "visible" : "hidden"}>{presetLibrary}</Activity>
+      <div className={tab === "presets" ? "contents" : "hidden"}>{presetLibrary}</div>
 
-      <Activity mode={tab === "functions" ? "visible" : "hidden"}>
+      <div className={tab === "functions" ? "contents" : "hidden"}>
         <FunctionsSection
+          tabActive={tab === "functions"}
           selectionMode={selectionTarget === "functions"}
           setSelectionMode={(enabled) => {
             if (enabled) {
@@ -1641,10 +1633,11 @@ export function PresetsPanel() {
           updateCustomTool={updateCustomTool}
           deleteCustomTool={deleteCustomTool}
         />
-      </Activity>
+      </div>
 
-      <Activity mode={tab === "regex" ? "visible" : "hidden"}>
+      <div className={tab === "regex" ? "contents" : "hidden"}>
         <RegexSection
+          tabActive={tab === "regex"}
           selectionMode={selectionTarget === "regex"}
           setSelectionMode={(enabled) => {
             if (enabled) {
@@ -1671,10 +1664,11 @@ export function PresetsPanel() {
           updateRegex={updateRegex}
           deleteRegex={deleteRegex}
         />
-      </Activity>
+      </div>
 
-      <Activity mode={tab === "profiles" ? "visible" : "hidden"}>
+      <div className={tab === "profiles" ? "contents" : "hidden"}>
         <ProfilesSection
+          tabActive={tab === "profiles"}
           selectionMode={selectionTarget === "profiles"}
           setSelectionMode={(enabled) => {
             if (enabled) {
@@ -1686,7 +1680,7 @@ export function PresetsPanel() {
           }}
           activeChatMode={activeChat?.mode ?? null}
         />
-      </Activity>
+      </div>
 
       {/* Choice selection modal */}
       {activeChat && (
@@ -1782,6 +1776,7 @@ export function PresetsPanel() {
 }
 
 function RegexSection({
+  tabActive,
   selectionMode,
   setSelectionMode,
   handleCreateRegex,
@@ -1801,6 +1796,7 @@ function RegexSection({
   updateRegex,
   deleteRegex,
 }: {
+  tabActive: boolean;
   selectionMode: boolean;
   setSelectionMode: (enabled: boolean) => void;
   handleCreateRegex: () => void;
@@ -2199,6 +2195,7 @@ function RegexSection({
   return (
     <>
       <LibraryToolbar
+        tabActive={tabActive}
         tone="presets"
         create={{
           label: localizeUi("ui.characters.characterregexsection.createRegex"),
@@ -2410,6 +2407,7 @@ function RegexSection({
 }
 
 function FunctionsSection({
+  tabActive,
   selectionMode,
   setSelectionMode,
   customToolRows,
@@ -2430,6 +2428,7 @@ function FunctionsSection({
   updateCustomTool,
   deleteCustomTool,
 }: {
+  tabActive: boolean;
   selectionMode: boolean;
   setSelectionMode: (enabled: boolean) => void;
   customToolRows: CustomToolRow[];
@@ -2828,6 +2827,7 @@ function FunctionsSection({
   return (
     <>
       <LibraryToolbar
+        tabActive={tabActive}
         tone="presets"
         create={{
           label: localizeUi("ui.panels.functionssection.createFunction"),
