@@ -12,6 +12,7 @@ import { cn } from "../../../lib/utils";
 import { CharacterPickerList } from "../../characters/CharacterPickerList";
 import { DraftNumberInput } from "../../ui/DraftNumberInput";
 import { MessageRangeField } from "../../ui/MessageRangeField";
+import { StoryInboxButton } from "../StoryPhoneScope";
 import { Modal } from "../../ui/Modal";
 import { PickRow } from "../../ui/PickerParts";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../../ui/neutral-surface-styles";
@@ -610,6 +611,7 @@ function ComposerCommandFormDialog({
       }
     >
       <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4" data-composer-form={spec.command}>
+        {spec.command === "dm" && <StoryInboxButton />}
         {/* Everyone has no private form: the Send to chips go while it is picked. */}
         {fields.filter((name) => !(name === "where" && !pickedWho && whoHasAnyoneRow(spec, context))).map(renderField)}
         <div className="space-y-1">
