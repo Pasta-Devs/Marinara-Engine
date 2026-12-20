@@ -12,7 +12,7 @@ import {
   getZonedWeekdayName,
 } from "../../services/conversation/timezone.js";
 import { wrapContent } from "../../services/prompt/format-engine.js";
-import type { OwnStoryLines, StoryTime } from "./conversation-connected-context.js";
+import type { StoryTime } from "./conversation-connected-context.js";
 
 type ConversationContextCharacter = {
   charId?: string;
@@ -68,11 +68,6 @@ export function buildConversationCurrentContextBlock(args: {
    * status it sets stay out.
    */
   storyTime?: StoryTime | null;
-  /**
-   * Each character's own thoughts and goal in the story (#11202). Only a prompt that one character alone gets shows
-   * them: the block a group shares never does.
-   */
-  ownStoryLines?: OwnStoryLines | null;
   respondingCharacterIds?: readonly string[] | null;
   /** Character receiving this prompt in Individual group mode. */
   primaryCharacterId?: string | null;
@@ -147,11 +142,9 @@ export function buildConversationCurrentContextBlock(args: {
       ? getExchangeIntentHint(autonomousIntentKey)
       : "";
 
-  const onlyReaderId = args.primaryCharacterId ?? args.ownStoryLines?.soleCharacterId;
   const contextLines = [
     ...statusLines,
     ...checkedPhoneLines,
-    ...((onlyReaderId && args.ownStoryLines?.byCharacter.get(onlyReaderId)) || []),
     ...(shouldIncludeUserStatus ? [`${args.personaName}'s status: ${userStatusLine}.`] : []),
     ...(proactiveTurnLine ? [proactiveTurnLine] : []),
     ...(mentionLine ? [mentionLine] : []),

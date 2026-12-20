@@ -3525,6 +3525,8 @@ export function createGenerationRunner(
         // (#3448) — set where each is computed, read after all are known.
         let conversationContextBlockValue = "";
         let conversationContextBlocksByCharacterId = new Map<string, string>();
+        let conversationStoryBlockValue = "";
+        let conversationStoryBlocksByCharacterId: ReadonlyMap<string, string> = new Map();
         let conversationCrossChatAwarenessEnabled = false;
         let conversationScopesAwarenessToResponder = false;
         let conversationLorebookBlockValue = "";
@@ -4800,7 +4802,7 @@ export function createGenerationRunner(
               });
           // The story this chat belongs to: its link, or for a private Roleplay DM thread the Roleplay it came from.
           const storyLink = roomPolicy ? null : storyLinkOf({ ...chat, mode: "conversation", metadata: chatMeta });
-          const { connectedChatBlock, commandStory, storyTime, ownStoryLines } =
+          const { connectedChatBlock, commandStory, storyTime, connectedChatBlocksByCharacterId } =
             await resolveConversationConnectedChatContext({
               chatId: input.chatId,
               characterIds,
@@ -4894,11 +4896,12 @@ export function createGenerationRunner(
             followsStoryTime,
             presenceBypass: input.presenceBypass,
             storyTime,
-            ownStoryLines,
             respondingCharacterIds: presenceRuntime.respondingCharacterIds,
             wrapFormat,
           });
           conversationContextBlockValue = contextBlock ?? "";
+          conversationStoryBlockValue = connectedChatBlock ?? "";
+          conversationStoryBlocksByCharacterId = connectedChatBlocksByCharacterId;
           if (individualConversationGroup) {
             conversationContextBlocksByCharacterId = new Map(
               convoCharInfo.map((character) => [
@@ -4917,7 +4920,6 @@ export function createGenerationRunner(
                   followsStoryTime,
                   presenceBypass: input.presenceBypass,
                   storyTime,
-                  ownStoryLines,
                   respondingCharacterIds: presenceRuntime.respondingCharacterIds,
                   primaryCharacterId: character.charId,
                   wrapFormat,
@@ -9834,18 +9836,17 @@ export function createGenerationRunner(
               promptCardTexts,
             );
           }
-          const targetContextBlock = targetCharId
-            ? conversationContextBlocksByCharacterId.get(targetCharId)
-            : undefined;
-          if (isGroupChat && usesIndividualGroupGeneration && targetContextBlock && conversationContextBlockValue) {
-            gameAwareMessagesForGen = gameAwareMessagesForGen.map((message) => ({
-              ...message,
-              content: replaceConversationContextBlockForTarget(
-                message.content,
-                conversationContextBlockValue,
-                targetContextBlock,
-              ),
-            }));
+          if (isGroupChat && usesIndividualGroupGeneration && targetCharId) {
+            for (const [shared, own] of [
+              [conversationContextBlockValue, conversationContextBlocksByCharacterId.get(targetCharId)],
+              [conversationStoryBlockValue, conversationStoryBlocksByCharacterId.get(targetCharId)],
+            ] as const) {
+              if (!shared || !own) continue;
+              gameAwareMessagesForGen = gameAwareMessagesForGen.map((message) => ({
+                ...message,
+                content: replaceConversationContextBlockForTarget(message.content, shared, own),
+              }));
+            }
           }
           const regexScripts = await getPromptRegexScripts();
           const regexSpeakerNames =
