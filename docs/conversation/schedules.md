@@ -164,13 +164,13 @@ Click **Export schedule** to download the draft as a JSON file (weekly blocks, s
 
 ## Get a reply when a character is offline
 
-When a character is **Offline**, your message stays unanswered. A line under it says who is offline, what they are doing and when their schedule has them back, for example "Mira is offline · sleeping · back around 7:00 AM". It stays until a reply comes, also after you reload the chat.
+When a character is **Offline**, your message stays unanswered. A card under it says who is offline, what they are doing and when their schedule has them back, for example "Mira is offline" with "sleeping · back around 7:00 AM" below. It stays until a reply comes, also after you reload the chat.
 
 Click **Get reply now** to have the character answer anyway. They answer as if they checked their phone.
 
-With autonomous messages on, the line adds "they'll reply when they're back": the character then answers on their own once their schedule has them back. With autonomous messages off, nobody answers until you click **Get reply now** or send another message once they are back.
+With autonomous messages on, the card adds "they'll reply when they're back": the character then answers on their own once their schedule has them back. With autonomous messages off, nobody answers until you click **Get reply now** or send another message once they are back.
 
-When a character is **Busy** or **Away**, the same line says they'll respond when they're back, and **Get reply now** ends the wait. Choosing a character in the **Trigger Response** picker works the same way: they answer at once, even when they are **Offline**.
+When a character is **Busy** or **Away**, the same card says they'll respond when they're back, and **Get reply now** ends the wait. Choosing a character in the **Trigger Response** picker works the same way: they answer at once, even when they are **Offline**.
 
 A character who is inside a running scene can't answer, even with **Get reply now**.
 

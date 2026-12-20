@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Clock, Moon, Reply } from "lucide-react";
 import { toast } from "sonner";
 import {
   getActiveStatusOverride,
@@ -13,31 +14,58 @@ import { useGenerate } from "../../hooks/use-generate";
 import { parseMessageExtraRecord } from "../../lib/chat-message-extra";
 import { conversationScheduleTimeZone, formatScheduleClock } from "../../lib/conversation-presence-status";
 import type { CharacterMap } from "./chat-area.types";
+import { LinkedChatNote } from "./LinkedChatCard";
 
-/** The compact presence row under the transcript: what holds a reply back, and Get reply now at its end (#10980). */
+/**
+ * What holds a reply back, as a card under the transcript, with Get reply now where the linked-chat cards have
+ * Open chat (#10980). Same card as "Texted from <roleplay>" (`LinkedChatNote`).
+ */
 export function ConversationReplyNowRow({
-  text,
+  title,
+  detail = "",
+  waiting,
   pending,
   onReplyNow,
 }: {
-  text: string;
+  title: string;
+  detail?: string;
+  /** Busy or away (the reply is waiting), rather than offline. */
+  waiting?: boolean;
   pending: boolean;
   onReplyNow: () => void;
 }) {
   const { t: localizeUi } = useTranslation();
+  const icon: ReactNode = waiting ? (
+    <Clock size="1.25rem" className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" aria-hidden />
+  ) : (
+    <Moon size="1.25rem" className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" aria-hidden />
+  );
   return (
-    <div className="flex items-center gap-2 px-4 py-1.5 text-[0.8125rem] text-[var(--text-secondary)]">
-      <span className="min-w-0 italic">{text}</span>
-      <button
-        type="button"
-        disabled={pending}
-        onClick={onReplyNow}
-        className="inline-flex min-w-[7.5rem] shrink-0 items-center justify-center rounded-md bg-[var(--foreground)]/8 px-2.5 py-1 font-medium text-[var(--foreground)]/78 ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--foreground)]/12 hover:text-[var(--foreground)] disabled:cursor-wait disabled:opacity-60 [@media(pointer:coarse)]:min-h-11"
-      >
-        {pending
-          ? localizeUi("ui.chat.conversationreplynow.gettingReply")
-          : localizeUi("ui.chat.conversationreplynow.getReplyNow")}
-      </button>
+    <div className="flex justify-center px-4 py-2" data-conversation-reply-now>
+      <div className="w-full max-w-xl">
+        <LinkedChatNote
+          kind="reply-now"
+          icon={icon}
+          title={title}
+          text={detail}
+          chatId={null}
+          trailing={
+            <button
+              type="button"
+              disabled={pending}
+              onClick={onReplyNow}
+              className="flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-2 text-sm text-[var(--primary)] hover:bg-[var(--primary)]/10 focus-visible:outline focus-visible:outline-[var(--primary)] disabled:cursor-wait disabled:opacity-60"
+            >
+              <Reply size="0.875rem" aria-hidden />
+              <span>
+                {pending
+                  ? localizeUi("ui.chat.conversationreplynow.gettingReply")
+                  : localizeUi("ui.chat.conversationreplynow.getReplyNow")}
+              </span>
+            </button>
+          }
+        />
+      </div>
     </div>
   );
 }
@@ -79,24 +107,23 @@ export function ConversationOfflineReplyRow({
   // The mark says who was offline then; the live status says what to show now.
   const stillOffline = characterIds.filter((id) => (statuses?.[id]?.status ?? "offline") === "offline");
   const autonomous = chatMeta.autonomousMessages === true;
+  let title: string;
   const parts: string[] = [];
   if (characterIds.length === 1) {
     const id = characterIds[0]!;
     const entry = statuses?.[id];
     if (stillOffline.length) {
-      parts.push(localizeUi("ui.chat.conversationreplynow.isOffline", { name: nameOf(id) }));
+      title = localizeUi("ui.chat.conversationreplynow.isOffline", { name: nameOf(id) });
       if (entry?.activity) parts.push(entry.activity);
       const backAround = offlineEnd(entry, chatMeta, i18n.resolvedLanguage ?? i18n.language);
       if (backAround) parts.push(localizeUi("ui.chat.conversationreplynow.backAround", { time: backAround }));
     } else {
-      parts.push(localizeUi("ui.chat.conversationreplynow.hasNotReplied", { name: nameOf(id) }));
+      title = localizeUi("ui.chat.conversationreplynow.hasNotReplied", { name: nameOf(id) });
     }
   } else if (stillOffline.length) {
-    parts.push(localizeUi("ui.chat.conversationreplynow.areOffline", { names: stillOffline.map(nameOf).join(", ") }));
+    title = localizeUi("ui.chat.conversationreplynow.areOffline", { names: stillOffline.map(nameOf).join(", ") });
   } else {
-    parts.push(
-      localizeUi("ui.chat.conversationreplynow.haveNotReplied", { names: characterIds.map(nameOf).join(", ") }),
-    );
+    title = localizeUi("ui.chat.conversationreplynow.haveNotReplied", { names: characterIds.map(nameOf).join(", ") });
   }
   // Only autonomous messages answer an offline character later on their own; without them, promise nothing.
   if (autonomous && stillOffline.length) parts.push(localizeUi("ui.chat.conversationreplynow.replyWhenBack"));
@@ -119,7 +146,14 @@ export function ConversationOfflineReplyRow({
     }
   };
 
-  return <ConversationReplyNowRow text={parts.join(" · ")} pending={pending} onReplyNow={() => void replyNow()} />;
+  return (
+    <ConversationReplyNowRow
+      title={title}
+      detail={parts.join(" · ")}
+      pending={pending}
+      onReplyNow={() => void replyNow()}
+    />
+  );
 }
 
 /**
