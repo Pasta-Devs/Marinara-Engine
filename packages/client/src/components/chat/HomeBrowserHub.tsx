@@ -1406,7 +1406,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     ? compactVisibleIds !== null && compactVisibleIds.size < localizedBrowserPackages.length
     : collapsedTabsFor === tabFitKey;
   // Compact mode always offers the menu, so favorites can be pinned even in a wide window.
-  const showTabMenu = compactAppHeader ? localizedBrowserPackages.length > 0 : tabsCollapsed;
+  // Keep the focused trigger and menu mounted while measuring a new font or width. The trigger
+  // leaves the flex layout for that pass so the full row has all the space it would get without a menu.
+  const showTabMenu = compactAppHeader ? localizedBrowserPackages.length > 0 : collapsedTabsFor !== null;
   useLayoutEffect(() => {
     const strip = tabStripRef.current;
     if (!strip) return;
@@ -1459,10 +1461,21 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     const strip = tabStripRef.current;
     if (!list || !strip) return;
     if (!compactAppHeader) {
-      setTabMenuOpen(false);
-      if (list.scrollWidth > list.clientWidth + 1) setCollapsedTabsFor(tabFitKey);
+      if (collapsedTabsFor === tabFitKey) return;
+      if (list.scrollWidth > list.clientWidth + 1) {
+        setCollapsedTabsFor(tabFitKey);
+      } else {
+        // The trigger is going away. Home has no tab, so fall back to its focusable panel.
+        const focused = document.activeElement;
+        if (focused && (focused === tabMenuTriggerRef.current || tabMenuRef.current?.contains(focused))) {
+          (document.getElementById(homeBrowserTabId(activeTab)) ?? contentRef.current)?.focus({ preventScroll: true });
+        }
+        setCollapsedTabsFor(null);
+        setTabMenuOpen(false);
+      }
       return;
     }
+    setCollapsedTabsFor(null);
     const gap = Number.parseFloat(getComputedStyle(list).columnGap) || 0;
     const menuWidth = tabMenuTriggerRef.current?.getBoundingClientRect().width ?? 0;
     const stripGap = menuWidth ? Number.parseFloat(getComputedStyle(strip).columnGap) || 0 : 0;
@@ -1474,7 +1487,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       key: tabFitKey,
       ids: fitHomeTabs(tabs, strip.clientWidth - menuWidth - stripGap, gap, activeTab, hiddenHomeTabIds),
     });
-  }, [tabFitKey, compactAppHeader, compactHeaderHost, activeTab, hiddenHomeTabIds]);
+  }, [tabFitKey, compactAppHeader, compactHeaderHost, activeTab, hiddenHomeTabIds, collapsedTabsFor]);
   useEffect(() => {
     if (compactAppHeader && browserFullscreen) setTabMenuOpen(false);
   }, [compactAppHeader, browserFullscreen]);
@@ -2012,7 +2025,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       ref={tabMenuTriggerRef}
       type="button"
       className={cn(
-        "relative flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-t-lg border border-b-0 border-transparent transition-colors hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-app-accent-solid)]",
+        !compactAppHeader && !tabsCollapsed ? "absolute" : "relative",
+        "flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-t-lg border border-b-0 border-transparent transition-colors hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--marinara-app-accent-solid)]",
         tabMenuOpen && "bg-[var(--accent)]",
       )}
       aria-label={t("home.browser.tabMenu")}
@@ -2218,7 +2232,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
         ) : null}
         {/* The original Home layout retains its existing menu and keyboard order. */}
         <AnimatePresence initial={false}>
-          {!compactAppHeader && tabsCollapsed && tabMenuOpen ? (
+          {!compactAppHeader && showTabMenu && tabMenuOpen ? (
             <motion.div
               ref={tabMenuRef}
               id={HOME_BROWSER_TAB_MENU_ID}
