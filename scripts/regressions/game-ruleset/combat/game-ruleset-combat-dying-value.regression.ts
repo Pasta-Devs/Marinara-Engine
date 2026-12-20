@@ -1716,10 +1716,10 @@ test("no rescue: doomed at the limit, a condition that defeats, and a ruleset wi
   assert.equal(pointsOf(gone.state, "a", without), 3);
 });
 
-const limitByDying = (table: number[][]) =>
+const limitByDying = (table: number[][], rescue = true) =>
   parsed(
     fightRules((dying, doc) => {
-      heroic(dying, doc);
+      if (rescue) heroic(dying, doc);
       doc.sheet.derived.push({
         id: "by_dying",
         label: "Death limit",
@@ -1732,7 +1732,31 @@ const limitByDying = (table: number[][]) =>
     }),
   );
 
-test("a rise at the opening or in combat checks the death limit at the new dying value", () => {
+test("without rescue, a drop at the opening or in combat still uses the limit before the rise", () => {
+  for (const [before, after] of [
+    [1, 4],
+    [4, 1],
+  ] as const) {
+    const legacy = limitByDying(
+      [
+        [0, before],
+        [1, after],
+      ],
+      false,
+    );
+    const opened = fight({ a: down({}) }, legacy);
+    const dropped = hit(fight({ a: {} }, legacy), legacy);
+    for (const { state, events } of [{ state: opened, events: opened.opening }, dropped]) {
+      const event = dyingOf(events)[0]!;
+      assert.equal(event.diesAt, before);
+      assert.equal(event.result, before === 1 ? "dead" : "dying");
+      assert.equal(!!who(state, "a").defeated, before === 1);
+    }
+    assert.equal(tracksOf(opened, "a")[0], 1, "the opening writes the original limit on death");
+  }
+});
+
+test("with rescue, a rise at the opening or in combat checks the death limit at the new dying value", () => {
   const higher = limitByDying([
     [0, 1],
     [1, 4],
@@ -1901,15 +1925,26 @@ test("no rescue from a blow that kills whoever it leaves at 0: no point is spent
     assert.ok(!who(step.state, "a").defeated, name);
   }
   // Their own concentration and conditions tied to their standing end when they drop.
-  for (const [source, concentrating] of [
-    ["a", true],
-    ["b", true],
-    ["a", false],
-    ["b", false],
+  for (const [source, concentrating, returns, rescued] of [
+    ["a", true, undefined, true],
+    ["b", true, undefined, false],
+    ["a", false, undefined, true],
+    ["b", false, undefined, false],
+    // The test roller gives 3 on a d100. A chance to return cannot guarantee a slay.
+    ["a", true, "chance", true],
+    ["a", true, "expired", true],
+    ["a", true, "always", false],
+    ["a", true, "concentration", false],
   ] as const) {
     const [definition] = both();
-    if (!concentrating)
-      definition!.combat!.conditions!.find((one) => one.condition === "roused")!.endsWhenSourceDown = true;
+    const roused = definition!.combat!.conditions!.find((one) => one.condition === "roused")!;
+    if (!concentrating) roused.endsWhenSourceDown = true;
+    if (returns) {
+      roused.onEnd = {
+        ...(returns === "expired" || returns === "concentration" ? { when: [returns] } : {}),
+        applies: [{ condition: "roused", duration: { rounds: 1 }, ...(returns === "chance" ? { chance: 1 } : {}) }],
+      };
+    }
     const state = fight({ a: { wounded: 3, points: 2, conditions: ["roused"] } }, definition);
     const hero = who(state, "a");
     if (concentrating) who(state, source).concentrating = { actionId: "held", label: "Held" };
@@ -1921,11 +1956,11 @@ test("no rescue from a blow that kills whoever it leaves at 0: no point is spent
       },
     );
     const step = act(state, "smash", "a", [12], definition);
-    const rescued = source === "a";
-    assert.equal(dyingOf(step.events)[0]!.result, rescued ? "rescued" : "dead", source);
-    assert.equal(pointsOf(step.state, "a", definition), rescued ? 0 : 2);
-    assert.equal(!!who(step.state, "a").defeated, !rescued);
-    assert.equal(of(step.events, "concentration").length, rescued && concentrating ? 1 : 0);
+    const label = returns ?? source;
+    assert.equal(pointsOf(step.state, "a", definition), rescued ? 0 : 2, label);
+    assert.equal(dyingOf(step.events)[0]!.result, rescued ? "rescued" : "dead", label);
+    assert.equal(!!who(step.state, "a").defeated, !rescued, label);
+    assert.equal(of(step.events, "concentration").length, source === "a" && concentrating ? 1 : 0, label);
   }
   // Nor is a later blow's rescue held back by it.
   const [rescued] = both();
