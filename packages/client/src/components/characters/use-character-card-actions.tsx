@@ -1004,9 +1004,9 @@ export function useCharacterCardActions({
           : null;
     const showTokens = id === "metadata";
     const aside =
-      (characterId && chipField) || showTokens ? (
+      chipField || showTokens ? (
         <>
-          {characterId && chipField && (
+          {chipField && (
             <MariContextChip
               entryPoint="character-editor"
               surface="character-editor"
@@ -1112,9 +1112,7 @@ export function useCharacterCardActions({
     {
       label: localizeUi("professorMari.handoff.ask"),
       icon: <MessageCircleQuestion size="0.75rem" />,
-      disabled: !characterId,
       onSelect: () => {
-        if (!characterId) return;
         requestProfessorMariOpen({
           destination: "omnibar",
           draft: localizeUi("professorMari.handoff.explainResourceDraft"),
@@ -1133,7 +1131,7 @@ export function useCharacterCardActions({
     },
     ...cardUpdate.menuItems,
     // The same card, filed under Personas (#10015). Professor Mari stays a character.
-    ...(characterId && characterId !== PROFESSOR_MARI_ID
+    ...(characterId !== PROFESSOR_MARI_ID
       ? [
           {
             label: localizeUi("ui.cards.move.toPersonas"),
@@ -1152,9 +1150,8 @@ export function useCharacterCardActions({
     {
       label: localizeUi("ui.characters.charactereditor.duplicateCharacter"),
       icon: <Copy size="0.75rem" />,
-      disabled: !characterId || duplicateCharacter.isPending,
+      disabled: duplicateCharacter.isPending,
       onSelect: () => {
-        if (!characterId) return;
         duplicateCharacter.mutate(characterId, {
           onSuccess: () => {
             toast.success(localizeUi("ui.characters.charactereditor.characterDuplicated"));
@@ -1192,7 +1189,6 @@ export function useCharacterCardActions({
             showPngOption
             onClose={() => setExportDialogOpen(false)}
             onSelect={(format: ExportFormatChoice) => {
-              if (!characterId) return;
               setExportDialogOpen(false);
               if (format === "compatible-png") {
                 void api.download(`/characters/${characterId}/export-png`, "character.png");
@@ -1205,7 +1201,7 @@ export function useCharacterCardActions({
             open={descriptionSplitOpen}
             result={descriptionSplit}
             hasUnsavedChanges={dirty}
-            onAskMari={characterId ? askMariToSplitDescription : undefined}
+            onAskMari={askMariToSplitDescription}
             onApply={applyDescriptionSplitResult}
             onSplitAnyway={() => handleSplitDescription(true)}
             onClose={() => setDescriptionSplitOpen(false)}
@@ -1213,7 +1209,7 @@ export function useCharacterCardActions({
           {avatarEditImage && avatarEditImage.ownerId === characterId && (
             <EntityAvatarLightbox
               key={`${characterId}-${avatarEditImage.image.id}`}
-              owner={{ kind: "character", id: characterId! }}
+              owner={{ kind: "character", id: characterId }}
               image={avatarEditImage.image}
               onUseAvatar={handleGeneratedAvatar}
               onClose={() => setAvatarEditImage((current) => (current === avatarEditImage ? null : current))}
@@ -1316,9 +1312,9 @@ export function useCharacterCardActions({
               avatar={{
                 preview: avatarPreview,
                 onUpload: openAvatarPicker,
-                onEdit: avatarPreview && characterId ? () => void openAvatarEditor() : undefined,
+                onEdit: avatarPreview ? () => void openAvatarEditor() : undefined,
                 editing: prepareAvatarEdit.isPending,
-                onOpenGallery: characterId ? () => scrollToSection("gallery") : undefined,
+                onOpenGallery: () => scrollToSection("gallery"),
                 onGenerate: () => setAvatarGeneratorOpen(true),
                 generationAvailable: imageGenerationAvailable,
                 uploading: avatarUploading,
@@ -1340,59 +1336,57 @@ export function useCharacterCardActions({
             wardrobeJumps={wardrobeJumps.wardrobe}
             images={
               <EditorSection id="images">
-                {characterId && (
-                  <CardImagesTab
-                    entityKey={characterId}
-                    onJump={scrollToSection}
-                    onOpenAppearance={() => {
-                      const appearance = document.getElementById("character-card-appearance");
-                      if (appearance) scrollToElement(appearance);
-                    }}
-                    sheet={
-                      <CardCharacterSheetSection
-                        library="character"
-                        cardId={characterId}
-                        cardName={formData.name ?? ""}
-                        characterSheetImageId={
-                          typeof formData.extensions.characterSheetImageId === "string"
-                            ? formData.extensions.characterSheetImageId
-                            : null
-                        }
-                        useAsReference={formData.extensions.useCharacterSheetAsReference === true}
-                        onChange={updateCharacterSheet}
-                        saving={saving || updateSheet.isPending}
-                        onCreateCharacterSheet={() => setCharacterSheetGeneratorOpen(true)}
-                      />
-                    }
-                    instructions={
-                      <SelfieInstructionsField
-                        value={(formData.extensions.conversationImageInstructions as string) ?? ""}
-                        onChange={(value) => updateExtension("conversationImageInstructions", value)}
-                      />
-                    }
-                    sprites={
-                      <CardSpritesTab
-                        library="character"
-                        cardId={characterId}
-                        cardName={formData.name}
-                        defaultAppearance={imageAppearanceGeneratorSeed(
-                          formData.extensions,
-                          (formData.extensions.appearance as string) ?? formData.description,
-                        )}
-                        defaultAvatarUrl={avatarPreview}
-                        wardrobe={wardrobeJumps.sprites(normalizeWardrobeItems(formData.extensions.wardrobe))}
-                      />
-                    }
-                    gallery={
-                      <CardGalleryTab
-                        library="character"
-                        cardId={characterId}
-                        cardName={formData.name}
-                        onCreateCharacterSheet={() => setGalleryCreateOpen(true)}
-                      />
-                    }
-                  />
-                )}
+                <CardImagesTab
+                  entityKey={characterId}
+                  onJump={scrollToSection}
+                  onOpenAppearance={() => {
+                    const appearance = document.getElementById("character-card-appearance");
+                    if (appearance) scrollToElement(appearance);
+                  }}
+                  sheet={
+                    <CardCharacterSheetSection
+                      library="character"
+                      cardId={characterId}
+                      cardName={formData.name ?? ""}
+                      characterSheetImageId={
+                        typeof formData.extensions.characterSheetImageId === "string"
+                          ? formData.extensions.characterSheetImageId
+                          : null
+                      }
+                      useAsReference={formData.extensions.useCharacterSheetAsReference === true}
+                      onChange={updateCharacterSheet}
+                      saving={saving || updateSheet.isPending}
+                      onCreateCharacterSheet={() => setCharacterSheetGeneratorOpen(true)}
+                    />
+                  }
+                  instructions={
+                    <SelfieInstructionsField
+                      value={(formData.extensions.conversationImageInstructions as string) ?? ""}
+                      onChange={(value) => updateExtension("conversationImageInstructions", value)}
+                    />
+                  }
+                  sprites={
+                    <CardSpritesTab
+                      library="character"
+                      cardId={characterId}
+                      cardName={formData.name}
+                      defaultAppearance={imageAppearanceGeneratorSeed(
+                        formData.extensions,
+                        (formData.extensions.appearance as string) ?? formData.description,
+                      )}
+                      defaultAvatarUrl={avatarPreview}
+                      wardrobe={wardrobeJumps.sprites(normalizeWardrobeItems(formData.extensions.wardrobe))}
+                    />
+                  }
+                  gallery={
+                    <CardGalleryTab
+                      library="character"
+                      cardId={characterId}
+                      cardName={formData.name}
+                      onCreateCharacterSheet={() => setGalleryCreateOpen(true)}
+                    />
+                  }
+                />
               </EditorSection>
             }
             renderDialogue={({ card, actions, footer }) => (
@@ -1418,14 +1412,12 @@ export function useCharacterCardActions({
             />
           </EditorSection>
           <LazyEditorSection key={`voice:${characterId}`} id="voice">
-            {characterId && (
-              <VoiceTab
-                characterId={characterId}
-                characterName={persistedCharacterName ?? formData.name}
-                formData={formData}
-                updateExtension={updateExtension}
-              />
-            )}
+            <VoiceTab
+              characterId={characterId}
+              characterName={persistedCharacterName ?? formData.name}
+              formData={formData}
+              updateExtension={updateExtension}
+            />
           </LazyEditorSection>
           <LazyEditorSection key={`lorebook:${characterId}`} id="lorebook">
             <LorebookTab
