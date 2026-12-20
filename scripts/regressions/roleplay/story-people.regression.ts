@@ -220,12 +220,17 @@ try {
   });
   const replies = await send(group);
   assert.equal(replies.length, 2, "both answer");
-  for (const [prompt, own, other] of [
-    [replies.find((text) => text.includes("ADA_THOUGHT")), "ADA", "BEA"],
-    [replies.find((text) => text.includes("BEA_THOUGHT")), "BEA", "ADA"],
+  const saved = await chats.listMessages(group);
+  for (const [id, own, other] of [
+    [ada, "ADA", "BEA"],
+    [bea, "BEA", "ADA"],
   ] as const) {
-    assert(prompt, `${own} gets their own thoughts`);
-    assert(prompt.includes(`${own}_GOAL`));
+    // The saved reply says whose prompt it was: the provider numbers its answers.
+    const prompt = replies.find((_, index) =>
+      saved.some((message) => message.characterId === id && message.content.includes(`Reply ${index}.`)),
+    );
+    assert(prompt, `${own} answered`);
+    assert(prompt.includes(`${own}_THOUGHT`) && prompt.includes(`${own}_GOAL`), `${own} gets their own thoughts`);
     assert(prompt.includes(`mood: ADA_MOOD`) && prompt.includes("mood then: BEA_MOOD"), "everyone reads the moods");
     assert.doesNotMatch(prompt, new RegExp(`${other}_THOUGHT|${other}_GOAL`, "u"), `${own} reads none of ${other}'s`);
   }
