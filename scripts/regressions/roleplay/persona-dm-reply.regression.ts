@@ -170,6 +170,7 @@ assert.deepEqual(messages["raven-dm"]![1]!.extra?.roleplayDmReplyCard, {
     row(card.id, card.content, card.extra),
     { ...privateText, chatId: "another-story" },
     { ...privateText, role: "user" },
+    row("hidden", "Hidden from the reader.", { roleplayPersonaDm: group, hiddenFromUser: true }),
     row("ooc", "Not part of the story.", { roleplayDmContext: { sourceChatId: "rp" } }),
     row("broken", "Bad JSON", "{"),
     row("invalid", "No destination", { roleplayPersonaDm: { ...group, chatId: "" } }),

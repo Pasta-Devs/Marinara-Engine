@@ -207,11 +207,13 @@ test("Text a character sends a text from the story", async ({ page, request }, i
     await oocForm.getByRole("button", { name: "Send text", exact: true }).click();
     await expect(page.getByText("Sent to the linked chat, out of character.")).toBeVisible();
     await expect(page.locator('[data-linked-chat-card="you-texted"]')).toHaveCount(0);
-    const oocRows = (await (await request.get(`/api/chats/${conversation.id}/messages`)).json()) as Array<{
-      role: string;
-      content: string;
-    }>;
-    expect(oocRows.map((row) => [row.role, row.content])).toEqual([["user", aside]]);
+    const transcript = async (id: string) => {
+      const response = await request.get(`/api/chats/${id}/messages`);
+      expect(response.ok(), await response.text()).toBeTruthy();
+      const rows = (await response.json()) as Array<{ role: string; content: string }>;
+      return rows.map(({ role, content }) => [role, content]);
+    };
+    expect(await transcript(conversation.id)).toEqual([["user", aside]]);
     const inStory = await request.patch(`/api/chats/${conversation.id}/metadata`, {
       data: { linkedRoleplayInStory: true },
     });
@@ -227,8 +229,21 @@ test("Text a character sends a text from the story", async ({ page, request }, i
     );
     const linkedText = "Running late, save me the window seat.";
     await form.getByLabel("Text", { exact: true }).fill(linkedText);
+    // Sending a text can request a reply. Compare the count only across each visit to the phone.
+    let generationRequests = 0;
+    page.on("request", (req) => {
+      if (req.method() === "POST" && new URL(req.url()).pathname === "/api/generate") generationRequests++;
+    });
+    const phoneState = async () => ({
+      story: await transcript(roleplay.id),
+      linked: await transcript(conversation.id),
+      private: privateChatId ? await transcript(privateChatId) : [],
+      generationRequests,
+    });
+
     // Browsing before sending should neither discard a draft nor send it.
     const phone = page.getByRole("dialog", { name: "Story phone", exact: true });
+    const beforeDraftBrowse = await phoneState();
     await form.getByRole("button", { name: "Browse story texts", exact: true }).click();
     const screen = phone.locator(".mari-modal-panel");
     await expect(phone).toContainText("Texts you send from this story");
@@ -236,6 +251,7 @@ test("Text a character sends a text from the story", async ({ page, request }, i
     await phone.getByRole("button", { name: "Close phone" }).click();
     await expect(phone).toBeHidden();
     await expect(form.getByLabel("Text", { exact: true })).toHaveValue(linkedText);
+    expect(await phoneState()).toEqual(beforeDraftBrowse);
     await page.screenshot({ path: info.outputPath("text-a-character-form.png"), animations: "disabled" });
     await form.getByRole("button", { name: "Send text", exact: true }).click();
     await expect(form).toHaveCount(0);
@@ -246,6 +262,7 @@ test("Text a character sends a text from the story", async ({ page, request }, i
     await card.scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath("you-texted-dark.png"), animations: "disabled" });
 
+    const beforeLinkedBrowse = await phoneState();
     await card.getByRole("button", { name: /Open phone/ }).click();
     await expect(phone.getByText(linkedText, { exact: true })).toBeVisible();
     // WebKit can return the panel for a hit outside its painted corners.
@@ -274,6 +291,7 @@ test("Text a character sends a text from the story", async ({ page, request }, i
     await page.keyboard.press("Escape");
     await expect(phone).toBeHidden();
     await expect(card).toBeVisible();
+    expect(await phoneState()).toEqual(beforeLinkedBrowse);
 
     // Same character, different destination. Editing the private reply syncs its card without a model.
     const privateText = "Can you keep a secret?";
@@ -296,6 +314,17 @@ test("Text a character sends a text from the story", async ({ page, request }, i
     await page.screenshot({ path: info.outputPath("you-texted-light.png"), animations: "disabled" });
 
     const reply = page.locator('[data-linked-chat-card="texted-back"]').filter({ hasText: answer });
+    const beforeThreadSwitch = await phoneState();
+    expect(beforeThreadSwitch.linked).toEqual([
+      ["user", aside],
+      ["system", buzz],
+      ["user", linkedText],
+    ]);
+    expect(beforeThreadSwitch.private).toEqual([
+      ["system", buzz],
+      ["user", privateText],
+      ["assistant", answer],
+    ]);
     await reply.getByRole("button", { name: /Open phone/ }).click();
     await expect(phone.getByText(privateText, { exact: true })).toBeInViewport();
     await expect(phone.getByText(answer, { exact: true })).toBeInViewport();
@@ -319,14 +348,9 @@ test("Text a character sends a text from the story", async ({ page, request }, i
     await phone.getByRole("button", { name: "Close phone", exact: true }).click();
     await expect(phone).toBeHidden();
 
-    // Reading the phone leaves both conversations untouched and Open chat still goes to the linked one.
-    for (const [id, expected] of [
-      [conversation.id, [aside, linkedText]],
-      [privateChatId, [privateText]],
-    ] as const) {
-      const rows = (await (await request.get(`/api/chats/${id}/messages`)).json()) as typeof oocRows;
-      expect(rows.filter((row) => row.role === "user").map((row) => row.content)).toEqual(expected);
-    }
+    expect(await phoneState()).toEqual(beforeThreadSwitch);
+
+    // Open chat still goes to the linked conversation.
     await card.getByRole("button", { name: "Open chat" }).click();
     await expect(page.locator('[data-linked-chat-card="from-roleplay"]')).toContainText("From Night Market");
     // The text itself carries a way back to the story, even when no story card is new (#10937).
@@ -565,5 +589,85 @@ test("A DM chat shows when it is on the roleplay's time", async ({ page, request
     await request.delete(`/api/chats/${conversation.id}`);
     await request.delete(`/api/characters/${raven.id}`);
     await request.delete(`/api/connections/${connection.id}`);
+  }
+});
+
+test("Story phone opens at the tapped text and preserves an older story window", async ({ page, request }) => {
+  const raven = (await (
+    await request.post("/api/characters", { data: { data: { name: "Raven", first_mes: "" } } })
+  ).json()) as { id: string };
+  const story = await createChat(request, "Train platform", "roleplay", [raven.id]);
+  const conversation = await createChat(request, "Train times", "conversation", [raven.id]);
+  const target = "Which platform?";
+  const earlier = "Meet me at the station.";
+  try {
+    // At 45 per page, the first Load More pins rows 6–85. The five oldest are still on the server.
+    const texts = new Map([
+      [2, earlier],
+      [9, "Outbound\n".repeat(650)],
+      [40, target],
+      [60, "Return\n".repeat(40)],
+    ]);
+    for (let i = 1; i <= 95; i++) {
+      const text = texts.get(i);
+      if (text) {
+        await addMessage(
+          request,
+          story.id,
+          text,
+          {
+            roleplayPersonaDm: {
+              chatId: conversation.id,
+              messageId: "train-" + i,
+              characterId: raven.id,
+              characterName: "Raven",
+              private: false,
+            },
+          },
+          "system",
+        );
+      } else {
+        const response = await request.post(`/api/chats/${story.id}/messages`, {
+          data: { role: "user", content: `Station announcement ${i}.` },
+        });
+        expect(response.ok()).toBeTruthy();
+      }
+    }
+    await prepareApp(page, {
+      chatId: story.id,
+      ui: {
+        messagesPerPage: 45,
+        chatHelpSeenModes: ["roleplay"],
+        chatSettingsMoveTipDismissed: true,
+        trackerPanelEnabled: false,
+      },
+    });
+    page.setDefaultTimeout(10_000);
+    await page.goto("/");
+    const storyWindow = page.locator("#roleplay-chat-history");
+    await storyWindow.getByRole("button", { name: "Load More", exact: true }).click();
+    await expect(storyWindow.getByRole("button", { name: "Latest", exact: true })).toBeVisible();
+    const card = storyWindow.locator('[data-linked-chat-card="you-texted"]').filter({ hasText: target });
+    const mounted = () =>
+      storyWindow
+        .locator("[data-message-id]")
+        .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-message-id")));
+    const before = await mounted();
+    expect(before.length).toBeGreaterThan(0);
+    await card.getByRole("button", { name: /Open phone/ }).click();
+    const phone = page.getByRole("dialog", { name: "Story phone", exact: true });
+    await expect(phone.locator(".mari-modal-panel")).toHaveCSS("transform", "none");
+    await expect(phone.getByText(target, { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(phone).not.toContainText(earlier);
+    await phone.getByRole("button", { name: "Load earlier story messages" }).click();
+    await expect(phone).toContainText(earlier);
+    await phone.getByRole("button", { name: "Close phone" }).click();
+    await expect(phone).toBeHidden();
+    expect(await mounted()).toEqual(before);
+    await expect(card).toBeInViewport();
+  } finally {
+    await request.delete(`/api/chats/${story.id}?force=true`);
+    await request.delete(`/api/chats/${conversation.id}?force=true`);
+    await request.delete(`/api/characters/${raven.id}`);
   }
 });

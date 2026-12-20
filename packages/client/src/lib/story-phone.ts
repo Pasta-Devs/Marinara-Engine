@@ -27,6 +27,7 @@ export function storyThreads(chatId: string, rows: readonly Message[]): StoryThr
   for (const row of rows) {
     if (row.chatId !== chatId || row.role !== "system") continue;
     const extra = parseMessageExtraRecord(row.extra);
+    if (extra.hiddenFromUser === true) continue;
     const reply = getRoleplayDmReply(extra);
     const dm = reply ?? getRoleplayPersonaDm(extra);
     if (!dm?.chatId) continue;

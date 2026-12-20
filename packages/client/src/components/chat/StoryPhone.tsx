@@ -38,11 +38,10 @@ export function StoryPhone({
   useLayoutEffect(() => {
     const scroller = list.current;
     if (!scroller) return;
-    if (current.current) {
-      // Open an oversized text at its first line. Keep the story behind the dialog in place.
-      const here = current.current.getBoundingClientRect();
-      scroller.scrollTop +=
-        here.top - scroller.getBoundingClientRect().top - Math.max(0, (scroller.clientHeight - here.height) / 2);
+    const row = current.current;
+    if (row) {
+      // The modal scales while opening. Use layout offsets to center the text or show its first line.
+      scroller.scrollTop = row.offsetTop - Math.max(0, (scroller.clientHeight - row.offsetHeight) / 2);
     } else scroller.scrollTop = end ? scroller.scrollHeight : 0;
   }, [key, anchor, end]);
 
@@ -130,7 +129,7 @@ export function StoryPhone({
         </div>
         <div
           ref={list}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-linear-to-b from-[var(--primary)]/5 to-transparent px-3 py-3"
+          className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain bg-linear-to-b from-[var(--primary)]/5 to-transparent px-3 py-3"
           tabIndex={0}
           role="region"
           aria-label={thread ? label(thread) : t("roleplay.phone.inbox")}

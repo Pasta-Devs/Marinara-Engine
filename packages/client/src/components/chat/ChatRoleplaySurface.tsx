@@ -1429,10 +1429,12 @@ function RoleplayContent({
     pendingVnHistoryScroll.current = false;
   }, [activeChatId]);
 
-  const [transcriptWindowStart, setTranscriptWindowStart] = useState<number | null>(null);
+  // The phone can prepend history without asking the transcript to reveal an older page.
+  // Pin a browsed window to its first message. A null anchor still follows the newest messages.
+  const [transcriptAnchor, setTranscriptAnchor] = useState<{ id: string; index: number } | null>(null);
   useLayoutEffect(() => {
     // /continue targets the latest reply, even when the reader was browsing an older window.
-    if (continuationMessageId) setTranscriptWindowStart(null);
+    if (continuationMessageId) setTranscriptAnchor(null);
   }, [continuationMessageId]);
   const pendingLoadMoreRevealRef = useRef<{
     previousLength: number;
@@ -1441,7 +1443,7 @@ function RoleplayContent({
   } | null>(null);
 
   useLayoutEffect(() => {
-    setTranscriptWindowStart(null);
+    setTranscriptAnchor(null);
     pendingLoadMoreRevealRef.current = null;
   }, [activeChatId]);
 
@@ -1449,15 +1451,28 @@ function RoleplayContent({
   const messagesPerPage = useUIStore((s) => s.messagesPerPage);
   const maxMountedMessages = resolveTranscriptRenderWindowSize(messagesPerPage);
   // The window size follows the "Messages per page" setting, which can change while
-  // this chat stays mounted. A pinned start index is relative to the old size, so
+  // this chat stays mounted. A pinned window is relative to the old size, so
   // re-anchor to the latest messages the same way a chat switch does.
   useLayoutEffect(() => {
-    setTranscriptWindowStart(null);
+    setTranscriptAnchor(null);
     pendingLoadMoreRevealRef.current = null;
   }, [maxMountedMessages]);
-  const transcriptWindow = useMemo(
-    () => getTranscriptRenderWindow(messages, { maxMountedMessages, startIndex: transcriptWindowStart }),
-    [maxMountedMessages, messages, transcriptWindowStart],
+  const transcriptWindow = useMemo(() => {
+    let startIndex = transcriptAnchor?.index;
+    if (transcriptAnchor && messages && messages[transcriptAnchor.index]?.id !== transcriptAnchor.id) {
+      const moved = messages.findIndex((message) => message.id === transcriptAnchor.id);
+      // If the anchor was deleted, keep its old position.
+      if (moved >= 0) startIndex = moved;
+    }
+    return getTranscriptRenderWindow(messages, { maxMountedMessages, startIndex });
+  }, [maxMountedMessages, messages, transcriptAnchor]);
+  const pinTranscriptWindow = useCallback(
+    (start: number) => {
+      const index = Math.max(0, Math.min(start, transcriptWindow.latestStartIndex));
+      const first = messages?.[index];
+      if (first) setTranscriptAnchor({ id: first.id, index });
+    },
+    [messages, transcriptWindow.latestStartIndex],
   );
   const gotoRequest = useChatStore((state) => state.gotoRequest);
   useLayoutEffect(() => {
@@ -1523,26 +1538,17 @@ function RoleplayContent({
     const localIndex = gotoRequest.messageNumber - 1 - loadedMessageOffset;
     if (localIndex >= 0 && localIndex < messages.length) {
       handledTranscriptGotoRef.current = gotoRequest;
-      setTranscriptWindowStart(localIndex);
+      pinTranscriptWindow(localIndex);
     }
-  }, [activeChatId, gotoRequest, messages, totalMessageCount]);
+  }, [activeChatId, gotoRequest, messages, pinTranscriptWindow, totalMessageCount]);
 
-  const showOlderTranscriptMessages = () => {
-    setTranscriptWindowStart((current) => {
-      const start = current ?? transcriptWindow.startIndex;
-      return Math.max(0, start - TRANSCRIPT_RENDER_WINDOW_STEP);
-    });
-  };
-
-  const showNewerTranscriptMessages = () => {
-    setTranscriptWindowStart((current) => {
-      const start = current ?? transcriptWindow.startIndex;
-      return Math.min(transcriptWindow.latestStartIndex, start + TRANSCRIPT_RENDER_WINDOW_STEP);
-    });
-  };
+  const showOlderTranscriptMessages = () =>
+    pinTranscriptWindow(transcriptWindow.startIndex - TRANSCRIPT_RENDER_WINDOW_STEP);
+  const showNewerTranscriptMessages = () =>
+    pinTranscriptWindow(transcriptWindow.startIndex + TRANSCRIPT_RENDER_WINDOW_STEP);
 
   const jumpToLatestTranscriptMessages = () => {
-    setTranscriptWindowStart(null);
+    setTranscriptAnchor(null);
   };
 
   const handleLoadMoreClick = () => {
@@ -1569,9 +1575,9 @@ function RoleplayContent({
     const addedCount = messagesLength - pending.previousLength;
     const previousVisibleCount = Math.max(1, pending.previousEndIndex - pending.previousStartIndex);
     const previousVisibleStart = pending.previousStartIndex + addedCount;
-    setTranscriptWindowStart(Math.max(0, previousVisibleStart - previousVisibleCount));
+    pinTranscriptWindow(previousVisibleStart - previousVisibleCount);
     pendingLoadMoreRevealRef.current = null;
-  }, [isFetchingNextPage, messagesLength]);
+  }, [isFetchingNextPage, messagesLength, pinTranscriptWindow]);
 
   useEffect(() => {
     if (!messages) return;
@@ -2302,7 +2308,7 @@ function RoleplayContent({
                         )}
                         onClick={() => {
                           if (!vnHistoryOpen) {
-                            setTranscriptWindowStart(null);
+                            setTranscriptAnchor(null);
                             pendingVnHistoryScroll.current = true;
                           }
                           setVnHistoryHasDraft(
