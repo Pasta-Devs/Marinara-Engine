@@ -1713,15 +1713,20 @@ test("no rescue: doomed at the limit, a condition that defeats, and a ruleset wi
 
 test("no rescue from a blow that kills whoever it leaves at 0: no point is spent", () => {
   /** The same rules with the rescue and without it, where exhaustion kills at 1 and dying at `diesAt`. */
-  const both = (diesAt = 4) =>
+  const both = (diesAt = 4, ward: Record<string, unknown> = {}) =>
     [true, false].map((rescue) =>
       parsed(
         fightRules((dying, doc) => {
           heroic(dying, doc);
           dying.diesAt = diesAt;
           if (!rescue) delete dying.rescue;
-          doc.sheet.live.conditions.push({ id: "dozing", label: "Dozing" });
+          doc.sheet.live.conditions.push({ id: "dozing", label: "Dozing" }, { id: "warded", label: "Warded" });
           doc.combat.conditions.push({ condition: "dozing", effects: ["ends-on-damage"] });
+          doc.combat.conditions.push({
+            condition: "warded",
+            effects: [],
+            hangsOn: { uses: 1, outright: true, ...ward },
+          });
           doc.combat.levels = [{ track: "exhaustion", at: 1, defeats: true }];
         }),
       ),
@@ -1748,6 +1753,29 @@ test("no rescue from a blow that kills whoever it leaves at 0: no point is spent
     ["doomed to nothing", { doomed: 2 }, { tracks: [{ track: "doomed", by: 1 }] }, 12, 3],
     ["dying raised to the limit after it", { wounded: 3 }, { tracks: [{ track: "dying", by: 4 }] }],
   ];
+  // A ward against being slain holds back nothing once it is spent, or where it would not work.
+  const warded = { ...down({ dying: 3 }), conditions: ["unconscious", "warded"] };
+  for (const [name, ward, used, lives] of [
+    ["a ward unused", {}, 0, true],
+    ["a ward spent", {}, 1, false],
+    ["a ward with a pool to spend", { uses: undefined, spends: "hit_dice" }, 0, true],
+    ["a ward with none to spend", { uses: undefined, spends: "hit_dice" }, 1, false],
+    ["a ward while dozing", { whileHolding: ["dozing"] }, 0, false],
+  ] as const) {
+    const [definition] = both(4, ward);
+    const state = fight({ a: { points: 2, ...warded } }, definition);
+    if (used) {
+      who(state, "a").hungOnBy = { warded: used };
+      (who(state, "a").sheet!.live as any).pools.hit_dice = { value: 0 };
+    }
+    Object.assign(
+      who(state, "foe").actions.find((one) => one.id === "smash")!,
+      { ...byEffect, killsAtMost: 10 },
+    );
+    const step = act(state, "smash", "a", [2], definition);
+    assert.equal(who(step.state, "a").defeated, !lives, name);
+    assert.equal(pointsOf(step.state, "a", definition), lives ? 0 : 2, name);
+  }
   for (const [name, live, more, face, diesAt] of lethal) {
     const [rescued, plain] = both(diesAt);
     const step = strike(rescued!, live, more, face);
@@ -1807,6 +1835,46 @@ test("walking in at 0 on a level that kills spends nothing", () => {
   assert.ok(who(state, "a").defeated);
   assert.equal(pointsOf(state, "a", fatal), 2);
   assert.equal(dyingOf(state.opening)[0]!.result, "dead");
+});
+
+test("walking in at 0 with a condition kept on that kills spends nothing", () => {
+  for (const to of [30, 10]) {
+    const withered = parsed(
+      fightRules((dying, doc) => {
+        heroic(dying, doc);
+        doc.sheet.derived.push({ id: "strain", label: "Strain", op: "sum", of: [{ abilityScore: "con" }] });
+        doc.sheet.live.conditions.push({ id: "withering", label: "Withering" });
+        doc.combat.conditions.push({ condition: "withering", effects: [], abilities: { con: { to } } });
+        doc.combat.levels = [{ derived: "strain", at: 25, defeats: true }];
+      }),
+    );
+    const curse = spell("curse", { keepsOn: ["withering"] });
+    const state = createRulesetEncounter({
+      definition: withered,
+      seed: 1,
+      roller: () => 10,
+      combatants: [
+        {
+          id: "a",
+          name: "A",
+          side: "party",
+          build: rulesetSheetBuildSchema.parse({
+            abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+            fields: { level: 5, ac: 10, speed: 30, hp_max: 20 },
+            lists: { spells: rowsFromCatalogEntry("spells", curse).map((row) => row.row) },
+          }),
+          live: { pools: { hp: { value: 0 }, hero_points: { value: 2 } }, tracks: { wounded: 3 } },
+          catalogs: { spells: [curse] },
+        },
+        { id: "foe", name: "Foe", side: "enemy", block: foeBlock() },
+      ],
+    });
+    const kills = to === 30;
+    assert.ok(holds(state, "a", "withering", withered));
+    assert.equal(!!who(state, "a").defeated, kills);
+    assert.equal(pointsOf(state, "a", withered), kills ? 2 : 0);
+    assert.equal(dyingOf(state.opening)[0]!.result, kills ? "dead" : "rescued");
+  }
 });
 
 test("an item whose use spares wounded", () => {

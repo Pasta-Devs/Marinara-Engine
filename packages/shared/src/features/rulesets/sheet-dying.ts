@@ -146,7 +146,8 @@ function movedByHand(raised: Raised, op: MoveByHand, from: number, landed: numbe
 
 /** Whether a command by hand writes again a rise that was undone, which its second writing uses up. One put
  *  to a number names where that rise got to, and may name it as often as it likes; a higher number after it,
- *  or any once dying is raised again, is a rise of its own. A lowering leaves nothing to write again. */
+ *  or any once dying is raised again, is a rise of its own. Written higher or by more than the rule raised it,
+ *  it is still that one rise, undone whole as it is when written first. A lowering leaves nothing to write again. */
 function writtenAgain(tally: RulesetDyingTally, op: MoveByHand): boolean {
   const { undone } = tally;
   if (!undone) return false;

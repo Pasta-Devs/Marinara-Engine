@@ -7468,6 +7468,49 @@ export function rulesetCatalogWhereReads(
   return Array.isArray(value) ? value.some(reads) : reads(value);
 }
 
+/** What they hold, or what their block says, keeps its conditions on them through the fight (1.263): 5e's
+ *  paladin auras, Holy Nimbus. Held for the whole fight and never written back to a sheet. */
+function keepConditionsOn(
+  definition: RulesetDefinition,
+  combatant: RulesetCombatant,
+  held: RulesetCatalogEntry[],
+  state: RulesetEncounterState,
+): void {
+  const kept = [
+    // A line with a `when` (1.653) only while it reads above zero off their sheet.
+    ...held.flatMap((entry) =>
+      (entry.mechanics?.keepsOn ?? []).flatMap((kept) =>
+        typeof kept === "string"
+          ? [kept]
+          : combatant.sheet && resolveRulesetValueRef(definition, combatant.sheet.build, kept.when) > 0
+            ? [kept.condition]
+            : [],
+      ),
+    ),
+    ...(combatant.block?.keepsOn ?? []),
+  ];
+  for (const condition of new Set(kept)) {
+    if (combatant.tracked.some((entry) => entry.condition === condition)) continue;
+    if (rulesetImmuneToCondition(combatant, condition, definition, state)) continue;
+    combatant.tracked.push({ condition, rounds: null, kept: true });
+  }
+}
+
+/** Whether a level they are on kills them as the fight opens, what will be kept on them by then included. */
+function opensDefeated(
+  definition: RulesetDefinition,
+  combatant: RulesetCombatant,
+  held: RulesetCatalogEntry[],
+  state: RulesetEncounterState,
+): boolean {
+  const combat = definition.combat!;
+  const opened: RulesetCombatant = { ...combatant, tracked: [...combatant.tracked] };
+  keepConditionsOn(definition, opened, held, state);
+  const changing = abilityConditionsOn(definition, combat, opened, state);
+  if (changing.length) opened.abilityConditions = changing;
+  return rulesetActiveConditions(definition, combat, opened, state).some((one) => one.defeats);
+}
+
 /** Somebody who walks in at 0 where dying is a value (1.875): as far gone as their sheet says; stable
  *  where it has them past dying and says so; else as if just dropped. At the number that kills, they are
  *  dead: in `round` where they were not yet, so they may be raised as anybody who dies in it, unless what
@@ -7478,6 +7521,7 @@ function walkInDying(
   combatant: RulesetCombatant,
   dying: RulesetCombatDyingValue,
   stable: boolean,
+  heldEntries: () => RulesetCatalogEntry[],
   state: RulesetEncounterState,
 ): RulesetCombatEvent[] {
   const { round } = state;
@@ -7488,7 +7532,7 @@ function walkInDying(
   }
   const diesAt = rulesetDiesAt(definition, combatant);
   const reached = from > 0 ? from : rulesetDyingFrom(definition, combatant, dying, false);
-  const lost = rulesetActiveConditions(definition, definition.combat!, combatant, state).some((one) => one.defeats);
+  const lost = !!dying.rescue && opensDefeated(definition, combatant, heldEntries(), state);
   const spent = lost ? undefined : rescueRulesetDying(definition, combatant, from, reached);
   if (spent)
     return [
@@ -7545,6 +7589,37 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
   // a cell, and then nothing about distance is read at all: the fight is exactly what it was before.
   const perCell = combat.distance?.perCell;
 
+  // Every catalog the fight was handed, by entry, read only when something needs it.
+  let handedByRef: ReturnType<typeof rulesetCatalogEntriesByRef> | undefined;
+  const handed = () => {
+    if (handedByRef) return handedByRef;
+    const all: Record<string, RulesetCatalogEntry[]> = {};
+    const hand = (catalogs: RulesetCatalogEntriesById | undefined) => {
+      for (const [catalogId, entries] of Object.entries(catalogs ?? {})) {
+        all[catalogId] = [...(all[catalogId] ?? []), ...entries];
+      }
+    };
+    for (const catalog of definition.catalogs ?? []) hand({ [catalog.id]: catalog.entries ?? [] });
+    hand(input.bestiary);
+    for (const entry of input.combatants) hand("catalogs" in entry ? entry.catalogs : undefined);
+    handedByRef = rulesetCatalogEntriesByRef(all);
+    return handedByRef;
+  };
+  // The catalog entries a combatant's sheet rows came from, each once.
+  const heldEntries = (combatant: RulesetCombatant): RulesetCatalogEntry[] => {
+    const rows = Object.values(combatant.sheet?.build.lists ?? {}).flatMap((list) => (Array.isArray(list) ? list : []));
+    const refs = new Set(
+      rows.flatMap((row) => {
+        const ref =
+          row && typeof row === "object"
+            ? columnValue(row as Record<string, unknown>, RULESET_CATALOG_ROW_KEY)
+            : undefined;
+        return typeof ref === "string" ? [ref] : [];
+      }),
+    );
+    return [...refs].flatMap((ref) => handed().get(ref) ?? []);
+  };
+
   /** A member who walked in at zero is already down, which is the honest reading of their sheet. */
   const walkIn = (combatant: RulesetCombatant, live: unknown) => {
     const health = rulesetCombatHealth(definition, combat, combatant);
@@ -7553,7 +7628,10 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
       combatant.dying = !!combat.dying;
       // Stable as the story or the last fight left them, they roll no saves until hurt again (a hero stabilised in the story rolled death saves again in the next fight).
       const stable = readStoredLive(live).stable === true;
-      if (dyingValue) dyingAtStart.push(...walkInDying(definition, combatant, dyingValue, stable, state));
+      if (dyingValue)
+        dyingAtStart.push(
+          ...walkInDying(definition, combatant, dyingValue, stable, () => heldEntries(combatant), state),
+        );
       else if (combat.dying && stable) combatant.stable = true;
       if (combat.dying?.condition && !(dyingValue && combatant.defeated)) {
         writeRulesetSheet(definition, combatant, { op: "condition", condition: combat.dying.condition, active: true });
@@ -7768,42 +7846,12 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
     state.combatants.push(combatant);
   }
 
-  // Every catalog the fight was handed, by entry, read only when something needs it.
-  let handedByRef: ReturnType<typeof rulesetCatalogEntriesByRef> | undefined;
-  const handed = () => {
-    if (handedByRef) return handedByRef;
-    const all: Record<string, RulesetCatalogEntry[]> = {};
-    const hand = (catalogs: RulesetCatalogEntriesById | undefined) => {
-      for (const [catalogId, entries] of Object.entries(catalogs ?? {})) {
-        all[catalogId] = [...(all[catalogId] ?? []), ...entries];
-      }
-    };
-    for (const catalog of definition.catalogs ?? []) hand({ [catalog.id]: catalog.entries ?? [] });
-    hand(input.bestiary);
-    for (const entry of input.combatants) hand("catalogs" in entry ? entry.catalogs : undefined);
-    handedByRef = rulesetCatalogEntriesByRef(all);
-    return handedByRef;
-  };
   // What a condition lets its holder use (1.236).
   if (combat.conditions?.some((condition) => condition.actions?.length || condition.endable)) {
     for (const combatant of state.combatants) {
       combatant.actions = [...combatant.actions, ...conditionActions(definition, combatant, handed(), perCell)];
     }
   }
-  // The catalog entries a combatant's sheet rows came from, each once.
-  const heldEntries = (combatant: RulesetCombatant): RulesetCatalogEntry[] => {
-    const rows = Object.values(combatant.sheet?.build.lists ?? {}).flatMap((list) => (Array.isArray(list) ? list : []));
-    const refs = new Set(
-      rows.flatMap((row) => {
-        const ref =
-          row && typeof row === "object"
-            ? columnValue(row as Record<string, unknown>, RULESET_CATALOG_ROW_KEY)
-            : undefined;
-        return typeof ref === "string" ? [ref] : [];
-      }),
-    );
-    return [...refs].flatMap((ref) => handed().get(ref) ?? []);
-  };
   // Caught unaware (1.237), unless what they hold says they never are: 5e's Foresight. What shakes it
   // off is read off their own rows: Feral Instinct's rage.
   const surprised: string[] = [];
@@ -8023,28 +8071,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
     if (sustaining.length) combatant.actions = [...combatant.actions, ...sustaining];
   }
 
-  // Kept on through the fight by what they hold or what their block says (1.263): 5e's paladin
-  // auras, Holy Nimbus. Held for the whole fight and never written back to a sheet.
-  for (const combatant of state.combatants) {
-    const kept = [
-      // A line with a `when` (1.653) only while it reads above zero off their sheet.
-      ...heldEntries(combatant).flatMap((entry) =>
-        (entry.mechanics?.keepsOn ?? []).flatMap((kept) =>
-          typeof kept === "string"
-            ? [kept]
-            : combatant.sheet && resolveRulesetValueRef(definition, combatant.sheet.build, kept.when) > 0
-              ? [kept.condition]
-              : [],
-        ),
-      ),
-      ...(combatant.block?.keepsOn ?? []),
-    ];
-    for (const condition of new Set(kept)) {
-      if (combatant.tracked.some((entry) => entry.condition === condition)) continue;
-      if (rulesetImmuneToCondition(combatant, condition, definition, state)) continue;
-      combatant.tracked.push({ condition, rounds: null, kept: true });
-    }
-  }
+  for (const combatant of state.combatants) keepConditionsOn(definition, combatant, heldEntries(combatant), state);
 
   // Grown or shrunk by what they held as the fight began (1.195), before anybody is set down.
   rulesetSyncSizes(definition, state);
@@ -8844,6 +8871,22 @@ export function rulesetHangsOn(
   ];
 }
 
+/** The conditions on somebody that change their abilities (1.515), in the order they are kept in. */
+function abilityConditionsOn(
+  definition: RulesetDefinition,
+  combat: RulesetCombat,
+  combatant: RulesetCombatant,
+  state: RulesetEncounterState,
+): string[] {
+  return [
+    ...new Set(
+      rulesetActiveConditions(definition, combat, combatant, state).flatMap((entry) =>
+        entry.abilities && !entry.item ? [entry.condition] : [],
+      ),
+    ),
+  ].sort();
+}
+
 /**
  * The numbers a sheet fighter fights with worked out again as the conditions the fight has on them
  * change their abilities (1.515): a Potion of Giant Strength drunk mid-fight. Their attacks' to-hit,
@@ -8864,13 +8907,7 @@ export function rulesetSyncAbilities(
   for (const combatant of state.combatants) {
     const sheet = combatant.sheet;
     if (!sheet && !combatant.block?.abilities) continue;
-    const ids = [
-      ...new Set(
-        rulesetActiveConditions(definition, combat, combatant, state).flatMap((entry) =>
-          entry.abilities && !entry.item ? [entry.condition] : [],
-        ),
-      ),
-    ].sort();
+    const ids = abilityConditionsOn(definition, combat, combatant, state);
     if (ids.join("|") === (combatant.abilityConditions ?? []).join("|")) continue;
     // A stat block with no sheet (1.515): its scores changed, and its saves and checks by what that
     // does to their modifiers. Feeblemind on a monster.

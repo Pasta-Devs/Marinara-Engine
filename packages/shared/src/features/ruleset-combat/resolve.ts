@@ -2431,6 +2431,35 @@ function sheetPool(
   );
 }
 
+/** How often one way of hanging on has worked this fight. */
+const hungOn = (target: RulesetCombatant, from: string | null) =>
+  from === null ? (target.hungOn ?? 0) : (target.hungOnBy?.[from] ?? 0);
+
+/** Whether one way of hanging on at 1 may work against this blow (1.320, 1.400), any save its holder
+ *  makes for it aside: its terms met, and a use and a point of its pool left. */
+function mayHangOn(
+  ctx: RulesetCombatContext,
+  target: RulesetCombatant,
+  from: string | null,
+  hangs: RulesetHangsOn,
+  blow: RulesetDroppingBlow | undefined,
+): boolean {
+  // Terms read off the blow need one: dropped outright by something that is not damage, they do not apply.
+  const terms = hangs.save || hangs.notFrom || hangs.notCritical || hangs.dealtAtMost !== undefined;
+  if (terms && !blow) return false;
+  if (blow && hangs.notCritical && blow.critical) return false;
+  if (blow && hangs.notFrom?.some((kind) => blow.kinds.has(kind.trim().toLowerCase()))) return false;
+  if (blow && hangs.dealtAtMost !== undefined && blow.dealt > hangs.dealtAtMost) return false;
+  // Only while its holder holds one of these (1.404): Relentless Rage, while raging.
+  if (
+    hangs.whileHolding &&
+    !rulesetCombatConditions(ctx.definition, target).some((one) => hangs.whileHolding!.includes(one))
+  )
+    return false;
+  if (hangs.uses !== undefined && hungOn(target, from) >= hangs.uses) return false;
+  return hangs.spends === undefined || (sheetPool(ctx, target, hangs.spends)?.value ?? 0) >= 1;
+}
+
 /** Whether one way of hanging on at 1 works against this blow (1.320, 1.400), paying for it if it
  *  does: its use this fight, its sheet pool, or the save its holder makes. */
 function hangsOnNow(
@@ -2440,22 +2469,9 @@ function hangsOnNow(
   hangs: RulesetHangsOn,
   blow: RulesetDroppingBlow | undefined,
 ): { left?: number } | null {
-  // Terms read off the blow need one: dropped outright by something that is not damage, they do not apply.
-  const terms = hangs.save || hangs.notFrom || hangs.notCritical || hangs.dealtAtMost !== undefined;
-  if (terms && !blow) return null;
-  if (blow && hangs.notCritical && blow.critical) return null;
-  if (blow && hangs.notFrom?.some((kind) => blow.kinds.has(kind.trim().toLowerCase()))) return null;
-  if (blow && hangs.dealtAtMost !== undefined && blow.dealt > hangs.dealtAtMost) return null;
-  // Only while its holder holds one of these (1.404): Relentless Rage, while raging.
-  if (
-    hangs.whileHolding &&
-    !rulesetCombatConditions(ctx.definition, target).some((one) => hangs.whileHolding!.includes(one))
-  )
-    return null;
-  const used = from === null ? (target.hungOn ?? 0) : (target.hungOnBy?.[from] ?? 0);
-  if (hangs.uses !== undefined && used >= hangs.uses) return null;
+  if (!mayHangOn(ctx, target, from, hangs, blow)) return null;
+  const used = hungOn(target, from);
   const spends = hangs.spends !== undefined ? sheetPool(ctx, target, hangs.spends) : undefined;
-  if (hangs.spends !== undefined && (spends?.value ?? 0) < 1) return null;
   if (hangs.save) {
     // Times it has worked before: this fight's count, or what has been spent off the tally since a
     // rest last filled it.
@@ -17481,7 +17497,9 @@ function killsTheFallen(
     action.killsAtMost !== undefined &&
     target.id !== actor.id &&
     healthOf(ctx, target).value <= action.killsAtMost &&
-    !rulesetHangsOn(ctx.definition, ctx.combat, target, ctx.state).some(({ hangs }) => hangs.outright)
+    !rulesetHangsOn(ctx.definition, ctx.combat, target, ctx.state).some(
+      ({ from, hangs }) => hangs.outright && mayHangOn(ctx, target, from, hangs, undefined),
+    )
   )
     return true;
   if (!action.tracks || action.cureOneOf) return false;

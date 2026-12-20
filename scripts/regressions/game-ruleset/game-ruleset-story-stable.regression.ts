@@ -993,7 +993,11 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
           [{ dying: 3 }, [hurt(3), dyingTo(4), dyingTo(4)], { dying: 0, stable: true }],
           [{ dying: 3 }, [dyingTo(4), dyingTo(4), hurt(3)], { dying: 0, stable: true }],
           [{ dying: 3 }, [hurt(3), by(1), dyingTo(4)], { dying: 0, stable: true }],
+          // Written higher than the blow took it, it is still that one rise, undone whole in either order.
           [{ dying: 3 }, [hurt(3), dyingTo(5)], { dying: 0, stable: true }],
+          [{ dying: 3 }, [dyingTo(5), hurt(3)], { dying: 0, stable: true }],
+          [{ dying: 3 }, [hurt(3), by(2)], { dying: 0, stable: true }],
+          [{ dying: 3 }, [by(2), hurt(3)], { dying: 0, stable: true }],
           [{ dying: 3 }, [hurt(3), dyingTo(4), by(1)], { dying: 1, stable: false }],
           [{ dying: 3 }, [hurt(3), dyingTo(4), dyingTo(5)], { ...dead }],
           [{ dying: 3 }, [hurt(3), hurt(3), dyingTo(4)], { ...dead }],
