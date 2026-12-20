@@ -479,8 +479,8 @@ test("Chat Settings links and unlinks chats from every mode", async ({ page, req
     const chat = await (await request.get(`/api/chats/${conversationId}`)).json();
     return chat.metadata.linkedRoleplayInStory;
   };
-  // So is sharing the Roleplay's scene and characters (#11206), on from the start.
-  const shares = (section: Locator) => section.getByRole("switch", { name: /^Share scene and characters/u });
+  // So is Story details (#11206), on from the start.
+  const shares = (section: Locator) => section.getByRole("switch", { name: /^Story details/u });
   const readShares = async () => {
     const chat = await (await request.get(`/api/chats/${conversationId}`)).json();
     return chat.metadata.linkedRoleplayStateShared;
@@ -604,6 +604,38 @@ test("Chat Settings links and unlinks chats from every mode", async ({ page, req
         request.delete(`/api/chats/${id}?force=true`),
       ),
     );
+    await request.delete(`/api/characters/${characterId}`);
+  }
+});
+
+// A private chat that a Roleplay opened has Story details (#11206) without a link, until that Roleplay is gone.
+test("Chat Settings shows Story details in a Roleplay's private chat", async ({ page, request }) => {
+  const characterId = await createCharacter(request, "Private Texter");
+  const roleplayId = await createChat(request, "roleplay", [characterId]);
+  const { id: privateId } = await createApiChat(request, {
+    name: "DM with Private Texter",
+    mode: "conversation",
+    characterIds: [characterId],
+    // Without a message it would be cleaned up as an empty private chat.
+    messages: [{ role: "user", content: "Where are you?" }],
+    metadata: { dmOriginChatId: roleplayId, dmTargetCharacterId: characterId, roleplayDmThread: true },
+  });
+  const openSection = async () => {
+    await openApp(page, privateId);
+    const section = (await openChatSettings(page)).locator('[data-drawer="conversation-connected-chats"]');
+    await setOpen(section, true);
+    await expect(section.getByRole("switch", { name: /^Cross-Chat Awareness/u })).toBeVisible();
+    return section.getByRole("switch", { name: /^Story details/u });
+  };
+  try {
+    const details = await openSection();
+    await expect(details).toBeChecked();
+    await details.click();
+    await expect.poll(async () => (await readMetadata(request, privateId)).linkedRoleplayStateShared).toBe(false);
+    await request.delete(`/api/chats/${roleplayId}?force=true`);
+    await expect(await openSection()).toHaveCount(0);
+  } finally {
+    await Promise.all([privateId, roleplayId].map((id) => request.delete(`/api/chats/${id}?force=true`)));
     await request.delete(`/api/characters/${characterId}`);
   }
 });

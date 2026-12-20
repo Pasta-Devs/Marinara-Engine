@@ -55,7 +55,7 @@ export function buildConversationCurrentContextBlock(args: {
   userActivity?: string | null;
   mentionedCharacterNames?: string[] | null;
   autonomousIntentKey?: unknown;
-  /** "Roleplay counts as time together" is on (#10811): autonomous turns don't call the user quiet or away. */
+  /** "Time together" is on (#10811): autonomous turns don't call the user quiet or away. */
   followsStoryTime?: boolean;
   /**
    * Answering despite the schedule (#10980). `reply-now`: each offline character in `respondingCharacterIds` checked

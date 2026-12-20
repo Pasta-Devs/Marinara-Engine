@@ -236,14 +236,10 @@ try {
     assert.doesNotMatch(prompt, new RegExp(`${other}_THOUGHT|${other}_GOAL`, "u"), `${own} reads none of ${other}'s`);
   }
   assert.doesNotMatch(await peek(group), PRIVATE, "Peek's shared prompt belongs to no one in particular");
+  const ADA_FULL = `${ADA_NOW.slice(0, -1)}; thoughts: ADA_THOUGHT; goal: ADA_GOAL)`;
   const merged = await texts(await story(), [ada, bea], { groupChatMode: "merged" });
   for (const prompt of [...(await send(merged)), await dryRun(merged), await peek(merged)]) {
-    assert(
-      prompt.includes(
-        "- Ada (in the scene now; location: Kitchen; mood: ADA_MOOD; outfit: ADA_OUTFIT; thoughts: ADA_THOUGHT; goal: ADA_GOAL)",
-      ),
-      prompt,
-    );
+    assert(prompt.includes(ADA_FULL), prompt);
     assert.match(prompt, /- Bea \(not in the scene now;[^\n]*; thoughts then: BEA_THOUGHT; goal then: BEA_GOAL\)/u);
     assert.match(prompt, /the other characters don't know them/u);
     assert.doesNotMatch(prompt, /Your thoughts|Your goal/u);
@@ -263,7 +259,7 @@ try {
   // A merged group stays a group when the other card is gone.
   const halfGone = await texts(await story(), [ada, "deleted-card"], { groupChatMode: "merged" });
   for (const prompt of [...(await send(halfGone)), await dryRun(halfGone), await peek(halfGone)]) {
-    assert.match(prompt, /- Ada \([^\n]*thoughts: ADA_THOUGHT/u);
+    assert(prompt.includes(ADA_FULL), prompt);
     assert.doesNotMatch(prompt, /Your thoughts/u, "one readable card does not make it a one-to-one chat");
   }
 
@@ -334,6 +330,26 @@ try {
   }
   await chats.patchMetadata(solo, { linkedRoleplayInStory: true });
   assert((await dryRun(solo)).includes(ADA_NOW), "and back");
+  // A private chat that the Roleplay opened has no link, and goes by the same switch.
+  const privateChat = await texts(await story(), [ada]);
+  const origin = (await chats.getById(privateChat))!.connectedChatId;
+  await chats.disconnectChat(privateChat);
+  await chats.patchMetadata(privateChat, { dmOriginChatId: origin, dmTargetCharacterId: ada });
+  const privatePrompt = await dryRun(privateChat);
+  assert(privatePrompt.includes(ADA_NOW) && privatePrompt.includes("Location: Kitchen"), privatePrompt);
+  assert.match(privatePrompt, /Your thoughts in the roleplay right now: ADA_THOUGHT/u);
+  await setSwitch(privateChat, false);
+  assert.doesNotMatch(await dryRun(privateChat), /ADA_|<characters>|<scene>/u);
+  // An out-of-character group: one prompt for all holds everyone's, each character's own only theirs.
+  await chats.patchMetadata(merged, { linkedRoleplayInStory: false });
+  const mergedOoc = await dryRun(merged);
+  assert(mergedOoc.includes(ADA_FULL) && mergedOoc.includes("thoughts then: BEA_THOUGHT"), mergedOoc);
+  assert.match(mergedOoc, /characters played by the people in this chat/u);
+  await chats.patchMetadata(group, { linkedRoleplayInStory: false });
+  for (const prompt of await send(group)) {
+    assert.match(prompt, /Your character's thoughts[^\n]*(?:ADA|BEA)_THOUGHT/u);
+    assert(!(prompt.includes("ADA_THOUGHT") && prompt.includes("BEA_THOUGHT")), prompt);
+  }
   // Off does not take the story's clock away while a text is answered.
   const clockOnly = await texts(await story(), [ada], { linkedRoleplayStateShared: false });
   const clockPrompt = await dryRun(clockOnly);
@@ -365,7 +381,7 @@ try {
   const leftTexts = await texts(left, [ada, bea], { groupChatMode: "merged" });
   await chats.update(left, { characterIds: [ada, cleo, dot] });
   const afterLeaving = await dryRun(leftTexts);
-  assert(afterLeaving.includes("mood: ADA_MOOD"), afterLeaving);
+  assert(afterLeaving.includes(ADA_FULL), afterLeaving);
   assert.doesNotMatch(afterLeaving, /BEA_/u);
   // The Character Tracker is off in the Roleplay: what it saved before must not read as now.
   for (const meta of [{ activeAgentIds: ["world-state"] }, { enableAgents: false }]) {

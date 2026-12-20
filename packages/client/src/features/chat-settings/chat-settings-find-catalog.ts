@@ -117,14 +117,14 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
   },
   {
     section: "conversation-connected-chats",
-    label: "ui.chat.chatsettingsdrawer.roleplayCountsAsTimeTogether",
-    description: "ui.chat.chatsettingsdrawer.roleplayCountsAsTimeTogetherDescription",
+    label: "ui.chat.chatsettingsdrawer.linkedTimeTogether.label",
+    description: "ui.chat.chatsettingsdrawer.linkedTimeTogether.roleplayDescription",
     linkedGame: false,
   },
   {
     section: "conversation-connected-chats",
-    label: "ui.chat.chatsettingsdrawer.gameCountsAsTimeTogether",
-    description: "ui.chat.chatsettingsdrawer.gameCountsAsTimeTogetherDescription",
+    label: "ui.chat.chatsettingsdrawer.linkedTimeTogether.label",
+    description: "ui.chat.chatsettingsdrawer.linkedTimeTogether.gameDescription",
     linkedGame: true,
   },
   {

@@ -124,8 +124,8 @@ await runNamedCases([
         searchChatSettings(query, connected, localize, { mode: "conversation", linkedGame }).map(
           (result) => result.label,
         );
-      assert.deepEqual(find("time together", false), ["Roleplay counts as time together"]);
-      assert.deepEqual(find("time together", true), ["Game counts as time together"]);
+      assert.deepEqual(find("time together", false), ["Time together"]);
+      assert.deepEqual(find("time together", true), ["Time together"]);
       // The choice is for a Roleplay link only.
       assert.deepEqual(find("part of the story", false), ["Part of the story"]);
       assert.deepEqual(find("part of the story", true), []);

@@ -780,7 +780,7 @@ export interface ChatMetadata {
   /** When true, the Slurp package may add this chat's characters' recent Slurp activity to the prompt. Off unless set. */
   slurp2ActivityContextEnabled?: boolean;
   /**
-   * "Roleplay counts as time together" (#10811): a Conversation counts your time in its linked Roleplay or Game, or in
+   * "Time together" (#10811): a Conversation counts your time in its linked Roleplay or Game, or in
    * the Roleplay a DM thread came from, as contact. Off unless true. Not copied by chat presets: it belongs to the link.
    */
   conversationFollowRoleplayTime?: boolean;

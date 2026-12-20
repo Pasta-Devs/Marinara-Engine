@@ -1511,7 +1511,11 @@ export async function chatsRoutes(app: FastifyInstance) {
       // so linking the two keeps it there.
       const link = storyLinkOf(conversation);
       const inStory = link?.kind === "private" && link.storyChatId === roleplay.id;
-      await storage.patchMetadata(conversation.id, { [LINKED_ROLEPLAY_IN_STORY_KEY]: inStory });
+      // Story details (#11206) are on for a new link; one turned off for another Roleplay says nothing about this one.
+      await storage.patchMetadata(conversation.id, {
+        [LINKED_ROLEPLAY_IN_STORY_KEY]: inStory,
+        ...(inStory ? {} : { [LINKED_ROLEPLAY_STATE_SHARED_KEY]: true }),
+      });
     }
     await storage.connectChats(req.params.id, targetChatId);
     return { connected: true, chatId: req.params.id, targetChatId };

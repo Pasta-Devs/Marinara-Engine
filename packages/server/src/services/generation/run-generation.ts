@@ -4878,7 +4878,7 @@ export function createGenerationRunner(
           }
 
           // Build the context injection (last user-role message before generation)
-          // "Roleplay counts as time together" (#10811), only while the link still resolves; a multiplayer room has none.
+          // "Time together" (#10811), only while the link still resolves; a multiplayer room has none.
           const followsStoryTime = !roomPolicy && (await resolveStoryClockSource(chat, chatMeta, chats)) !== null;
           const contextBlock = buildConversationCurrentContextBlock({
             nowInstant,
