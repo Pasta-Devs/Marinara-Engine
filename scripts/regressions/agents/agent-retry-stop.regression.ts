@@ -18,7 +18,8 @@ const requireServer = createRequire(new URL("../../../packages/server/package.js
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
-const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { createChatsStorage, withChatMetadataPatchQueue } =
+  await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
@@ -140,6 +141,18 @@ try {
     "retry-agent prompt macro writes are persisted back to chat metadata",
   );
 
+  // Stop after setup queued a write but before the chat's metadata lock becomes available.
+  const { persistRetryMacroVariables } =
+    await import("../../../packages/server/src/services/generation/agent-retry/retry-agent-context.js");
+  const controller = new AbortController();
+  let queued!: Promise<void>;
+  await withChatMetadataPatchQueue(finished.chatId, async () => {
+    queued = persistRetryMacroVariables(chats, finished.chatId, { mood: "tense" }, { mood: "calm" }, controller.signal);
+    controller.abort();
+  });
+  await assert.rejects(queued, { name: "AbortError" });
+  assert.equal((await variables(finished.chatId)).mood, "tense", "the cancelled queued write leaves the chat alone");
+
   // Stopped while the agent works: nothing is sent or saved afterwards.
   const stopped = await retry("retry-notes", true);
   assert.doesNotMatch(stopped.body, /"type":"agent_result"/u, stopped.body);
@@ -200,11 +213,6 @@ assert.match(
   retryAgentsSource,
   /assertRetrySetupActive\(\);\s*sendSseEvent\(reply, \{ type: "agent_start"/u,
   "A cancelled retry must not emit agent_start after asynchronous setup",
-);
-assert.match(
-  retryAgentsSource,
-  /signal\.throwIfAborted\(\);\s*return \{[\s\S]{0,220}macroVariables/u,
-  "Retry macro persistence must re-check cancellation when its queued write begins",
 );
 assert.match(
   retryAgentsSource,
