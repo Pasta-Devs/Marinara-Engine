@@ -20,11 +20,11 @@ Zanim zaczniesz: przygotuj oba czaty. Zobacz [Zarządzanie listą czatów](manag
 3. Kliknij **Link to Roleplay or Game** (połączenie z czatem Roleplay lub Game).
 4. Wyszukaj czat w oknie wyboru, a potem go kliknij.
 
-Sekcja pokazuje teraz nazwę i tryb połączonego czatu oraz mały przycisk rozłączenia. Przy Roleplay pyta też, [czym jest czat Conversation](#out-of-character-or-part-of-the-story).
+Sekcja pokazuje teraz nazwę i tryb połączonego czatu oraz mały przycisk rozłączenia. Kliknij nazwę, żeby otworzyć ten czat. Przy Roleplay pyta też, [czym jest czat Conversation](#out-of-character-or-part-of-the-story).
 
 Jeśli to nie zadziałało: w oknie wyboru pojawiają się wyłącznie czaty, które nie są jeszcze połączone. Najpierw rozłącz ten drugi czat.
 
-Żeby zacząć od czatu Game, otwórz w nim **Chat Settings → Connected Chats**, kliknij **Link to Conversation** (połączenie z czatem Conversation) i wybierz czat Conversation. Czat Roleplay nie ma przycisku łączenia. Pokazuje połączenie dopiero wtedy, gdy ono istnieje, więc utwórz je od strony czatu Conversation.
+Jeśli wolisz zacząć od czatu Roleplay lub Game, otwórz w nim **Chat Settings → Connected Chats**, kliknij **Link to Conversation** (połączenie z czatem Conversation) i wybierz czat Conversation.
 
 ### Usuwanie połączenia
 

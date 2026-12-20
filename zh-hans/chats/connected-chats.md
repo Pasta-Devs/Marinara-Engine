@@ -20,11 +20,11 @@
 3. 点击 **Link to Roleplay or Game**(关联到 Roleplay 或 Game)。
 4. 在选择器里搜索这个聊天，然后点击它。
 
-这时区域里会显示所连聊天的名称和模式，旁边有一个小的解除连接按钮。对于 Roleplay，这里还会问你 [Conversation 是什么](#out-of-character-or-part-of-the-story)。
+这时区域里会显示所连聊天的名称和模式，旁边有一个小的解除连接按钮。点击名称即可打开那个聊天。对于 Roleplay，这里还会问你 [Conversation 是什么](#out-of-character-or-part-of-the-story)。
 
 如果没有成功：选择器里只会列出尚未连接的聊天。先解除另一个聊天的连接。
 
-想从 Game 聊天发起，就打开它的 **Chat Settings → Connected Chats**(聊天设置 → 关联聊天)，点击 **Link to Conversation**(关联到 Conversation)，再选择对应的 Conversation。Roleplay 聊天没有连接按钮。连接建立后它会显示出来，所以要从 Conversation 那边创建。
+也可以从 Roleplay 或 Game 聊天发起：打开它的 **Chat Settings → Connected Chats**(聊天设置 → 关联聊天)，点击 **Link to Conversation**(关联到 Conversation)，再选择对应的 Conversation。
 
 ### 解除连接
 

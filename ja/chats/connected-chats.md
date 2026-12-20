@@ -20,11 +20,11 @@ ConversationのチャットをRoleplayやGameのチャットにリンクして�
 3. **Link to Roleplay or Game**(RoleplayまたはGameにリンク)をクリックします。
 4. 選択画面でチャットを検索し、クリックします。
 
-セクションに、リンクしたチャットの名前とモードが、小さなリンク解除ボタンとともに表示されます。Roleplayの場合は、[Conversationをどう使うか](#out-of-character-or-part-of-the-story)も尋ねられます。
+セクションに、リンクしたチャットの名前とモードが、小さなリンク解除ボタンとともに表示されます。名前をクリックすると、そのチャットが開きます。Roleplayの場合は、[Conversationをどう使うか](#out-of-character-or-part-of-the-story)も尋ねられます。
 
 うまくいかなかった場合: 選択画面に出てくるのは、まだリンクされていないチャットだけです。先にもう一方のチャットのリンクを解除してください。
 
-Gameのチャットから始める場合は、そのチャットの**Chat Settings → Connected Chats**を開いて**Link to Conversation**(Conversationにリンク)をクリックし、Conversationを選びます。Roleplayのチャットにはリンクボタンがありません。リンクができていれば表示はされるので、リンクはConversation側から作ってください。
+RoleplayまたはGameのチャットから始める場合は、そのチャットの**Chat Settings → Connected Chats**を開いて**Link to Conversation**(Conversationにリンク)をクリックし、Conversationを選びます。
 
 ### リンクを解除する
 

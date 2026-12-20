@@ -20,11 +20,11 @@ Conversation चैट को Roleplay या Game चैट से जोड़
 3. **Link to Roleplay or Game** (Roleplay या Game से लिंक करें) पर क्लिक करें।
 4. पिकर में चैट खोजें, फिर उस पर क्लिक करें।
 
-अब सेक्शन में जुड़ी हुई चैट का नाम और मोड दिखता है, साथ में अनलिंक का एक छोटा बटन। Roleplay के लिए यह सेक्शन यह भी पूछता है कि [Conversation क्या है](#out-of-character-or-part-of-the-story)।
+अब सेक्शन में जुड़ी हुई चैट का नाम और मोड दिखता है, साथ में अनलिंक का एक छोटा बटन। उस चैट को खोलने के लिए उसके नाम पर क्लिक करें। Roleplay के लिए यह सेक्शन यह भी पूछता है कि [Conversation क्या है](#out-of-character-or-part-of-the-story)।
 
 अगर यह काम नहीं किया: पिकर में सिर्फ़ वही चैट दिखती हैं जो पहले से किसी लिंक में नहीं हैं। पहले दूसरी चैट को अनलिंक करें।
 
-Game चैट से शुरू करना हो तो उसकी **Chat Settings → Connected Chats** खोलें, **Link to Conversation** (Conversation से लिंक करें) पर क्लिक करें, और Conversation चुनें। Roleplay चैट में लिंक बटन नहीं होता। लिंक बन जाने पर वह उसे दिखाती है, इसलिए लिंक Conversation वाली तरफ़ से बनाएँ।
+Conversation के बजाय Roleplay या Game चैट से शुरू करना हो तो उसकी **Chat Settings → Connected Chats** खोलें, **Link to Conversation** (Conversation से लिंक करें) पर क्लिक करें, और Conversation चुनें।
 
 ### लिंक हटाना
 
