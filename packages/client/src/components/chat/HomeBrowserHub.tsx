@@ -1465,6 +1465,11 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       if (list.scrollWidth > list.clientWidth + 1) {
         setCollapsedTabsFor(tabFitKey);
       } else {
+        // The trigger is going away. Home has no tab, so fall back to its focusable panel.
+        const focused = document.activeElement;
+        if (focused && (focused === tabMenuTriggerRef.current || tabMenuRef.current?.contains(focused))) {
+          (document.getElementById(homeBrowserTabId(activeTab)) ?? contentRef.current)?.focus({ preventScroll: true });
+        }
         setCollapsedTabsFor(null);
         setTabMenuOpen(false);
       }

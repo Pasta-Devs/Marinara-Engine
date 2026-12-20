@@ -573,9 +573,11 @@ test("tabs that do not fit fold into a menu, and the open tab stays", async ({ p
   await expect(page.getByRole("tabpanel", { name: "Home" })).toBeVisible();
   await expect(row.tablist.getByRole("tab")).toHaveCount(0);
 
-  // Room for every tab (a phone turned sideways, a wide window): the full row returns and the menu goes.
+  // Home has no active tab. When the trigger disappears, move focus to the Home panel.
+  await row.trigger.focus();
   await page.setViewportSize(mobile ? { width: 844, height: 390 } : { width: 1920, height: 1000 });
   await expect(row.trigger).toHaveCount(0);
+  await expect(page.getByRole("tabpanel", { name: "Home" })).toBeFocused();
   await expect(row.tablist.getByRole("tab")).toHaveCount(1 + EXPERIENCES.length);
   row = await tabRow(page);
   expect(row.overflow).toBeLessThanOrEqual(1);
@@ -593,6 +595,7 @@ test("the tab menu opens under the tab row, alone, and keeps keyboard focus", as
   await page.goto("/");
   const trigger = page.getByRole("button", { name: "Show all experiences" });
   const menu = page.locator('[data-component="HomeBrowserHub.TabMenu"]');
+  await expect(trigger).toBeVisible();
   await expect(trigger).toHaveAccessibleDescription("1 new timeline refresh");
   const refit = async () => {
     await page.evaluate(() => {
@@ -633,9 +636,21 @@ test("the tab menu opens under the tab row, alone, and keeps keyboard focus", as
   await page.keyboard.press("Enter");
   await expect(menu).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Garden", exact: true })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tab", { name: "Garden", exact: true })).toBeFocused();
+  const garden = page.getByRole("tab", { name: "Garden", exact: true });
+  await expect(garden).toBeFocused();
+
+  // With an experience active, widening the row returns focus from the open menu to that tab.
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await menu.getByRole("button").first().focus();
+  await expect(menu.getByRole("button").first()).toBeFocused();
+  await page.setViewportSize(mobile ? { width: 844, height: 390 } : { width: 1920, height: 1000 });
+  await expect(trigger).toHaveCount(0);
+  await expect(menu).toHaveCount(0);
+  await expect(garden).toBeFocused();
 
   if (mobile) {
+    await page.setViewportSize({ width: 390, height: 844 });
     // A phone's Home has both header menus; opening one closes the other.
     await topBarHome(page).click();
     const bookmarksTrigger = page.getByRole("button", { name: "Open bookmarks", exact: true });

@@ -316,10 +316,7 @@ assert.ok(
   browserHubFlat.includes('{!compactAppHeader && (!tabsCollapsed || activeTab === "professor") ? ('),
   "Professor folds unless open",
 );
-assert.ok(
-  browserHubFlat.includes("{!compactAppHeader && tabsCollapsed && tabMenuOpen ? ("),
-  "the legacy menu only exists while folded",
-);
+// home-browser-tab-menu.e2e.ts checks the menu stays open through a refit and closes when all tabs fit.
 assert.match(globalsCss, /\[data-component="HomeBrowserHub\.TabMenuTrigger"\]/u, "short landscape sizes the trigger");
 assert.ok("home.browser.tabMenu" in enJson);
 
