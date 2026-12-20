@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { RESOURCE_LIST_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { logger } from "../lib/logger.js";
 import { extname, basename } from "../platform/host-path.js";
 import { listFolderEntries, makeFolderSync } from "../platform/files.js";
@@ -313,7 +314,7 @@ async function replaceManagedGoogleFontFiles(
 
 export async function fontsRoutes(app: FastifyInstance) {
   /** List available custom fonts from data/fonts/ */
-  app.get("/", async () => {
+  app.get("/", { config: { rateLimit: RESOURCE_LIST_RATE_LIMIT } }, async () => {
     ensureDir();
     const names = await fontFolderFileNames();
     const metadata = await readFontMetadata();

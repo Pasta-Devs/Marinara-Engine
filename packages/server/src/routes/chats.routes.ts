@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
+import { MESSAGE_EDIT_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { isDeepStrictEqual } from "../platform/deep-equal.js";
 import { z } from "zod";
 import {
@@ -2055,42 +2056,46 @@ export async function chatsRoutes(app: FastifyInstance) {
   });
 
   // Edit message content
-  app.patch<{ Params: { chatId: string; messageId: string } }>("/:chatId/messages/:messageId", async (req, reply) => {
-    const { content, mariPresetId, mariReplyIds } = req.body as {
-      content: string;
-      mariPresetId?: unknown;
-      mariReplyIds?: unknown;
-    };
-    if (typeof content !== "string") return reply.status(400).send({ error: "content is required" });
-    const preset = MARI_PRESET_IDS.find((id) => id === mariPresetId);
-    if (mariPresetId !== undefined && !preset)
-      return reply.status(400).send({ error: "Unknown Professor Mari preset" });
-    const replies = mariReplyIdsSchema.optional().safeParse(mariReplyIds);
-    if (!replies.success || (replies.data && !preset))
-      return reply.status(400).send({ error: "Invalid Professor Mari replies" });
-    if (preset) {
-      if (!requirePrivilegedAccess(req, reply, { feature: "Professor Mari workspace" })) return;
-      const chat = await storage.getById(req.params.chatId);
-      const message = await storage.getMessage(req.params.messageId);
-      if (!chat || !isHomeProfessorMariChat(chat) || message?.chatId !== chat.id || message.role !== "user") {
-        return notFound(reply, "Professor Mari message not found");
+  app.patch<{ Params: { chatId: string; messageId: string } }>(
+    "/:chatId/messages/:messageId",
+    { config: { rateLimit: MESSAGE_EDIT_RATE_LIMIT } },
+    async (req, reply) => {
+      const { content, mariPresetId, mariReplyIds } = req.body as {
+        content: string;
+        mariPresetId?: unknown;
+        mariReplyIds?: unknown;
+      };
+      if (typeof content !== "string") return reply.status(400).send({ error: "content is required" });
+      const preset = MARI_PRESET_IDS.find((id) => id === mariPresetId);
+      if (mariPresetId !== undefined && !preset)
+        return reply.status(400).send({ error: "Unknown Professor Mari preset" });
+      const replies = mariReplyIdsSchema.optional().safeParse(mariReplyIds);
+      if (!replies.success || (replies.data && !preset))
+        return reply.status(400).send({ error: "Invalid Professor Mari replies" });
+      if (preset) {
+        if (!requirePrivilegedAccess(req, reply, { feature: "Professor Mari workspace" })) return;
+        const chat = await storage.getById(req.params.chatId);
+        const message = await storage.getMessage(req.params.messageId);
+        if (!chat || !isHomeProfessorMariChat(chat) || message?.chatId !== chat.id || message.role !== "user") {
+          return notFound(reply, "Professor Mari message not found");
+        }
       }
-    }
-    const updated = await storage.updateMessageContent(req.params.messageId, content, {
-      authored: true,
-      mariPresetId: preset,
-      mariReplyIds: replies.data,
-    });
-    if (!updated && replies.data)
-      return reply.status(409).send({ error: "The Professor Mari turn changed before the edit was saved." });
-    if (!updated) return notFound(reply, "Message not found");
-    // An edited /dm reply edits its "Text from" card in the story too.
-    if (updated.role === "assistant") {
-      const syncedStoryChatId = await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId);
-      if (syncedStoryChatId) return { ...updated, syncedStoryChatId };
-    }
-    return updated;
-  });
+      const updated = await storage.updateMessageContent(req.params.messageId, content, {
+        authored: true,
+        mariPresetId: preset,
+        mariReplyIds: replies.data,
+      });
+      if (!updated && replies.data)
+        return reply.status(409).send({ error: "The Professor Mari turn changed before the edit was saved." });
+      if (!updated) return notFound(reply, "Message not found");
+      // An edited /dm reply edits its "Text from" card in the story too.
+      if (updated.role === "assistant") {
+        const syncedStoryChatId = await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId);
+        if (syncedStoryChatId) return { ...updated, syncedStoryChatId };
+      }
+      return updated;
+    },
+  );
 
   // Restore a command-owned cut only while both response and target still match its receipt.
   app.post<{ Params: { chatId: string; messageId: string } }>(

@@ -5,6 +5,8 @@ import { isE2ERateLimitDisabledSetting } from "../config/env-values.js";
 export type MarinaraRouteRateLimit = {
   readonly max: number;
   readonly timeWindow: number;
+  /** Share the ordinary API budget across routes, including package endpoints. */
+  readonly shared?: "default";
 };
 
 declare module "fastify" {
@@ -25,7 +27,29 @@ type RateLimitRule = {
   key: string;
 };
 
-const DEFAULT_RULE: RateLimitRule = { key: "default", limit: 600, windowMs: 60_000 };
+export const DEFAULT_API_RATE_LIMIT = {
+  max: 600,
+  timeWindow: 60_000,
+  shared: "default",
+} as const satisfies MarinaraRouteRateLimit;
+
+const DEFAULT_RULE: RateLimitRule = {
+  key: "default",
+  limit: DEFAULT_API_RATE_LIMIT.max,
+  windowMs: DEFAULT_API_RATE_LIMIT.timeWindow,
+};
+
+/** The font, Game asset and knowledge libraries each get their own allowance for reads. */
+export const RESOURCE_LIST_RATE_LIMIT = {
+  max: 120,
+  timeWindow: 60_000,
+} as const satisfies MarinaraRouteRateLimit;
+
+/** Inline edits across all chats from one IP share a budget separate from ordinary reads. */
+export const MESSAGE_EDIT_RATE_LIMIT = {
+  max: 120,
+  timeWindow: 60_000,
+} as const satisfies MarinaraRouteRateLimit;
 
 /**
  * Global gallery files read and validate a file on every request, and ?w= may write a preview with sharp, so they have
@@ -531,7 +555,7 @@ function selectRule(request: FastifyRequest): RateLimitRule {
   const tableRule = ROUTE_RULES.find((entry) => entry.pattern.test(routePath ?? request.url))?.rule;
   if (tableRule) return tableRule;
   const declared = config?.rateLimit;
-  if (!declared || routePath === undefined) return DEFAULT_RULE;
+  if (!declared || declared.shared === "default" || routePath === undefined) return DEFAULT_RULE;
   // A route the table does not cover keeps the limit it declares, in a bucket of its own; HEAD shares GET's.
   const method = request.method === "HEAD" ? "GET" : request.method;
   return { key: `route:${method} ${routePath}`, limit: declared.max, windowMs: declared.timeWindow };
