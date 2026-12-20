@@ -2679,7 +2679,7 @@ export function BotBrowserView() {
     <div
       ref={browserRootRef}
       data-component="BotBrowserView"
-      className="mari-chrome-token-scope flex h-full min-h-0 flex-col overflow-hidden bg-[radial-gradient(circle_at_top_left,_color-mix(in_srgb,var(--marinara-chat-chrome-accent)_14%,transparent),_transparent_30%),radial-gradient(circle_at_top_right,_color-mix(in_srgb,var(--marinara-chat-chrome-text)_10%,transparent),_transparent_26%),var(--background)] text-[var(--marinara-chat-chrome-panel-text)]"
+      className="mari-chrome-token-scope flex h-full min-h-0 flex-col overflow-hidden bg-[var(--marinara-editor-bg)] text-[var(--marinara-chat-chrome-panel-text)]"
     >
       {/* Header */}
       <header className="relative z-10 flex shrink-0 flex-col gap-2 border-b border-[var(--marinara-chat-chrome-panel-divider)] bg-[var(--card)]/85 px-3 py-2 backdrop-blur-xl md:px-6 md:py-3 lg:flex-row lg:items-center lg:justify-between">
@@ -3952,7 +3952,7 @@ function DetailView({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="sticky top-0 z-10 -mx-4 -mt-4 flex items-center gap-2 bg-[var(--background)] px-4 py-2">
+      <div className="sticky top-0 z-10 -mx-4 -mt-4 flex items-center gap-2 bg-[var(--marinara-editor-bg)] px-4 py-2">
         <button
           type="button"
           onClick={onBack}

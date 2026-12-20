@@ -3345,6 +3345,7 @@ html[data-marinara-accent-animation] *::after {
    ───────────────────────────────────────────── */
 :root:where(:not([data-theme="light"], [data-visual-theme])) {
   --marinara-editor-bg: var(--sidebar);
+  --marinara-home-page-wash: var(--marinara-editor-bg);
 }
 
 .mari-editor-shell {
@@ -6277,17 +6278,6 @@ strong {
   .mari-shell-panel-slot[data-aside-return] > .mari-shell-panel-motion,
   .mari-shell-panel-slot[data-aside-return][data-left-for-window] > .mari-shell-panel-motion {
     transition: transform 300ms cubic-bezier(0.45, 0, 0.2, 1);
-  }
-}
-
-/* #10240: closed by hand, the sidebar shuts in the time its picture zaps into the panel's top-bar button
-   (lib/zap-home.ts). */
-@media (prefers-reduced-motion: no-preference) {
-  .mari-shell-panel-slot[data-zap-home] {
-    transition: width 260ms cubic-bezier(0.45, 0, 0.2, 1);
-  }
-  .mari-shell-panel-slot[data-zap-home] > .mari-shell-panel-motion {
-    transition: transform 260ms cubic-bezier(0.45, 0, 0.2, 1);
   }
 }
 

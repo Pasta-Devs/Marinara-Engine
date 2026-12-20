@@ -3866,29 +3866,33 @@ function AppearanceSettings() {
                 text={localizeUi("ui.panels.appearancesettings.downloadAFontDirectlyFromGoogleFontsByName")}
               />
             </span>
-            <div className="flex gap-1.5">
+            {/* Keep this field out of the browser's inferred login form when Admin Access is mounted. */}
+            <form
+              className="flex gap-1.5"
+              autoComplete="off"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const family = googleFontName.trim();
+                if (family && !googleFontMutation.isPending) googleFontMutation.mutate(family);
+              }}
+            >
               <input
                 type="text"
+                name="google-font-query"
+                aria-label={localizeUi("ui.panels.appearancesettings.googleFonts")}
+                autoComplete="off"
                 value={googleFontName}
                 onChange={(e) => setGoogleFontName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && googleFontName.trim() && !googleFontMutation.isPending) {
-                    googleFontMutation.mutate(googleFontName.trim());
-                  }
-                }}
                 placeholder={localizeUi("settings.placeholders.fontFamily")}
-                className="flex-1 rounded-lg bg-[var(--secondary)] px-3 py-1.5 text-xs outline-none ring-1 ring-transparent transition-shadow placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)]"
+                className="flex-1 rounded-lg bg-[var(--secondary)] px-3 py-1.5 text-xs outline-none ring-1 ring-transparent transition-shadow placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)] autofill:inset-shadow-[0_0_0_1000px_var(--secondary)] autofill:caret-[var(--foreground)] autofill:[-webkit-text-fill-color:var(--foreground)]"
               />
-              <SettingsButton
-                onClick={() => googleFontMutation.mutate(googleFontName.trim())}
-                disabled={!googleFontName.trim() || googleFontMutation.isPending}
-              >
+              <SettingsButton type="submit" disabled={!googleFontName.trim() || googleFontMutation.isPending}>
                 {googleFontMutation.isPending ? <Spinner size="sm" /> : <Download size="0.75rem" />}
                 {googleFontMutation.isPending
                   ? localizeUi("ui.panels.appearancesettings.downloading")
                   : localizeUi("ui.panels.appearancesettings.add")}
               </SettingsButton>
-            </div>
+            </form>
             <a
               href="https://fonts.google.com"
               target="_blank"
@@ -7338,6 +7342,8 @@ function AdvancedSettings() {
             <AdminAccessHeading />
             <input
               type="password"
+              aria-label={localizeUi("settings.sections.adminAccess.title")}
+              autoComplete="off"
               value={adminSecret}
               disabled={saveAdminSecret.isPending}
               onChange={(e) => {
@@ -7345,7 +7351,7 @@ function AdvancedSettings() {
                 setAdminSecret(e.target.value);
               }}
               placeholder={localizeUi("ui.panels.advancedsettings.adminSecret")}
-              className="w-full min-w-0 rounded-lg bg-[var(--background)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)]"
+              className="w-full min-w-0 rounded-lg bg-[var(--background)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)] autofill:inset-shadow-[0_0_0_1000px_var(--background)] autofill:caret-[var(--foreground)] autofill:[-webkit-text-fill-color:var(--foreground)]"
             />
             <SettingsPrimaryButton
               onClick={() => saveAdminSecret.mutate(adminSecret)}

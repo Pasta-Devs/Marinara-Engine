@@ -78,7 +78,6 @@ import { ChatRowPeek } from "./ChatRowPeek";
 import { Avatar } from "../ui/Avatar";
 import { Fragment, lazy, Suspense, useState, useCallback, useContext, useMemo, useRef, useEffect } from "react";
 import { floatFromSidebar, sidebarPullFor, usePanelFloatAvailable } from "./PanelFloatHost";
-import { zapSidebarHome } from "../../lib/zap-home";
 import { PanelInWindowContext } from "./panel-layout";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { usePresenceClock } from "../../hooks/use-presence-clock";
@@ -314,8 +313,7 @@ export function ChatSidebar() {
   const floatAvailable = usePanelFloatAvailable();
   const floatLabel = localizeUi("ui.layout.panelFloat.float", { panel: localize("Chats") });
   const sidebarNavRef = useRef<HTMLElement>(null);
-  // #10240: closed by hand (its X, Escape), the list zaps into the sidebar toggle.
-  const closeSidebarByHand = useCallback(() => zapSidebarHome("chats", () => setSidebarOpen(false)), [setSidebarOpen]);
+  const closeSidebarByHand = useCallback(() => setSidebarOpen(false), [setSidebarOpen]);
   const sidebarKeyboard = usePanelKeyboardFocus({
     open: sidebarIsOpen,
     containerRef: sidebarNavRef,

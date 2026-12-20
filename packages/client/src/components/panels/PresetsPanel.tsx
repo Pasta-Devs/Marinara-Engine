@@ -5,7 +5,16 @@ import { usePanelListColumns } from "../layout/panel-layout";
 import { useLibraryOrder } from "../../hooks/use-library-order";
 import { useContextMenu } from "../../hooks/use-context-menu";
 import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
-import { useState, useMemo, useCallback, useRef, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import {
+  Activity,
+  useState,
+  useMemo,
+  useCallback,
+  useRef,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { activateRowFromKey } from "../../lib/activate-row-from-key";
@@ -1600,9 +1609,10 @@ export function PresetsPanel() {
           onClick: () => setTab(value),
         }))}
       />
-      <div className={tab === "presets" ? "contents" : "hidden"}>{presetLibrary}</div>
+      {/* Keep each tab's state but measure its toolbar only when visible, before the first paint. */}
+      <Activity mode={tab === "presets" ? "visible" : "hidden"}>{presetLibrary}</Activity>
 
-      <div className={tab === "functions" ? "contents" : "hidden"}>
+      <Activity mode={tab === "functions" ? "visible" : "hidden"}>
         <FunctionsSection
           selectionMode={selectionTarget === "functions"}
           setSelectionMode={(enabled) => {
@@ -1631,9 +1641,9 @@ export function PresetsPanel() {
           updateCustomTool={updateCustomTool}
           deleteCustomTool={deleteCustomTool}
         />
-      </div>
+      </Activity>
 
-      <div className={tab === "regex" ? "contents" : "hidden"}>
+      <Activity mode={tab === "regex" ? "visible" : "hidden"}>
         <RegexSection
           selectionMode={selectionTarget === "regex"}
           setSelectionMode={(enabled) => {
@@ -1661,9 +1671,9 @@ export function PresetsPanel() {
           updateRegex={updateRegex}
           deleteRegex={deleteRegex}
         />
-      </div>
+      </Activity>
 
-      <div className={tab === "profiles" ? "contents" : "hidden"}>
+      <Activity mode={tab === "profiles" ? "visible" : "hidden"}>
         <ProfilesSection
           selectionMode={selectionTarget === "profiles"}
           setSelectionMode={(enabled) => {
@@ -1676,7 +1686,7 @@ export function PresetsPanel() {
           }}
           activeChatMode={activeChat?.mode ?? null}
         />
-      </div>
+      </Activity>
 
       {/* Choice selection modal */}
       {activeChat && (

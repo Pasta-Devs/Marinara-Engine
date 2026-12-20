@@ -332,7 +332,7 @@ export function ImageStyleProfilesEditor({
             <SettingsButton
               onClick={() => void deleteSelected()}
               disabled={selected.builtIn || settings.profiles.length <= 1}
-              variant="danger"
+              variant="primary"
             >
               <Trash2 size="0.75rem" />
               {localizeUi("lorebook.editor.batch.delete")}
