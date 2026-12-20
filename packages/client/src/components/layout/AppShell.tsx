@@ -1686,7 +1686,20 @@ export function AppShell({
               } as CSSProperties
             }
           >
-            <Suspense fallback={<MainPaneFallback />}>
+            <Suspense
+              fallback={
+                activeChatId ? (
+                  <MainPaneFallback />
+                ) : (
+                  <div
+                    className="flex flex-1 flex-col bg-[var(--marinara-home-page-wash)]"
+                    data-component="Home.Loading"
+                  >
+                    <MainPaneFallback />
+                  </div>
+                )
+              }
+            >
               {(shellOverlayMode || !detailCoversChat) && (
                 <ChatArea
                   chatWindowIntroAllowed={

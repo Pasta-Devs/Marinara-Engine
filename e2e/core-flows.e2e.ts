@@ -20863,6 +20863,8 @@ test("Professor Mari's window and page share Home's background", async ({ page }
 
     await page.getByRole("tab", { name: "Professor", exact: true }).click();
     await expect(mariPage).toBeVisible();
+    const sidebar = await mariPage.evaluate((element) => getComputedStyle(element).getPropertyValue("--sidebar").trim());
+    await expect(mariPage).toHaveCSS("--mari-group-bg", sidebar);
     const mariBounds = (await mariPage.boundingBox())!;
     await expect
       .poll(async () => maxChannelGap(homeColor, await pixelAt(mariBounds.x + 4, mariBounds.y + mariBounds.height / 2)))
