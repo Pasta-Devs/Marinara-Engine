@@ -20,11 +20,11 @@ Bevor du anfängst: Beide Chats sollten schon angelegt sein. Siehe [Die Chatlist
 3. Klick auf **Link to Roleplay or Game** (mit einem Roleplay oder Game verknüpfen).
 4. Such den Chat in der Auswahl und klick ihn an.
 
-Der Abschnitt zeigt jetzt Namen und Modus des verknüpften Chats, dazu eine kleine Schaltfläche zum Lösen der Verknüpfung. Bei einem Roleplay fragt er außerdem, [was die Conversation ist](#out-of-character-or-part-of-the-story).
+Der Abschnitt zeigt jetzt Namen und Modus des verknüpften Chats, dazu eine kleine Schaltfläche zum Lösen der Verknüpfung. Klick auf den Namen, um den Chat zu öffnen. Bei einem Roleplay fragt der Abschnitt außerdem, [was die Conversation ist](#out-of-character-or-part-of-the-story).
 
 Wenn es nicht funktioniert hat: In der Auswahl erscheinen nur Chats, die noch nicht verknüpft sind. Löse zuerst die Verknüpfung des anderen Chats.
 
-Willst du in einem Game-Chat starten, öffne dort **Chat Settings → Connected Chats**, klick auf **Link to Conversation** (mit einer Conversation verknüpfen) und wähle die Conversation aus. Ein Roleplay-Chat hat keine Schaltfläche zum Verknüpfen. Er zeigt eine Verknüpfung an, sobald es eine gibt, also leg sie auf der Conversation-Seite an.
+Willst du stattdessen im Roleplay- oder Game-Chat starten, öffne dort **Chat Settings → Connected Chats**, klick auf **Link to Conversation** (mit einer Conversation verknüpfen) und wähle die Conversation aus.
 
 ### Eine Verknüpfung lösen
 
