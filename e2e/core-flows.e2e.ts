@@ -20843,12 +20843,20 @@ test("Professor Mari's window and page share Home's background", async ({ page }
   const omnibar = page.locator('[data-component="GlobalOmnibar"]');
   const mariPage = omnibar.locator('[data-component="GlobalOmnibar.Mari"]');
 
-  for (const theme of ["dark", "light"] as const) {
+  for (const theme of ["dark", "light", "custom"] as const) {
+    // A light theme can give editors a different color while leaving Home's backing at its default.
+    if (theme === "custom") {
+      await page.addStyleTag({
+        content:
+          ":root { --marinara-editor-bg: #f0ad4e !important; --marinara-app-background-color: initial !important; }",
+      });
+    }
+    const mode = theme === "custom" ? "light" : theme;
     await page.evaluate(async (next) => {
       const module = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
       module.useUIStore.getState().setTheme(next);
-    }, theme);
-    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    }, mode);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
     const homeBounds = (await homePage.boundingBox())!;
     // Read Home once the theme change has finished painting: two samples in a row agree.
     let homeColor: number[] = [];
@@ -20863,6 +20871,10 @@ test("Professor Mari's window and page share Home's background", async ({ page }
 
     await page.getByRole("tab", { name: "Professor", exact: true }).click();
     await expect(mariPage).toBeVisible();
+    const sidebar = await mariPage.evaluate((element) =>
+      getComputedStyle(element).getPropertyValue("--sidebar").trim(),
+    );
+    await expect(mariPage).toHaveCSS("--mari-group-bg", sidebar);
     const mariBounds = (await mariPage.boundingBox())!;
     await expect
       .poll(async () => maxChannelGap(homeColor, await pixelAt(mariBounds.x + 4, mariBounds.y + mariBounds.height / 2)))

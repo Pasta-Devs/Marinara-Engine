@@ -174,6 +174,21 @@ test("Character Schedule Manager keeps cropped portraits in their slots", async 
 
     await manager.getByRole("button", { name: `Select ${cropped}`, exact: true }).click();
     await expect(manager.getByText("1 selected", { exact: true })).toBeVisible();
+    const remove = manager.getByRole("button", { name: "Remove schedules", exact: true });
+    for (const theme of ["dark", "light"] as const) {
+      await page.evaluate(async (mode) => {
+        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+        useUIStore.getState().setTheme(mode);
+        useUIStore.getState().setAppAccentColor("#14b8a6");
+      }, theme);
+      await expect(remove).toHaveCSS("color", "rgb(20, 184, 166)");
+      await expect(remove.locator("svg")).toHaveCSS("stroke", "rgb(20, 184, 166)");
+    }
+    await remove.click();
+    const confirmation = page.getByRole("dialog", { name: "Remove schedules", exact: true });
+    await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(confirmation).toBeHidden();
+    await expect(croppedRow.getByRole("checkbox", { name: "Renew weekly", exact: true })).toBeVisible();
     await manager.getByRole("button", { name: `Select ${zoomed}`, exact: true }).click();
     await expect(manager.getByText("2 selected", { exact: true })).toBeVisible();
 

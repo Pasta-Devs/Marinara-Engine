@@ -5,8 +5,8 @@
   "version": "2.5.4",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f0f13",
-  "theme_color": "#0f0f13",
+  "background_color": "#121114",
+  "theme_color": "#121114",
   "icons": [
     {
       "src": "/favicon.png",

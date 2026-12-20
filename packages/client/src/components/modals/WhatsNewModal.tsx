@@ -218,6 +218,16 @@ const RELEASE_ANNOUNCEMENTS: Record<string, ReleaseAnnouncement> = {
         ],
       },
       {
+        id: "connections-sidebar",
+        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.connectionsSidebar",
+        media: [
+          {
+            url: "/releases/2.5.4/connections-sidebar.jpg",
+            altKey: "ui.modals.whatsnewmodal.release254.media.connectionsSidebarImage",
+          },
+        ],
+      },
+      {
         id: "connections",
         copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.connections",
         media: [
@@ -251,6 +261,16 @@ const RELEASE_ANNOUNCEMENTS: Record<string, ReleaseAnnouncement> = {
       {
         id: "fixes",
         copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.fixes",
+      },
+      {
+        id: "mari-presets",
+        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.mariPresets",
+        media: [
+          {
+            url: "/releases/2.5.4/mari-presets.jpg",
+            altKey: "ui.modals.whatsnewmodal.release254.media.mariPresetsImage",
+          },
+        ],
       },
       {
         id: "your-draft",
