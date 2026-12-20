@@ -733,7 +733,7 @@ A few details:
 
 Outside a fight the same rule runs for the Game Master's sheet commands, the **Rest** button, items used and items that hurt on touch. Hurting somebody at 0 raises dying, and so does each harm a condition deals as days pass: three days that each hurt them raise it three times, whether they pass together or one at a time, and the harm that brings them to 0 starts the dying. Healing them ends it and raises wounded if they were still dying, and a dead character is not healed or rested back by a plain command. Within one Game Master reply a fall counts once, however it is written: dying rises by the larger of the number the Game Master wrote by hand and the rule's own, never the sum. A player's own edits on the sheet do not trigger the rule, though a sheet at its limit still reads dead. Health kept on a track and not in a pool is not settled outside a fight, as with the saves kind.
 
-`rescue` and `sparesWounded` work there too. Harms settle in the order they are written, so a later one finds the pool empty. While a character is dying, the Game Master's sheet summary gives the counter with its limit and the number their next recovery check must meet: "Dying 2 of 4 (recovery DC 12)".
+`rescue` and `sparesWounded` work there too. Harms settle in the order they are written, so a later one finds the pool empty. While a character is dying, the Game Master's sheet summary gives the counter with its limit and the number their next recovery check must meet: "Dying 2 of 4 (recovery DC 12)". A character who is past saving for another reason, such as a level that `defeats`, gets no such number.
 
 What stays with the Game Master:
 

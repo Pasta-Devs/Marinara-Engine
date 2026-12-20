@@ -25,6 +25,7 @@ const store = makeTempStore("touch-harms");
 
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB } = await import("../../../packages/server/src/db/connection.js");
+const { gameStateSnapshots } = await import("../../../packages/server/src/db/schema/game-state.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
 const { createGameRulesetsStorage } =
@@ -168,6 +169,37 @@ try {
       ),
       JSON.stringify(journal?.entries),
     );
+    // Where what it dealt cannot be saved, it is not told either, and they keep what they took up.
+    {
+      await chats.patchMetadata(chat.id, { gameInventory: [], gameJournal: null });
+      const update = db.update.bind(db);
+      let failed = 0;
+      (db as any).update = (table: unknown) => {
+        if (table !== gameStateSnapshots) return update(table as never);
+        failed += 1;
+        throw new Error("The sheet could not be saved");
+      };
+      try {
+        const kept = await ops([
+          { op: "add", name: "Talisman of Pure Good", item: "kit/talisman", count: 1, holder: "Knight" },
+        ]);
+        assert.equal(kept.statusCode, 200, kept.body);
+        assert.equal(kept.json().inventory.length, 1);
+      } finally {
+        (db as any).update = update;
+      }
+      assert.equal(failed, 1);
+      assert.equal(hp("Lawful Evil", await liveOf("knight")), knightHp);
+      const after = (await chats.getById(chat.id))!.metadata as Record<string, any>;
+      const told = (typeof after === "string" ? JSON.parse(after) : after).gameJournal;
+      assert.ok(
+        !(told?.entries ?? []).some((entry: { title: string }) => / harms Knight$/.test(entry.title)),
+        JSON.stringify(told?.entries),
+      );
+      await chats.patchMetadata(chat.id, {
+        gameInventory: (typeof meta === "string" ? JSON.parse(meta) : meta).gameInventory,
+      });
+    }
     // Given on to the saint: nothing.
     const stacks = (typeof meta === "string" ? JSON.parse(meta) : meta).gameInventory as Array<{ id: string }>;
     const given = await ops([{ op: "give", id: stacks[0]!.id, to: "Saint" }]);

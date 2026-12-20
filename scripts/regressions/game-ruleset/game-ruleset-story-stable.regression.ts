@@ -1295,6 +1295,10 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
           "Dying 2 of 3 (recovery DC 12), Wounded 1, Doomed 1",
         );
         assert.equal(tracksOf({ dying: 4 }), "Dying 4 of 4", "the dead make no check");
+        const worn = rulesOf((doc) => {
+          doc.combat.levels = [...(doc.combat.levels ?? []), { track: "owing", at: 6, defeats: true }];
+        });
+        assert.match(tracksOf({ dying: 2, owing: 6 }, worn)!, /^Dying 2 of 4(?! \()/, "nor do those past saving");
         assert.equal(tracksOf({ stable: true, wounded: 1 }), "Wounded 1");
         assert.equal(tracksOf({ stable: true }), undefined);
         const shown = rulesOf((doc) => {

@@ -210,10 +210,10 @@ export function renderRulesetSheetBlock(
             `${track.label} ${resolved.value}/${resolved.max}${level ? ` ${safeValue(level)}` : ""}${penalty}${over}`,
           ];
         }
-        // Dying kept as a value says how far it may go and what a recovery check is against: the dead make none.
+        // Dying kept as a value says how far it may go and what a recovery check is against: the dead, and those past saving, make none.
         if (dying && track.id === dyingTrack && dying.value > 0)
           return [
-            `${track.label} ${dying.value} of ${dying.limit}${dying.dead ? "" : ` (recovery DC ${dying.recoveryDc})`}`,
+            `${track.label} ${dying.value} of ${dying.limit}${dying.dead || dying.lost ? "" : ` (recovery DC ${dying.recoveryDc})`}`,
           ];
         // The maximum is the character's own, which is what the resolved track already holds.
         const fallback = resolved.start ?? Math.min(Math.max(track.default ?? track.min, track.min), resolved.max);

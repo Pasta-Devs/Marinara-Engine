@@ -411,9 +411,9 @@ export async function applyGameInventoryChangeHeld<T>(
   if (outcome.stacks === before && outcome.journal.length === 0 && !outcome.events?.length && !outcome.metadata) {
     return { stacks: before, value: outcome.value };
   }
-  // What an item deals whoever it comes into the hands of (1.701), said in the same write and taken
-  // off their sheet once it is saved. A room must only acknowledge an accepted
-  // offer if the transfer and its effect on the recipient both succeeded.
+  // What an item deals whoever it comes into the hands of (1.701), taken off their sheet and then said with
+  // the change: where it cannot be taken off, it is not said either. A room must only acknowledge an
+  // accepted offer if the transfer and its effect on the recipient both succeeded.
   let touched: Awaited<ReturnType<typeof harmWhoTouched>> = null;
   if (outcome.stacks !== before) {
     try {
@@ -430,6 +430,15 @@ export async function applyGameInventoryChangeHeld<T>(
     } catch (error) {
       if (changed.gift) throw error;
       logger.warn(error, "[game/inventory] Could not work out what an item dealt whoever took it in chat %s", chatId);
+    }
+  }
+  if (touched) {
+    try {
+      await touched.write();
+    } catch (error) {
+      if (changed.gift) throw error;
+      logger.warn(error, "[game/inventory] Could not take what an item dealt off a sheet in chat %s", chatId);
+      touched = null;
     }
   }
   if (touched) outcome = { ...outcome, events: [...(outcome.events ?? []), ...touched.events] };
@@ -451,14 +460,6 @@ export async function applyGameInventoryChangeHeld<T>(
     },
     { metadataQueueHeld: true },
   );
-  if (touched) {
-    try {
-      await touched.write();
-    } catch (error) {
-      if (changed.gift) throw error;
-      logger.warn(error, "[game/inventory] Could not take what an item dealt off a sheet in chat %s", chatId);
-    }
-  }
   // What only a worn item kept on (1.664) comes off with the change that took the item off. Never at
   // the cost of the change itself.
   if (outcome.stacks !== before) {
