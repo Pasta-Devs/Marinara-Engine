@@ -165,13 +165,13 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 ## 角色离线时获得回复
 
-角色处于 **Offline** 时，你的消息得不到回复。消息下方有一行字，写着谁离线、在做什么，以及按日程它什么时候回来，例如“Mira is offline · sleeping · back around 7:00 AM”。这一行会一直留到有回复为止，重新加载聊天后也在。
+角色处于 **Offline** 时，你的消息得不到回复。消息下方有一张卡片，写着谁离线、在做什么，以及按日程它什么时候回来，例如“Mira is offline”，下面是“sleeping · back around 7:00 AM”。这张卡片会一直留到有回复为止，重新加载聊天后也在。
 
 点击 **Get reply now**，角色就会照样回复。它会像看了一眼手机那样回复。
 
-开启自主消息时，这一行会多出“they'll reply when they're back”：角色按日程回来后会自己回复。关闭自主消息时，除非你点击 **Get reply now**，或在它回来后再发一条消息，否则没有人会回复。
+开启自主消息时，这张卡片会多出“they'll reply when they're back”：角色按日程回来后会自己回复。关闭自主消息时，除非你点击 **Get reply now**，或在它回来后再发一条消息，否则没有人会回复。
 
-角色处于 **Busy** 或 **Away** 时，同一行会写明它回来后会回应，**Get reply now** 则会结束等待。在 **Trigger Response** 选择器里选一个角色，效果相同：它会立刻回复，即使它处于 **Offline**。
+角色处于 **Busy** 或 **Away** 时，同一张卡片会写明它回来后会回应，**Get reply now** 则会结束等待。在 **Trigger Response** 选择器里选一个角色，效果相同：它会立刻回复，即使它处于 **Offline**。
 
 正在进行的场景里的角色，即使用 **Get reply now** 也无法回复。
 
