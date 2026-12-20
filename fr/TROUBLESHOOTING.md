@@ -119,7 +119,13 @@ Marinara bloque les retours en arrière évidents. Le lanceur saute une mise à 
 
 Si tu as fait une mise à jour, puis es revenu à une ancienne version, restaure la sauvegarde que tu as faite avant la mise à jour. Voir [Revenir à une ancienne version](UPGRADING.md#downgrading-to-an-older-version). Les détails techniques suivent.
 
-Tes données sont désormais au format de stockage 11. Les formats 8, 9 et 10 ajoutent les réglages des avatars 3D (MMD, puis GLB et FBX) et les liens de compte des connexions. Le format 11 enregistre les personas sous forme de fiches de personnage. Les anciennes builds ne peuvent pas lire ces données sans risque. Le format 11 conserve les fichiers d'origine des personas sous forme de copies `.pre-v11` dans `storage/tables/personas/`. Si tes données ont atteint le format 8 ou un format plus récent, restaure une sauvegarde complète faite avant cette mise à niveau pour utiliser une ancienne build. La commande ci-dessous ne convertit que les anciennes organisations des fichiers de chat. Ne change pas le numéro de format à la main. Voir [Revenir à une ancienne version](UPGRADING.md#downgrading-to-an-older-version).
+La version 2.5.4 utilise le format de stockage 13. Les anciennes builds ne peuvent pas lire ces données sans risque. Pour revenir à la version 2.5.3, restaure une sauvegarde complète faite avant la mise à niveau.
+
+Les formats 8, 9 et 10 ont ajouté les avatars MMD, les liens entre connexions et comptes, et les avatars GLB/FBX. Depuis le format 11, les personas sont enregistrés sous forme de fiches de personnage. Le format 12 les a déplacés dans la table des personnages. Le format 13 a déplacé les entrées de **Chat Summary** des métadonnées du chat vers une table distincte.
+
+Le format 12 conserve les anciens fichiers des personas dans `storage/tables/personas.pre-v12/`, y compris les éventuelles copies `.pre-v11`.
+
+À partir du format 8, il te faut une sauvegarde complète antérieure à la mise à niveau pour revenir à une ancienne build. La commande ci-dessous ne convertit que les anciennes organisations des fichiers de chat. Ne change pas le numéro de format à la main. Voir [Revenir à une ancienne version](UPGRADING.md#downgrading-to-an-older-version).
 
 Pour des données antérieures au format 8, convertis l'organisation des fichiers de chat :
 

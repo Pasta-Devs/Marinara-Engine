@@ -119,7 +119,13 @@ Marinara bloqueia os downgrades evidentes. O inicializador pula uma atualizaçã
 
 Se você atualizou e depois voltou para uma versão anterior, restaure o backup que fez antes da atualização. Veja [Como voltar para uma versão anterior](UPGRADING.md#downgrading-to-an-older-version). Os detalhes técnicos vêm a seguir.
 
-Os seus dados estão agora no formato de armazenamento 11. Os formatos 8, 9 e 10 acrescentam configurações de avatares 3D (MMD, depois GLB e FBX) e vínculos entre conexões e contas. O formato 11 armazena personas como cards de personagem. As versões antigas não conseguem ler esses formatos com segurança. O formato 11 conserva os arquivos originais das personas como cópias `.pre-v11` em `storage/tables/personas/`. Se os seus dados chegaram ao formato 8 ou mais novo, restaure um backup completo feito antes dessa atualização para usar uma versão antiga. O comando abaixo só converte estruturas antigas de arquivos de chat. Não mude o número do formato manualmente. Veja [Como voltar para uma versão anterior](UPGRADING.md#downgrading-to-an-older-version).
+A versão 2.5.4 usa o formato de armazenamento 13. As versões antigas não conseguem ler os dados nesse formato com segurança. Para voltar à versão 2.5.3, restaure um backup completo feito antes da atualização.
+
+Os formatos 8, 9 e 10 acrescentaram os avatares MMD, os vínculos entre conexões e contas e os avatares GLB/FBX. A partir do formato 11, as personas passaram a ser salvas como cards de personagem. O formato 12 transferiu as personas para a tabela de personagens. O formato 13 transferiu as entradas de **Chat Summary** dos metadados do chat para uma tabela separada.
+
+O formato 12 mantém os arquivos antigos das personas em `storage/tables/personas.pre-v12/`, inclusive as cópias `.pre-v11` que já existiam.
+
+A partir do formato 8, para voltar a uma versão anterior, você precisa de um backup completo feito antes da atualização correspondente. O comando abaixo só converte estruturas antigas de arquivos de chat. Não mude o número do formato manualmente. Veja [Como voltar para uma versão anterior](UPGRADING.md#downgrading-to-an-older-version).
 
 Para dados abaixo do formato 8, converta a estrutura dos arquivos de chat:
 

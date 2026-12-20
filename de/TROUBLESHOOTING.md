@@ -119,7 +119,13 @@ Marinara verhindert offensichtliche Downgrades. Der Launcher überspringt ein Au
 
 Hast du aktualisiert und bist dann zu einer älteren Version zurückgekehrt, stell das Backup wieder her, das du vor dem Update angelegt hast. Siehe [Downgrade auf eine ältere Version](UPGRADING.md#downgrading-to-an-older-version). Die technischen Details folgen.
 
-Deine Daten haben jetzt Speicherformat 11. Die Formate 8, 9 und 10 fügen 3D-Avatar-Einstellungen (MMD, dann GLB und FBX) und die Verknüpfung von Verbindungen mit Konten hinzu. Format 11 speichert Personas als Charakterkarten. Ältere Builds können diese Daten nicht sicher lesen. Format 11 behält die ursprünglichen Persona-Dateien als `.pre-v11`-Kopien in `storage/tables/personas/`. Haben deine Daten Format 8 oder neuer erreicht, stell ein vollständiges Backup von vor diesem Upgrade wieder her, um einen älteren Build zu verwenden. Der folgende Befehl konvertiert nur ältere Chat-Dateilayouts. Ändere die Formatnummer nicht von Hand. Siehe [Downgrade auf eine ältere Version](UPGRADING.md#downgrading-to-an-older-version).
+Version 2.5.4 verwendet Speicherformat 13. Ältere Builds können diese Daten nicht sicher lesen. Um zu Version 2.5.3 zurückzukehren, stell ein vollständiges Backup wieder her, das du vor dem Upgrade erstellt hast.
+
+Die Formate 8, 9 und 10 haben MMD-Avatare, die Verknüpfung von Verbindungen mit Konten und GLB/FBX-Avatare hinzugefügt. Seit Format 11 speichert Marinara Personas als Charakterkarten. Mit Format 12 wurden sie in die Charaktertabelle verschoben. Seit Format 13 stehen die Einträge von **Chat Summary** in einer eigenen Tabelle außerhalb der Chat-Metadaten.
+
+Format 12 bewahrt die alten Persona-Dateien einschließlich vorhandener `.pre-v11`-Kopien in `storage/tables/personas.pre-v12/` auf.
+
+Ab Format 8 brauchst du für einen älteren Build ein vollständiges Backup, das vor dem jeweiligen Upgrade erstellt wurde. Der folgende Befehl konvertiert nur ältere Chat-Dateilayouts. Ändere die Formatnummer nicht von Hand. Siehe [Downgrade auf eine ältere Version](UPGRADING.md#downgrading-to-an-older-version).
 
 Bei Daten unter Format 8 konvertierst du das Chat-Dateilayout so:
 

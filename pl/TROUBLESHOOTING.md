@@ -119,7 +119,13 @@ Marinara blokuje oczywiste obniżenia wersji. Program uruchamiający pomija auto
 
 Jeśli po aktualizacji wrócono do starszej wersji, przywróć kopię zapasową zrobioną przed tą aktualizacją. Zobacz [Powrót do starszej wersji](UPGRADING.md#downgrading-to-an-older-version). Szczegóły techniczne znajdziesz poniżej.
 
-Twoje dane mają teraz format przechowywania 11. Formaty 8, 9 i 10 dodają ustawienia awatarów 3D (najpierw MMD, potem GLB i FBX) oraz powiązania połączeń z kontami. Format 11 zapisuje persony jako karty postaci. Starsze kompilacje nie potrafią bezpiecznie odczytać tych formatów. Format 11 zachowuje oryginalne pliki person jako kopie `.pre-v11` w katalogu `storage/tables/personas/`. Jeśli twoje dane osiągnęły format 8 lub nowszy, a chcesz użyć starszej kompilacji, przywróć pełną kopię zapasową zrobioną przed tą aktualizacją. Poniższe polecenie przekształca tylko starsze układy plików czatu. Nie zmieniaj ręcznie numeru formatu. Zobacz [Powrót do starszej wersji](UPGRADING.md#downgrading-to-an-older-version).
+Wersja 2.5.4 używa formatu przechowywania 13. Starsze kompilacje nie potrafią bezpiecznie odczytać danych w tym formacie. Aby wrócić do wersji 2.5.3, przywróć pełną kopię zapasową wykonaną przed aktualizacją.
+
+Formaty 8, 9 i 10 dodały awatary MMD, powiązania połączeń z kontami oraz awatary GLB/FBX. Od formatu 11 persony są zapisywane jako karty postaci. W formacie 12 trafiły do tabeli postaci, a w formacie 13 wpisy **Chat Summary** (podsumowania czatu) przeniesiono z metadanych czatu do osobnej tabeli.
+
+W formacie 12 stare pliki person wraz z istniejącymi kopiami `.pre-v11` pozostają w katalogu `storage/tables/personas.pre-v12/`.
+
+Od formatu 8 powrót do starszej kompilacji wymaga pełnej kopii zapasowej sprzed aktualizacji. Poniższe polecenie przekształca tylko starsze układy plików czatu. Nie zmieniaj ręcznie numeru formatu. Zobacz [Powrót do starszej wersji](UPGRADING.md#downgrading-to-an-older-version).
 
 W przypadku danych w formacie niższym niż 8 przekształć układ plików czatu:
 
