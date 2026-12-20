@@ -1,0 +1,92 @@
+import { expect, test } from "@playwright/test";
+import { chooseOption } from "./select-field.js";
+import { APP_VERSION, mockLoopbackAccess, seedUIState } from "./ui-state-fixture.js";
+
+test.use({ serviceWorkers: "block" });
+
+test.beforeEach(async ({ page }) => {
+  await mockLoopbackAccess(page);
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: true,
+    rightPanel: "settings",
+    settingsTab: "generations",
+  });
+  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+  await page.route("**/api/capability-packages/installed", (route) => route.fulfill({ json: [] }));
+  await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), APP_VERSION);
+  await page.goto("/");
+});
+
+test("Image settings are split into topics and a style profile edits in tabs", async ({ page }, info) => {
+  const pane = page.locator(".mari-settings-panel-chrome");
+  const topics = pane.getByRole("navigation", { name: "Settings topics", exact: true }).getByRole("button");
+  await expect(topics).toHaveText([
+    "Overall Generations",
+    "Style Profiles",
+    "Canvases",
+    "Video Generation",
+    "Prompt Overrides",
+  ]);
+  await page.screenshot({ path: info.outputPath("topics.png"), animations: "disabled" });
+
+  await pane.locator("#settings-topic-style-profiles").click();
+  const profile = pane.getByRole("combobox", { name: "Style profile", exact: true });
+  await expect(profile).toBeVisible();
+  await expect(pane.getByRole("searchbox", { name: "Search profiles" })).toBeHidden();
+  await chooseOption(page, profile, "Anime");
+  // Choosing a profile to edit leaves the default alone; the button moves it.
+  await pane.getByRole("button", { name: "Use as default", exact: true }).click();
+  await expect(pane.getByRole("button", { name: "Default style", exact: true })).toBeDisabled();
+
+  // One box: each side keeps its own text.
+  const pair = pane.getByRole("tablist", { name: "Tags for every image", exact: true });
+  await pane.getByRole("textbox", { name: "Tags for every image: Positive", exact: true }).fill("bright colors");
+  await pair.getByRole("tab", { name: /^Negative/u }).click();
+  const negative = pane.getByRole("textbox", { name: "Tags for every image: Negative", exact: true });
+  await expect(negative).not.toHaveValue("bright colors");
+  await negative.fill("lens flare");
+  await page.screenshot({ path: info.outputPath("general.png"), animations: "disabled" });
+
+  await pane.getByRole("tab", { name: "Per-image tags", exact: true }).click();
+  await pane.getByRole("textbox", { name: "Sprite", exact: true }).fill("plain backdrop");
+  await page.screenshot({ path: info.outputPath("per-image.png"), animations: "disabled" });
+
+  await pane.getByRole("tab", { name: "Preview prompt", exact: true }).click();
+  await chooseOption(page, pane.getByRole("combobox", { name: "Image kind", exact: true }), "Sprite");
+  await expect(pane.getByRole("textbox", { name: "Final positive prompt" })).toHaveValue(/bright colors/u);
+  await expect(pane.getByRole("textbox", { name: "Final positive prompt" })).toHaveValue(/plain backdrop/u);
+  await expect(pane.getByRole("textbox", { name: "Final negative prompt" })).toHaveValue(/lens flare/u);
+  await page.screenshot({ path: info.outputPath("preview.png"), animations: "disabled" });
+
+  const search = pane.getByRole("searchbox", { name: "Search all settings", exact: true });
+  await search.fill("Style profiles");
+  await pane.locator("#settings-search-results button", { hasText: "Tune reusable image prompt" }).click();
+  await expect(pane.getByRole("tab", { name: "Preview prompt", exact: true })).toBeFocused();
+});
+
+test("A wide Settings window lists the profiles beside the editor", async ({ page, isMobile }, info) => {
+  test.skip(isMobile, "Settings floats on desktop.");
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.getByRole("button", { name: "Float Settings", exact: true }).click();
+  const pane = page.locator('[data-component="SettingsFloat"] .mari-settings-panel-chrome');
+  await pane.locator("#settings-topic-style-profiles").click();
+  const list = pane.getByRole("navigation", { name: "Style profiles", exact: true });
+  await expect(list).toBeVisible();
+  await expect(pane.getByRole("combobox", { name: "Style profile", exact: true })).toBeHidden();
+  const name = pane.getByRole("textbox", { name: "Name", exact: true });
+  const [listBox, nameBox] = [await list.boundingBox(), await name.boundingBox()];
+  expect(nameBox!.x).toBeGreaterThan(listBox!.x + listBox!.width);
+
+  await list.getByRole("searchbox", { name: "Search profiles" }).fill("cine");
+  await expect(list.locator("button[aria-current], button[title]").filter({ visible: true })).toHaveCount(2);
+  await list.getByRole("button", { name: "Cinematic", exact: true }).click();
+  await expect(name).toHaveValue("Cinematic");
+  await pane.getByRole("button", { name: "Clone", exact: true }).click();
+  await expect(name).toHaveValue("Cinematic Custom");
+  await expect(list.getByRole("button", { name: /^Cinematic Custom/u })).toHaveAttribute("aria-current", "true");
+  await page.screenshot({ path: info.outputPath("wide.png"), animations: "disabled" });
+  await pane.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(list.getByRole("button", { name: /^Cinematic Custom/u })).toHaveCount(0);
+});

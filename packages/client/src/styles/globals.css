@@ -3396,7 +3396,11 @@ html[data-marinara-accent-animation] *::after {
   --mari-settings-content-width: 41rem;
 }
 
-.mari-settings-panel-chrome[data-settings-layout="medium"][data-settings-view="all"] {
+/* Style Profiles puts its list beside the editor, so it gets the same room as All settings. */
+.mari-settings-panel-chrome[data-settings-layout="medium"]:is(
+    [data-settings-view="all"],
+    [data-settings-topic="style-profiles"]
+  ) {
   --mari-settings-content-width: var(--mari-settings-navigation-width);
 }
 

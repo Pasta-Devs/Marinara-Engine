@@ -1293,6 +1293,7 @@ export function SettingsPanel() {
       ref={settingsRootRef}
       data-settings-layout={settingsLayout}
       data-settings-view={showAll ? "all" : "topic"}
+      data-settings-topic={focusedSection?.id}
       className="mari-settings-panel-chrome flex h-full flex-col overflow-hidden"
     >
       <div className="mari-editor-header mari-settings-search-header">

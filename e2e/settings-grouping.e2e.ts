@@ -31,6 +31,7 @@ test("Moved settings retain their controls and old section destinations", async 
   expect(SETTINGS_SECTION_BY_ID.get("game-playback")?.id).toBe("game-presentation");
   expect(SETTINGS_SECTION_BY_ID.get("profile-marinara")?.id).toBe("backup-export");
   expect(SETTINGS_SECTION_BY_ID.get("conversation-theme")?.id).toBe("chat-display");
+  expect(SETTINGS_SECTION_BY_ID.get("image-generation")?.id).toBe("style-profiles");
   await page.goto("/");
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("tab", { name: "General", exact: true }).click();
@@ -94,7 +95,7 @@ test("Images and video remain configurable without Illustrator and prompt lists 
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("tab", { name: "Images & Video", exact: true }).click();
   await pane.getByRole("button", { name: "All settings", exact: true }).click();
-  for (const id of ["overall-generations", "image-generation", "video-generation", "prompt-overrides"])
+  for (const id of ["overall-generations", "style-profiles", "image-canvases", "video-generation", "prompt-overrides"])
     await expect(pane.locator(`#settings-section-${id}`)).toBeVisible();
   await expect(pane.locator("#settings-control-image-background-size input").first()).toBeEnabled();
   const overrides = pane.locator("section#settings-section-prompt-overrides[data-settings-section]");
