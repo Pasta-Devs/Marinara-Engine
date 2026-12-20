@@ -26,11 +26,11 @@ const IMAGE_STYLE_SUBJECT_KINDS: Array<{ kind: ImagePromptKind; labelKey: string
   { kind: "illustration", labelKey: "ui.panels.imagestyleprofileseditor.kinds.illustration" },
   { kind: "sprite", labelKey: "ui.panels.imagestyleprofileseditor.kinds.sprite" },
 ];
-const IMAGE_PROMPT_MODE_OPTIONS: Array<{ value: ImagePromptMode; label: string }> = [
-  { value: "hybrid", label: "Hybrid" },
-  { value: "danbooru", label: "Danbooru tags" },
-  { value: "tagged", label: "Tags" },
-  { value: "natural", label: "Natural language" },
+const IMAGE_PROMPT_MODE_OPTIONS: Array<{ value: ImagePromptMode; labelKey: string }> = [
+  { value: "hybrid", labelKey: "ui.panels.imagestyleprofileseditor.grammar.hybrid" },
+  { value: "danbooru", labelKey: "ui.panels.imagestyleprofileseditor.grammar.danbooru" },
+  { value: "tagged", labelKey: "ui.panels.imagestyleprofileseditor.grammar.tagged" },
+  { value: "natural", labelKey: "ui.panels.imagestyleprofileseditor.grammar.natural" },
 ];
 
 const LABEL_CLASS = "mb-1 block text-[0.6875rem] font-medium text-[var(--muted-foreground)]";
@@ -357,7 +357,10 @@ export function ImageStyleProfilesEditor({
                       value={selected.promptMode}
                       options={[
                         { value: "off", label: localizeUi("ui.panels.imagestyleprofileseditor.promptGrammarOff") },
-                        ...IMAGE_PROMPT_MODE_OPTIONS,
+                        ...IMAGE_PROMPT_MODE_OPTIONS.map(({ value, labelKey }) => ({
+                          value,
+                          label: localizeUi(labelKey),
+                        })),
                       ]}
                       onChange={(promptMode) => updateSelected({ promptMode })}
                       label={localizeUi("ui.panels.imagestyleprofileseditor.promptGrammar")}
