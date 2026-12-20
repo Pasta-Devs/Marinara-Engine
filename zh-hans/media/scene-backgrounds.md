@@ -26,7 +26,7 @@ Scene background generation is available in Roleplay and Game modes.
 4. 状态消息显示：“AI background generation is running. The new background will be applied when it finishes.”
 5. 生成完成后，新图会立刻应用到当前场景，并显示“Background generated.”确认。
 
-背景是根据当前场景生成的。在游戏里，这包括题材、设定、地点、天气和时间。生成的背景使用 **Backgrounds** 画布尺寸，默认为 1280 × 720 像素。这个尺寸可以在 **Settings**(设置) → **Generations**(生成) → **Image Generation**(图像生成) 下修改。
+背景是根据当前场景生成的。在游戏里，这包括题材、设定、地点、天气和时间。生成的背景使用 **Backgrounds** 画布尺寸，默认为 1280 × 720 像素。这个尺寸可以在 **Settings**(设置) → **Images & Video**(图像与视频) → **Canvases**(画布) 下修改。
 
 如果没有成功：如果 Marinara 找不到可用的图像模型，这一步会失败，并给出这条消息：
 
@@ -84,7 +84,7 @@ Choose an image generation connection for the Illustrator agent, or mark one as 
 
 选中的版本会保存下来并显示在聊天里，重新加载后也会保留。重新生成或编辑旧版本时，新结果会加入同一组图片，后面的版本也会保留。分支聊天会单独保存自己的版本选择。
 
-开启 **Automatically save generated images to character galleries**(自动将生成的图片保存到角色图库) 后，重新生成和编辑得到的图片会沿用原图保存到的角色和用户角色图库。这些图库同样会把版本归成一组。每个图库各自保存自己选中的版本，所以在图库里浏览不会改变聊天里选中的图片。图库条目共用已保存的图片文件，不会额外复制。打开图库时，如果较早的聊天图片组的原始图库条目仍然链接到来源聊天，缺失的版本也会恢复。从已经归组的图库里删除的版本会保持删除状态。
+开启 **Save generated images to character galleries**(将生成的图片保存到角色图库) 后，重新生成和编辑得到的图片会沿用原图保存到的角色和用户角色图库。这些图库同样会把版本归成一组。每个图库各自保存自己选中的版本，所以在图库里浏览不会改变聊天里选中的图片。图库条目共用已保存的图片文件，不会额外复制。打开图库时，如果较早的聊天图片组的原始图库条目仍然链接到来源聊天，缺失的版本也会恢复。从已经归组的图库里删除的版本会保持删除状态。
 
 在聊天的 Gallery 里，点击卡片上的 **Delete gallery image**，或查看器里的删除按钮，选择要删除的内容：
 
@@ -98,7 +98,7 @@ Choose an image generation connection for the Illustrator agent, or mark one as 
 
 Marinara 把背景请求发给图像服务之前，可以先检查并修改提示词。
 
-1. 打开 **Settings** → **Generations** → **Overall Generations**(总体生成)。
+1. 打开 **Settings** → **Images & Video** → **Overall Generations**(通用生成设置)。
 2. 开启 **Expose media prompts before sending**(发送前显示媒体提示词)。
 
 开启之后，每次请求发出前都会弹出 **Review Image Prompt**(检查图像提示词) 窗口，它的说明文字是：“Edit the prompt below before Marinara sends the image request to your provider.”

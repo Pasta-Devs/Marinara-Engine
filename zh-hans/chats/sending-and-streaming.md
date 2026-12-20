@@ -48,7 +48,7 @@ Marinara 接受图片、PDF 文件和纯文本文件（`.txt`、`.md`、`.markdo
 1. 在 **What it shows**(画面内容) 中描述图片。描述会原样发给图像模型，同时带上聊天的风格方案和绘画风格。
 2. 可选：在 **Who's in it**(画面人物) 下勾选画面中的角色。想画自己的用户角色就勾选 **Me**(我)。这些人的外观会加入描述。
 3. 可选：开启 **Write the prompt for me**(帮我写提示词)。聊天的 Prompt Model 会根据描述和选中人物的外观编写图像提示词，不再原样发送你写的文字。它只读取描述和外观，不读取聊天。该开关的状态会在所有聊天中保留。如果聊天没有 Prompt Model 或模型失败，表单会说明原因，并且不会生成图片。
-4. 选择 **Shape**(形状)：**Square**(方形)、**Wide**(横向) 或 **Tall**(竖向)。各形状分别使用 **Image Generation** 设置里的 **Portraits**、**Backgrounds** 和 **Illustrations** 尺寸，并维持选定的形状。
+4. 选择 **Shape**(形状)：**Square**(方形)、**Wide**(横向) 或 **Tall**(竖向)。各形状分别使用 **Settings → Images & Video → Canvases**(设置 → 图像与视频 → 画布) 里的 **Portraits**、**Backgrounds** 和 **Illustrations** 尺寸，并维持选定的形状。
 5. 选择 **Generate**(生成)。生成可能要花一分钟。在设置里开启 **Expose media prompts before sending**(发送前显示媒体提示词) 后，会先显示提示词，供你查看和编辑。
 6. 在 **How it's sent**(发送方式) 中选择模型会如何看待这张图。选择 **Sent in the chat**(在聊天中发送)，模型会知道你在聊天中发了这张图。选择 **Reference for the narrator**(给叙述者的参考图)，模型会把它当作你提供的参考图，不会视为故事的一部分。每次打开表单，Conversation 都默认选择 **Sent in the chat**，Roleplay 则默认选择 **Reference for the narrator**。模型通过你填写的描述了解这张图。
 7. 选择 **Attach**。图片会像文件附件一样以小标签显示在输入框上方，并随下一条消息发出。

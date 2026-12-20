@@ -8,7 +8,7 @@
 
 연결은 Conversation 하나를 Roleplay 또는 Game 채팅 하나와 이어 줍니다. 각 채팅은 한 번에 연결을 하나만 가질 수 있습니다.
 
-- Conversation은 연결된 이야기 채팅의 최근 메시지를 매 턴 자동으로 읽습니다. World State 트래커의 현재 장면(장소, 시간, 날짜, 날씨)도 함께 읽습니다.
+- Conversation은 연결된 이야기 채팅의 최근 메시지를 매 턴 자동으로 읽습니다. World State 트래커의 현재 장면(장소, 시간, 날짜, 날씨)도 함께 읽습니다. Roleplay의 경우 [이야기 세부 정보](#이야기-세부-정보)를 켜면 캐릭터 정보도 공유합니다. 끄면 장면과 캐릭터 정보가 모두 공유되지 않습니다.
 - 반대 방향으로는 캐릭터가 명령어로 정보를 전달합니다. 명령어는 아래에서 설명합니다. 연결이 Roleplay 이야기의 일부일 때는 새로 주고받은 문자도 그 이야기에 들어갑니다. 그렇지 않으면 이야기 채팅은 Conversation을 읽지 않습니다.
 
 ## Conversation을 Roleplay나 Game 채팅에 연결하기
@@ -49,9 +49,11 @@ Game 채팅에서 시작하려면 그 채팅의 **Chat Settings → Connected Ch
 
 <a id="count-the-roleplay-as-time-together"></a>
 
-## Roleplay를 함께 보낸 시간으로 계산하기
+<a id="time-together"></a>
 
-**Roleplay counts as time together**(Roleplay를 함께 보낸 시간으로 계산)는 Roleplay에 연결된 Conversation의 **Connected Chats** 섹션에 있는 토글입니다. Game의 경우에는 이름이 **Game counts as time together**(Game을 함께 보낸 시간으로 계산)입니다. Roleplay가 연 비공개 채팅에도 나타나며, 이 경우 그 Roleplay를 계산합니다. 기본값은 꺼짐이고, 예전에는 **Follow roleplay time**이라는 이름이었습니다.
+## 함께 보낸 시간
+
+**Time together**(함께 보낸 시간)는 Roleplay나 Game에 연결된 Conversation의 **Connected Chats**(연결된 채팅) 섹션에 있는 토글입니다. Roleplay가 연 비공개 채팅에도 표시되며, 이때는 해당 Roleplay에서 함께 보낸 시간을 계산합니다. 기본값은 꺼짐이고, 예전에는 **Follow roleplay time**이라는 이름이었습니다.
 
 켜 두면 연결된 채팅에서 캐릭터와 보낸 시간이 Conversation에서도 그 캐릭터와 보낸 시간으로 계산됩니다.
 
@@ -82,6 +84,24 @@ Roleplay가 연 비공개 채팅([이야기에서 캐릭터에게 문자 보내�
 ## 상대 채팅이 아는 것
 
 연결된 Conversation이나 Roleplay에서 연 비공개 채팅은 답변하기 전마다 Roleplay의 최근 메시지 20개를 읽습니다. 이 메시지는 사건으로 읽힙니다. 내레이터의 텍스트(내레이터가 보낸 문자가 그 안에 들어 있습니다)와, 카드에 해당하는 "Ylli texted Raven privately" 같은 줄입니다. 이야기의 서술은 이런 채팅 모두에 전달됩니다. 문자, 그에 대한 답변, 전달된 내용은 그 채팅의 캐릭터 중 하나가 보내거나 받은 채팅에만 전달됩니다. 그래서 Raven에게 보낸 비공개 문자는 Raven이 없는 그룹 채팅에 나타나지 않습니다. **Peek Prompt**는 답변이 받는 것과 같은 텍스트를 보여 줍니다.
+
+<a id="story-details"></a>
+
+### 이야기 세부 정보
+
+**Story details**(이야기 세부 정보)는 연결된 두 채팅과 Roleplay가 연 비공개 채팅의 **Connected Chats** 섹션에 있는 토글입니다. 기본값은 켜짐입니다. 켜 두면 Conversation에서 항상 다음 정보를 받습니다.
+
+- **장면**: Roleplay의 World State 트래커에 기록된 장소, 시간, 날짜, 날씨입니다.
+- **캐릭터**: Roleplay의 [Character Tracker](../agents/built-in-agents.md#character-tracker)가 마지막으로 저장한 기분과 옷차림, 현재 장면에 등장하는지와 어디에 있는지입니다. 현재 장면에 없는 캐릭터는 이야기에서 마지막으로 등장한 장소와 시간을 알려 줍니다.
+- **생각과 목표**: 일대일 채팅과 캐릭터가 각자 답하는 그룹(**Individual**)에서는 각 캐릭터에게 자신의 생각과 목표만 전달됩니다. **Merged** 그룹에서는 모두의 답변을 한 번에 작성하므로 각자의 생각과 목표가 이름과 함께 전달됩니다. 내가 쓴 메시지를 다시 생성할 때는 프롬프트에 누구의 생각이나 목표도 포함되지 않습니다.
+
+이야기 밖에서 나누는 Conversation에서는 이 정보가 모두 이야기 속 내용이라고 표시됩니다. 캐릭터는 자신이 맡은 인물이 이야기 속에서 무엇을 입고 어떻게 느끼며 무슨 생각을 하는지 압니다.
+
+끄면 나중에 다른 Roleplay에 연결해도 Conversation에 이 정보가 전달되지 않습니다. Roleplay에서 일어난 일은 여전히 전달되고, 다이렉트 메시지에 답하는 동안에는 이야기 속 시간도 전달됩니다.
+
+캐릭터의 트래커 카드에서 **Goal** 또는 **Goals**라는 이름의 사용자 지정 필드에 적힌 내용을 목표로 사용합니다. 장소와 시간에는 World State 트래커가 필요합니다.
+
+Conversation에서는 트래커가 실행되지 않으며 추가 요청도 보내지 않습니다. 트래커 카드에서 숨겼거나 Character Tracker 설정에서 끈 필드는 공유되지 않습니다. Roleplay에서 Character Tracker가 꺼져 있으면 Conversation에는 장면 정보만 전달됩니다. Game과 연결할 때는 이 토글이 없습니다.
 
 ## Cross-Chat Awareness
 

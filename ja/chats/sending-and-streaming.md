@@ -48,7 +48,7 @@ Marinaraが受け付けるのは、画像、PDFファイル、プレーンテキ
 1. **What it shows**に画像の説明を書きます。説明は、チャットのスタイルプロファイルとアートスタイルを添えて、そのまま画像モデルに送られます。
 2. 任意: **Who's in it**で画像に登場させるキャラクターにチェックを入れます。自分のペルソナは**Me**です。選んだ人物の見た目が説明に加わります。
 3. 任意: **Write the prompt for me**をオンにします。チャットのPrompt Modelが説明と選んだ人物の見た目を画像プロンプトにまとめます。入力した文章をそのまま送るときと違い、モデルが読むのはその情報だけで、チャットの内容は読みません。スイッチの状態はすべてのチャットで記憶されます。チャットにPrompt Modelがないか失敗した場合、フォームに理由が表示され、画像は作られません。
-4. **Shape**を選びます。**Square**、**Wide**、**Tall**から選べます。**Image Generation**設定の**Portraits**、**Backgrounds**、**Illustrations**のサイズを使い、選んだ形を保ちます。
+4. **Shape**を選びます。**Square**、**Wide**、**Tall**から選べます。**Settings → Images & Video → Canvases**(設定 → 画像と動画 → キャンバス)の**Portraits**、**Backgrounds**、**Illustrations**のサイズを使い、選んだ形を保ちます。
 5. **Generate**を選びます。画像の生成には1分ほどかかることがあります。Settingsの**Expose media prompts before sending**がオンなら、先にプロンプトを確認し、編集できます。
 6. **How it's sent**(送り方)でモデルに画像をどう読ませるかを選びます。**Sent in the chat**(チャットに送信)では、自分が送った画像としてモデルに伝わります。**Reference for the narrator**(ナレーターへの参照画像)では、物語に含まれない、自分からの参照画像として伝わります。フォームを開くたび、Conversationでは**Sent in the chat**、Roleplayでは**Reference for the narrator**が最初に選択されています。画像についてモデルが読むのは、入力した説明です。
 7. **Attach**を選びます。画像は添付ファイルと同じように入力欄の上にチップとして表示され、次のメッセージと一緒に送られます。

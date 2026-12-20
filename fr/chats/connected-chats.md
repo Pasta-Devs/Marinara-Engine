@@ -8,7 +8,7 @@ La section **Connected Chats** (chats connectés) de **Chat Settings** (réglage
 
 Un lien joint un chat Conversation à un chat Roleplay ou Game. Chaque chat ne peut avoir qu'un seul lien à la fois.
 
-- La Conversation lit automatiquement les messages récents du chat d'histoire lié, à chaque tour, avec sa scène actuelle issue du tracker World State (lieu, heure, date, météo).
+- La Conversation lit automatiquement les messages récents du chat d'histoire lié, à chaque tour, avec sa scène actuelle issue du tracker World State (lieu, heure, date, météo). Pour un Roleplay, [Détails de l'histoire](#détails-de-lhistoire) permet d'inclure aussi les personnages ou de masquer à la fois la scène et les personnages.
 - Les personnages font passer des informations dans l'autre sens avec des commandes, décrites plus bas. Quand le lien fait partie de l'histoire d'un Roleplay, tes nouveaux messages texte rejoignent aussi cette histoire. Sinon, le chat d'histoire ne lit pas la Conversation en retour.
 
 ## Relier une Conversation à un chat Roleplay ou Game
@@ -49,9 +49,11 @@ Certains liens démarrent autrement ou n'offrent pas de choix :
 
 <a id="count-the-roleplay-as-time-together"></a>
 
-## Compter le Roleplay comme du temps passé ensemble
+<a id="time-together"></a>
 
-**Roleplay counts as time together** (le Roleplay compte comme du temps passé ensemble) est un interrupteur de la section **Connected Chats** d'une Conversation liée à un Roleplay. Avec un Game, il s'appelle **Game counts as time together** (le Game compte comme du temps passé ensemble). Un chat privé qu'un Roleplay a ouvert l'affiche aussi, et compte alors ce Roleplay. Il est désactivé par défaut et s'appelait auparavant **Follow roleplay time**.
+## Temps passé ensemble
+
+**Time together** (temps passé ensemble) est un interrupteur de la section **Connected Chats** d'une Conversation liée à un Roleplay ou à un Game. Un chat privé ouvert depuis un Roleplay l'affiche aussi et compte alors le temps passé dans ce Roleplay. L'interrupteur est désactivé par défaut et s'appelait auparavant **Follow roleplay time**.
 
 Quand il est activé, ton temps passé avec les personnages du chat lié compte comme du temps passé avec eux dans la Conversation :
 
@@ -82,6 +84,24 @@ Un chat privé qu'un Roleplay a ouvert (voir [Écrire à un personnage depuis l'
 ## Ce que sait l'autre chat
 
 Une Conversation liée, ou un chat privé ouvert depuis un Roleplay, lit les 20 derniers messages du Roleplay avant chaque réponse. Elle les lit comme des événements : le texte du narrateur, avec les messages texte que le narrateur a envoyés intégrés dedans, et des lignes comme "Ylli texted Raven privately" pour les cartes. La narration de l'histoire parvient à chacun de ces chats. Un message texte, une réponse ou ce qui a été transmis n'arrive que dans un chat où l'un de ses personnages l'a envoyé ou reçu : un message privé à Raven n'apparaît donc jamais dans un chat de groupe où Raven n'est pas. **Peek Prompt** montre le même texte que celui que reçoit la réponse.
+
+<a id="story-details"></a>
+
+### Détails de l'histoire
+
+Tu trouveras l'interrupteur **Story details** (détails de l'histoire) dans la section **Connected Chats** des deux chats liés et de tout chat privé ouvert depuis un Roleplay. Il est activé par défaut. Tant qu'il reste activé, la Conversation dispose des informations suivantes.
+
+- **La scène** comprend le lieu, l'heure, la date et la météo que le tracker World State indique dans le Roleplay.
+- **Les personnages** apparaissent tels que le [Character Tracker](../agents/built-in-agents.md#character-tracker) du Roleplay les a enregistrés la dernière fois. Il indique leur humeur, leur tenue, s'ils sont dans la scène et où ils s'y trouvent. Pour les absents, il précise où et quand ils sont apparus pour la dernière fois dans l'histoire.
+- **Les pensées et les objectifs** restent propres à chaque personnage dans un chat à deux ou un groupe où chacun répond séparément (**Individual**). Chaque personnage ne reçoit que les siens. Dans un groupe en mode **Merged**, une seule réponse est rédigée pour tout le monde. Le prompt contient donc les pensées et les objectifs de chacun, avec son nom. Quand tu régénères l'un de tes propres messages, le prompt ne contient ni les pensées ni les objectifs d'aucun personnage.
+
+Dans une Conversation hors personnage, Marinara précise que toutes ces informations appartiennent à l'histoire. Les personnages savent donc ce que la personne qu'ils incarnent y porte, ressent et pense.
+
+Si tu désactives **Story details**, la Conversation ne reçoit plus ces détails, même si tu la lies plus tard à un autre Roleplay. Elle sait toujours ce qui s'est passé dans le Roleplay. Quand elle répond à un message direct, elle connaît aussi l'heure dans l'histoire.
+
+L'objectif vient d'un champ personnalisé nommé **Goal** ou **Goals** sur la fiche du personnage dans le tracker. Pour le lieu et l'heure, il faut le tracker World State.
+
+Aucun tracker ne tourne dans la Conversation et Marinara n'envoie aucune requête supplémentaire. Les champs que tu masques sur une fiche du tracker ou que tu désactives dans les réglages du Character Tracker restent exclus. Si le Character Tracker est désactivé dans le Roleplay, la Conversation reçoit uniquement la scène. Un lien avec un Game ne propose pas cet interrupteur.
 
 ## Cross-Chat Awareness
 

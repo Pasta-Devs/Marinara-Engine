@@ -4,62 +4,36 @@
 
 ## Settings 패널과 탭 6개
 
-상단 바의 톱니바퀴 아이콘으로 **Settings**를 여세요. 맨 위의 **Search settings**(설정 검색) 입력란에서 이름으로 설정을 찾을 수 있습니다. `delete`, `streaming`, `quotes` 같은 단어를 입력하면 Marinara가 해당 섹션으로 바로 이동합니다. 인터페이스 언어로 된 이름과 영어 이름 모두 검색됩니다.
+상단 바의 톱니바퀴 아이콘으로 **Settings**를 여세요. 위쪽의 **Search all settings**(모든 설정 검색)에 `delete`, `streaming`, `quotes` 같은 단어를 입력하고 검색 결과를 선택하면 해당 주제가 열립니다. 인터페이스 언어와 영어로 설정 이름을 찾을 수 있습니다.
 
-패널에는 탭이 6개 있습니다. 탭마다 자체 섹션이 있습니다.
+패널에는 탭이 6개 있습니다. 탭에서 주제를 고르거나 **All settings**(모든 설정)를 선택해 모든 섹션을 둘러보세요.
 
 ### 하고 싶은 일
 
 | 하고 싶은 일 | 이동할 곳 |
 | --- | --- |
 | 언어 바꾸기 | **Settings → General → App Behavior → Language**(설정 → 일반 → 앱 동작 → 언어) |
-| 글자 크게 하기 | **Settings → Appearance → App → Text & Scale**(설정 → 모양 → 앱 → 텍스트 및 배율) |
-| 테마나 색상 바꾸기 | **Settings → Appearance → App → App Style**(설정 → 모양 → 앱 → 앱 스타일) |
+| 글자 크게 하기 | **Settings → Appearance → Text & Scale**(설정 → 모양 → 텍스트 및 배율) |
+| 테마나 색상 바꾸기 | **Settings → Appearance → App Style**(설정 → 모양 → 앱 스타일) |
 | 알림 소리 정하기 | **Settings → General → Notifications**(설정 → 일반 → 알림) |
-| 삭제 확인 끄기 | **Settings → General → App Behavior** |
 | 퀵 리플라이 추가하기 | **Settings → General → Input & Editing**(설정 → 일반 → 입력 및 편집) |
-| 백업 만들기 | **Settings → Advanced → Backup & Export**(설정 → 고급 → 백업 및 내보내기) |
+| 백업 만들기 | **Settings → Data → Backup & Restore**(설정 → 데이터 → 백업 및 복원) |
 | 내 데이터 삭제하기 | **Settings → Advanced → Danger Zone**(설정 → 고급 → 위험 구역) |
-| Marinara 업데이트하기 | **Settings → Advanced → Updates**(설정 → 고급 → 업데이트) |
+| Marinara 업데이트하기 | **Settings → Advanced → Server & Updates**(설정 → 고급 → 서버 및 업데이트) |
 
 ### 탭별 구성
 
-**General**(이 가이드에서 설명합니다)
+**General**(일반)에는 **App Behavior**(앱 동작), **Search and Professor Mari**(검색 및 Mari 교수님), **Notifications**(알림), **Responses**(응답), **Input & Editing**(입력 및 편집)이 있습니다.
 
-- **App Behavior**(앱 동작)와 **Search and Professor Mari settings**(검색 및 Mari 교수님 설정) 행
-- **Notifications**
-- **Responses**(응답)
-- **Input & Editing**
-- **Text Rules**(텍스트 규칙)
-- **Game Playback**(게임 재생)
+**Appearance**(모양)에는 앱 스타일, 테마, 텍스트, 각 채팅 모드, 배경을 다루는 주제 9개가 있습니다. [모양 설정](../appearance/appearance-settings.md)을 참고하세요.
 
-**Appearance**에는 버튼이 4개 있습니다. [모양 설정](../appearance/appearance-settings.md)을 참고하세요.
-
-- **App**: **App Style**, **Text & Scale**, **Atmosphere**(분위기), **Backgrounds**(배경)
-- **Conversation**(대화): **Conversation Display**(대화 표시), **Conversation Theme**(대화 테마)
-- **Roleplay**(롤플레이): **Tracker Panel**(트래커 패널), **Roleplay Presentation**(롤플레이 표시 방식)
-- **Game**(게임): **Game Presentation**(게임 연출)
-
-**Images & Video**(이미지 및 동영상)에는 **Overall Generations**(전체 생성), **Image Generation**(이미지 생성), **Video Generation**(동영상 생성), **Prompt Overrides**(프롬프트 재정의)가 있습니다. Illustrator를 설치하지 않아도 이 설정을 사용할 수 있습니다.
+**Images & Video**(이미지 및 동영상)에는 **Overall Generations**(전체 생성), **Style Profiles**(스타일 프로필), **Canvases**(캔버스), **Video Generation**(동영상 생성), **Prompt Overrides**(프롬프트 재정의)가 있습니다. Illustrator를 설치하지 않아도 이 설정을 사용할 수 있습니다.
 
 **Addons**(애드온)에는 **Revision history**(확장 수정 기록)와 **Personal Extensions**(개인 확장)가 있습니다. 잠금을 풀면 **External Extensions**(외부 확장)도 표시됩니다. [개인 확장](../extending/personal-extensions.md)을 참고하세요.
 
 **Data**(데이터)에는 **Backup & Restore**(백업 및 복원), **Game Assets**(게임 에셋), **SillyTavern Import**(SillyTavern 가져오기), **Storage Optimization**(저장 공간 최적화)이 있습니다. [Marinara 백업과 복원](../data/backup-and-restore.md)을 참고하세요.
 
-**Advanced**(고급)에는 다음 섹션이 이 순서로 있습니다. [Advanced 탭](#the-advanced-tab)을 참고하세요.
-
-- **Multiplayer**(멀티플레이어)
-- **Access**(접근)
-- **Admin Access**(관리자 접근)
-- **Features**(기능)
-- **Updates**
-- **Support Diagnostics**(지원 진단 정보)
-- **Request timeouts**(요청 제한 시간)
-- **Parameters**(파라미터)
-- **Message Tools**(메시지 도구)
-- **Backup & Export**
-- **Storage Optimization**(저장 공간 최적화)
-- **Danger Zone**
+**Advanced**(고급)에서는 접근, 업데이트, 진단, 시간 제한, 매개변수, 메시지 도구, 데이터 삭제를 다룹니다. [Advanced 탭](#the-advanced-tab)을 참고하세요.
 
 <a id="float-a-panel-beside-your-work-computer"></a>
 
@@ -76,7 +50,7 @@ Settings는 사이드바에서 열립니다. 더 넓게 쓰려면 머리글의 *
 - 머리글을 끌면 창을 옮길 수 있습니다. 가장자리나 모서리를 끌면 크기가 바뀝니다. 떠 있는 창은 사이드바 위에서처럼 고정된 패널 위로 움직입니다.
 - 패널을 끄는 동안 상단 바에서 그 패널 자신의 버튼이 빛납니다. 포인터를 그 버튼 가까이로 가져가면 더 밝게 빛나며 흔들립니다(모션 줄이기가 켜져 있으면 더 밝아지기만 합니다). 거기서 놓으면 패널이 그 버튼으로 들어가 닫힙니다. 사이드바는 이전에 표시하던 내용을 유지합니다. 버튼을 클릭하면 사이드바에서 패널이 다시 열립니다. 그 버튼 바로 옆에서 끌기 시작한다면 먼저 버튼에서 멀어지세요.
 - 화면의 왼쪽이나 오른쪽 가장자리에 놓으면 그곳에 고정되며, 앱이 자리를 만듭니다. 안쪽 가장자리를 끌면 너비를 바꿀 수 있습니다. 위쪽 가장자리에 놓으면 상단 바 아래의 화면을 채우며, 사이드바가 열려 있으면 사이드바까지만 채웁니다. 더 크게 하고 싶다면 가장자리를 사이드바 위로 끄세요. 놓일 자리는 윤곽선으로 표시됩니다. 가장자리는 패널이 고정되어 있어도 화면의 가장자리입니다. [Prof. Mari](../home/professor-mari.md#float-her-beside-your-work-computer)가 같은 쪽에 고정되어 있으면 Mari가 그 가장자리를 지키고 Settings는 그 옆에 고정됩니다.
-- 너비가 넓은 창에서는 탭 6개가 한 줄로 보이고 섹션은 2열로 나옵니다. Characters, Personas, Lorebooks, Presets의 목록은 행을 2열로 보여 주고, 아주 넓은 창에서는 3열로 보여 줍니다. Agents도 카드를 여러 열로 보여 줍니다. Connections는 연 항목(**Jobs**(작업) 페이지, 기기 또는 다른 모델 목록)이 목록 옆에 보일 만큼 넓게 열립니다. Chats는 1열을 유지합니다.
+- 너비가 넓은 창에서는 탭 6개가 한 줄로 보입니다. **All settings**를 선택하면 섹션이 2열로 나옵니다. Characters, Personas, Lorebooks, Presets의 목록은 행을 2열로 보여 주고, 아주 넓은 창에서는 3열로 보여 줍니다. Agents도 카드를 여러 열로 보여 줍니다. Connections는 연 항목(**Jobs**(작업) 페이지, 기기 또는 다른 모델 목록)이 목록 옆에 보일 만큼 넓게 열립니다. Chats는 1열을 유지합니다.
 - Chats도 같은 방식으로 띄웁니다. 채팅 목록의 머리글을 끌거나 **Chats** 버튼에서 끌어내세요. 떠 있는 동안 **Chats** 버튼은 그 창을 열고 닫으며, 창에서 고른 채팅은 창 뒤에서 열리고 창은 열린 채로 유지됩니다. 자기 버튼으로 넣으면 닫히고, 이후 **Chats** 버튼은 사이드바에서 다시 엽니다.
 - 떠 있는 창에서 캐릭터, 페르소나, 로어북, 프리셋, 모델, 에이전트(또는 **Presets**의 정규식이나 함수, **Agents**의 **Browse agents**(에이전트 둘러보기))를 열거나 캐릭터, 페르소나, 프리셋을 만들면 편집하는 동안 창이 비켜납니다. 편집기를 가리지 않도록 사이드바로 날아들며, 목록이 계속 보이므로 항목을 바꿀 수 있습니다. 편집기를 닫으면 목록이 원래 창으로 날아가 마지막으로 둔 자리에서 열리고, 사이드바는 이전에 표시하던 내용을 보여 줍니다. 편집하는 동안 사이드바에서 다른 항목을 열었다면 그 항목이 유지되며, 창은 자기 버튼을 클릭할 때까지 닫혀 있습니다. 고정된 창이나 사이드바의 패널은 제자리에 머무릅니다.
 - 패널 여러 개를 동시에 띄울 수 있습니다. 창을 클릭하면 맨 앞으로 나옵니다. 고정된 패널은 떠 있는 창 아래에 있습니다. Prof. Mari는 예외입니다. 고정되어 있어도 떠 있는 창 위에 있습니다.
@@ -108,12 +82,11 @@ Settings는 사이드바에서 열립니다. 더 넓게 쓰려면 머리글의 *
 
 | 섹션 | 제어하는 내용 |
 | --- | --- |
-| **App Behavior** | 언어, 삭제 안전 장치, 표시/숨김 스위치, **Search and Professor Mari settings** 행. [App Behavior](#app-behavior)를 참고하세요. |
+| **App Behavior** | 언어, 삭제 안전 장치, 표시/숨김 스위치. [App Behavior](#app-behavior)를 참고하세요. |
 | **Notifications** | 알림 소리, 브라우저 알림과 Android 알림, ntfy를 통한 푸시 알림. [Notifications](#notifications)를 참고하세요. |
 | **Responses** | 스트리밍, 다듬기, **Messages per page**(한 번에 표시할 메시지 수). [메시지 보내기와 스트리밍](../chats/sending-and-streaming.md)을 참고하세요. |
 | **Input & Editing** | **Send on Enter**(엔터 키로 전송), **Quick replies**(퀵 리플라이), 스와이프와 편집 단축키. [Input and Editing](#input-and-editing)을 참고하세요. |
-| **Text Rules** | 채팅 글의 서식 방식. [Text Rules](#text-rules)를 참고하세요. |
-| **Game Playback** | Game Mode의 읽기와 이동. |
+| **Search and Professor Mari** | 검색, 빠른 답변, Mari 설정. Search와 Mari에서도 바로 열 수 있습니다. |
 
 <a id="app-behavior"></a>
 
@@ -127,10 +100,9 @@ Settings는 사이드바에서 열립니다. 더 넓게 쓰려면 머리글의 *
 | **Hide chat Help button**(채팅 도움말 버튼 숨기기) | Conversation, Roleplay, Game 채팅에서 **Help**(도움말) 버튼을 숨깁니다. 기본값: 꺼짐. |
 | **Show Android status bar**(Android 상태 표시줄 표시) | 시간, 배터리, 알림 아이콘을 Marinara 위에 계속 표시합니다. Android 앱에서만 작동합니다. 기본값: 꺼짐. |
 | **Achievements**(업적) | 업적을 기록하고, 잠금 해제 알림과 홈 화면의 북마크 및 위젯을 표시합니다. [업적](../home/achievements.md)을 참고하세요. 기본값: 켜짐. |
-| **Disable seasonal ME themes** | Marinara의 계절 테마를 끕니다. 기본값: 꺼짐. |
 | **Music Player**(음악 플레이어) | 작은 Music Player를 표시합니다. **Agents**(에이전트) → **Agent Organizer**에서 받는 **Music DJ** 에이전트가 필요하며, 설치하기 전까지 흐리게 표시됩니다. [음악](../media/music.md)을 참고하세요. 기본값: 켜짐. |
 
-**Search and Professor Mari settings**는 **App Behavior** 맨 아래에 있는 행입니다. **Open**(열기)을 선택하면 Search, 빠른 답변, Professor Mari의 설정 페이지로 이동합니다. [Professor Mari](../home/professor-mari.md)를 참고하세요.
+**General → Search and Professor Mari**를 열면 그 자리에서 설정을 바꿀 수 있습니다. Search와 Mari의 설정 버튼을 누르면 각각의 창에서 같은 항목이 열립니다. [Professor Mari](../home/professor-mari.md)를 참고하세요.
 
 인터페이스 언어는 아랍어, 중국어 간체, 영어, 프랑스어, 독일어, 힌디어, 일본어, 한국어, 폴란드어, 브라질 포르투갈어, 러시아어, 스페인어입니다. 번역을 개선하거나 언어를 추가하려면 [UI 지역화](../development/localization.md)를 참고하세요.
 
@@ -143,11 +115,11 @@ Settings는 사이드바에서 열립니다. 더 넓게 쓰려면 머리글의 *
 Marinara는 알림에 기본 내장 소리를 재생합니다. 직접 고른 소리를 쓰려면 다음 단계를 따르세요.
 
 1. **Settings** → **General** → **Notifications**를 여세요.
-2. **Custom sound**(사용자 지정 소리)를 업로드하세요. MP3, WAV, OGG, M4A, MP4, WebM 형식이며 10 MB까지 가능합니다.
+2. **Reply sound**(답변 소리)에 파일을 업로드하세요. MP3, WAV, OGG, M4A, MP4, WebM 형식으로 최대 10MB까지 지원합니다.
 
 이 소리는 이 서버에 연결된 모든 기기에서 재생됩니다. 미리 듣기, 교체, 제거를 할 수 있습니다. 파일을 읽을 수 없으면 Marinara는 기본 내장 소리를 재생합니다. 이 파일은 백업과 프로필 내보내기에 포함됩니다.
 
-**Background Notifications**(백그라운드 알림)는 캐릭터가 스스로 보내는 Conversation 메시지를 알려 줍니다. **Generation Completion Notifications**(생성 완료 알림)는 Conversation, Roleplay, Game Mode에서 직접 시작한 응답을 알려 줍니다. 둘 다 Marinara를 열어 둔 채 다른 창을 보고 있을 때 작동합니다. 메시지 내용은 절대 표시하지 않습니다.
+**System Notifications**(시스템 알림)에서 **Automatic Conversation replies**(Conversation 자동 답변)와 **Generation completions**(생성 완료) 각각에 **Browser**(브라우저) 또는 **Android**를 선택하세요. Marinara를 사용하는 동안에도 알림을 받으려면 **Show notifications when Marinara is focused**(Marinara에 포커스가 있을 때도 알림 표시)를 켜세요. 브라우저와 Android 알림에는 메시지 본문이 표시되지 않습니다.
 
 #### Marinara를 닫아 둔 동안 휴대폰으로 알림 받기
 
@@ -164,7 +136,7 @@ Marinara는 알림에 기본 내장 소리를 재생합니다. 직접 고른 소
 - **Messages characters send on their own**(캐릭터가 스스로 보내는 메시지): 직접 입력하지 않아도 캐릭터가 쓰는 Conversation 메시지입니다. Marinara를 열어 둔 기기가 하나도 없을 때도 서버가 이 메시지를 씁니다.
 - **Replies you started, when you closed Marinara before they finished**(직접 시작한 응답, 끝나기 전에 Marinara를 닫은 경우): 응답이 저장되기 전에 Marinara를 닫거나 페이지를 떠났을 때만 알림이 옵니다. Marinara가 열려 있을 때는 Marinara 자체 알림이 그 응답을 알려 줍니다.
 
-알림에는 누가 썼는지와 "Open Marinara to read it." 문구가 표시됩니다. **Show a message preview**(메시지 미리보기 표시)를 켜면 이 문구 대신 응답의 앞부분을 최대 200자까지 보냅니다. 알림을 탭하면 **Address to open**(열 주소)으로 그 채팅이 열립니다. 이 주소는 알림을 켤 때 사용한 주소입니다. 휴대폰에서 다른 주소로 Marinara에 접속한다면 이 주소를 바꾸세요.
+알림에는 누가 썼는지와 "Open Marinara to read it." 문구가 표시됩니다. **Show a message preview**(메시지 미리보기 표시)를 켜면 이 문구 대신 응답의 앞부분을 최대 200자까지 보냅니다. 알림을 탭하면 **Marinara address**(Marinara 주소)으로 그 채팅이 열립니다. 이 주소는 알림을 켤 때 사용한 주소입니다. 휴대폰에서 다른 주소로 Marinara에 접속한다면 이 주소를 바꾸세요.
 
 > **참고:** `ntfy.sh`를 쓰면 알림 제목과 미리보기가 공개 서버를 거치므로, 주제를 아는 사람은 누구나 읽을 수 있습니다. 주제가 유출되었다면 **New topic**(새 주제)을 클릭하세요. 모든 것을 내 기기 안에서만 처리하려면 ntfy 서버를 직접 운영하고 그 주소를 **ntfy server**(ntfy 서버)에 입력하세요. 로컬 네트워크에 있는 서버도 쓸 수 있습니다.
 
@@ -179,13 +151,14 @@ Marinara는 알림에 기본 내장 소리를 재생합니다. 직접 고른 소
 | 설정 | 하는 일 |
 | --- | --- |
 | **Send on Enter** | Enter를 눌렀을 때 메시지를 보낼 모드를 고릅니다. |
+| **Use drafts to guide replies** | 답변을 다시 생성하거나 캐릭터에게 답변을 요청할 때 초안을 지침으로 사용합니다. |
 | **Keep guidance after regenerating**(재생성 후 지침 유지) | 지침을 적용한 재생성 뒤에도 방향을 메시지 입력란에 남겨 둡니다. 기본값은 켜짐입니다. |
-| **Add CYOA choices to the message box instead of sending them**(CYOA 선택지를 전송하지 않고 메시지 입력란에 추가) | 클릭한 선택지를 메시지 입력란에 넣어 먼저 고칠 수 있게 합니다. |
+| **Add CYOA choices to draft**(초안에 CYOA 선택지 추가) | 클릭한 선택지를 메시지 입력란에 넣어 먼저 고칠 수 있게 합니다. |
 | **Quick replies** | 전송 버튼 옆에 초안 작업 버튼을 추가합니다. [지침 기반 생성과 Impersonate](../chats/guided-and-impersonate.md)를 참고하세요. |
-| **Speech-to-text microphone**(음성-텍스트 변환 마이크) | 채팅 입력란에 마이크 버튼을 표시합니다. |
+| **Speech-to-text**(음성-텍스트 변환) | 채팅 입력란에 마이크 버튼을 표시합니다. |
 | **Intuitive swipe navigation**(직관적인 스와이프 탐색) | 화살표 키나 터치 스와이프로 스와이프(메시지 하나에 남겨 둔 여러 답변) 사이를 오갑니다. |
 | **Reroll past the newest swipe**(최신 스와이프 이후 다시 생성) | 가장 새로운 스와이프에서 한 번 더 스와이프하면 새 응답을 만듭니다. |
-| **Up Arrow edits last message**(위쪽 화살표로 마지막 메시지 편집) | 입력란이 비어 있을 때 Up Arrow를 누르면 마지막 메시지를 편집합니다. |
+| **Up arrow edits last message**(위쪽 화살표로 마지막 메시지 편집) | 입력란이 비어 있을 때 Up Arrow를 누르면 마지막 메시지를 편집합니다. |
 | **Double-click edits messages**(더블 클릭으로 메시지 편집) | Roleplay 메시지를 더블 클릭하면 편집합니다. |
 
 **Responses** 섹션에는 **Enable streaming**(스트리밍 활성화), **Streaming speed**(스트리밍 속도), **Trim incomplete sentences from the response**(응답에서 완성되지 않은 문장 제거), **Add a new line before /continue text**(/continue 텍스트 앞에 새 줄 추가)(기본값은 켜짐), **Messages per page**가 있습니다. [메시지 보내기와 스트리밍](../chats/sending-and-streaming.md)을 참고하세요. 메시지 조작은 [메시지 조작](../chats/messages.md)을 참고하세요.
@@ -194,14 +167,13 @@ Marinara는 알림에 기본 내장 소리를 재생합니다. 직접 고른 소
 
 ### Text Rules
 
-**Settings** → **General** → **Text Rules**의 이 규칙들은 채팅 글을 다루는 방식을 바꿉니다. **Bold dialogue in quotes**(따옴표 안의 대사를 굵게 표시)와 **Convert LaTeX symbols**(LaTeX 기호 변환)는 글이 보이는 모양만 바꾸므로 저장된 메시지는 그대로입니다. **Quote style**(따옴표 스타일)은 입력해서 저장하는 글의 따옴표를 다시 씁니다.
+**Settings → Appearance → Text & Scale**의 이 규칙들은 채팅 글을 다루는 방식을 바꿉니다. **Bold dialogue in quotes**(따옴표 안의 대사를 굵게 표시)와 **Convert LaTeX symbols**(LaTeX 기호 변환)는 글이 보이는 모양만 바꾸므로 저장된 메시지는 그대로입니다. **Quote style**(따옴표 스타일)은 입력해서 저장하는 글의 따옴표를 다시 씁니다.
 
 | 설정 | 하는 일 |
 | --- | --- |
 | **Bold dialogue in quotes** | 따옴표 안의 글을 굵게 표시합니다. 기본값은 켜짐입니다. |
 | **Convert LaTeX symbols** | LaTeX 수식 명령을 기호로 표시합니다. 코드는 그대로 둡니다. 기본값은 켜짐입니다. |
 | **Quote style** | **Straight**는 곧은 부호를 그대로 씁니다(기본값). **Typographic**은 곧은 부호를 굽은 따옴표와 아포스트로피로 바꿉니다. |
-| **Load images from other websites in messages**(메시지에서 다른 웹사이트의 이미지 불러오기) | 다른 웹사이트에 있는 이미지를 제어합니다. 기본값은 꺼짐입니다. |
 
 #### Bold dialogue in quotes
 
@@ -211,9 +183,11 @@ Marinara는 알림에 기본 내장 소리를 재생합니다. 직접 고른 소
 
 일부 모델은 수식을 LaTeX 명령으로 씁니다. 이 설정을 켜면 `\rightarrow`, `\neq`, `\times`, `\alpha`가 `→`, `≠`, `×`, `α`로 표시됩니다.
 
-#### Load images from other websites in messages
+<a id="automatically-load-external-images"></a>
 
-이 설정을 끄면 메시지, 인사말, 카드 미리보기에 있는 다른 웹사이트의 이미지 대신 그 웹사이트 이름과 **Load image**(이미지 불러오기) 버튼이 표시됩니다. 그래서 메시지가 스스로 다른 사이트에 접속하지 못합니다. **Load image**를 선택하면 그 이미지가 표시되며, Marinara는 이 선택을 모든 기기에서 기억합니다. 모든 이미지를 바로 표시하려면 이 설정을 켜세요. 갤러리 그림, 아바타, 스프라이트처럼 Marinara에 저장된 이미지는 항상 표시됩니다.
+### 외부 이미지 자동으로 불러오기
+
+이 스위치는 **Settings → General → App Behavior**에 있습니다. 이 설정을 끄면 메시지, 인사말, 카드 미리보기에 있는 다른 웹사이트의 이미지 대신 그 웹사이트 이름과 **Load image**(이미지 불러오기) 버튼이 표시됩니다. 그래서 메시지가 스스로 다른 사이트에 접속하지 못합니다. **Load image**를 선택하면 그 이미지가 표시되며, Marinara는 이 선택을 모든 기기에서 기억합니다. 모든 이미지를 바로 표시하려면 이 설정을 켜세요. 갤러리 그림, 아바타, 스프라이트처럼 Marinara에 저장된 이미지는 항상 표시됩니다.
 
 <a id="the-advanced-tab"></a>
 
@@ -221,11 +195,10 @@ Marinara는 알림에 기본 내장 소리를 재생합니다. 직접 고른 소
 
 | 섹션 | 자세히 보기 |
 | --- | --- |
-| **Admin Access** | [원격 접근](../REMOTE_ACCESS.md) |
+| **Server & Updates** | [원격 접근](../REMOTE_ACCESS.md) 및 [Marinara Engine 업데이트](../UPGRADING.md) |
 | **Features** | [기능 스위치](../configuration/features.md) |
-| **Updates** | [Marinara Engine 업데이트](../UPGRADING.md) |
+| **Debug & Support** | [디버그 및 지원](#디버그-및-지원) |
 | **Message Tools** | [Message Tools](#message-tools) |
-| **Backup & Export** | [Marinara 백업과 복원](../data/backup-and-restore.md) |
 | **Danger Zone** | [데이터 지우기와 초기화](../data/clearing-data.md) |
 
 <a id="message-tools"></a>
@@ -236,20 +209,25 @@ Marinara는 알림에 기본 내장 소리를 재생합니다. 직접 고른 소
 
 | 스위치 | 하는 일 |
 | --- | --- |
-| **Show message timestamps**(타임스탬프 표시) | 메시지마다 날짜와 시간을 표시합니다. |
+| **Show message timestamps**(타임스탬프 표시) | Conversation과 Classic Roleplay에서 메시지 시간을 표시합니다. 함께 묶인 메시지는 시간이 한 번만 표시됩니다. |
 | **Show characters in Persona pickers**(페르소나 선택기에서 캐릭터 표시) | 페르소나 선택기에 캐릭터를 나열하므로, 캐릭터 중 하나로 플레이할 수 있습니다. |
 | **Show model name on messages**(메시지에 모델 이름 표시) | 각 응답을 쓴 모델을 표시합니다. |
 | **Show token usage on messages**(메시지에 토큰 사용량 표시) | 메시지별 프롬프트와 응답의 토큰 수를 표시합니다. |
 | **Show context usage** | 마지막으로 측정한 요청에서 컨텍스트 창이 얼마나 찼는지를 연결 전환기와 Game 채팅 설정에 표시합니다. |
 | **Show message numbers**(메시지 번호 표시) | 메시지마다 번호를 표시합니다. |
 | **Show "older messages not sent" note** | 이전 메시지가 프롬프트에 다 들어가지 못했을 때 최신 응답 아래에 안내를 표시합니다. 잘리거나 비어 있는 응답에는 여전히 그 응답의 안내가 표시됩니다. |
-| **Guide swipes/regens with chat input**(채팅 입력으로 스와이프/재생성 안내) | 재생성할 때 입력해 둔 초안을 지침으로 씁니다. |
 | **Include reasoning in exports**(내보내기에 추론 포함) | 채팅 내보내기에 모델의 숨겨진 사고 과정을 넣습니다. |
 | **Include private notes in exports**(내보내기에 비공개 메모 포함) | JSONL 및 텍스트 내보내기에 비공개 메시지 메모를 넣습니다. 채팅 기록을 공유할 때는 꺼 두세요. |
-| **Debug mode**(디버그 모드) | 지원 요청에 쓸 수 있도록 모델 요청 내용을 서버 콘솔에 기록합니다. |
-| **Open Console**(콘솔 열기) | 최근 서버 로그 줄을 이동할 수 있는 읽기 전용 창에 표시합니다. 서버와 같은 컴퓨터에서, 또는 **Admin Access**에 관리자 시크릿을 저장한 기기에서 쓸 수 있습니다. 프롬프트와 응답을 보려면 창에서 **Debug mode**를 켜고, 모든 로그를 보려면 `.env`에 `LOG_LEVEL=debug`를 설정하세요. 컴퓨터에서는 팝아웃 버튼을 누르면 별도의 브라우저 창으로 옮겨 Marinara 옆이나 다른 화면에 둘 수 있습니다. 다시 누르면 원래 위치로 돌아옵니다. |
 
 자세한 내용은 [메시지 조작](../chats/messages.md), [사용자 페르소나](../characters/personas.md), [한 채팅에 쓸 모델 고르기](../connections/connecting-to-a-provider.md#choosing-a-model-for-one-chat), [Peek Prompt](../chats/peek-prompt.md), [지침 기반 생성과 Impersonate](../chats/guided-and-impersonate.md), [채팅 내보내기와 가져오기](../chats/export-import.md), [Marinara Engine 문제 해결](../TROUBLESHOOTING.md)을 참고하세요.
+
+<a id="debug-and-support"></a>
+
+### 디버그 및 지원
+
+**Settings → Advanced → Debug & Support**(설정 → 고급 → 디버그 및 지원)를 여세요. **Copy Support Diagnostics**(진단 정보 복사)는 지원 요청에 필요한 정보를 복사합니다. **Debug mode**(디버그 모드)는 모델에 보낸 요청과 받은 답변을 기록합니다. **Show tap timings**(탭 시간 표시)은 이 기기가 탭과 클릭에 얼마나 빨리 반응하는지 측정합니다.
+
+**Open Console**(콘솔 열기)을 누르면 최근 서버 로그가 이동할 수 있는 읽기 전용 창에 표시됩니다. 서버를 실행하는 컴퓨터에서 사용하거나 **Server & Updates → Admin Access**에 관리자 시크릿을 저장하세요. 컴퓨터에서는 팝아웃 버튼으로 콘솔을 별도 창에 열 수 있습니다.
 
 ## 설정이 기기 사이에서 동기화되는 방식
 
@@ -264,7 +242,7 @@ Marinara는 대부분의 설정을 서버에 저장합니다. 그래서 브라�
 일부 Appearance 설정은 화면 크기에 따라 달라지므로 동기화되지 않습니다. 각 기기에서 다시 설정하세요:
 
 - **Display Size**(디스플레이 사이즈)와 **Chat Font Size**(채팅 폰트 사이즈): **Settings** → **Appearance** → **Text & Scale**
-- **Roleplay Avatars**(롤플레이 아바타)와 **Message avatar scale**(메시지 아바타 크기): **Settings** → **Appearance** → **Roleplay**
+- **Roleplay Avatars**(롤플레이 아바타)와 **Message avatar scale**(메시지 아바타 크기): **Settings** → **Appearance** → **Roleplay Presentation**
 
 [모양 설정](../appearance/appearance-settings.md)을 참고하세요. 서버에 연결할 수 없으면 앱은 기기에 있는 설정으로 계속 동작하고, 다음에 설정을 바꿀 때 다시 저장을 시도합니다.
 

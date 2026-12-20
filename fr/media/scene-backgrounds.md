@@ -26,7 +26,7 @@ Pour générer un arrière-plan :
 4. Un message d'état indique : "AI background generation is running. The new background will be applied when it finishes."
 5. Une fois terminé, la nouvelle image s'applique aussitôt à la scène en cours, et "Background generated." le confirme.
 
-L'arrière-plan est construit à partir de la scène en cours. Dans une partie, cela comprend le genre, le cadre, le lieu, la météo et le moment de la journée. Les arrière-plans générés utilisent la taille de canevas **Backgrounds**, soit 1280 sur 720 pixels par défaut. Tu peux changer cette taille dans **Settings** (Paramètres), puis **Generations**, puis **Image Generation**.
+L'arrière-plan est construit à partir de la scène en cours. Dans une partie, cela comprend le genre, le cadre, le lieu, la météo et le moment de la journée. Les arrière-plans générés utilisent la taille de canevas **Backgrounds**, soit 1280 sur 720 pixels par défaut. Tu peux changer cette taille dans **Settings** (Paramètres), puis **Images & Video**, puis **Canvases**.
 
 Si ça n'a pas marché : si Marinara ne trouve aucun modèle d'image à utiliser, l'étape échoue avec ce message :
 
@@ -84,7 +84,7 @@ Clique sur l'image, l'en-tête du prompt ou le bouton de repli pour utiliser les
 
 La version que tu choisis est enregistrée et affichée dans le chat, même après un rechargement. Régénérer ou modifier une ancienne version ajoute un nouveau résultat à la même pile et conserve aussi les versions suivantes. Une branche du chat a sa propre sélection.
 
-Quand **Automatically save generated images to character galleries** (enregistrer automatiquement les images générées dans les galeries des personnages) est activé, les régénérations et les modifications gardent les galeries de personnage et de persona où l'image d'origine était enregistrée. Ces galeries regroupent elles aussi les versions. Chaque galerie enregistre sa propre version sélectionnée : parcourir une galerie ne change donc pas l'image sélectionnée dans le chat. Les entrées de galerie partagent les fichiers d'images enregistrés et ne créent pas de copies supplémentaires. Ouvrir une galerie restaure aussi les versions manquantes des anciennes piles du chat quand leur entrée de galerie d'origine renvoie toujours au chat source. Les versions supprimées d'une galerie déjà regroupée restent supprimées.
+Quand **Save generated images to character galleries** (enregistrer les images générées dans les galeries des personnages) est activé, les régénérations et les modifications gardent les galeries de personnage et de persona où l'image d'origine était enregistrée. Ces galeries regroupent elles aussi les versions. Chaque galerie enregistre sa propre version sélectionnée : parcourir une galerie ne change donc pas l'image sélectionnée dans le chat. Les entrées de galerie partagent les fichiers d'images enregistrés et ne créent pas de copies supplémentaires. Ouvrir une galerie restaure aussi les versions manquantes des anciennes piles du chat quand leur entrée de galerie d'origine renvoie toujours au chat source. Les versions supprimées d'une galerie déjà regroupée restent supprimées.
 
 Dans la galerie du chat, utilise **Supprimer l'image de la galerie** sur la vignette, ou le bouton de suppression dans la visionneuse, pour choisir ce que tu veux retirer :
 

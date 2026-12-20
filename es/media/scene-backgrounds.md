@@ -26,7 +26,7 @@ Para generar un fondo:
 4. Un mensaje de estado dice "AI background generation is running. The new background will be applied when it finishes."
 5. Cuando termina, la nueva imagen se aplica a la escena actual de inmediato, y "Background generated." lo confirma.
 
-El fondo se construye a partir de tu escena actual. En un juego, esto incluye el género, el escenario, la ubicación, el clima y la hora del día. Los fondos generados usan el tamaño de lienzo **Backgrounds**, que es de 1280 por 720 píxeles de forma predeterminada. Puedes cambiar ese tamaño en **Settings** (Configuración), luego **Generations**, luego **Image Generation**.
+El fondo se construye a partir de tu escena actual. En un juego, esto incluye el género, el escenario, la ubicación, el clima y la hora del día. Los fondos generados usan el tamaño de lienzo **Backgrounds**, que es de 1280 por 720 píxeles de forma predeterminada. Puedes cambiar ese tamaño en **Settings** (Configuración), luego **Images & Video**, luego **Canvases**.
 
 Si no funcionó: si Marinara no encuentra ningún modelo de imagen para usar, el paso falla con este mensaje:
 
@@ -84,7 +84,7 @@ Haz clic en la imagen, el encabezado del prompt o el botón para contraerlo para
 
 La versión que elijas se guarda y se muestra en el chat, incluso después de recargar. Regenerar o editar una versión anterior agrega un resultado nuevo a la misma pila y conserva también las versiones posteriores. Una rama del chat tiene su propia selección.
 
-Con **Automatically save generated images to character galleries** (Guardar automáticamente las imágenes generadas en las galerías de personajes) activado, las regeneraciones y las ediciones conservan las galerías de personaje y de persona a las que iba la imagen original. Esas galerías también agrupan las versiones. Cada galería guarda su propia versión seleccionada, así que explorarla no cambia la imagen seleccionada en el chat. Las entradas de las galerías comparten los archivos de imagen guardados; no crean copias adicionales. Al abrir una galería también se recuperan las versiones que faltan de pilas de chat antiguas, cuando su entrada original de la galería sigue enlazada al chat de origen. Las versiones que se eliminan de una galería ya agrupada siguen eliminadas.
+Con **Save generated images to character galleries** (Guardar las imágenes generadas en las galerías de personajes) activado, las regeneraciones y las ediciones conservan las galerías de personaje y de persona a las que iba la imagen original. Esas galerías también agrupan las versiones. Cada galería guarda su propia versión seleccionada, así que explorarla no cambia la imagen seleccionada en el chat. Las entradas de las galerías comparten los archivos de imagen guardados; no crean copias adicionales. Al abrir una galería también se recuperan las versiones que faltan de pilas de chat antiguas, cuando su entrada original de la galería sigue enlazada al chat de origen. Las versiones que se eliminan de una galería ya agrupada siguen eliminadas.
 
 En la Gallery del chat, usa **Delete gallery image** (Eliminar imagen de la galería) en la ficha, o el botón de eliminar del visor, para elegir qué quitar:
 

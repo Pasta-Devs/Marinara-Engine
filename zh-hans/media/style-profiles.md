@@ -6,7 +6,7 @@
 
 每一张生成的图像最初都是一段文字提示词：头像、肖像、Conversation(对话模式) 里的自拍、场景背景、插图和立绘都是如此。风格方案是一组保存好的规则，Marinara 会把它加进那段提示词里。它可以加正向词（想要的效果）、负向词（想避开的效果），还能指定偏好的提示词写法。你选一个方案作为全应用默认，也可以给单个聊天或单个图像模型另行指定。
 
-要找到编辑器，打开 **Settings → Generations → Image Generation**(设置 → 生成 → 图像生成)，然后向下滚动到 **Style Profiles**(风格方案)。
+打开 **Settings → Images & Video → Style Profiles**(设置 → 图像与视频 → 风格方案) 就能找到编辑器。在侧边栏里，用下拉菜单选择方案。如果设置窗口够宽，编辑器旁边会列出所有方案，还会显示搜索框。
 
 ## 内置方案
 
@@ -35,9 +35,9 @@ Marinara 内置了 10 套风格方案，默认使用 **Auto**。每一套都可�
 
 除非聊天或图像模型另行指定，默认方案会作用于每一张图像。
 
-1. 打开 **Settings → Generations → Image Generation → Style Profiles**。
-2. 打开 **Default style**(默认风格) 列表。
-3. 选择一个方案。
+1. 打开 **Settings → Images & Video → Style Profiles**。
+2. 选择一个方案。
+3. 点击 **Use as default**(设为默认)。按钮上的文字会变成 **Default style**(默认风格)。
 
 选择会立即保存，之后的新图像都会使用它。
 
@@ -45,14 +45,14 @@ Marinara 内置了 10 套风格方案，默认使用 **Auto**。每一套都可�
 
 内置方案可以直接改，也可以用 **Clone**(克隆) 保留原版，另外做一份自己的。
 
-1. 打开 **Editing**(正在编辑) 下拉菜单，选一个最接近目标效果的方案。
-2. 点击 **Clone**。Marinara 会复制一份，选中它进入编辑，并立刻把这份副本设为全应用默认风格。
-3. 把 **Name** 输入框改成一个自己认得出的名字。
+1. 选一个最接近目标效果的方案。选中方案只会打开它供你编辑，不会改变默认风格。
+2. 点击 **Clone**(克隆)。Marinara 会创建一个副本并打开它供你编辑。默认风格不变。
+3. 在 **General**(常规) 选项卡的 **Name**(名称) 里，改用一个你认得出的名字。
 4. 选择 **Prompt grammar**(提示词语法)，下一节会讲。
 5. 在 **Style text**(风格描述) 里用大白话写出想要的观感。由 AI 撰写图像提示词时（Illustrator、自拍和 Noodle 都是这样），AI 会参照你的 Style text 来写，而不是照抄。其他图像（比如头像）可能会按原样加入 Style text。
-6. 添加 **Positive tags**(正向标签，要包含的词) 和 **Negative tags**(负向标签，要避开的词)。
-7. 展开 **Per-image tags**(分图像类型标签) 部分，给每种图像（头像、肖像、自拍、背景、插图、立绘）补充各自的标签。
-8. 第 2 步里副本已经成了全应用默认。想把这个身份交还给别的方案，打开 **Default style** 选中它即可。
+6. 在 **Base tags**(基础标签) 下，把想包含的词加到 **Positive**(正面) 选项卡，把想避开的词加到 **Negative**(负面) 选项卡。已有标签的选项卡上会显示一个圆点。
+7. 打开 **Per-image tags**(单图标签) 选项卡，给每种图像（头像、肖像、自拍、背景、插图、立绘）补充各自的标签。
+8. 要把副本设为整个应用的默认风格，点击 **Use as default**。单独指定过风格方案的聊天或图像模型会继续使用自己的方案。
 
 有两个按钮用来管理方案：
 
@@ -87,15 +87,15 @@ Marinara 仍会拼接已配置的来源，比如连接前缀、方案标签、�
 
 会添加风格标签的方案也可以选择 **Off** 语法。内置的 **Off** 方案还会把风格字段留空。已保存的方案会保留现有语法，直到你修改它。
 
-## 测试台
+## 预览提示词
 
-**Test bench**(测试台) 位于 Style Profiles 编辑器内部，可以准确预览 Marinara 会发出什么，而不会真正生成图像。
+在风格方案编辑器的 **Preview prompt**(预览提示词) 选项卡里，你可以查看 Marinara 将要发送的完整内容，不会真的生成图像。
 
 1. 选择 **Image kind**(图像类型)，比如肖像或背景。
 2. 在 **Sample input**(示例输入) 里随手写一段提示词。
 3. 查看 **Final positive prompt**(最终正向提示词) 和 **Final negative prompt**(最终负向提示词) 两个框。
 
-测试台还会给出一句关于清理的说明。什么都没改动时，它显示“No cleanup needed for this sample.”改动了提示词时，它会说明清理掉了多少个重复或位置不对的片段。
+这个选项卡还会简要说明清理结果。如果没有改动，会显示“No cleanup needed for this sample.”这条提示。如果改动了提示词，会告诉你清理了多少个重复或位置不对的片段。
 
 ## Marinara 如何清理提示词
 
@@ -114,7 +114,7 @@ Marinara 仍会拼接已配置的来源，比如连接前缀、方案标签、�
 masterpiece, masterpiece, red-haired knight, no watermark
 ```
 
-测试台给出的 **Final positive prompt** 是：
+这个选项卡里的 **Final positive prompt** 会显示以下内容：
 
 ```
 detailed eyes, solo, upper body, portrait, looking at viewer, anime screencap, masterpiece, best quality, absurdres

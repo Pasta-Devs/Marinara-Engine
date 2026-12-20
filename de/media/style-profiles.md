@@ -6,7 +6,7 @@ Ein Stilprofil ist ein wiederverwendbarer „Hausstil“, der jeden Bild-Prompt 
 
 Jedes generierte Bild beginnt als Text-Prompt: Avatare, Porträts, Selfies in Conversation, Szenen-Hintergründe, Illustrationen und Sprites. Ein Stilprofil ist ein gespeicherter Satz Regeln, den Marinara diesem Prompt hinzufügt. Es kann positive Wörter (was du willst), negative Wörter (was du vermeiden willst) und einen bevorzugten Prompt-Stil beisteuern. Ein Profil legst du als app-weiten Standard fest. Für einen einzelnen Chat oder ein einzelnes Bildmodell kannst du es überschreiben.
 
-Den Editor findest du unter **Settings → Generations → Image Generation** (Einstellungen → Generierungen → Bildgenerierung). Scroll dort zu **Style Profiles** (Stilprofile).
+Den Editor findest du unter **Settings → Images & Video → Style Profiles** (Einstellungen → Bilder und Videos → Stilprofile). In der Seitenleiste wählst du das Profil aus einem Dropdown-Menü. In einem breiten Einstellungsfenster siehst du neben dem Editor eine Liste der Profile mit einem Suchfeld.
 
 ## Die mitgelieferten Profile
 
@@ -35,9 +35,9 @@ Die mitgelieferten Profile:
 
 Das Standardprofil gilt für jedes Bild, solange kein Chat und kein Bildmodell es überschreibt.
 
-1. Öffne **Settings → Generations → Image Generation → Style Profiles**.
-2. Öffne die Liste **Default style** (Standardstil).
-3. Wähl ein Profil.
+1. Öffne **Settings → Images & Video → Style Profiles**.
+2. Wähl ein Profil.
+3. Klick auf **Use as default** (Als Standard verwenden). Danach steht auf der Schaltfläche **Default style** (Standardstil).
 
 Deine Auswahl wird sofort gespeichert, und neue Bilder verwenden sie.
 
@@ -45,14 +45,14 @@ Deine Auswahl wird sofort gespeichert, und neue Bilder verwenden sie.
 
 Ein mitgeliefertes Profil kannst du direkt bearbeiten, oder du nutzt **Clone** (Klonen), um das Original zu behalten und dir ein eigenes zu bauen.
 
-1. Öffne das Dropdown-Menü **Editing** (Bearbeiten) und wähl das Profil, das deiner Vorstellung am nächsten kommt.
-2. Klick auf **Clone**. Marinara erstellt eine Kopie, wählt sie zum Bearbeiten aus und macht sie sofort zu deinem app-weiten Standardstil.
-3. Ändere das Feld **Name** in etwas, das du wiedererkennst.
+1. Wähl das Profil, das deiner Vorstellung am nächsten kommt. Damit öffnest du es nur zum Bearbeiten. Dein Standardstil bleibt derselbe.
+2. Klick auf **Clone**. Marinara erstellt eine Kopie und öffnet sie zum Bearbeiten. Dein Standardstil bleibt derselbe.
+3. Gib auf dem Tab **General** (Allgemein) im Feld **Name** einen Namen ein, den du wiedererkennst.
 4. Wähl eine **Prompt grammar** (Prompt-Grammatik, siehe nächster Abschnitt).
 5. Beschreibe unter **Style text** (Stiltext) den gewünschten Look in einfachen Worten. Schreibt eine KI den Bild-Prompt, wie beim Illustrator, bei Selfies und in Noodle, richtet sie sich nach deinem Stiltext, statt ihn zu kopieren. Andere Bilder, etwa Avatare, bekommen den Stiltext unter Umständen unverändert angehängt.
-6. Ergänze **Positive tags** (einzuschließende Wörter) und **Negative tags** (zu vermeidende Wörter).
-7. Öffne den Abschnitt **Per-image tags** (Tags pro Bildart), um für jede Bildart zusätzliche Tags zu hinterlegen (Avatar, Porträt, Selfie, Hintergrund, Illustration, Sprite).
-8. Dein Klon ist seit Schritt 2 der app-weite Standard. Willst du diese Rolle wieder an ein anderes Profil abgeben, öffne **Default style** und wähl das gewünschte Profil.
+6. Trag unter **Base tags** (Basis-Tags) auf dem Tab **Positive** (Positiv) die gewünschten Wörter ein und auf dem Tab **Negative** (Negativ) die Wörter, die du vermeiden willst. Ein Punkt markiert jeden Tab, der Tags enthält.
+7. Öffne den Tab **Per-image tags** (Tags pro Bild), um für jede Bildart zusätzliche Tags zu hinterlegen (Avatar, Porträt, Selfie, Hintergrund, Illustration, Sprite).
+8. Klick auf **Use as default**, um den Klon als Standard für die ganze App festzulegen. Chats und Bildmodelle mit einem eigenen Stilprofil verwenden weiterhin ihr eigenes Profil.
 
 Zwei Schaltflächen helfen bei der Verwaltung:
 
@@ -87,15 +87,15 @@ Mit **Aus** behält Illustrator deine eingestellten **Illustration**-Tags bei, a
 
 Du kannst die Grammatik **Aus** auch für ein Profil wählen, das Stil-Tags hinzufügt. Das eingebaute Profil **Aus** lässt außerdem seine Stilfelder leer. Deine gespeicherten Profile behalten ihre bisherige Grammatik, bis du sie änderst.
 
-## Die Test bench
+## Prompt-Vorschau
 
-Die **Test bench** (Testlabor) im Editor für Style Profiles zeigt dir vorab genau, was Marinara verschicken würde, ohne dass ein echtes Bild entsteht.
+Auf dem Tab **Preview prompt** (Prompt-Vorschau) im Editor für Stilprofile siehst du genau, was Marinara verschicken würde. Dabei entsteht kein Bild.
 
 1. Wähl eine **Image kind** (Bildart, zum Beispiel Porträt oder Hintergrund).
 2. Tipp einen groben Prompt in **Sample input** (Beispieleingabe).
 3. Lies die Felder **Final positive prompt** und **Final negative prompt**.
 
-Die Test bench zeigt außerdem einen kurzen Hinweis zur Bereinigung. Ändert sie nichts, steht dort „No cleanup needed for this sample.“ Bearbeitet sie deinen Prompt, nennt sie, wie viele doppelte oder falsch platzierte Fragmente sie bereinigt hat.
+Der Tab zeigt außerdem einen kurzen Hinweis zur Bereinigung. Bleibt der Prompt unverändert, steht dort „No cleanup needed for this sample.“ Ändert Marinara deinen Prompt, siehst du, wie viele doppelte oder falsch platzierte Fragmente es bereinigt hat.
 
 ## Wie Marinara den Prompt bereinigt
 
@@ -114,7 +114,7 @@ Angenommen, du wählst das Profil **Danbooru / Illustrious**, setzt **Image kind
 masterpiece, masterpiece, red-haired knight, no watermark
 ```
 
-Die Test bench zeigt daraufhin diesen **Final positive prompt**:
+Auf dem Tab siehst du dann unter **Final positive prompt** folgenden Text:
 
 ```
 detailed eyes, solo, upper body, portrait, looking at viewer, anime screencap, masterpiece, best quality, absurdres

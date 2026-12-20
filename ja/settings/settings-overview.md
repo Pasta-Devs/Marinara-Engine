@@ -4,62 +4,36 @@
 
 ## Settingsパネルと6つのタブ
 
-上部バーの歯車アイコンから**Settings**を開きます。パネルの上部にある**Search settings**ボックスで、名前から設定を探せます。`delete`、`streaming`、`quotes`のような語句を入力すると、Marinaraが該当するセクションまで移動します。画面の言語での名前でも英語の名前でも一致します。
+上部バーの歯車アイコンから**Settings**を開きます。上部の**Search all settings**(すべての設定を検索)に`delete`、`streaming`、`quotes`などの語句を入力します。検索結果を選ぶと、その設定があるトピックが開きます。画面の表示言語と英語のどちらの名前でも探せます。
 
-パネルには6つのタブがあります。各タブには、それぞれのセクションがあります。
+パネルには6つのタブがあります。タブ内のトピックを選ぶか、**All settings**(すべての設定)を選んですべてのセクションを表示します。
 
 ### やりたいこと
 
 | やりたいこと | 移動先 |
 | --- | --- |
 | 言語を変える | **Settings → General → App Behavior → Language** |
-| 文字を大きくする | **Settings → Appearance → App → Text & Scale** |
-| テーマや色を変える | **Settings → Appearance → App → App Style** |
+| 文字を大きくする | **Settings → Appearance → Text & Scale** |
+| テーマや色を変える | **Settings → Appearance → App Style** |
 | 通知音を設定する | **Settings → General → Notifications** |
-| 削除の確認を止める | **Settings → General → App Behavior** |
 | クイック返信を追加する | **Settings → General → Input & Editing** |
-| バックアップを取る | **Settings → Advanced → Backup & Export** |
+| バックアップを取る | **Settings → Data → Backup & Restore** |
 | データを削除する | **Settings → Advanced → Danger Zone** |
-| Marinaraをアップデートする | **Settings → Advanced → Updates** |
+| Marinaraをアップデートする | **Settings → Advanced → Server & Updates** |
 
 ### 各タブの内容
 
-**General**(このガイド)
+**General**には、**App Behavior**、**Search and Professor Mari**、**Notifications**、**Responses**、**Input & Editing**があります。
 
-- **App Behavior**(**Search and Professor Mari settings**の行を含む)
-- **Notifications**
-- **Responses**
-- **Input & Editing**
-- **Text Rules**
-- **Game Playback**
+**Appearance**には、アプリのスタイル、テーマ、テキスト、各チャットモード、背景に関する9つのトピックがあります。[外観の設定](../appearance/appearance-settings.md)を参照してください。
 
-**Appearance**には4つのボタンがあります。[外観の設定](../appearance/appearance-settings.md)を参照してください。
-
-- **App**: **App Style**、**Text & Scale**、**Atmosphere**、**Backgrounds**
-- **Conversation**: **Conversation Display**、**Conversation Theme**
-- **Roleplay**: **Tracker Panel**、**Roleplay Presentation**
-- **Game**: **Game Presentation**
-
-**Images & Video**(画像と動画)には、**Overall Generations**(生成全般)、**Image Generation**(画像生成)、**Video Generation**(動画生成)、**Prompt Overrides**(プロンプトの上書き)があります。Illustratorをインストールしなくても使えます。
+**Images & Video**(画像と動画)には、**Overall Generations**(生成全般)、**Style Profiles**(スタイルプロファイル)、**Canvases**(キャンバス)、**Video Generation**(動画生成)、**Prompt Overrides**(プロンプトの上書き)があります。Illustratorをインストールしなくても使えます。
 
 **Addons**(アドオン)には、**Revision history**(変更履歴)と**Personal Extensions**(個人用拡張機能)があります。ロックを解除すると**External Extensions**(外部拡張機能)も表示されます。[個人用拡張機能](../extending/personal-extensions.md)を参照してください。
 
 **Data**(データ)には、**Backup & Restore**(バックアップと復元)、**Game Assets**(ゲームアセット)、**SillyTavern Import**(SillyTavernからのインポート)、**Storage Optimization**(保存領域の最適化)があります。[Marinaraのバックアップと復元](../data/backup-and-restore.md)を参照してください。
 
-**Advanced**には、次のセクションが、この順序で並びます。[Advancedタブ](#the-advanced-tab)を参照してください。
-
-- **Multiplayer**(マルチプレイヤー)
-- **Access**
-- **Admin Access**
-- **Features**
-- **Updates**
-- **Support Diagnostics**
-- **Request timeouts**
-- **Parameters**
-- **Message Tools**
-- **Backup & Export**
-- **Storage Optimization**
-- **Danger Zone**
+**Advanced**では、アクセス、アップデート、診断、タイムアウト、パラメーター、メッセージツール、データの削除を扱います。[Advancedタブ](#the-advanced-tab)を参照してください。
 
 <a id="float-a-panel-beside-your-work-computer"></a>
 
@@ -76,7 +50,7 @@ Settingsをサイドバーから直接引き出すこともできます。ヘッ
 - ヘッダーをドラッグすると移動します。端や角をドラッグすると、大きさを変えられます。フローティングのウィンドウは、サイドバーの上を移動するのと同じように、ドッキングしたパネルの上を移動します。
 - パネルをドラッグしている間、上部バーのそのパネルのボタンが光ります。ポインターをボタンに近づけると、さらに明るく光り、揺れます(動きを減らす設定では、明るくなるだけです)。そこで離すと、パネルはボタンに収納され、閉じます。サイドバーの表示はそのままです。ボタンをクリックすると、再びサイドバーに開きます。ボタンのすぐ隣でドラッグを始めた場合は、先にボタンから離してください。
 - 画面の左端か右端にドロップすると、そこにドッキングし、アプリが場所を空けます。内側の端をドラッグすると幅を変えられます。上端にドロップすると、上部バーの下の画面全体に広がります。サイドバーが開いているときは、サイドバーまでです。さらに広げるには、端をサイドバーの上までドラッグしてください。どこに収まるかは枠線で示されます。すでにパネルがドッキングしていても、端とは画面の端です。[Prof. Mari](../home/professor-mari.md#float-her-beside-your-work-computer)が同じ側にドッキングしている場合は、Mariが端を保ち、Settingsはその隣にドッキングします。
-- 幅の広いウィンドウでは、6つのタブが1列に、セクションが2列に並びます。Characters、Personas、Lorebooks、Presetsの一覧は2列になり、とても広いウィンドウでは3列になります。Agentsのカードも複数列に並びます。Connectionsは、開いた内容(**Jobs**(役割)ページ、デバイス、別のモデル一覧など)を一覧の隣に表示できる幅で開きます。Chatsは1列のままです。
+- 幅の広いウィンドウでは6つのタブが横一列に並びます。**All settings**を選ぶと、各セクションが2列で表示されます。Characters、Personas、Lorebooks、Presetsの一覧は2列になり、とても広いウィンドウでは3列になります。Agentsのカードも複数列に並びます。Connectionsは、開いた内容(**Jobs**(役割)ページ、デバイス、別のモデル一覧など)を一覧の隣に表示できる幅で開きます。Chatsは1列のままです。
 - Chatsも同じように浮かべられます。チャット一覧のヘッダーをドラッグするか、**Chats**ボタンから引き出してください。浮かんでいる間、**Chats**ボタンはそのウィンドウを開閉します。ウィンドウ内で選んだチャットは背後に開き、ウィンドウは開いたままです。ボタンに収納すると閉じ、その後は**Chats**ボタンで再びサイドバーに開きます。
 - フローティングのウィンドウからキャラクター、ペルソナ、ロアブック、プリセット、モデル、エージェントを開くか(**Presets**の正規表現や関数、**Agents**の**Browse agents**(エージェントを閲覧)も同様)、そこでキャラクター、ペルソナ、プリセットを作成すると、編集の間ウィンドウが場所を空けます。エディターを隠さないようサイドバーへ移り、項目を切り替えられるよう一覧は表示されたままになります。エディターを閉じると、一覧は前に置いていた場所のウィンドウに戻って開き、サイドバーは元の表示に戻ります。編集中にサイドバーで別のものを開いた場合は、それが残り、ボタンをクリックするまでウィンドウは閉じたままです。ドッキングしたウィンドウやサイドバーのパネルは、その場に残ります。
 - 複数のパネルを同時に浮かべられます。ウィンドウをクリックすると最前面になります。ドッキングしたパネルは、フローティングのウィンドウの下にあります。Prof. Mariは例外で、ドッキングしていてもその上にあります。
@@ -108,12 +82,11 @@ Settingsをサイドバーから直接引き出すこともできます。ヘッ
 
 | セクション | 制御する内容 |
 | --- | --- |
-| **App Behavior** | 言語、削除時の安全確認、表示と非表示のスイッチ、**Search and Professor Mari settings**の行。[App Behavior](#app-behavior)を参照してください。 |
+| **App Behavior** | 言語、削除時の安全確認、表示と非表示のスイッチ。[App Behavior](#app-behavior)を参照してください。 |
 | **Notifications** | 通知音、ブラウザーとAndroidの通知、ntfyによるプッシュ通知。[Notifications](#notifications)を参照してください。 |
 | **Responses** | ストリーミング、トリミング、**Messages per page**。[メッセージの送信とストリーミング](../chats/sending-and-streaming.md)を参照してください。 |
 | **Input & Editing** | **Send on Enter**、**Quick replies**、スワイプと編集のショートカット。[Input and Editing](#input-and-editing)を参照してください。 |
-| **Text Rules** | チャットの文章の整形方法。[Text Rules](#text-rules)を参照してください。 |
-| **Game Playback** | Game Modeでの読み進め方と画面移動。 |
+| **Search and Professor Mari** | 検索、クイック回答、Mariの設定。SearchとMariからも直接開けます。 |
 
 ### App Behavior
 
@@ -125,10 +98,9 @@ Settingsをサイドバーから直接引き出すこともできます。ヘッ
 | **Hide chat Help button** | Conversation、Roleplay、Gameのチャットから**Help**ボタンを隠します。デフォルトはオフです。 |
 | **Show Android status bar** | 時刻、バッテリー、通知アイコンをMarinaraの上に表示したままにします。Androidアプリでだけ働きます。デフォルトはオフです。 |
 | **Achievements** | 実績を記録し、解除の通知、ホームのブックマーク、ウィジェットを表示します。[実績](../home/achievements.md)を参照してください。デフォルトはオンです。 |
-| **Disable seasonal ME themes** | Marinaraの季節限定テーマをオフにします。デフォルトはオフです。 |
 | **Music Player** | コンパクトなMusic Playerを表示します。**Agents → Agent Organizer**の**Music DJ**エージェントが必要で、インストールするまでグレー表示のままです。[Music DJ](../media/music.md)を参照してください。デフォルトはオンです。 |
 
-**Search and Professor Mari settings**は、**App Behavior**の最下部にある行です。**Open**を選ぶと、Search、クイック回答、Professor Mariの設定ページに移動します。[Professor Mari](../home/professor-mari.md)を参照してください。
+**General → Search and Professor Mari**を開くと、その場で設定を変更できます。SearchとMariの設定ボタンからも、それぞれのウィンドウで同じ項目を開けます。[Professor Mari](../home/professor-mari.md)を参照してください。
 
 画面の表示言語は、アラビア語、簡体字中国語、英語、フランス語、ドイツ語、ヒンディー語、日本語、韓国語、ポーランド語、ブラジルポルトガル語、ロシア語、スペイン語です。翻訳を改善したい場合や言語を追加したい場合は、[UIのローカライズ](../development/localization.md)を参照してください。
 
@@ -139,11 +111,11 @@ Settingsをサイドバーから直接引き出すこともできます。ヘッ
 Marinaraは、通知に標準の音を鳴らします。自分の音を使うには、次の手順に従います。
 
 1. **Settings → General → Notifications**を開きます。
-2. **Custom sound**をアップロードします。MP3、WAV、OGG、M4A、MP4、WebMのいずれかで、10 MBまでです。
+2. **Reply sound**(返信音)にファイルをアップロードします。MP3、WAV、OGG、M4A、MP4、WebMのいずれかで、10 MBまでです。
 
 この音は、このサーバーに接続しているすべてのデバイスで鳴ります。試聴、差し替え、削除ができます。ファイルを読み込めない場合、Marinaraは標準の音を鳴らします。このファイルは、バックアップとプロファイルのエクスポートに含まれます。
 
-**Background Notifications**は、キャラクターが自分から送るConversationのメッセージが対象です。**Generation Completion Notifications**は、Conversation、Roleplay、Game Modeで自分から始めた返信が対象です。どちらも、Marinaraを開いていてもフォーカスが外れているときに動作します。メッセージの中身は表示しません。
+**System Notifications**(システム通知)で、**Automatic Conversation replies**(Conversationの自動返信)と**Generation completions**(生成完了)のそれぞれに**Browser**または**Android**を選びます。Marinaraの操作中にも通知を受け取るには、**Show notifications when Marinara is focused**をオンにします。ブラウザーとAndroidの通知にメッセージの本文は表示されません。
 
 #### Marinaraを閉じているときにスマートフォンで通知を受け取る
 
@@ -160,7 +132,7 @@ Marinaraは、通知に標準の音を鳴らします。自分の音を使うに
 - **Messages characters send on their own**(キャラクターが自分から送るメッセージ): 何も送らなくてもキャラクターが書く、Conversationのメッセージです。どのデバイスでもMarinaraを開いていないあいだも、サーバーがこのメッセージを書きます。
 - **Replies you started, when you closed Marinara before they finished**(完了前にMarinaraを閉じた、自分で始めた返信): 返信が保存される前にMarinaraを閉じたか、ページを離れた場合にだけ通知します。Marinaraを開いているあいだは、Marinara自身の通知が知らせます。
 
-通知には、誰が書いたかと「Open Marinara to read it.」が表示されます。**Show a message preview**(メッセージのプレビューを表示)をオンにすると、その代わりに返信の冒頭を最大200文字まで送ります。通知をタップすると、**Address to open**(チャットを開くアドレス)でチャットが開きます。これは、通知をオンにしたときに使っていたアドレスです。スマートフォンから別のアドレスでMarinaraに接続する場合は、このアドレスを変更してください。
+通知には、誰が書いたかと「Open Marinara to read it.」が表示されます。**Show a message preview**(メッセージのプレビューを表示)をオンにすると、その代わりに返信の冒頭を最大200文字まで送ります。通知をタップすると、**Marinara address**(Marinaraのアドレス)でチャットが開きます。これは、通知をオンにしたときに使っていたアドレスです。スマートフォンから別のアドレスでMarinaraに接続する場合は、このアドレスを変更してください。
 
 > **Note:** `ntfy.sh`では、通知のタイトルとプレビューが公開サーバーを経由するため、トピックを知っている人なら誰でも読めます。トピックが漏れた場合は、**New topic**(新しいトピック)をクリックしてください。すべてを自分のコンピューターの中にとどめるには、自分のntfyサーバーを動かし、そのアドレスを**ntfy server**(ntfyサーバー)に入力します。ローカルネットワーク上のサーバーでも使えます。
 
@@ -173,27 +145,27 @@ Marinaraは、通知に標準の音を鳴らします。自分の音を使うに
 | 設定 | 働き |
 | --- | --- |
 | **Send on Enter** | Enterキーを押したときに送信するモードを選びます。 |
+| **Use drafts to guide replies** | 返信を再生成したり、キャラクターに返信を求めたりするとき、下書きを指示として使います。 |
 | **Keep guidance after regenerating** | ガイド付きの再生成の後も、指示をメッセージ入力欄に残します。デフォルトでオンです。 |
-| **Add CYOA choices to the message box instead of sending them** | クリックした選択肢をメッセージ入力欄に入れるので、送信する前に編集できます。 |
+| **Add CYOA choices to draft** | クリックした選択肢をメッセージ入力欄に入れるので、送信する前に編集できます。 |
 | **Quick replies** | 送信ボタンの横に、下書きを作る操作を追加します。[ガイド付き生成とImpersonate](../chats/guided-and-impersonate.md)を参照してください。 |
-| **Speech-to-text microphone** | チャットの入力欄にマイクのボタンを表示します。 |
+| **Speech-to-text** | チャットの入力欄にマイクのボタンを表示します。 |
 | **Intuitive swipe navigation** | 矢印キーや画面のスワイプで、スワイプ(1つのメッセージに残した複数の回答)を切り替えます。 |
 | **Reroll past the newest swipe** | いちばん新しいスワイプの先へ進んだときに、新しい返信を生成します。 |
-| **Up Arrow edits last message** | 入力欄が空の状態でUp Arrowを押すと、直前のメッセージを編集できます。 |
+| **Up arrow edits last message** | 入力欄が空の状態でUp Arrowを押すと、直前のメッセージを編集できます。 |
 | **Double-click edits messages** | Roleplayのメッセージをダブルクリックすると編集できます。 |
 
 **Responses**セクションには、**Enable streaming**、**Streaming speed**、**Trim incomplete sentences from the response**、**Add a new line before /continue text**(デフォルトでオン)、**Messages per page**があります。[メッセージの送信とストリーミング](../chats/sending-and-streaming.md)を参照してください。メッセージの操作については、[メッセージの操作](../chats/messages.md)を参照してください。
 
 ### Text Rules
 
-これらのルールは、**Settings → General → Text Rules**で、チャットの文章の扱い方を変えます。**Bold dialogue in quotes**と**Convert LaTeX symbols**は見た目だけを変えるので、保存済みのメッセージは変わりません。**Quote style**は、入力して保存する文章の引用符を書き換えます。
+これらのルールは、**Settings → Appearance → Text & Scale**で、チャットの文章の扱い方を変えます。**Bold dialogue in quotes**と**Convert LaTeX symbols**は見た目だけを変えるので、保存済みのメッセージは変わりません。**Quote style**は、入力して保存する文章の引用符を書き換えます。
 
 | 設定 | 働き |
 | --- | --- |
 | **Bold dialogue in quotes** | 引用符で囲まれた文章を太字で表示します。デフォルトでオンです。 |
 | **Convert LaTeX symbols** | LaTeXの数式コマンドを記号として表示します。コードはそのままです。デフォルトでオンです。 |
 | **Quote style** | **Straight**はまっすぐな記号のままにします(デフォルト)。**Typographic**は、曲がった引用符とアポストロフィーに書き換えます。 |
-| **Load images from other websites in messages** | ほかのWebサイトにある画像の扱いを決めます。デフォルトでオフです。 |
 
 #### Bold dialogue in quotes
 
@@ -203,9 +175,11 @@ Marinaraは、通知に標準の音を鳴らします。自分の音を使うに
 
 モデルによっては、数式をLaTeXのコマンドで書きます。オンにすると、`\rightarrow`、`\neq`、`\times`、`\alpha`が、`→`、`≠`、`×`、`α`として表示されます。
 
-#### Load images from other websites in messages
+<a id="automatically-load-external-images"></a>
 
-オフのあいだは、メッセージ、挨拶メッセージ、カードのプレビューにあるほかのWebサイトの画像の代わりに、そのWebサイトの名前と**Load image**ボタンが表示されます。これで、メッセージが勝手にほかのサイトへ接続することはなくなります。**Load image**を選ぶと、その画像が表示されます。Marinaraは、その選択をすべてのデバイスで記憶します。すべての画像をすぐに表示するには、この設定をオンにします。ギャラリーの画像、アバター、スプライトなど、Marinaraに保存されている画像は、常に表示されます。
+### 外部画像を自動で読み込む
+
+このスイッチは**Settings → General → App Behavior**にあります。オフのあいだは、メッセージ、挨拶メッセージ、カードのプレビューにあるほかのWebサイトの画像の代わりに、そのWebサイトの名前と**Load image**ボタンが表示されます。これで、メッセージが勝手にほかのサイトへ接続することはなくなります。**Load image**を選ぶと、その画像が表示されます。Marinaraは、その選択をすべてのデバイスで記憶します。すべての画像をすぐに表示するには、この設定をオンにします。ギャラリーの画像、アバター、スプライトなど、Marinaraに保存されている画像は、常に表示されます。
 
 <a id="the-advanced-tab"></a>
 
@@ -213,11 +187,10 @@ Marinaraは、通知に標準の音を鳴らします。自分の音を使うに
 
 | セクション | 詳しい情報 |
 | --- | --- |
-| **Admin Access** | [リモートアクセス](../REMOTE_ACCESS.md) |
+| **Server & Updates** | [リモートアクセス](../REMOTE_ACCESS.md)と[Marinara Engineのアップデート](../UPGRADING.md) |
 | **Features** | [機能スイッチ](../configuration/features.md) |
-| **Updates** | [Marinara Engineのアップデート](../UPGRADING.md) |
+| **Debug & Support** | [デバッグとサポート](#デバッグとサポート) |
 | **Message Tools** | [Message Tools](#message-tools) |
-| **Backup & Export** | [Marinaraのバックアップと復元](../data/backup-and-restore.md) |
 | **Danger Zone** | [データの消去とリセット](../data/clearing-data.md) |
 
 ### Message Tools
@@ -226,20 +199,25 @@ Marinaraは、通知に標準の音を鳴らします。自分の音を使うに
 
 | スイッチ | 働き |
 | --- | --- |
-| **Show message timestamps** | メッセージごとに日付と時刻を表示します。 |
+| **Show message timestamps** | ConversationとClassic Roleplayでメッセージの時刻を表示します。まとめて表示されるメッセージには共通の時刻が付きます。 |
 | **Show characters in Persona pickers** | ペルソナの選択画面に自分のキャラクターも並べるので、キャラクターになりきってプレイできます。 |
 | **Show model name on messages** | 返信を書いたモデルの名前を表示します。 |
 | **Show token usage on messages** | メッセージごとに、プロンプトと返信のトークン数を表示します。 |
 | **Show context usage** | 最後に計測したリクエストで、コンテキストウィンドウがどれだけ埋まっていたかを、接続の切り替えメニューとGameのチャット設定に表示します。 |
 | **Show message numbers** | メッセージごとに番号を表示します。 |
 | **Show "older messages not sent" note** | 古いメッセージがプロンプトに収まらなかったときに、最新の返信の下に注記を表示します。途中で切れた返信や空の返信には、それぞれの注記が引き続き表示されます。 |
-| **Guide swipes/regens with chat input** | 再生成のときに、入力欄の下書きを指示として使います。 |
 | **Include reasoning in exports** | モデルの表に出ない思考を、チャットのエクスポートに含めます。 |
 | **Include private notes in exports** | メッセージに付けた非公開のメモを、JSONLとテキストのエクスポートに含めます。記録を共有するときは、オフのままにしてください。 |
-| **Debug mode** | サポート用に、モデルへ送ったデータをサーバーのコンソールに記録します。 |
-| **Open Console**(コンソールを開く) | サーバーの最近のログを、移動できる読み取り専用ウィンドウに表示します。サーバーと同じコンピューターから、または**Admin Access**に管理者用のシークレットを保存したデバイスから使えます。プロンプトと応答を見るにはウィンドウ内で**Debug mode**をオンにし、すべてを記録するには`.env`に`LOG_LEVEL=debug`を設定します。コンピューターでは、ポップアウトボタンで別のブラウザーウィンドウに移し、Marinaraの横や別の画面に置けます。もう一度押すと元に戻ります。 |
 
 詳しくは、[メッセージの操作](../chats/messages.md)、[ペルソナ](../characters/personas.md)、[1つのチャットで使うモデルを選ぶ](../connections/connecting-to-a-provider.md#choosing-a-model-for-one-chat)、[Peek Prompt](../chats/peek-prompt.md)、[ガイド付き生成とImpersonate](../chats/guided-and-impersonate.md)、[チャットのエクスポートとインポート](../chats/export-import.md)、[トラブルシューティング](../TROUBLESHOOTING.md)を参照してください。
+
+<a id="debug-and-support"></a>
+
+### デバッグとサポート
+
+**Settings → Advanced → Debug & Support**(設定 → 詳細設定 → デバッグとサポート)を開きます。**Copy Support Diagnostics**でサポートに問い合わせるための診断情報をコピーできます。**Debug mode**はモデルへのリクエストと応答を記録します。**Show tap timings**は、このデバイスがタップやクリックに反応するまでの時間を測ります。
+
+**Open Console**(コンソールを開く)を選ぶと、サーバーの最近のログが、移動できる読み取り専用ウィンドウに表示されます。サーバーを実行しているコンピューターで使うか、**Server & Updates → Admin Access**に管理者用のシークレットを保存してください。コンピューターでは、ポップアウトボタンでコンソールを別のウィンドウに開けます。
 
 ## 設定がデバイス間で同期する仕組み
 
@@ -254,7 +232,7 @@ Marinaraはほとんどの設定をサーバーに保存します。そのため
 一部のAppearance設定は画面サイズに依存するため、同期されません。デバイスごとに設定し直してください。
 
 - **Display Size**(画面のテキストの大きさ)と**Chat Font Size**(チャットのテキストの大きさ): **Settings → Appearance → Text & Scale**
-- **Roleplay Avatars**と**Message avatar scale**: **Settings → Appearance → Roleplay**
+- **Roleplay Avatars**と**Message avatar scale**: **Settings → Appearance → Roleplay Presentation**
 
 [外観の設定](../appearance/appearance-settings.md)を参照してください。サーバーに接続できないときは、アプリは手元の設定で動き続け、次に変更したときに再送を試みます。
 

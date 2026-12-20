@@ -26,7 +26,7 @@ Jak wygenerować tło:
 4. Komunikat o stanie brzmi: "AI background generation is running. The new background will be applied when it finishes."
 5. Po zakończeniu nowy obraz od razu trafia do bieżącej sceny, a potwierdza to komunikat "Background generated.".
 
-Tło powstaje na podstawie bieżącej sceny. W grze liczą się też gatunek, świat, lokalizacja, pogoda i pora dnia. Wygenerowane tła mają rozmiar obszaru roboczego **Backgrounds**, domyślnie 1280 na 720 pikseli. Rozmiar da się zmienić w sekcji **Settings** (ustawienia), dalej **Generations**, dalej **Image Generation**.
+Tło powstaje na podstawie bieżącej sceny. W grze liczą się też gatunek, świat, lokalizacja, pogoda i pora dnia. Wygenerowane tła mają rozmiar obszaru roboczego **Backgrounds**, domyślnie 1280 na 720 pikseli. Rozmiar da się zmienić w sekcji **Settings** (ustawienia), dalej **Images & Video** (obrazy i wideo), dalej **Canvases** (obszary robocze).
 
 Jeśli się nie udało: gdy Marinara nie znajdzie modelu obrazów, którego mogłaby użyć, ten krok kończy się takim komunikatem:
 
@@ -84,7 +84,7 @@ Kliknij obraz, nagłówek promptu albo przycisk zwijania, żeby klawisze strzał
 
 Wybrana wersja jest zapisywana i pokazywana w czacie, także po ponownym wczytaniu. Ponowne generowanie lub edycja starszej wersji dodaje nowy wynik do tego samego stosu i zachowuje również późniejsze wersje. Gałąź czatu ma własny wybór wersji.
 
-Gdy opcja **Automatically save generated images to character galleries** (automatyczne zapisywanie wygenerowanych obrazów w galeriach postaci) jest włączona, ponowne generowanie i edycja zachowują galerie postaci i person, do których trafił oryginalny obraz. W tych galeriach wersje też są grupowane. Każda galeria zapisuje własną wybraną wersję, więc przeglądanie jej nie zmienia obrazu wybranego w czacie. Wpisy galerii współdzielą zapisane pliki obrazów i nie tworzą dodatkowych kopii. Otwarcie galerii przywraca też brakujące wersje ze starszych stosów czatu, jeśli pierwotny wpis galerii nadal wskazuje czat źródłowy. Wersje usunięte z już pogrupowanej galerii pozostają usunięte.
+Gdy opcja **Save generated images to character galleries** (zapisywanie wygenerowanych obrazów w galeriach postaci) jest włączona, ponowne generowanie i edycja zachowują galerie postaci i person, do których trafił oryginalny obraz. W tych galeriach wersje też są grupowane. Każda galeria zapisuje własną wybraną wersję, więc przeglądanie jej nie zmienia obrazu wybranego w czacie. Wpisy galerii współdzielą zapisane pliki obrazów i nie tworzą dodatkowych kopii. Otwarcie galerii przywraca też brakujące wersje ze starszych stosów czatu, jeśli pierwotny wpis galerii nadal wskazuje czat źródłowy. Wersje usunięte z już pogrupowanej galerii pozostają usunięte.
 
 W galerii czatu użyj przycisku **Usuń obraz z galerii** na kafelku albo przycisku usuwania w przeglądarce obrazów, żeby wybrać, co usunąć:
 
@@ -98,7 +98,7 @@ Te opcje trwale usuwają zapisane wersje. Przycisk **Anuluj** zachowuje je wszys
 
 Prompt da się sprawdzić i poprawić, zanim Marinara wyśle żądanie tła do usługi generowania obrazów.
 
-1. Otwórz **Settings**, dalej **Generations**, dalej **Overall Generations**.
+1. Otwórz **Settings**, dalej **Images & Video**, dalej **Overall Generations**.
 2. Włącz opcję **Expose media prompts before sending**.
 
 Przy włączonej opcji przed każdym żądaniem otwiera się okno **Review Image Prompt**. Tekst pomocy brzmi: "Edit the prompt below before Marinara sends the image request to your provider."

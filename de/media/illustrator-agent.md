@@ -168,7 +168,7 @@ Du musst nichts einstellen. Figurenbeschreibungen gibt es nur bei NovelAI auf de
 
 ## Galeriespeicherung und Prompt-Ansicht
 
-Unter **Settings → Generations → Image Generation** (Einstellungen → Generierungen → Bildgenerierung) ist **Automatically save generated images to character galleries** (Erzeugte Bilder automatisch in Charaktergalerien speichern) standardmäßig an. Schalte es aus, damit Chat-Illustrationen und Selfies nicht mehr in die Galerien der dargestellten Charaktere und Personas aufgenommen werden. Die Bilder erscheinen weiterhin im Gespräch und in der Gallery des Chats, und ausdrückliches Speichern in einer Galerie funktioniert weiterhin. Vorhandene Einträge bleiben unverändert. Galerien teilen sich die Bilddateien; die Einstellung steuert also die Zuordnung, nicht das Löschen.
+Unter **Settings → Images & Video → Overall Generations** (Einstellungen → Bilder und Videos → Allgemeine Generierungen) ist **Save generated images to character galleries** (Erzeugte Bilder in Charaktergalerien speichern) standardmäßig an. Schalte es aus, damit Chat-Illustrationen und Selfies nicht mehr in die Galerien der dargestellten Charaktere und Personas aufgenommen werden. Die Bilder erscheinen weiterhin im Gespräch und in der Gallery des Chats, und ausdrückliches Speichern in einer Galerie funktioniert weiterhin. Vorhandene Einträge bleiben unverändert. Galerien teilen sich die Bilddateien; die Einstellung steuert also die Zuordnung, nicht das Löschen.
 
 Bei neuen NovelAI-Illustrationen zeigt die Bildansicht den Szenen- und Stil-Prompt und danach die positiven Figurenbeschreibungen, getrennt durch ` | `. Der gespeicherte Galerie-Prompt ist derselbe.
 

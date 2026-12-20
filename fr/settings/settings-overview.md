@@ -4,62 +4,31 @@ Trouve quelle partie de **Settings** (Paramètres) contient un contrôle, config
 
 ## Le panneau Settings et ses six onglets
 
-Ouvre **Settings** avec l'icône d'engrenage de la barre du haut. Le champ **Search settings** (rechercher dans les paramètres) en haut trouve un réglage par son nom. Saisis un mot comme `delete`, `streaming` ou `quotes`, et Marinara saute à la section correspondante. La recherche trouve les noms dans la langue de ton interface et en anglais.
+Ouvre **Settings** avec l'icône d'engrenage de la barre du haut. Le champ **Search all settings** (rechercher dans tous les paramètres) en haut du panneau trouve un réglage par son nom. Saisis un mot comme `delete`, `streaming` ou `quotes`, puis choisis un résultat pour ouvrir la rubrique correspondante. La recherche reconnaît les noms dans la langue de ton interface et en anglais.
 
-Le panneau a six onglets. Chaque onglet a ses propres sections.
+Le panneau a six onglets. Choisis une rubrique dans un onglet ou sélectionne **All settings** (tous les paramètres) pour parcourir toutes les sections.
 
 ### Je veux…
 
 | Je veux… | Où aller |
 | --- | --- |
 | Changer la langue | **Settings → General → App Behavior → Language** |
-| Agrandir le texte | **Settings → Appearance → App → Text & Scale** |
-| Changer le thème ou les couleurs | **Settings → Appearance → App → App Style** |
+| Agrandir le texte | **Settings → Appearance → Text & Scale** |
+| Changer le thème ou les couleurs | **Settings → Appearance → App Style** |
 | Définir un son de notification | **Settings → General → Notifications** |
-| Arrêter la confirmation de suppression | **Settings → General → App Behavior** |
 | Ajouter des réponses rapides | **Settings → General → Input & Editing** |
-| Faire une sauvegarde | **Settings → Advanced → Backup & Export** |
+| Faire une sauvegarde | **Settings → Data → Backup & Restore** |
 | Supprimer mes données | **Settings → Advanced → Danger Zone** |
-| Mettre Marinara à jour | **Settings → Advanced → Updates** |
+| Mettre Marinara à jour | **Settings → Advanced → Server & Updates** |
 
 ### Ce que contient chaque onglet
 
-**General** (Général, ce guide)
-
-- **App Behavior** (comportement de l'application), avec une ligne **Search and Professor Mari settings**
-- **Notifications**
-- **Responses** (réponses)
-- **Input & Editing** (saisie et édition)
-- **Text Rules** (règles de texte)
-- **Game Playback** (lecture en jeu)
-
-**Appearance** (Apparence) a quatre boutons. Voir [Réglages d'apparence](../appearance/appearance-settings.md).
-
-- **App** : **App Style**, **Text & Scale**, **Atmosphere**, **Backgrounds**
-- **Conversation** : **Conversation Display**, **Conversation Theme**
-- **Roleplay** : **Tracker Panel**, **Roleplay Presentation**
-- **Game** : **Game Presentation**
-
-L'onglet **Images & Video** (Images et vidéo) regroupe **Overall Generations**, **Image Generation**, **Video Generation** et **Prompt Overrides**. Tu peux utiliser ces réglages sans installer Illustrator.
-
-L'onglet **Addons** (Modules complémentaires) contient **Revision history** (Historique des révisions) et **Personal Extensions**. Tu y trouves aussi **External Extensions** après les avoir déverrouillées. Voir [Extensions personnelles](../extending/personal-extensions.md).
-
-L'onglet **Data** (Données) regroupe **Backup & Restore**, **Game Assets**, **SillyTavern Import** et **Storage Optimization**. Voir [Sauvegarder et restaurer Marinara](../data/backup-and-restore.md).
-
-**Advanced** (Avancé) a ces sections, dans cet ordre. Voir [L'onglet Advanced](#the-advanced-tab).
-
-- **Multiplayer** (Multijoueur)
-- **Access**
-- **Admin Access**
-- **Features**
-- **Updates**
-- **Support Diagnostics**
-- **Request timeouts**
-- **Parameters**
-- **Message Tools**
-- **Backup & Export**
-- **Storage Optimization**
-- **Danger Zone**
+- L'onglet **General** regroupe **App Behavior**, **Search and Professor Mari**, **Notifications**, **Responses** et **Input & Editing**.
+- L'onglet **Appearance** (Apparence) regroupe neuf rubriques sur le style de l'application, les thèmes, le texte, chaque mode de chat et les arrière-plans. Voir [Réglages d'apparence](../appearance/appearance-settings.md).
+- L'onglet **Images & Video** (Images et vidéo) regroupe **Overall Generations**, **Style Profiles**, **Canvases**, **Video Generation** et **Prompt Overrides**. Tu peux utiliser ces réglages sans installer Illustrator.
+- L'onglet **Addons** (Modules complémentaires) contient **Revision history** (Historique des révisions) et **Personal Extensions**. Tu y trouves aussi **External Extensions** après les avoir déverrouillées. Voir [Extensions personnelles](../extending/personal-extensions.md).
+- L'onglet **Data** (Données) regroupe **Backup & Restore**, **Game Assets**, **SillyTavern Import** et **Storage Optimization**. Voir [Sauvegarder et restaurer Marinara](../data/backup-and-restore.md).
+- L'onglet **Advanced** (Avancé) regroupe les réglages d'accès, les mises à jour, les diagnostics, les délais d'attente, les paramètres, les outils de message et la suppression de données. Voir [L'onglet Advanced](#the-advanced-tab).
 
 <a id="float-a-panel-beside-your-work-computer"></a>
 
@@ -76,7 +45,7 @@ Tu peux aussi sortir un panneau de son bouton dans la barre supérieure : appuie
 - Fais glisser son en-tête pour le déplacer. Fais glisser un bord ou un coin pour le redimensionner. Une fenêtre flottante passe par-dessus les panneaux ancrés, comme par-dessus la barre latérale.
 - Pendant que tu fais glisser un panneau, son propre bouton dans la barre supérieure s'illumine. Approche le pointeur de ce bouton : il brille plus fort et se trémousse (avec la réduction des animations activée, il brille seulement plus fort). Relâche là, et le panneau se range sur son bouton, fermé. La barre latérale continue d'afficher ce qu'elle affichait. Clique sur le bouton pour rouvrir le panneau dans la barre latérale. Si tu commences à faire glisser juste à côté de ce bouton, éloigne-toi d'abord de lui.
 - Dépose-le sur le bord gauche ou droit de l'écran pour l'y ancrer : l'application lui fait de la place. Fais glisser son bord intérieur pour changer sa largeur. Dépose-le sur le bord supérieur pour qu'il occupe l'écran sous la barre supérieure, jusqu'à la barre latérale tant qu'elle est ouverte. Fais glisser son bord par-dessus la barre latérale si tu veux l'agrandir. Un contour montre où il va se placer. Les bords sont ceux de l'écran, même avec des panneaux ancrés dessus. Si [Prof. Mari](../home/professor-mari.md#float-her-beside-your-work-computer) est ancrée du même côté, elle garde le bord et Settings s'ancre à côté d'elle.
-- Une fenêtre large affiche les six onglets sur une seule rangée et les sections sur deux colonnes. Les listes de Characters, Personas, Lorebooks et Presets affichent leurs lignes sur deux colonnes, et sur trois dans une fenêtre très large. Agents affiche aussi ses fiches en colonnes. Connections s'ouvre assez large pour afficher ce que tu ouvres (la page **Jobs** (tâches), un appareil ou une autre liste de modèles) à côté de sa liste. Chats garde une seule colonne.
+- Une fenêtre large affiche les six onglets sur une seule rangée. Choisis **All settings** pour afficher les sections sur deux colonnes. Les listes de Characters, Personas, Lorebooks et Presets affichent leurs lignes sur deux colonnes, et sur trois dans une fenêtre très large. Agents affiche aussi ses fiches en colonnes. Connections s'ouvre assez large pour afficher ce que tu ouvres (la page **Jobs** (tâches), un appareil ou une autre liste de modèles) à côté de sa liste. Chats garde une seule colonne.
 - Chats flotte de la même façon : fais glisser l'en-tête de la liste des chats, ou sors-le de son bouton **Chats**. Tant qu'il flotte, le bouton **Chats** ouvre et ferme sa fenêtre, et un chat que tu choisis dans la fenêtre s'ouvre derrière elle, tandis qu'elle reste ouverte. Rangé sur son bouton, il se ferme ; le bouton **Chats** le rouvre ensuite dans la barre latérale.
 - Ouvre un personnage, un persona, un lorebook, un preset, un modèle ou un agent (ou une regex ou une fonction dans **Presets**, ou **Browse agents** (parcourir les agents) dans **Agents**) depuis sa fenêtre flottante, ou crée un personnage, un persona ou un preset dedans, et la fenêtre s'écarte pendant que tu modifies l'élément : elle rejoint la barre latérale pour ne pas cacher l'éditeur, et la liste reste visible pour changer d'élément. Ferme l'éditeur, et la liste revient dans sa fenêtre, ouverte là où tu l'avais laissée ; la barre latérale affiche ce qu'elle affichait avant. Si tu as ouvert autre chose dans la barre latérale pendant la modification, cet élément y reste, et la fenêtre reste fermée jusqu'à ce que tu cliques sur son bouton. Une fenêtre ancrée, ou un panneau dans la barre latérale, reste à sa place.
 - Plusieurs panneaux peuvent flotter en même temps. Clique sur une fenêtre pour la mettre au premier plan. Les panneaux ancrés restent sous les fenêtres flottantes. Prof. Mari fait exception : ancrée, elle reste au-dessus d'elles.
@@ -108,12 +77,11 @@ Chaque section de l'onglet **General** est dans **Settings → General**.
 
 | Section | Ce qu'elle contrôle |
 | --- | --- |
-| **App Behavior** | La langue, la sécurité de suppression, les interrupteurs d'affichage et la ligne **Search and Professor Mari settings**. Voir [App Behavior](#app-behavior). |
+| **App Behavior** | La langue, la confirmation de suppression et les interrupteurs d'affichage. Voir [App Behavior](#app-behavior). |
 | **Notifications** | Les sons de notification, les notifications du navigateur et d'Android, et les notifications push via ntfy. Voir [Notifications](#notifications). |
 | **Responses** | Le streaming, la coupe des phrases et **Messages per page**. Voir [Envoyer des messages et le streaming](../chats/sending-and-streaming.md). |
 | **Input & Editing** | **Send on Enter**, **Quick replies**, les raccourcis de swipe et d'édition. Voir [Saisie et édition](#input-and-editing). |
-| **Text Rules** | La mise en forme du texte du chat. Voir [Text Rules](#text-rules). |
-| **Game Playback** | La lecture et la navigation en Game Mode. |
+| **Search and Professor Mari** | Réglages de la recherche, des réponses rapides et de Mari, également accessibles depuis Search et Mari. |
 
 ### App Behavior
 
@@ -125,10 +93,9 @@ Chaque section de l'onglet **General** est dans **Settings → General**.
 | **Hide chat Help button** | Masque le bouton **Help** dans les chats Conversation, Roleplay et Game. Par défaut : désactivé. |
 | **Show Android status bar** | Garde l'heure, la batterie et les icônes de notification visibles au-dessus de Marinara. Fonctionne seulement dans l'application Android. Par défaut : désactivé. |
 | **Achievements** | Suit les succès, affiche les avis de déblocage, le marque-page Home et le widget. Voir [Succès](../home/achievements.md). Par défaut : activé. |
-| **Disable seasonal ME themes** | Désactive les thèmes saisonniers de Marinara. Par défaut : désactivé. |
 | **Music Player** | Affiche le lecteur de musique compact. Il a besoin de l'agent **Music DJ** de **Agents → Agent Organizer**, et reste grisé tant que tu ne l'as pas installé. Voir [Musique](../media/music.md). Par défaut : activé. |
 
-**Search and Professor Mari settings** est une ligne au bas de **App Behavior**. Sélectionne **Open** pour aller à la page de réglages de Search, des réponses rapides et de Professor Mari. Voir [Professor Mari](../home/professor-mari.md).
+Ouvre **General → Search and Professor Mari** pour modifier ces réglages sur place. Les boutons de réglage dans Search et Mari ouvrent les mêmes options dans leurs fenêtres respectives. Voir [Professor Mari](../home/professor-mari.md).
 
 Les langues de l'interface sont l'arabe, le chinois simplifié, l'anglais, le français, l'allemand, l'hindi, le japonais, le coréen, le polonais, le portugais brésilien, le russe et l'espagnol. Pour améliorer une traduction ou ajouter une langue, voir [Localisation de l'interface](../development/localization.md).
 
@@ -139,11 +106,11 @@ Pour **Documentation Language**, l'anglais est intégré. Choisis une autre lang
 Marinara joue une tonalité intégrée pour les notifications. Pour utiliser ton propre son :
 
 1. Ouvre **Settings → General → Notifications**.
-2. Téléverse un **Custom sound** (son personnalisé) : MP3, WAV, OGG, M4A, MP4 ou WebM, jusqu'à 10 Mo.
+2. Dans **Reply sound** (son de réponse), téléverse un fichier MP3, WAV, OGG, M4A, MP4 ou WebM de 10 Mo maximum.
 
 Le son se joue sur chaque appareil connecté à ce serveur. Tu peux l'écouter, le remplacer ou le supprimer. Si Marinara ne peut pas lire le fichier, il joue la tonalité intégrée. Le fichier fait partie des sauvegardes et des exports de profil.
 
-**Background Notifications** couvre les messages de Conversation que les personnages envoient d'eux-mêmes. **Generation Completion Notifications** couvre les réponses que tu lances toi-même en Conversation, en Roleplay et en Game Mode. Les deux fonctionnent quand Marinara est ouvert mais pas au premier plan. Elles n'affichent jamais le contenu des messages.
+Sous **System Notifications**, choisis **Browser** ou **Android** pour **Automatic Conversation replies** et **Generation completions**. Active **Show notifications when Marinara is focused** pour recevoir ces alertes même quand tu utilises Marinara. Les alertes du navigateur et d'Android n'affichent pas le texte des messages.
 
 #### Recevoir des notifications sur ton téléphone quand Marinara est fermé
 
@@ -160,7 +127,7 @@ Deux interrupteurs choisissent ce qui déclenche une notification :
 - **Messages characters send on their own** (messages que les personnages envoient d'eux-mêmes) : les messages de Conversation que les personnages écrivent sans toi. Le serveur en écrit aussi quand aucun appareil n'a Marinara ouvert.
 - **Replies you started, when you closed Marinara before they finished** (réponses que tu as lancées, quand tu as fermé Marinara avant qu'elles soient terminées) : une réponse ne déclenche une notification que si tu as fermé Marinara ou quitté la page avant son enregistrement. Tant que Marinara est ouvert, ses propres notifications s'en chargent.
 
-Une notification indique qui a écrit et affiche "Open Marinara to read it.", une invitation à ouvrir Marinara pour lire le message. Active **Show a message preview** (afficher un aperçu du message) pour envoyer à la place le début de la réponse, jusqu'à 200 caractères. Quand tu touches une notification, le chat s'ouvre à l'adresse de **Address to open** (adresse à ouvrir), c'est-à-dire l'adresse que tu utilisais quand tu as activé les notifications. Change-la si ton téléphone atteint Marinara à une autre adresse.
+Une notification indique qui a écrit et affiche "Open Marinara to read it.", une invitation à ouvrir Marinara pour lire le message. Active **Show a message preview** (afficher un aperçu du message) pour envoyer à la place le début de la réponse, jusqu'à 200 caractères. Quand tu touches une notification, le chat s'ouvre à l'adresse de **Marinara address** (adresse de Marinara), c'est-à-dire l'adresse que tu utilisais quand tu as activé les notifications. Change-la si ton téléphone atteint Marinara à une autre adresse.
 
 > **Remarque :** avec `ntfy.sh`, les titres et les aperçus des notifications passent par un serveur public, et toute personne qui connaît le sujet peut les lire. Si le sujet a fuité, clique sur **New topic** (nouveau sujet). Pour que tout reste sur tes propres machines, fais tourner ton propre serveur ntfy et saisis son adresse dans **ntfy server** (serveur ntfy). Un serveur sur ton réseau local convient.
 
@@ -175,27 +142,27 @@ Réglages de **Settings → General → Input & Editing** :
 | Réglage | Ce qu'il fait |
 | --- | --- |
 | **Send on Enter** | Choisit quels modes envoient quand tu appuies sur Enter. |
+| **Use drafts to guide replies** | Utilise ton brouillon comme consigne quand tu régénères une réponse ou demandes à un personnage de répondre. |
 | **Keep guidance after regenerating** | Laisse ta consigne dans le champ de message après une régénération guidée. Activé par défaut. |
-| **Add CYOA choices to the message box instead of sending them** | Met un choix cliqué dans ton champ de message pour que tu puisses le modifier d'abord. |
+| **Add CYOA choices to draft** | Met un choix cliqué dans ton champ de message pour que tu puisses le modifier d'abord. |
 | **Quick replies** | Ajoute des actions de brouillon à côté du bouton d'envoi. Voir [Génération guidée et Impersonate](../chats/guided-and-impersonate.md). |
-| **Speech-to-text microphone** | Affiche un bouton de microphone dans les champs de saisie du chat. |
+| **Speech-to-text** | Affiche un bouton de microphone dans les champs de saisie du chat. |
 | **Intuitive swipe navigation** | Passe d'un swipe à l'autre (plusieurs réponses gardées sur un message) avec les touches fléchées ou un balayage tactile. |
 | **Reroll past the newest swipe** | Génère une nouvelle réponse quand tu dépasses le swipe le plus récent. |
-| **Up Arrow edits last message** | Appuie sur Up Arrow dans un champ vide pour modifier ton dernier message. |
+| **Up arrow edits last message** | Appuie sur Up Arrow dans un champ vide pour modifier ton dernier message. |
 | **Double-click edits messages** | Double-clique sur un message Roleplay pour le modifier. |
 
 La section **Responses** a **Enable streaming**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (activé par défaut) et **Messages per page**. Voir [Envoyer des messages et le streaming](../chats/sending-and-streaming.md). Pour les actions sur les messages, voir [Actions sur les messages](../chats/messages.md).
 
 ### Text Rules
 
-Ces règles changent le traitement du texte du chat dans **Settings → General → Text Rules**. **Bold dialogue in quotes** et **Convert LaTeX symbols** changent seulement l'apparence du texte, donc tes messages enregistrés restent identiques. **Quote style** réécrit les guillemets du texte que tu saisis et enregistres.
+Ces règles changent le traitement du texte du chat dans **Settings → Appearance → Text & Scale**. **Bold dialogue in quotes** et **Convert LaTeX symbols** changent seulement l'apparence du texte, donc tes messages enregistrés restent identiques. **Quote style** réécrit les guillemets du texte que tu saisis et enregistres.
 
 | Réglage | Ce qu'il fait |
 | --- | --- |
 | **Bold dialogue in quotes** | Affiche en gras le texte entre guillemets. Activé par défaut. |
 | **Convert LaTeX symbols** | Affiche les commandes mathématiques LaTeX sous forme de symboles. Le code n'est pas touché. Activé par défaut. |
 | **Quote style** | **Straight** garde les guillemets simples (par défaut). **Typographic** les réécrit en guillemets et apostrophes courbes. |
-| **Load images from other websites in messages** | Contrôle les images hébergées sur d'autres sites. Désactivé par défaut. |
 
 #### Dialogues entre guillemets en gras
 
@@ -205,9 +172,11 @@ Quand ce réglage est activé, les mots entre guillemets dans `"I missed you," s
 
 Certains modèles écrivent les maths en commandes LaTeX. Quand ce réglage est activé, `\rightarrow`, `\neq`, `\times` et `\alpha` s'affichent comme `→`, `≠`, `×` et `α`.
 
-#### Charger les images d'autres sites dans les messages
+<a id="automatically-load-external-images"></a>
 
-Quand ce réglage est désactivé, une image d'un autre site dans un message, une salutation ou l'aperçu d'une fiche affiche le nom du site et un bouton **Load image**. Cela empêche un message de contacter d'autres sites de lui-même. Sélectionne **Load image** pour afficher cette image. Marinara garde ton choix sur tous tes appareils. Active le réglage pour afficher toutes les images tout de suite. Les images stockées dans Marinara, comme les images de galerie, les avatars et les sprites, s'affichent toujours.
+### Charger automatiquement les images externes
+
+Tu trouveras cet interrupteur dans **Settings → General → App Behavior**. Quand ce réglage est désactivé, une image d'un autre site dans un message, une salutation ou l'aperçu d'une fiche affiche le nom du site et un bouton **Load image**. Cela empêche un message de contacter d'autres sites de lui-même. Sélectionne **Load image** pour afficher cette image. Marinara garde ton choix sur tous tes appareils. Active le réglage pour afficher toutes les images tout de suite. Les images stockées dans Marinara, comme les images de galerie, les avatars et les sprites, s'affichent toujours.
 
 <a id="the-advanced-tab"></a>
 
@@ -215,11 +184,10 @@ Quand ce réglage est désactivé, une image d'un autre site dans un message, un
 
 | Section | Pour en savoir plus |
 | --- | --- |
-| **Admin Access** | [Accès à distance](../REMOTE_ACCESS.md) |
+| **Server & Updates** | [Accès à distance](../REMOTE_ACCESS.md) et [Mettre à jour Marinara Engine](../UPGRADING.md) |
 | **Features** | [Interrupteurs de fonctions](../configuration/features.md) |
-| **Updates** | [Mettre à jour Marinara Engine](../UPGRADING.md) |
+| **Debug & Support** | [Débogage et assistance](#débogage-et-assistance) |
 | **Message Tools** | [Message Tools](#message-tools) |
-| **Backup & Export** | [Sauvegarder et restaurer Marinara](../data/backup-and-restore.md) |
 | **Danger Zone** | [Effacer ou réinitialiser tes données](../data/clearing-data.md) |
 
 ### Message Tools
@@ -228,20 +196,25 @@ Ces interrupteurs sont dans **Settings → Advanced → Message Tools**. Tous so
 
 | Interrupteur | Ce qu'il fait |
 | --- | --- |
-| **Show message timestamps** | Affiche la date et l'heure sur chaque message. |
+| **Show message timestamps** | Affiche l'heure des messages en Conversation et en Classic Roleplay. Les messages regroupés partagent la même heure. |
 | **Show characters in Persona pickers** | Liste tes personnages dans les sélecteurs de persona pour que tu puisses en incarner un. |
 | **Show model name on messages** | Indique quel modèle a écrit chaque réponse. |
 | **Show token usage on messages** | Affiche le nombre de tokens du prompt et de la réponse pour chaque message. |
 | **Show context usage** | Indique à quel point la fenêtre de contexte était pleine lors de la dernière requête mesurée, dans les sélecteurs de connexion et les réglages des chats Game. |
 | **Show message numbers** | Affiche un numéro sur chaque message. |
 | **Show "older messages not sent" note** | Affiche une note sous la réponse la plus récente quand des messages plus anciens n'ont pas tenu dans le prompt. Une réponse coupée ou vide affiche toujours sa propre note. |
-| **Guide swipes/regens with chat input** | Utilise ton brouillon comme consigne quand tu régénères. |
 | **Include reasoning in exports** | Ajoute le raisonnement masqué du modèle aux exports de chat. |
 | **Include private notes in exports** | Ajoute tes notes privées de message aux exports JSONL et texte. Laisse-le désactivé quand tu partages une transcription. |
-| **Debug mode** | Enregistre les données envoyées au modèle dans la console du serveur, pour le support. |
-| **Ouvrir la console** | Ouvre les lignes récentes du journal du serveur dans une fenêtre déplaçable, en lecture seule. Fonctionne depuis n'importe quel appareil sur cet ordinateur, ou avec le secret administrateur enregistré dans **Accès administrateur**. Active **Mode débogage** à l'intérieur pour voir tes prompts et les réponses, ou définis `LOG_LEVEL=debug` dans `.env` pour tout voir. Sur ordinateur, son bouton de détachement la déplace dans une fenêtre de navigateur séparée, pour la garder à côté de Marinara ou sur un autre écran ; appuie à nouveau dessus pour la remettre dans l'application. |
 
 Pour en savoir plus, voir [Actions sur les messages](../chats/messages.md), [Personas](../characters/personas.md), [Choisir un modèle pour un seul chat](../connections/connecting-to-a-provider.md#choosing-a-model-for-one-chat), [Peek Prompt](../chats/peek-prompt.md), [Génération guidée et Impersonate](../chats/guided-and-impersonate.md), [Exporter et importer des chats](../chats/export-import.md) et [Résoudre les problèmes de Marinara Engine](../TROUBLESHOOTING.md).
+
+<a id="debug-and-support"></a>
+
+### Débogage et assistance
+
+Ouvre **Settings → Advanced → Debug & Support**. **Copy Support Diagnostics** copie les informations utiles à une demande d'assistance. **Debug mode** enregistre les requêtes envoyées au modèle et ses réponses dans le journal. **Show tap timings** mesure le temps que met cet appareil à réagir aux pressions sur l'écran et aux clics.
+
+**Open Console** affiche les dernières lignes du journal du serveur dans une fenêtre déplaçable, en lecture seule. Utilise la console sur l'ordinateur du serveur ou enregistre le secret administrateur sous **Server & Updates → Admin Access**. Sur ordinateur, le bouton de détachement ouvre la console dans une fenêtre séparée.
 
 ## Synchronisation des réglages entre appareils
 
@@ -256,7 +229,7 @@ La modification la plus récente gagne. Si tu ouvres Marinara sur un deuxième a
 Certains réglages d'apparence ne se synchronisent jamais, car ils dépendent de la taille de l'écran. Définis-les à nouveau sur chaque appareil :
 
 - **Display Size** et **Chat Font Size**, dans **Settings → Appearance → Text & Scale**
-- **Roleplay Avatars** et **Message avatar scale**, dans **Settings → Appearance → Roleplay**
+- **Roleplay Avatars** et **Message avatar scale**, dans **Settings → Appearance → Roleplay Presentation**
 
 Voir [Réglages d'apparence](../appearance/appearance-settings.md). Si le serveur est injoignable, l'application continue de fonctionner avec tes réglages locaux et réessaie à ta prochaine modification.
 

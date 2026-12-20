@@ -26,7 +26,7 @@ Para gerar um plano de fundo:
 4. Uma mensagem de status diz "AI background generation is running. The new background will be applied when it finishes."
 5. Ao terminar, a nova imagem é aplicada à cena atual na hora, e "Background generated." confirma isso.
 
-O plano de fundo é montado a partir da cena atual. Em um jogo, isso inclui o gênero, a ambientação, o local, o clima e a hora do dia. Os planos de fundo gerados usam o tamanho de tela **Backgrounds**, que é de 1280 por 720 pixels por padrão. Você pode mudar esse tamanho em **Settings** (Configurações), depois **Generations** (gerações), depois **Image Generation** (geração de imagens).
+O plano de fundo é montado a partir da cena atual. Em um jogo, isso inclui o gênero, a ambientação, o local, o clima e a hora do dia. Os planos de fundo gerados usam o tamanho de tela **Backgrounds**, que é de 1280 por 720 pixels por padrão. Você pode mudar esse tamanho em **Settings** (Configurações), depois **Images & Video** (Imagens e vídeo), depois **Canvases** (Telas).
 
 Se não funcionou: se Marinara não encontra nenhum modelo de imagem para usar, a etapa falha com esta mensagem:
 
@@ -84,7 +84,7 @@ Clique na imagem, no cabeçalho do prompt ou no botão de recolher para usar as 
 
 A versão que você escolhe é salva e exibida no chat, inclusive depois de recarregar a página. Gerar de novo ou editar uma versão mais antiga acrescenta um novo resultado à mesma pilha e também mantém as versões posteriores. Um chat ramificado tem sua própria seleção.
 
-Com **Automatically save generated images to character galleries** (salvar automaticamente imagens geradas nas galerias dos personagens) ativado, as novas gerações e as edições mantêm as galerias de personagem e de persona em que a imagem original foi salva. Essas galerias também agrupam as versões. Cada galeria salva a própria versão selecionada, então navegar nela não muda a imagem selecionada no chat. As entradas da galeria compartilham os arquivos de imagem salvos; elas não fazem cópias extras. Abrir uma galeria também recupera as versões que faltam de pilhas de chat mais antigas, quando a entrada original da galeria ainda aponta para o chat de origem. As versões excluídas de uma galeria que já está agrupada continuam excluídas.
+Com **Save generated images to character galleries** (salvar imagens geradas nas galerias dos personagens) ativado, as novas gerações e as edições mantêm as galerias de personagem e de persona em que a imagem original foi salva. Essas galerias também agrupam as versões. Cada galeria salva a própria versão selecionada, então navegar nela não muda a imagem selecionada no chat. As entradas da galeria compartilham os arquivos de imagem salvos; elas não fazem cópias extras. Abrir uma galeria também recupera as versões que faltam de pilhas de chat mais antigas, quando a entrada original da galeria ainda aponta para o chat de origem. As versões excluídas de uma galeria que já está agrupada continuam excluídas.
 
 Na **Gallery** do chat, use **Excluir a imagem da galeria** no bloco, ou o botão de excluir no visualizador, para escolher o que remover:
 
@@ -98,7 +98,7 @@ Essas opções excluem permanentemente as versões salvas. **Cancelar** mantém 
 
 Você pode conferir e editar o prompt antes que Marinara envie o pedido de plano de fundo ao seu serviço de imagens.
 
-1. Abra **Settings**, depois **Generations**, depois **Overall Generations** (gerações em geral).
+1. Abra **Settings**, depois **Images & Video**, depois **Overall Generations** (gerações em geral).
 2. Ative a opção **Expose media prompts before sending** (mostrar os prompts de mídia antes de enviar).
 
 Com essa configuração ativada, a janela **Review Image Prompt** abre antes de cada pedido ser enviado. O texto de ajuda dela diz: "Edit the prompt below before Marinara sends the image request to your provider."
