@@ -1618,6 +1618,7 @@ export type RulesetSheetOpResult =
   /** `harmed`: how many times it dealt their health damage by itself, as a day passing may, that left
    *  them at none. */
   /** `setsWounded`: it was a rest whose own steps set wounded, where dying is a value. */
+  /** `sparesWounded`: it healed them in a way that adds nothing to wounded, where dying is a value. */
   | {
       ok: true;
       live: RulesetLiveState;
@@ -1625,6 +1626,7 @@ export type RulesetSheetOpResult =
       build?: RulesetSheetBuild;
       harmed?: number;
       setsWounded?: true;
+      sparesWounded?: true;
     }
   | { ok: false; reason: RulesetSheetRefusal };
 
@@ -2894,7 +2896,8 @@ export function rulesetUseHealOutsideFight(
   }
   const total = Math.max(0, Math.floor(amount));
   if (total === 0) return null;
-  return applyRulesetSheetOp(definition, build, stored, { op: "restore", pool, amount: total }, roll, items);
+  const healed = applyRulesetSheetOp(definition, build, stored, { op: "restore", pool, amount: total }, roll, items);
+  return healed.ok && mechanics.sparesWounded ? { ...healed, sparesWounded: true } : healed;
 }
 
 /** How many creature names a refusal lists, so its reason stays a line long. */

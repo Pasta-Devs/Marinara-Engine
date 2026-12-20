@@ -5,6 +5,7 @@
 // screen and the Game Master are shown about it. The server builds the book from the catalogs it
 // loads and the browser from the ones it fetches, so both read an item the same way.
 import { parseRulesetCombatDice, rulesetChargesStart, rulesetFoundStored } from "../ruleset-combat/dice.js";
+import { rulesetDyingValue } from "../ruleset-combat/dying-value.js";
 import {
   rulesetCoinAmount,
   RULESET_ITEM_CHARGES_MAX,
@@ -242,6 +243,8 @@ export interface RulesetItemUseFact {
    *  and the dead it brings back within so many rounds. */
   ends?: { conditions: string[]; count?: number };
   stabilizes?: true;
+  /** The count its heal does not raise as it ends dying (1.876), by label. */
+  sparesWounded?: string;
   /** Its chance in 100 to backfire on its user as it is used (1.630), what it deals them, and whether
    *  it is destroyed. */
   backfires?: { chance: number; amount: string; damageType?: string; destroys?: true };
@@ -406,6 +409,7 @@ function rulesetItemUseFacts(
   const dealt = amount(use.amount);
   const temporary = amount(use.temporary);
   const puts = rulesetPutsFacts(definition, use.applies);
+  const dying = rulesetDyingValue(definition);
   return {
     ...(!use.free && use.budget ? { budget: labelOf(definition.combat?.economy.budgets ?? [], use.budget) } : {}),
     ...(!use.free && use.actions !== undefined && use.actions > 1 ? { actions: use.actions } : {}),
@@ -451,6 +455,9 @@ function rulesetItemUseFacts(
         }
       : {}),
     ...(use.stabilizes ? { stabilizes: true as const } : {}),
+    ...(use.sparesWounded && dying?.wounded !== undefined
+      ? { sparesWounded: labelOf(definition.sheet.live.tracks, dying.wounded) }
+      : {}),
     ...(use.backfires
       ? {
           backfires: {
@@ -1761,6 +1768,7 @@ export function rulesetItemUseText(use: RulesetItemUseFact): string {
       ? `ends ${use.ends.count !== undefined && use.ends.count < use.ends.conditions.length ? `${use.ends.count} of ` : ""}${use.ends.conditions.join(", ")}`
       : "",
     use.stabilizes ? "stabilizes the dying" : "",
+    use.sparesWounded ? `does not raise ${use.sparesWounded}` : "",
     use.backfires
       ? `${use.backfires.chance}% each use to backfire for ${use.backfires.amount}${use.backfires.damageType ? ` ${use.backfires.damageType}` : ""} to its user${use.backfires.destroys ? " and be destroyed" : ""}`
       : "",

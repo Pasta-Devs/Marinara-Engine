@@ -4,8 +4,14 @@
 // The arithmetic takes numbers and nothing else, so a sheet read outside a fight follows the same
 // rule. What is asked of a combatant is read off the combatant's own sheet.
 
-import type { RulesetCombatDyingValue, RulesetDefinition } from "../../schemas/ruleset.schema.js";
-import { emptyRulesetSheetPool, readRulesetLive } from "../rulesets/live-state.js";
+import type { RulesetCombatDyingValue, RulesetDefinition, RulesetSheetBuild } from "../../schemas/ruleset.schema.js";
+import {
+  applyRulesetSheetOp,
+  emptyRulesetSheetPool,
+  readRulesetLive,
+  type RulesetLiveState,
+} from "../rulesets/live-state.js";
+import type { RulesetSheetItem } from "../rulesets/sheet-math.js";
 import { writeRulesetSheet } from "./encounter.js";
 import { rulesetSheetValue } from "./options.js";
 import type { RulesetCombatant } from "./types.js";
@@ -107,6 +113,23 @@ export function rulesetDyingFrom(
   return (critical ? dying.down.critical : dying.down.normal) + rulesetTrackValue(definition, combatant, dying.wounded);
 }
 
+/** All of the pool a rescue spends taken off a sheet, where the ruleset names one and at least 1 of it is
+ *  left: the sheet after it, what it cost, and the pool in the sheet's own words. */
+export function spendRulesetRescue(
+  definition: RulesetDefinition,
+  build: RulesetSheetBuild,
+  stored: unknown,
+  items?: ReadonlyArray<RulesetSheetItem>,
+): { live: RulesetLiveState; pool: string; amount: number; now: string } | undefined {
+  const id = rulesetDyingValue(definition)?.rescue?.pool;
+  if (id === undefined) return undefined;
+  const pool = readRulesetLive(definition, build, stored, items).pools.find((one) => !one.listId && one.key === id);
+  if (!pool || pool.value < 1) return undefined;
+  const amount = pool.value;
+  const paid = applyRulesetSheetOp(definition, build, stored, { op: "spend", pool: id, amount }, undefined, items);
+  return paid.ok ? { live: paid.live, pool: id, amount, now: `${pool.label} ${paid.now}` } : undefined;
+}
+
 /** Brought back from what would kill them as dying goes up, where the ruleset names a pool for it: all of it
  *  is spent, and they lie stable with no dying, no more wounded than they were. Nothing with none of it
  *  left, or where doomed alone has brought the number that kills to 0. What it cost, where it was paid. */
@@ -120,15 +143,13 @@ export function rescueRulesetDying(
   if (!dying?.rescue || !combatant.sheet) return undefined;
   const diesAt = rulesetDiesAt(definition, combatant);
   if (diesAt <= 0 || reached <= from || reached < diesAt) return undefined;
-  const { pool } = dying.rescue;
   const { build, live, items } = combatant.sheet;
-  const amount =
-    readRulesetLive(definition, build, live, items).pools.find((entry) => !entry.listId && entry.key === pool)?.value ??
-    0;
-  if (amount < 1 || !writeRulesetSheet(definition, combatant, { op: "spend", pool, amount })) return undefined;
+  const paid = spendRulesetRescue(definition, build, live, items);
+  if (!paid) return undefined;
+  combatant.sheet.live = paid.live;
   writeRulesetSheet(definition, combatant, { op: "track", track: dying.track, to: 0 });
   combatant.stable = true;
-  return { pool, amount };
+  return { pool: paid.pool, amount: paid.amount };
 }
 
 /** A death told on the sheet, where dying is a value: no health is left, doomed clears, which puts the

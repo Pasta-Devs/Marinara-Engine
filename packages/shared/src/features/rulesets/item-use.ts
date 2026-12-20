@@ -24,6 +24,7 @@ import type {
   RulesetSheetBuild,
 } from "../../schemas/ruleset.schema.js";
 import { applyRulesetFightItemChanges } from "../ruleset-combat/ammo.js";
+import { rulesetDyingValue } from "../ruleset-combat/dying-value.js";
 import { rulesetSheetDead } from "./combat-bridge.js";
 import { settleRulesetSheetDying } from "./sheet-dying.js";
 import {
@@ -592,6 +593,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
   const again = use.againBeforeRest;
   const usedBefore = again ? Math.min(100, stack.usesLeft?.a ?? 0) : 0;
   let againSaid: RulesetItemUseSaid["again"];
+  let raisesDying = 0;
   if (again && usedBefore >= 1) {
     const held = rulesetSheetItems({ itemOf: input.itemOf }, stacks, stack.holder);
     const evaluated = evaluateRulesetSheetLive(definition, user.build, live, held);
@@ -614,6 +616,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
       for (const moved of again.tracks ?? []) {
         const now = write({ op: "track", track: moved.track, by: moved.by });
         if (now === undefined) continue;
+        if (moved.track === rulesetDyingValue(definition)?.track) raisesDying += moved.by;
         const label = definition.sheet.live.tracks.find((one) => one.id === moved.track)?.label ?? moved.track;
         harms.push(`${label} ${now}`);
       }
@@ -631,7 +634,12 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     user.live,
     (live ?? {}) as RulesetLiveState,
     carried,
-    { blows: parts.some((part) => part.kind === "harm" && !!part.amount) ? 1 : 0, raises: !!use.revives },
+    {
+      blows: parts.some((part) => part.kind === "harm" && !!part.amount) ? 1 : 0,
+      raisesDying,
+      raises: !!use.revives,
+      sparesWounded: use.sparesWounded,
+    },
   );
   live = settled.live;
   const told = parts.filter((part) => part.now !== undefined).at(-1);
