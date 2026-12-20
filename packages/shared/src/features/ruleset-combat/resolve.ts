@@ -2892,28 +2892,37 @@ function harmedWhileDown(ctx: RulesetCombatContext, target: RulesetCombatant, cr
   moveDying(ctx, target, "harmed", from, from + by);
 }
 
-/** Preview the conditions left when the blow checks for a slay. Apply only the guaranteed losses
- *  to a copy. The actual fall still runs on-end effects and emits events exactly once. */
+/** Preview guaranteed conditions without rolling, firing effects or emitting events on the real fall. */
 function afterDyingFall(ctx: RulesetCombatContext, candidate: RulesetCombatant, condition?: string): RulesetCombatant {
-  const fallen = {
+  const fallen: RulesetCombatant = {
     ...candidate,
     concentrating: null,
     tracked: structuredClone(candidate.tracked),
     sheet: candidate.sheet && { ...candidate.sheet },
   };
+  const preview: RulesetCombatContext = { ...ctx, events: [] };
+  const apply = (entry: RulesetCombatApplies) =>
+    applyConditionId(preview, fallen, entry.condition, entry, { previewFall: true });
   for (const top of fallen.tracked) {
-    const ends = ctx.combat.conditions?.some((rule) => rule.condition === top.condition && rule.endsWhenSourceDown);
+    const rule = ctx.combat.conditions?.find((one) => one.condition === top.condition);
     const entries = rulesetHeldEntries(top);
     const kept = entries.filter(
-      (entry) => entry.source !== candidate.id || !(ends || (candidate.concentrating && entry.concentration)),
+      (entry) =>
+        entry.source !== candidate.id ||
+        !(rule?.endsWhenSourceDown || (candidate.concentrating && entry.concentration)),
     );
     if (kept.length === entries.length) continue;
     holdEntries(ctx.definition, fallen, top.condition, kept);
-    if (!kept.length)
-      writeRulesetSheet(ctx.definition, fallen, { op: "condition", condition: top.condition, active: false });
+    if (kept.length) continue;
+    writeRulesetSheet(ctx.definition, fallen, { op: "condition", condition: top.condition, active: false });
+    // Concentration ends first. Only the loss of the last entry triggers onEnd.
+    const reason = candidate.concentrating && entries.every((one) => one.concentration) ? "concentration" : "expired";
+    if (reason === "expired" && rule?.expires) apply({ condition: rule.expires.becomes, duration: "instant" });
+    const ending = rule?.onEnd;
+    if (ending?.applies && (!ending.when || ending.when.includes(reason)))
+      for (const applied of parentsFirst(ctx, ending.applies as RulesetCombatApplies[])) apply(applied);
   }
-  if (condition && !rulesetImmuneToCondition(fallen, condition, ctx.definition, ctx.state))
-    fallen.tracked.push({ condition, rounds: null });
+  if (condition) apply({ condition, duration: "instant" });
   return fallen;
 }
 
@@ -2960,7 +2969,12 @@ function moveDying(
   }
   // Cap at the limit unless doing so would make the lethal rise survivable on the sheet.
   let to = Math.min(reached, Math.max(from, diesAt));
-  if (to < reached && typeof dying.diesAt === "object" && to < rulesetDiesAt(ctx.definition, target, to))
+  if (
+    dying.rescue &&
+    to < reached &&
+    typeof dying.diesAt === "object" &&
+    to < rulesetDiesAt(ctx.definition, target, to)
+  )
     to = Math.min(reached, trackMax(ctx, target, dying.track));
   target.stable = false;
   writeRulesetSheet(ctx.definition, target, { op: "track", track: dying.track, to });
@@ -4671,6 +4685,8 @@ function applyConditionId(
     steps?: number;
     /** The catalog of the entry that put it on (1.424), for what ends a spell's conditions. */
     catalog?: string;
+    /** Check eligibility on the rescue candidate. Only guaranteed condition membership is needed. */
+    previewFall?: true;
     /** Its rounds start with its holder's next turn (1.860), this being the middle of one. */
     fromNextTurn?: boolean;
     /** What it lasts no longer than (1.553), read as a condition with a number is weighed (1.860). */
@@ -4696,7 +4712,7 @@ function applyConditionId(
   // (banished, hurled) is still somebody.
   if (target.defeated && !target.away && putter && putter.id !== target.id) return;
   // Only on a roll (1.646): Wish lost, 33 in 100.
-  if (applies.chance !== undefined && ctx.roll(100) > applies.chance) return;
+  if (applies.chance !== undefined && (extra.previewFall ? 100 : ctx.roll(100)) > applies.chance) return;
   // Put on by an action that never hinders them (1.704): a web's restraint, on a spider.
   if (extra.action && rulesetUnhinderedBy(target, extra.action)) {
     ctx.events.push({ type: "condition", targetId: target.id, condition, active: false, reason: "immune" });
@@ -4775,6 +4791,10 @@ function applyConditionId(
   const remainingOf = typeof applies.duration === "object" ? applies.duration.remainingOf : undefined;
   const left = remainingOf !== undefined ? rulesetConditionLeft(ctx.state, target, remainingOf) : undefined;
   if (left !== undefined && left < 1) return;
+  if (extra.previewFall) {
+    if (!target.tracked.some((one) => one.condition === condition)) target.tracked.push({ condition, rounds: null });
+    return;
+  }
   trackCarried(ctx.definition, target, condition);
   // One with a number goes on the sheet with what holds it (1.860), below.
   if (target.sheet && !holdsNumber(ctx, condition))

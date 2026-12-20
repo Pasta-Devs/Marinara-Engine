@@ -1023,9 +1023,9 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
     {
       name: "each rise reads the death limit at the dying value it reaches",
       run: () => {
-        const byDying = (table: number[][]) =>
+        const byDying = (table: number[][], rescue = true) =>
           rulesOf((doc) => {
-            rescuing(doc);
+            if (rescue) rescuing(doc);
             doc.sheet.derived.push({
               id: "dies_at",
               label: "Dies at",
@@ -1046,6 +1046,26 @@ assert.equal(dying.stable, false, "one never stabilised is dying, as before");
           daySaves: { poisoned: { save: "con_save", difficulty: 40, every: 1, harm: { flat: 3 } } },
         });
         const twice = ['op="pass" days="2"'];
+        // Before rescue was introduced, the command compared the total rise with its initial limit.
+        const legacy = byDying(
+          [
+            [0, 1],
+            [1, 4],
+          ],
+          false,
+        );
+        const dropped = play({ hp: 3 }, [hurt(3)], legacy);
+        assert.match(dropped.said[0]!, /dead/);
+        is(dropped, { dying: 1 }, "death uses the original limit");
+        const dip = byDying(
+          [
+            [0, 4],
+            [1, 1],
+            [2, 4],
+          ],
+          false,
+        );
+        is(play(sick(0), twice, dip), { dying: 2, dead: false }, "all blows count before the death check");
         const spared = lucky(sick(3), 1, twice, higher);
         is(spared, { hp: 0, dying: 1, stable: false, dead: false, luck: 0 }, "one more blow after rescue");
         assert.doesNotMatch(spared.said[0]!, /dead/);

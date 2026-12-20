@@ -1517,6 +1517,45 @@ try {
       }
       assert.fail("no seed gave the first turn as asked");
     };
+    // A rest can finish while the opening is being prepared. A replacement snapshot can even
+    // have identical sheet contents. Neither may be overwritten with a rescue from the old row.
+    for (const change of ["rest", "replacement"] as const) {
+      const { chat, anchor } = await newGame({ ruleset: true, rulesetId: "local/5e-dying-value" });
+      const payload = { ...body, chatId: chat.id, anchor: anchor.id };
+      const down = { brenna: { pools: { hp: { value: 0 }, hero_points: { value: 2 } }, tracks: { wounded: 3 } } };
+      const rested = { brenna: { pools: { hp: { value: 60 }, hero_points: { value: 2 } } } };
+      const before = await states.updateLatest(chat.id, { rulesetLive: down });
+      assert.ok(before);
+      const transaction = db.transaction;
+      db.transaction = async (operation) => {
+        db.transaction = transaction;
+        if (change === "rest") await states.updateLatest(chat.id, { rulesetLive: rested });
+        else {
+          const { id: _id, createdAt: _createdAt, ...row } = before;
+          await states.create({
+            ...row,
+            worldCustomFields: [],
+            presentCharacters: [],
+            recentEvents: [],
+            fieldLocks: {},
+            hiddenTrackerFields: [],
+            committed: true,
+            rulesetLive: down,
+          } as Parameters<typeof states.create>[0]);
+        }
+        return transaction(operation);
+      };
+      const refused = await seeded(1, payload).finally(() => (db.transaction = transaction));
+      assert.deepEqual(await storedLive(chat.id), change === "rest" ? rested : down, change);
+      assert.equal(refused.statusCode, 400, change);
+      assert.match(refused.json().error, /sheets changed/i);
+      const url = `/combat/state?chatId=${chat.id}&anchor=${anchor.id}`;
+      assert.equal((await app.inject({ method: "GET", url })).statusCode, 404, "no stale fight was saved");
+      const retried = await seeded(1, payload);
+      assert.equal(retried.statusCode, 200, retried.body);
+      if (change === "rest") assert.deepEqual(await storedLive(chat.id), rested, "retry uses the healed sheet");
+    }
+
     for (const positioned of [undefined, true] as const) {
       // Both walk in at 0 HP with wounded 3. Only Brenna can pay for a rescue. Nobody gets a later turn.
       const down = { pools: { hp: { value: 0 } }, tracks: { wounded: 3 } };
@@ -1589,6 +1628,58 @@ try {
       assert.equal(rulesetLive, undefined);
       assert.deepEqual(after, before);
     }
+
+    // The last foe drops a talisman that downs Brenna on pickup. Victory must return the
+    // sheet after the rescue, including the points she spent to survive the loot.
+    const spoils = structuredClone(valued);
+    spoils.id = "5e-touch-loot";
+    spoils.items = {
+      categories: [{ id: "gear", label: "Gear" }],
+      lootTables: [{ id: "prize", label: "Prize", entries: [{ item: "kit/talisman", weight: 1 }] }],
+    };
+    spoils.catalogs.push({
+      id: "kit",
+      label: "Kit",
+      holds: "items",
+      entries: [{ id: "talisman", label: "Talisman", item: { category: "gear", touchHarms: [{ flat: 9 }] } }],
+    });
+    spoils.catalogs
+      .find((catalog: { id: string }) => catalog.id === "creatures")
+      .entries.find((entry: { id: string }) => entry.id === "thorn-lurker").creature.loot = "prize";
+    await createGameRulesetsStorage(db).put({
+      rulesetId: "local/5e-touch-loot",
+      version: 1,
+      sourceKind: "local",
+      definition: JSON.stringify(spoils),
+    });
+    const { game: win, session } = await open({
+      rulesetId: "local/5e-touch-loot",
+      sheets: { brenna: { pools: { hp: { value: 1 }, hero_points: { value: 2 } }, tracks: { wounded: 3 } } },
+    });
+    const engineStates = createGameEngineStateStorage(db);
+    const row = (await engineStates.getByChatAndMessage(win.chat.id, win.anchor.id, 0, COMBAT_DIRECTOR_NAMESPACE))!;
+    const fight = JSON.parse(row.state);
+    const foe = fight.rulesetFight.encounter.combatants.find((one: { id: string }) => one.id === "lurker");
+    Object.assign(foe, { defeated: true, down: true });
+    await engineStates.updateStateById(row.id, JSON.stringify(fight), undefined, win.chat.id);
+    const victory = await post("/combat/command", {
+      chatId: win.chat.id,
+      anchor: win.anchor.id,
+      id: session.id,
+      instanceId: session.instanceId,
+      revision: session.revision,
+      requestId: crypto.randomUUID(),
+      command: { type: "control", unitId: "brenna", controller: "manual" },
+    });
+    assert.equal(victory.statusCode, 200, victory.body);
+    const answer = victory.json();
+    assert.equal(answer.session.outcome, "victory", victory.body);
+    assert.equal(answer.session.summary.loot[0].name, "Talisman");
+    const saved = (await storedLive(win.chat.id)) as RulesetLiveStates;
+    assert.equal(saved.brenna!.stable, true);
+    const rescued = readRulesetLive(read.definition, fighterBuild, saved.brenna);
+    assert.equal(rescued.pools.find((pool) => pool.key === "hero_points")!.value, 0);
+    assert.deepEqual(answer.rulesetLive, saved, "the winning command returns the sheet after loot");
   }
 
   console.log(

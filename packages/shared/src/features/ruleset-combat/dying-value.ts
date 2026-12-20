@@ -80,14 +80,14 @@ export function rulesetUndoomedLimit(definition: RulesetDefinition, combatant: R
   return rulesetUndoomedDiesAt(diesAt ?? 1, sheetTrack(definition, combatant, dying?.track)?.max ?? Infinity);
 }
 
-/** The number dying kills this combatant at, less doomed. A rise may change its own limit,
- *  so preview that track value before committing either a rescue or the rise. */
+/** Rules with rescue (1.876) preview the limit at the proposed dying value before spending.
+ *  Without rescue the limit is still read from the current sheet, as in 1.875. */
 export function rulesetDiesAt(definition: RulesetDefinition, combatant: RulesetCombatant, reached?: number): number {
   const dying = rulesetDyingValue(definition);
   if (
     reached !== undefined &&
     combatant.sheet &&
-    dying &&
+    dying?.rescue &&
     typeof dying.diesAt === "object" &&
     (dying.diesAt.derived !== undefined || dying.diesAt.liveTrack === dying.track)
   ) {
@@ -199,7 +199,7 @@ export function writeRulesetDeath(definition: RulesetDefinition, combatant: Rule
   if (dying.doomed) writeRulesetSheet(definition, combatant, { op: "track", track: dying.doomed, to: 0 });
   let to = rulesetUndoomedLimit(definition, combatant);
   // A step table may raise the limit when dying moves to it. Preserve a lethal value on the sheet.
-  if (typeof dying.diesAt === "object" && to < rulesetDiesAt(definition, combatant, to)) {
+  if (dying.rescue && typeof dying.diesAt === "object" && to < rulesetDiesAt(definition, combatant, to)) {
     const track = sheetTrack(definition, combatant, dying.track);
     if (track) to = track.value >= to ? track.value : track.max;
   }

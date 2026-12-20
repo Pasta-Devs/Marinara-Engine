@@ -764,7 +764,7 @@ export function rulesetItemTouchHarm(input: {
   /** `items` is what they carry and wear, which a dying kept as a value is settled with. */
   user: { build: RulesetSheetBuild; live: unknown; items?: ReadonlyArray<RulesetSheetItem> };
   roll: (sides: number) => number;
-}): { amount: number; type?: string; rolls: number[]; live: RulesetLiveState; now?: string } | null {
+}): { amount: number; type?: string; rolls: number[]; live: RulesetLiveState; now?: string; rescued?: true } | null {
   const { definition, item, user, roll } = input;
   if (!item.touchHarms?.length) return null;
   const evaluated = evaluateRulesetSheetLive(definition, user.build, user.live);
@@ -792,6 +792,7 @@ export function rulesetItemTouchHarm(input: {
     ...(line.type !== undefined ? { type: line.type } : {}),
     rolls,
     live: settled.live,
+    ...(settled.rescued ? { rescued: true } : {}),
     now: [result.now, ...settled.said].join("; "),
   };
 }
