@@ -7496,7 +7496,8 @@ function keepConditionsOn(
   }
 }
 
-/** Whether a level they are on kills them as the fight opens, what will be kept on them by then included. */
+/** Whether a level they are on kills somebody at 0 as the fight opens: the dying's own condition on them first,
+ *  as it will be, then what is kept on them, which it may hold off or bar. */
 function opensDefeated(
   definition: RulesetDefinition,
   combatant: RulesetCombatant,
@@ -7504,7 +7505,13 @@ function opensDefeated(
   state: RulesetEncounterState,
 ): boolean {
   const combat = definition.combat!;
-  const opened: RulesetCombatant = { ...combatant, tracked: [...combatant.tracked] };
+  const opened: RulesetCombatant = {
+    ...combatant,
+    tracked: [...combatant.tracked],
+    ...(combatant.sheet ? { sheet: { ...combatant.sheet } } : {}),
+  };
+  if (combat.dying?.condition)
+    writeRulesetSheet(definition, opened, { op: "condition", condition: combat.dying.condition, active: true });
   keepConditionsOn(definition, opened, held, state);
   const changing = abilityConditionsOn(definition, combat, opened, state);
   if (changing.length) opened.abilityConditions = changing;

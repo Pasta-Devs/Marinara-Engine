@@ -1720,8 +1720,17 @@ test("no rescue from a blow that kills whoever it leaves at 0: no point is spent
           heroic(dying, doc);
           dying.diesAt = diesAt;
           if (!rescue) delete dying.rescue;
-          doc.sheet.live.conditions.push({ id: "dozing", label: "Dozing" }, { id: "warded", label: "Warded" });
-          doc.combat.conditions.push({ condition: "dozing", effects: ["ends-on-damage"] });
+          doc.sheet.live.conditions.push(
+            { id: "dozing", label: "Dozing" },
+            { id: "warded", label: "Warded" },
+            { id: "roused", label: "Roused" },
+          );
+          doc.combat.conditions.push({ condition: "roused", effects: [] });
+          doc.combat.conditions.push({
+            condition: "dozing",
+            effects: ["ends-on-damage"],
+            onEnd: { applies: [{ condition: "roused", duration: { rounds: 1 } }] },
+          });
           doc.combat.conditions.push({
             condition: "warded",
             effects: [],
@@ -1753,17 +1762,21 @@ test("no rescue from a blow that kills whoever it leaves at 0: no point is spent
     ["doomed to nothing", { doomed: 2 }, { tracks: [{ track: "doomed", by: 1 }] }, 12, 3],
     ["dying raised to the limit after it", { wounded: 3 }, { tracks: [{ track: "dying", by: 4 }] }],
   ];
-  // A ward against being slain holds back nothing once it is spent, or where it would not work.
-  const warded = { ...down({ dying: 3 }), conditions: ["unconscious", "warded"] };
-  for (const [name, ward, used, lives] of [
-    ["a ward unused", {}, 0, true],
-    ["a ward spent", {}, 1, false],
-    ["a ward with a pool to spend", { uses: undefined, spends: "hit_dice" }, 0, true],
-    ["a ward with none to spend", { uses: undefined, spends: "hit_dice" }, 1, false],
-    ["a ward while dozing", { whileHolding: ["dozing"] }, 0, false],
+  // A ward against being slain is gone for certain once it is spent. One that asks what they hold may yet hold:
+  // the blow itself may put that on them.
+  const roused = { whileHolding: ["roused"] };
+  for (const [name, ward, used, lives, points, more] of [
+    ["a ward unused", {}, 0, true, 0, []],
+    ["a ward spent", {}, 1, false, 2, []],
+    ["a ward with a pool to spend", { uses: undefined, spends: "hit_dice" }, 0, true, 0, []],
+    ["a ward with none to spend", { uses: undefined, spends: "hit_dice" }, 1, false, 2, []],
+    ["a ward while roused, by the blow", roused, 0, true, 0, ["dozing"]],
+    ["a ward while roused, spent", roused, 1, false, 2, ["dozing"]],
+    ["a ward while roused, never roused", roused, 0, false, 0, []],
   ] as const) {
     const [definition] = both(4, ward);
-    const state = fight({ a: { points: 2, ...warded } }, definition);
+    const conditions = ["unconscious", "warded", ...more];
+    const state = fight({ a: { points: 2, ...down({ dying: 3 }), conditions } }, definition);
     if (used) {
       who(state, "a").hungOnBy = { warded: used };
       (who(state, "a").sheet!.live as any).pools.hit_dice = { value: 0 };
@@ -1774,7 +1787,9 @@ test("no rescue from a blow that kills whoever it leaves at 0: no point is spent
     );
     const step = act(state, "smash", "a", [2], definition);
     assert.equal(who(step.state, "a").defeated, !lives, name);
-    assert.equal(pointsOf(step.state, "a", definition), lives ? 0 : 2, name);
+    assert.equal(pointsOf(step.state, "a", definition), points, name);
+    assert.equal(dyingOf(step.events)[0]!.result, points ? "dead" : "rescued", name);
+    assert.equal(of(step.events, "hangsOn").length, lives ? 1 : 0, name);
   }
   for (const [name, live, more, face, diesAt] of lethal) {
     const [rescued, plain] = both(diesAt);
@@ -1838,13 +1853,29 @@ test("walking in at 0 on a level that kills spends nothing", () => {
 });
 
 test("walking in at 0 with a condition kept on that kills spends nothing", () => {
-  for (const to of [30, 10]) {
+  // Held off by the unconsciousness dying brings, or barred by it, it never takes hold.
+  const asleep = { conditions: ["unconscious"] };
+  for (const [to, withering, unconscious] of [
+    [30, {}, {}],
+    [10, {}, {}],
+    [30, { heldOffWhile: asleep }, {}],
+    [30, {}, { conditionImmunities: ["withering"] }],
+  ] as const) {
     const withered = parsed(
       fightRules((dying, doc) => {
         heroic(dying, doc);
         doc.sheet.derived.push({ id: "strain", label: "Strain", op: "sum", of: [{ abilityScore: "con" }] });
         doc.sheet.live.conditions.push({ id: "withering", label: "Withering" });
-        doc.combat.conditions.push({ condition: "withering", effects: [], abilities: { con: { to } } });
+        doc.combat.conditions.push({
+          condition: "withering",
+          effects: [],
+          abilities: { con: { to } },
+          ...withering,
+        });
+        Object.assign(
+          doc.combat.conditions.find((one: any) => one.condition === "unconscious"),
+          unconscious,
+        );
         doc.combat.levels = [{ derived: "strain", at: 25, defeats: true }];
       }),
     );
@@ -1869,8 +1900,9 @@ test("walking in at 0 with a condition kept on that kills spends nothing", () =>
         { id: "foe", name: "Foe", side: "enemy", block: foeBlock() },
       ],
     });
-    const kills = to === 30;
-    assert.ok(holds(state, "a", "withering", withered));
+    const barred = "heldOffWhile" in withering || "conditionImmunities" in unconscious;
+    const kills = to === 30 && !barred;
+    if (!barred) assert.ok(holds(state, "a", "withering", withered));
     assert.equal(!!who(state, "a").defeated, kills);
     assert.equal(pointsOf(state, "a", withered), kills ? 2 : 0);
     assert.equal(dyingOf(state.opening)[0]!.result, kills ? "dead" : "rescued");
