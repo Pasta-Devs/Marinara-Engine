@@ -172,13 +172,13 @@ Klicke auf **Export schedule**, um den Entwurf als JSON-Datei herunterzuladen (B
 
 ## Eine Antwort bekommen, wenn ein Charakter offline ist
 
-Ist ein Charakter **Offline**, bleibt deine Nachricht unbeantwortet. Eine Zeile darunter sagt, wer offline ist, was er gerade tut und wann er laut Zeitplan wieder da ist, zum Beispiel „Mira is offline · sleeping · back around 7:00 AM“. Sie bleibt, bis eine Antwort kommt, auch nach dem Neuladen des Chats.
+Ist ein Charakter **Offline**, bleibt deine Nachricht unbeantwortet. Eine Karte darunter sagt, wer offline ist, was er gerade tut und wann er laut Zeitplan wieder da ist, zum Beispiel „Mira is offline“ und darunter „sleeping · back around 7:00 AM“. Sie bleibt, bis eine Antwort kommt, auch nach dem Neuladen des Chats.
 
 Klicke auf **Get reply now** (jetzt Antwort erhalten), damit der Charakter trotzdem antwortet. Er antwortet, als hätte er auf sein Handy geschaut.
 
-Sind autonome Nachrichten an, ergänzt die Zeile „they'll reply when they're back“: Der Charakter antwortet dann von allein, sobald er laut Zeitplan wieder da ist. Sind autonome Nachrichten aus, antwortet niemand, bis du auf **Get reply now** klickst oder eine weitere Nachricht schickst, sobald der Charakter zurück ist.
+Sind autonome Nachrichten an, ergänzt die Karte „they'll reply when they're back“: Der Charakter antwortet dann von allein, sobald er laut Zeitplan wieder da ist. Sind autonome Nachrichten aus, antwortet niemand, bis du auf **Get reply now** klickst oder eine weitere Nachricht schickst, sobald der Charakter zurück ist.
 
-Ist ein Charakter **Busy** oder **Away**, sagt dieselbe Zeile, dass er antwortet, wenn er zurück ist, und **Get reply now** beendet das Warten. Wählst du einen Charakter in der Auswahl **Trigger Response** (Antwort auslösen), funktioniert es genauso: Er antwortet sofort, auch wenn er **Offline** ist.
+Ist ein Charakter **Busy** oder **Away**, sagt dieselbe Karte, dass er antwortet, wenn er zurück ist, und **Get reply now** beendet das Warten. Wählst du einen Charakter in der Auswahl **Trigger Response** (Antwort auslösen), funktioniert es genauso: Er antwortet sofort, auch wenn er **Offline** ist.
 
 Ein Charakter, der mitten in einer laufenden Szene steckt, kann nicht antworten, auch nicht mit **Get reply now**.
 
