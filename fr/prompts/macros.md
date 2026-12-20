@@ -268,9 +268,13 @@ Les variables se résolvent de gauche à droite au cours d'une même constructio
 
 Tout `{{NAME}}` qui n'est pas une macro intégrée est recherché par son nom : d'abord parmi les variables du preset, puis parmi celles du chat. Si aucune ne porte ce nom, la balise reste dans le texte exactement telle que tu l'as écrite. La variable du preset a la priorité quand les deux portent le même nom. Voir [Variables de preset](preset-variables.md) pour le fonctionnement côté preset.
 
+<a id="chat-variables"></a>
+
 ### Variables du chat
 
 Tu n'as pas besoin de `{{setvar}}` pour créer une variable. La section **Chat Variables** (variables du chat) du panneau **Chat Settings** (réglages du chat) te permet de saisir directement un nom et une valeur, puis d'utiliser ce nom partout où les macros fonctionnent, y compris dans tes propres messages. Ajoute `char1` avec la valeur `Mary`, écris `{{char1}} walks in.` et l'IA lit "Mary walks in."
+
+Dans le prompt d’un agent, `{{getvar::difficulty}}` lit la variable de chat `difficulty`. Utilisez `{{#if var:difficulty == "hard"}}` pour vérifier sa valeur. Les modifications que l’agent apporte avec `{{setvar}}` ne valent que pour ce prompt.
 
 Règles des variables du chat :
 

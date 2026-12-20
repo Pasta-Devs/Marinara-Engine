@@ -56,6 +56,8 @@ Cada agente se ejecuta en un punto alrededor de tu respuesta, llamado su **pipel
 | **Parallel** | Al mismo tiempo que la respuesta. No puede cambiar la respuesta. | Reacciones del público en vivo |
 | **Post-Processing** | Después de la respuesta. Puede leer la respuesta, y los agentes de reescritura pueden editarla. | La mayoría de los trackers, limpieza de prosa, imágenes |
 
+Si vuelves a ejecutar un agente en una respuesta anterior, el motor parte de las [variables de chat](../prompts/macros.md#chat-variables) guardadas y deshace los cambios registrados con las respuestas posteriores. Los cambios manuales en los ajustes del chat no se vinculan a ninguna respuesta y pueden seguir apareciendo al reintentar.
+
 <a id="tell-whether-an-agent-ran"></a>
 
 ## Saber si un agente se ejecutó

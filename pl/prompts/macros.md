@@ -268,9 +268,13 @@ Zmienne rozwijają się od lewej do prawej w obrębie jednego budowania promptu.
 
 Każdy zapis `{{NAME}}`, który nie jest wbudowanym makrem, jest wyszukiwany po nazwie: najpierw wśród zmiennych presetu, a potem wśród zmiennych czatu. Jeśli żadna z tych grup nie zawiera tej nazwy, znacznik pozostaje w tekście dokładnie tak, jak został wpisany. Zmienna presetu ma pierwszeństwo, gdy obie grupy używają tej samej nazwy. Zmienne definiowane w presecie opisuje przewodnik [Zmienne presetu](preset-variables.md).
 
+<a id="chat-variables"></a>
+
 ### Zmienne czatu
 
 Nie musisz używać `{{setvar}}`, aby utworzyć zmienną. Sekcja **Chat Variables** (zmienne czatu) w panelu **Chat Settings** (ustawienia czatu) pozwala wpisać nazwę i wartość bezpośrednio, a potem używać tej nazwy wszędzie, gdzie działają makra, także we własnych wiadomościach. Dodaj `char1` o wartości `Mary`, wpisz `{{char1}} walks in.`, a AI przeczyta "Mary walks in."
+
+W prompcie agenta `{{getvar::difficulty}}` odczytuje zmienną czatu `difficulty`. Użyj `{{#if var:difficulty == "hard"}}`, by sprawdzić jej wartość. Zmiany wprowadzone przez agenta za pomocą `{{setvar}}` obowiązują tylko w tym prompcie.
 
 Zasady dotyczące zmiennych czatu:
 

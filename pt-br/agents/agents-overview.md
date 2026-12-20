@@ -56,6 +56,8 @@ Cada agente roda em um ponto em volta da sua resposta, chamado de **pipeline pha
 | **Parallel** | Ao mesmo tempo que a resposta. Não pode alterar a resposta. | Reações da plateia ao vivo |
 | **Post-Processing** | Depois da resposta. Pode ler a resposta, e os agentes de reescrita podem editá-la. | A maioria dos trackers, limpeza da prosa, imagens |
 
+Ao executar um agente de novo em uma resposta anterior, o mecanismo parte das [variáveis de chat](../prompts/macros.md#chat-variables) salvas e desfaz as alterações registradas nas respostas seguintes. As edições manuais nas configurações do chat não ficam vinculadas a uma resposta e podem continuar visíveis na nova tentativa.
+
 <a id="tell-whether-an-agent-ran"></a>
 
 ## Como saber se um agente rodou

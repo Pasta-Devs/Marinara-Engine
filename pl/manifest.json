@@ -1,6 +1,6 @@
 {
   "language": "pl",
-  "sourceCommit": "95998499ee8c1e93dd7142d4ef3e0846497adc60",
+  "sourceCommit": "a30cefe1ce38594e0fc39e46dc16e433cf9abf1f",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -34,8 +34,8 @@
     },
     {
       "path": "agents/agents-overview.md",
-      "sha256": "67bb52cb22d86c777ceef4529e4ee29d8b9ffb6ba9e695419265e515d9db253d",
-      "bytes": 15184
+      "sha256": "e34ddeffeb59c085e293ab3a7970a8635346da65ad3a5c1e34a55be6ba560159",
+      "bytes": 15524
     },
     {
       "path": "agents/approvals-and-agent-suite.md",
@@ -704,8 +704,8 @@
     },
     {
       "path": "prompts/macros.md",
-      "sha256": "e2e6245df2c9b28e50ce979bc7f4cacba46bad0cc2d940c280ddb3fa02587c03",
-      "bytes": 30946
+      "sha256": "79d67cd16089981179b1ad107e0bc398b313c10433d795e06e4101386e79f04e",
+      "bytes": 31220
     },
     {
       "path": "prompts/preset-variables.md",
