@@ -26,6 +26,7 @@ import {
 const app = Fastify();
 app.addHook("onRequest", rateLimitHook);
 app.post("/api/connections/:id/test", async () => ({ ok: true }));
+app.post("/api/connections/:id/test-message", async () => ({ ok: true }));
 app.post("/api/professor-mari/quick/prompt", async () => ({ ok: true }));
 app.post("/api/professor-mari/quick/proposals/:id/apply", async () => ({ ok: true }));
 app.post("/api/capability-packages/updates/decline", async () => ({ ok: true }));
@@ -90,7 +91,10 @@ function rateLimitOverSocket(port: number, method: Method, target: string) {
 }
 
 try {
-  await hitsWallAt(["/api/connections/a/test", "/api/connections/b/test?debug=true"], CONNECTION_TEST_RATE_LIMIT.max);
+  await hitsWallAt(
+    ["/api/connections/a/test", "/api/connections/b/test?debug=true", "/api/connections/c/test-message"],
+    CONNECTION_TEST_RATE_LIMIT.max,
+  );
   await hitsWallAt(
     ["/api/professor-mari/quick/prompt", "/api/professor-mari/quick/proposals/p1/apply"],
     PROFESSOR_MARI_QUICK_RATE_LIMIT.max,

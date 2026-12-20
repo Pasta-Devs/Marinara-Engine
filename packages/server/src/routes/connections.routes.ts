@@ -555,43 +555,47 @@ export async function connectionsRoutes(app: FastifyInstance) {
     return diagnoseClaudeSubscription(conn);
   });
 
-  app.post<{ Params: { id: string } }>("/:id/test-message", async (req, reply) => {
-    // Cancel in the editor closes the request: stop the model call with it. Listen from the start, so a Cancel during
-    // the setup below is not missed. A close after the reply was sent changes nothing, so the listener can stay.
-    const cancelled = new AbortController();
-    reply.raw.once("close", () => {
-      if (!reply.raw.writableEnded) cancelled.abort();
-    });
-    // A response already closed before the listener was added never sends close again. Only the response side tells:
-    // the request stream is destroyed as soon as its body has been read.
-    if (reply.raw.destroyed && !reply.raw.writableEnded) cancelled.abort();
-    const conn = await storage.getWithKey(req.params.id);
-    if (!conn) return unusableConnection(req.params.id, reply);
+  app.post<{ Params: { id: string } }>(
+    "/:id/test-message",
+    { config: { rateLimit: CONNECTION_TEST_RATE_LIMIT } },
+    async (req, reply) => {
+      // Cancel in the editor closes the request: stop the model call with it. Listen from the start, so a Cancel during
+      // the setup below is not missed. A close after the reply was sent changes nothing, so the listener can stay.
+      const cancelled = new AbortController();
+      reply.raw.once("close", () => {
+        if (!reply.raw.writableEnded) cancelled.abort();
+      });
+      // A response already closed before the listener was added never sends close again. Only the response side tells:
+      // the request stream is destroyed as soon as its body has been read.
+      if (reply.raw.destroyed && !reply.raw.writableEnded) cancelled.abort();
+      const conn = await storage.getWithKey(req.params.id);
+      if (!conn) return unusableConnection(req.params.id, reply);
 
-    if (
-      conn.provider === "image_generation" ||
-      conn.provider === "video_generation" ||
-      conn.provider === "audio_generation"
-    ) {
-      return reply.status(400).send({ error: "This provider does not support chat test messages." });
-    }
+      if (
+        conn.provider === "image_generation" ||
+        conn.provider === "video_generation" ||
+        conn.provider === "audio_generation"
+      ) {
+        return reply.status(400).send({ error: "This provider does not support chat test messages." });
+      }
 
-    if (!conn.model && !allowsDefaultChatModel(conn)) {
-      return reply.status(400).send({ error: "No model configured. Set a model first." });
-    }
+      if (!conn.model && !allowsDefaultChatModel(conn)) {
+        return reply.status(400).send({ error: "No model configured. Set a model first." });
+      }
 
-    const { PROVIDERS } = await import("@marinara-engine/shared");
-    const providerDef = PROVIDERS[conn.provider as keyof typeof PROVIDERS];
-    const baseUrl = chatRequestBaseUrl(conn.provider, conn.baseUrl || providerDef?.defaultBaseUrl || "");
+      const { PROVIDERS } = await import("@marinara-engine/shared");
+      const providerDef = PROVIDERS[conn.provider as keyof typeof PROVIDERS];
+      const baseUrl = chatRequestBaseUrl(conn.provider, conn.baseUrl || providerDef?.defaultBaseUrl || "");
 
-    // Local subscription/session providers manage their own endpoint, so skip
-    // the baseUrl precondition. Every HTTP provider still requires one.
-    if (!baseUrl && !isLocalAuthProvider(conn.provider)) {
-      return reply.status(400).send({ error: "No base URL configured" });
-    }
-    if (cancelled.signal.aborted) return reply;
-    return testChatMessage(conn, baseUrl, readDebugMode(req.body), cancelled.signal);
-  });
+      // Local subscription/session providers manage their own endpoint, so skip
+      // the baseUrl precondition. Every HTTP provider still requires one.
+      if (!baseUrl && !isLocalAuthProvider(conn.provider)) {
+        return reply.status(400).send({ error: "No base URL configured" });
+      }
+      if (cancelled.signal.aborted) return reply;
+      return testChatMessage(conn, baseUrl, readDebugMode(req.body), cancelled.signal);
+    },
+  );
 }
 
 /** Providers sent through OpenAIProvider under their own kind (provider-registry.ts); any other text provider is custom. */

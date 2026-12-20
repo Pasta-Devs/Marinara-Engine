@@ -51,6 +51,97 @@ function localizedCopy(key: string): ReleaseCopy {
 // Add each release here before its version ships. Versions without a tailored
 // entry still get a one-time update notice and a link to their full release.
 const RELEASE_ANNOUNCEMENTS: Record<string, ReleaseAnnouncement> = {
+  "2.5.4": {
+    headline: localizedCopy("ui.modals.whatsnewmodal.release254.headline"),
+    intro: localizedCopy("ui.modals.whatsnewmodal.release254.intro"),
+    highlights: [],
+    story: [
+      {
+        id: "sidebars",
+        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.sidebars",
+        media: [
+          {
+            url: "/releases/2.5.4/sidebars.mp4",
+            altKey: "ui.modals.whatsnewmodal.release254.media.sidebarsVideo",
+            kind: "video",
+          },
+          {
+            url: "/releases/2.5.4/sidebars.jpg",
+            altKey: "ui.modals.whatsnewmodal.release254.media.sidebarsImage",
+          },
+        ],
+      },
+      {
+        id: "settings",
+        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.settings",
+        media: [
+          {
+            url: "/releases/2.5.4/settings.mp4",
+            altKey: "ui.modals.whatsnewmodal.release254.media.settingsVideo",
+            kind: "video",
+          },
+          {
+            url: "/releases/2.5.4/settings.jpg",
+            altKey: "ui.modals.whatsnewmodal.release254.media.settingsImage",
+          },
+        ],
+      },
+      {
+        id: "connections",
+        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.connections",
+        media: [
+          {
+            url: "/releases/2.5.4/connections.mp4",
+            altKey: "ui.modals.whatsnewmodal.release254.media.connectionsVideo",
+            kind: "video",
+          },
+          {
+            url: "/releases/2.5.4/connections.jpg",
+            altKey: "ui.modals.whatsnewmodal.release254.media.connectionsImage",
+          },
+        ],
+      },
+      {
+        id: "wardrobe",
+        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.wardrobe",
+        media: [
+          {
+            url: "/releases/2.5.4/wardrobe.mp4",
+            altKey: "ui.modals.whatsnewmodal.release254.media.wardrobeVideo",
+            kind: "video",
+          },
+          {
+            url: "/releases/2.5.4/wardrobe.jpg",
+            altKey: "ui.modals.whatsnewmodal.release254.media.wardrobeImage",
+          },
+        ],
+      },
+      {
+        id: "messages",
+        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.messages",
+        media: [
+          {
+            url: "/releases/2.5.4/text-a-character.mp4",
+            altKey: "ui.modals.whatsnewmodal.release254.media.messagesVideo",
+            kind: "video",
+          },
+          {
+            url: "/releases/2.5.4/text-a-character.jpg",
+            altKey: "ui.modals.whatsnewmodal.release254.media.messagesImage",
+          },
+        ],
+      },
+      {
+        id: "summaries",
+        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.summaries",
+      },
+      {
+        id: "storage",
+        copyKey: "ui.modals.whatsnewmodal.release254.paragraphs.storage",
+      },
+    ],
+    outro: localizedCopy("ui.modals.whatsnewmodal.release254.outro"),
+  },
   "2.5.3": {
     headline: localizedCopy("ui.modals.whatsnewmodal.release253.headline"),
     intro: localizedCopy("ui.modals.whatsnewmodal.release253.intro"),

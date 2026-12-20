@@ -62,7 +62,7 @@ export function DraftNumberInput({
     const trimmed = raw.trim();
     if (!trimmed) return null;
 
-    const numericPattern = integer ? /^-?\d+$/ : /^-?(?:\d+\.?\d*|\.\d+)$/;
+    const numericPattern = integer ? /^-?\d+$/ : /^-?(?:\d+(?:\.\d*)?|\.\d+)$/;
     if (!numericPattern.test(trimmed)) return null;
 
     const parsed = Number(trimmed);
